@@ -132,8 +132,11 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
         guard let panel = panel, let screen = NSScreen.main else { return }
         var f = screen.visibleFrame
         // With the menu bar hidden its strip still slides in under the pointer and takes the
-        // click, so the "+" has to sit below it either way.
-        f.size.height = min(f.height, screen.frame.maxY - NSStatusBar.system.thickness - f.minY)
+        // click, so Vista's "+" has to sit below it either way. Longhorn has no "+" and runs
+        // to the top edge (4074).
+        if loadedSkin != "longhorn" {
+            f.size.height = min(f.height, screen.frame.maxY - NSStatusBar.system.thickness - f.minY)
+        }
         // Longhorn's runs down to the screen's foot beside the taskbar (4051 Bild 7, 4074).
         if loadedSkin == "longhorn" { f.size.height += f.minY - screen.frame.minY; f.origin.y = screen.frame.minY }
         // Stop at the taskbar, as Vista's did.

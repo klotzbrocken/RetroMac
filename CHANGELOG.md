@@ -13,7 +13,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   flag from the build's own pictures, and the Start menu with a graphite header, the amber rule and a cream
   right column. Internet and E-mail at its top are your default browser and mail program; the
   right column opens Documents, Photos and Videos, Music, Computer, Contacts, Games, Control
-  Panel, Printers and the other places on your Mac. The Sidebar runs down the whole right edge
+  Panel, Printers and the other places on your Mac. The Sidebar runs the whole right edge from top to bottom
   with a search field, a slide show of a folder you choose, Quick Launch, the tray and the clock
   at its foot, and the taskbar stops beside it; closed, the clock and tray are back on the
   taskbar. It opens the first time and remembers whether you closed it. The build stamp sits in the corner, as a
