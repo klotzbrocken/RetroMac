@@ -138,7 +138,11 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
             f.size.height = min(f.height, screen.frame.maxY - NSStatusBar.system.thickness - f.minY)
         }
         // Longhorn's runs down to the screen's foot beside the taskbar (4051 Bild 7, 4074).
-        if loadedSkin == "longhorn" { f.size.height += f.minY - screen.frame.minY; f.origin.y = screen.frame.minY }
+        // A hidden menu bar still keeps its strip out of visibleFrame, so take the screen's top.
+        if loadedSkin == "longhorn" {
+            let barHides = AppSettings.shared.hideMenuBar || (OriginalSettings.read("-g", "_HIHideMenuBar") as? Bool) == true
+            f = NSRect(x: f.minX, y: screen.frame.minY, width: f.width, height: (barHides ? screen.frame.maxY : f.maxY) - screen.frame.minY)
+        }
         // Stop at the taskbar, as Vista's did.
         else if let bar = DockController.shared.barScreenFrame, bar.intersects(f), bar.maxY < f.maxY - 100 {
             f.size.height = f.maxY - bar.maxY; f.origin.y = bar.maxY
