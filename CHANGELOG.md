@@ -15,7 +15,8 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   as the big `D:\*.*` window with 40-point gadgets, finds apps in nested vendor folders, adds
   others with File › Locate Application (an app on a disk that is away stays listed, marked
   unreachable), names two copies of an app by where they lie, and shows a small diamond before
-  every running app. The View menu has the Falcon's full order: Sort by Name, Date, Size, Type
+  every running app, ◆ black on the white label and white on the inverted one; a double-click
+  on a running app brings it straight forward. The View menu has the Falcon's full order: Sort by Name, Date, Size, Type
   or No sort, Size to Fit and Set Color & Style for the desktop's colour and pattern. The icons
   are a new set of 34 originals and adaptations with their selected pictures; your own icon
   for an app comes first. The Desk menu lists the running programs under a rule, the last

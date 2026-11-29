@@ -29,7 +29,7 @@ enum GEMChrome {
     static let lineH: CGFloat = 10, labelPad: CGFloat = 2
     /// Characters on a label line, and the room the running mark keeps on an app's first line.
     static let lineChars = 11
-    static let markRoom: CGFloat = 5
+    static let markRoom: CGFloat = 7
 
     // MARK: The system font
 
@@ -102,19 +102,20 @@ enum GEMChrome {
         for (i, line) in l.lines.enumerated() {
             var x = line.box.minX + labelPad
             if i == 0, l.isApp {
-                if running { diamond(at: NSPoint(x: x, y: line.box.minY + 3), color: ink) }
+                if running { diamond(at: NSPoint(x: x, y: line.box.minY + 2), color: ink) }
                 x += markRoom
             }
             GEMFont.draw(line.text, face: GEMFont.label, at: NSPoint(x: x, y: line.box.minY + 1), color: ink)
         }
     }
 
-    /// The running mark: three bars of one, three and one unit, a 3 × 3 diamond (6 × 6 points).
+    /// The running mark, ◆: a diamond five units across (ten points at TOS original), black on the
+    /// white label, white on the inverted one.
     static func diamond(at p: NSPoint, color: NSColor) {
         color.setFill()
-        NSRect(x: p.x + 1, y: p.y, width: 1, height: 1).fill()
-        NSRect(x: p.x, y: p.y + 1, width: 3, height: 1).fill()
-        NSRect(x: p.x + 1, y: p.y + 2, width: 1, height: 1).fill()
+        for (y, (x, w)) in [(2, 1), (1, 3), (0, 5), (1, 3), (2, 1)].enumerated() {
+            NSRect(x: p.x + CGFloat(x), y: p.y + CGFloat(y), width: CGFloat(w), height: 1).fill()
+        }
     }
 
     // MARK: The desktop's colour and pattern (Set Color & Style)

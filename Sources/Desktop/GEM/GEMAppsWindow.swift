@@ -146,6 +146,12 @@ enum GEMApps {
             GEMDialog.show([.text(app.name), .text("is on a disk that is"), .text("not connected.")], buttons: ["OK"])
             return
         }
+        // A running copy comes straight forward, its minimised windows with it.
+        if let running = NSWorkspace.shared.runningApplications.first(where: {
+            $0.bundleURL?.resolvingSymlinksInPath().path == app.url.resolvingSymlinksInPath().path && !$0.isTerminated }) {
+            ApplicationMenuController.bringForward(running)
+            return
+        }
         NSWorkspace.shared.openApplication(at: app.url, configuration: .init()) { _, error in
             if error != nil { DispatchQueue.main.async { GEMDialog.show([.text("\(app.name)"), .text("could not be opened.")], buttons: ["OK"]) } }
         }
@@ -428,7 +434,7 @@ final class GEMAppsView: GEMView {
                 guard r.intersects(dirtyRect) else { continue }
                 if isSel { NSColor.black.setFill(); r.fill() }
                 let colour: NSColor = isSel ? .white : .black
-                if running { GEMChrome.diamond(at: NSPoint(x: r.minX + 6, y: r.minY + 6), color: colour) }   // the same status column
+                if running { GEMChrome.diamond(at: NSPoint(x: r.minX + 5, y: r.minY + 5), color: colour) }   // the same status column
                 let name = app.label.count > 30 ? String(app.label.prefix(29)) + "…" : app.label
                 GEMChrome.text(name.padding(toLength: 32, withPad: " ", startingAt: 0) + (app.missing ? "(not reachable)" : app.location),
                                at: NSPoint(x: r.minX + 16, y: r.minY), color: colour)
