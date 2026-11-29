@@ -35,10 +35,10 @@
 
   /* Longhorn 4051's Sidebar (Bild 7, Sidebar-Uhr.png): a graphite column, each tile under a thin
      lighter rule with a small triangle at its right end; a slide show, Quick Launch, the clock. */
-  body.longhorn { background:linear-gradient(to right, #3a3e41 0%, #4a4f52 6%, #43474a 100%); font-family:Tahoma,"Segoe UI",Arial,sans-serif; }
-  body.longhorn #bar { height:8px; padding:0; }
+  body.longhorn { display:flex; flex-direction:column; background:linear-gradient(to right, #3a3e41 0%, #4a4f52 6%, #43474a 100%); font-family:Tahoma,"Segoe UI",Arial,sans-serif; }
+  body.longhorn #bar { height:8px; padding:0; flex:none; }   /* height set from Swift: clear of the menu bar strip */
   body.longhorn #bar .hb { display:none; }
-  body.longhorn #gadgets { gap:0; padding-top:0; align-items:stretch; height:calc(100% - 8px); }
+  body.longhorn #gadgets { gap:0; padding-top:0; align-items:stretch; flex:1; min-height:0; }
   body.longhorn #clock { margin-top:auto; }   /* 4074: the clock at the foot, where the taskbar's tray was */
   #search, #tray { display:none; }
   #search.on { display:block; padding:6px 6px 8px; }

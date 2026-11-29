@@ -128,6 +128,12 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
         }
     }
 
+    private var topInset: CGFloat = 8
+    private func pushTopInset() {
+        let h = loadedSkin == "longhorn" ? "\(Int(topInset))px" : ""
+        webView?.evaluateJavaScript("document.getElementById('bar').style.height='\(h)'")
+    }
+
     private func reposition() {
         guard let panel = panel, let screen = NSScreen.main else { return }
         var f = screen.visibleFrame
@@ -142,12 +148,16 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
         if loadedSkin == "longhorn" {
             let barHides = AppSettings.shared.hideMenuBar || (OriginalSettings.read("-g", "_HIHideMenuBar") as? Bool) == true
             f = NSRect(x: f.minX, y: screen.frame.minY, width: f.width, height: (barHides ? screen.frame.maxY : f.maxY) - screen.frame.minY)
+            // The strip slides in over the top on hover, so the search field starts below it.
+            let strip = screen.frame.maxY - screen.visibleFrame.maxY
+            topInset = barHides ? max(strip, NSStatusBar.system.thickness) + 6 : 8
         }
         // Stop at the taskbar, as Vista's did.
         else if let bar = DockController.shared.barScreenFrame, bar.intersects(f), bar.maxY < f.maxY - 100 {
             f.size.height = f.maxY - bar.maxY; f.origin.y = bar.maxY
         }
         panel.setFrame(NSRect(x: f.maxX - Self.width, y: f.minY, width: Self.width, height: f.height), display: true)
+        pushTopInset()
     }
 
     // MARK: - Data
@@ -172,7 +182,7 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
         if let skin { webView.evaluateJavaScript("window.setSkin && window.setSkin('\(skin)')") }
         pushGadgets()
         sample()
-        if skin == "longhorn" { pushLaunchers(); pushTray(); nextSlide() }
+        if skin == "longhorn" { pushLaunchers(); pushTray(); nextSlide(); pushTopInset() }
     }
 
     // MARK: - Longhorn's tiles
