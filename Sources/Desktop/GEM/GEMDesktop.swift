@@ -74,6 +74,8 @@ final class GEMDesktopController {
                 nc.addObserver(forName: .dockAppsChanged, object: nil, queue: .main) { [weak self] _ in
                     GEMApps.clearIcons(); self?.deskView?.needsDisplay = true; GEMAppsWindowController.shared.view?.needsDisplay = true
                 },
+                // One of RetroMac's own windows coming to the front (a Read Me, a widget) is a window too.
+                nc.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { [weak self] _ in self?.followFront() },
                 nc.addObserver(forName: GEMRunning.changed, object: nil, queue: .main) { [weak self] note in
                     let paths = note.object as? Set<String> ?? []
                     self?.deskView?.runningChanged(paths); GEMAppsWindowController.shared.view?.runningChanged(paths)
@@ -102,6 +104,24 @@ final class GEMDesktopController {
         refreshTrash()
     }
 
+    /// Settings › Desktop resolution: the bar, the desktop and APPS are built again at the new scale.
+    func resolutionChanged() {
+        GEMChrome.scale = GEMChrome.scale(for: AppSettings.shared.gemResolution)
+        TitleBarOverlayController.shared.rebuild()   // the GEM bars over the windows change height too
+        guard bar != nil else { return }
+        let appsOpen = GEMAppsWindowController.shared.isVisible
+        hide()
+        update()
+        GEMAppsWindowController.shared.view?.rescale()
+        if appsOpen { GEMAppsWindowController.shared.show() }
+    }
+
+    /// The Desk title on screen: where a minimised window goes, the running programs being listed there.
+    var deskTitleScreenRect: NSRect? {
+        guard let v = barView, let w = v.window, w.isVisible else { return nil }
+        return w.convertToScreen(v.convert(GEMMenuBarView.titleRect(0), to: nil))
+    }
+
     /// The bar's height in points: the Atari's 19 units, or the Mac menu bar's when that is
     /// taller, so none of it shows below the rule (the strip under the rule is desktop).
     static func barHeight(on screen: NSScreen) -> CGFloat {
@@ -118,12 +138,18 @@ final class GEMDesktopController {
         GEMAppsWindowController.shared.keepOnScreen()
     }
 
-    /// The bar is up while the desktop has the focus: RetroMac (APPS, a GEM dialog), the Finder
-    /// with no window of its own in front, or right after a click on the desktop (P2).
-    private func followFront() {
+    /// The bar is up while the desktop has the focus: APPS or a GEM dialog in front, the Finder
+    /// or RetroMac with no window of theirs in front, or right after a click on the desktop. A
+    /// window active in front, any app's, takes the bar away and the Mac's menu bar is back (P2).
+    func followFront() {
         let front = NSWorkspace.shared.frontmostApplication
-        if front == nil || front?.processIdentifier == getpid() { setBar(true); return }
-        if front?.bundleIdentifier == "com.apple.finder" { setBar(!Self.windowInFront(of: front!.processIdentifier)); return }
+        guard let front else { setBar(true); return }
+        if front.processIdentifier == getpid() {
+            let key = NSApp.keyWindow
+            setBar(key == nil || key is GEMWindow || key is GEMDialogPanel || key === desk || key === bar)
+            return
+        }
+        if front.bundleIdentifier == "com.apple.finder" { setBar(!Self.windowInFront(of: front.processIdentifier)); return }
         setBar(false)
     }
 
@@ -224,6 +250,20 @@ extension GEMDesktopController {
             if let rep = PlatinumMenuController.shared.snapshot(GEMMenus.items("View"), look: .gem, hovered: 4) {
                 try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("gem-view-menu.png"))
             }
+            if let rep = PlatinumMenuController.shared.snapshot(GEMMenus.items("Desk"), look: .gem, hovered: 4) {
+                try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("gem-desk-menu.png"))
+            }
+            // A window bar as TitleBarOverlayController draws it over another app's window.
+            let g = GEMOverlayBar.units * GEMChrome.scale, w: CGFloat = 640
+            let bar = NSImage(size: NSSize(width: w, height: g), flipped: true) { r in
+                GEMOverlayBar.draw(r, title: "Mail – Inbox", front: true,
+                                   buttons: [(.close, NSRect(x: 0, y: 0, width: g, height: g)), (.minimize, NSRect(x: w - 2 * g + GEMChrome.scale, y: 0, width: g, height: g)),
+                                             (.maximize, NSRect(x: w - g, y: 0, width: g, height: g))], pressed: { _ in false })
+                return true
+            }
+            if let tiff = bar.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) {
+                try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("gem-window-bar.png"))
+            }
             let frame = GEMAppsWindowController.shared.view?.window?.frame ?? .zero
             try? "\(frame)".write(to: dir.appendingPathComponent("gem-apps-frame.txt"), atomically: true, encoding: .utf8)
             GEMAppsWindowController.shared.close()
@@ -245,14 +285,39 @@ final class GEMRunning {
         guard observers.isEmpty else { return }
         refresh()
         let ws = NSWorkspace.shared.notificationCenter
+        activated(NSWorkspace.shared.frontmostApplication)
         observers = [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification].map {
             ws.addObserver(forName: $0, object: nil, queue: .main) { [weak self] _ in self?.refresh() }
-        }
+        } + [ws.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
+            self?.activated(note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)
+        }]
     }
 
     func stop() { observers.forEach(NSWorkspace.shared.notificationCenter.removeObserver); observers = [] }
 
     func isRunning(_ url: URL) -> Bool { paths.contains(url.resolvingSymlinksInPath().path) }
+
+    /// Process ids, the last activated first.
+    private var order: [pid_t] = []
+    private func activated(_ app: NSRunningApplication?) {
+        guard let pid = app?.processIdentifier else { return }
+        order.removeAll { $0 == pid }; order.insert(pid, at: 0)
+    }
+
+    /// The programs the Desk menu lists: regular apps, RetroMac left out, the last used first;
+    /// those not seen in front since the theme came on follow, the latest started first.
+    func recent(_ apps: [NSRunningApplication] = NSWorkspace.shared.runningApplications) -> [NSRunningApplication] {
+        let listed = ApplicationMenuController.listedApps(apps)
+        let rank = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
+        return listed.sorted { a, b in
+            switch (rank[a.processIdentifier], rank[b.processIdentifier]) {
+            case let (x?, y?): return x < y
+            case (_?, nil): return true
+            case (nil, _?): return false
+            default: return (a.launchDate ?? .distantPast) > (b.launchDate ?? .distantPast)
+            }
+        }
+    }
 
     private func refresh() {
         let now = Set(NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular && !$0.isTerminated }
@@ -275,9 +340,14 @@ enum GEMMenus {
         let none = sel.apps.isEmpty && sel.desk.isEmpty
         switch title {
         case "Desk":
+            // The running programs after a rule, the last used first; a click brings one forward.
+            let running = GEMRunning.shared.recent().map { app in
+                PlatinumMenuItem.action("  " + (app.localizedName ?? app.bundleIdentifier ?? "?")) { ApplicationMenuController.bringForward(app) }
+            }
             return [.action("Desktop Info...") { GEMDialog.desktopInfo() },
                     .separator(),
                     .action("RetroMac Applications...") { _ = c.openApps() }]
+                + (running.isEmpty ? [] : [.separator()] + running)
         case "File":
             return [.action("Open", dimmed: none) { c.openSelection() },
                     .action("Show Info...", dimmed: none) { c.showInfo() },

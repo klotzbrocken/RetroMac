@@ -18,7 +18,12 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   every running app. The View menu has the Falcon's full order: Sort by Name, Date, Size, Type
   or No sort, Size to Fit and Set Color & Style for the desktop's colour and pattern. The icons
   are a new set of 34 originals and adaptations with their selected pictures; your own icon
-  for an app comes first. A Finder window in front gets the Mac's menu bar back.
+  for an app comes first. The Desk menu lists the running programs under a rule, the last
+  used first; one click brings it forward. Any window active in front, a Finder window or one
+  of RetroMac's own included, puts the Mac's menu bar back in place of GEM's. With Title bars
+  on, every window wears GEM's bar: close box, title, MultiTOS's iconify box and the full box,
+  and a window minimises up into the Desk menu. Settings › Themes › Desktop resolution offers
+  "TOS original" and "50%", which draws the desktop, its windows and bars at half the size.
 
 ## 3.1.1
 

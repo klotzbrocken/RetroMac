@@ -597,6 +597,13 @@ final class AppSettings: ObservableObject {
     @Published var titleBarDragMode: String {
         didSet { defaults.set(titleBarDragMode, forKey: "titleBarDragMode") }
     }
+    /// Atari TOS's desktop resolution: "original" (two points a Falcon pixel) or "half".
+    @Published var gemResolution: String {
+        didSet {
+            defaults.set(gemResolution, forKey: "gemResolution")
+            if gemResolution != oldValue { GEMDesktopController.shared.resolutionChanged() }
+        }
+    }
     /// Bundle identifiers whose windows keep their native title bar.
     @Published var themeTitleBarsExcludedApps: [String] {
         didSet {
@@ -1366,6 +1373,7 @@ final class AppSettings: ObservableObject {
         themeWindowBorders = defaults.bool(forKey: "themeWindowBorders")
         themeTitleBars = defaults.bool(forKey: "themeTitleBars")
         titleBarDragMode = defaults.string(forKey: "titleBarDragMode") ?? "era"
+        gemResolution = defaults.string(forKey: "gemResolution") ?? "original"
         themeTitleBarsExcludedApps = Self.withOwnChromeExcluded(defaults.stringArray(forKey: "themeTitleBarsExcludedApps") ?? [], defaults: defaults)
         win98Scheme = defaults.string(forKey: "win98Scheme") ?? ""
         trayMessenger = defaults.string(forKey: "trayMessenger") ?? "msn"

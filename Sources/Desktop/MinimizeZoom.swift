@@ -24,6 +24,7 @@ final class MinimizeZoom {
         let platinumWithoutDock = config.chrome?.style == "macos9" && config.dock.dockStyle == "none"
         return config.isControlStripModules || platinumWithoutDock || config.hasTaskButtons || intoDockIcon
             || config.chrome?.style == "kde"   // into the button on kwm's taskbar
+            || config.chrome?.style == "gem"   // up into GEM's Desk menu, where the running programs are
     }
 
     /// Halloween: its fireballs stand in for the lights, so the Mac's own minimise would show the

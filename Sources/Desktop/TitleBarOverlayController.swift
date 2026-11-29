@@ -43,6 +43,7 @@ final class TitleBarOverlayController {
         case cde                               // Solaris 8's CDE (dtwm): menu box left, minimise and maximise right
         case photon                            // QNX 6.2.1's Photon: menu box left, minimise, maximise, then close right
         case kde                               // KDE 1.0's kwm: icon and pin left, iconify, maximise and close right
+        case gem                               // Atari TOS 4.04's GEM: close box left, MultiTOS's iconify and the full box right
         case beos                              // BeOS R5: the yellow tab, only as wide as its title, close box left, zoom box right
         case nextstep                          // NeXTSTEP: miniaturize left, close right, the bar black on the key window
         case amiga                             // AmigaOS 4.1: closer left, title left, iconify, zoom and depth right
@@ -57,7 +58,7 @@ final class TitleBarOverlayController {
         var doubleClickAction: ChromeButtonKind? {
             switch self {
             case .platinum, .system7: return .collapse
-            case .system6, .nextstep: return nil
+            case .system6, .nextstep, .gem: return nil
             case .amiga: return .zoom
             case .win31, .win98, .luna, .aero, .cde, .photon, .kde: return .zoom
             case .aqua, .snowLights, .fireLights, .beos: return .minimize   // BeOS: a double-click on the tab hid the window
@@ -146,6 +147,7 @@ final class TitleBarOverlayController {
         case "cde":         return .cde        // Solaris 8
         case "photon":      return .photon     // QNX 6.2.1
         case "kde":         return .kde        // KDE 1.0
+        case "gem":         return .gem        // Atari TOS 4.04
         case "beos":        return .beos
         case "nextstep":    return .nextstep
         case "amiga":       return .amiga      // AmigaOS 4.1 on the AmigaOne
@@ -172,6 +174,9 @@ final class TitleBarOverlayController {
             && WindowBorderController.skyLightAvailable
         if want { start() } else { stop(); restoreGeometryIfLeftOver() }
     }
+
+    /// Everything built again: a bar's height changed under the same style (TOS's desktop resolution).
+    func rebuild() { guard running else { return }; stop(); update() }
 
     private func start() {
         let newStyle = Self.style(for: RetroFrameTheme.key())
@@ -903,6 +908,7 @@ final class TitleBarOverlayController {
         case .cde:      return 20   // measured off Solaris 8: a 1 pt edge and a 19 pt bar
         case .photon:   return 21   // measured off QNX 6.2.1: black and #3F3F3F, then a 19 pt bar
         case .kde:      return 28   // kwm, KDE 1.1's 24 px a sixth up to sit with the taller taskbar
+        case .gem:      return GEMOverlayBar.units * GEMChrome.scale   // the APPS window's 20-unit gadgets, at the desktop's resolution
         case .beos:     return 22
         case .nextstep: return 22
         case .amiga:    return AmigaChrome.barHeight   // measured off the 2008 AmigaOne screenshots
@@ -1814,8 +1820,10 @@ final class TitleBarOverlayController {
                                                    patch: o.patch, icon: icon)
             } else {
                 // KDE: into kwm's taskbar at the top, which is not the dock's.
+                // TOS: up into the Desk title, where the running programs are listed.
                 let button = DockController.shared.taskButtonScreenRect(for: w)
                     ?? (KDEDesktopController.isActiveTheme ? KDEDesktopController.shared.taskButtonScreenRect(for: w) : nil)
+                    ?? (GEMDesktopController.isActiveTheme ? GEMDesktopController.shared.deskTitleScreenRect : nil)
                 if button != nil || ThemeManager.shared.activeTheme?.config.hasTaskButtons != true {
                     zoomed = MinimizeZoom.shared.begin(wid: wid, windowBounds: o.bounds, bar: o.panel, barView: o.view,
                                                        patch: o.patch, target: button)
@@ -2273,6 +2281,16 @@ final class TitleBarOverlayView: NSView {
                 tracker.add(k, r, interactive: true)
                 buttonRects.append((k, r))
             }
+        case .gem:
+            // GEM's window: the close box at the left end, the full box at the right; between it
+            // and the title MultiTOS's iconify box (AES 4.1, 1993), the one way a window left.
+            let g = GEMOverlayBar.units * GEMChrome.scale, s = GEMChrome.scale
+            let full = NSRect(x: w - g, y: 0, width: g, height: g)
+            let iconify = NSRect(x: full.minX - g + s, y: 0, width: g, height: g)
+            for (k, r) in [(ChromeButtonKind.close, NSRect(x: 0, y: 0, width: g, height: g)), (.minimize, iconify), (.maximize, full)] {
+                tracker.add(k, r, interactive: true)
+                buttonRects.append((k, r))
+            }
         case .win98:
             // 20x18 bevel buttons, the theme's own size: [min][max], a 2 pt gap, [close].
             let bw: CGFloat = 20, bh: CGFloat = 18
@@ -2323,6 +2341,7 @@ final class TitleBarOverlayView: NSView {
         case .cde:        drawCDE(b)
         case .photon:     drawPhoton(b)
         case .kde:        drawKDE(b)
+        case .gem:        GEMOverlayBar.draw(b, title: title, front: isFront, buttons: buttonRects, pressed: { [tracker] in tracker.state(for: $0) == .pressed })
         case .beos:       drawBeOS(b)
         case .amiga:      drawAmiga(b)
         case .nextstep:   drawNextstep(b)

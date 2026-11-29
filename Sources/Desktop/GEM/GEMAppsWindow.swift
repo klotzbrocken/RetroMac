@@ -235,6 +235,7 @@ final class GEMAppsWindowController {
             window = w
         }
         keepOnScreen()
+        view?.rescale()   // the desktop resolution may have changed while it was closed
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)   // an APPS window already open comes forward
         view?.rescan()

@@ -635,6 +635,15 @@ struct DockSettingsTab: View {
                subtitle: "Changes to macOS itself while the theme is on. All of them are undone when it goes off.",
                bodyPadding: 0) {
             VStack(spacing: 0) {
+                if selectedThemeConfig?.chrome?.style == "gem" {
+                    RMRow(label: "Desktop resolution", hint: "TOS original draws each Falcon pixel as two points, as the theme was designed; 50% draws the menu bar, icons and windows at half that size, with room for more.") {
+                        Picker("", selection: $settings.gemResolution) {
+                            Text("TOS original").tag("original")
+                            Text("50%").tag("half")
+                        }
+                        .labelsHidden().pickerStyle(.menu).frame(width: 160)
+                    }
+                }
                 RMRow(label: "Window borders", hint: "A border around every window in the theme's colours.") {
                     toggle($settings.themeWindowBorders)
                     // No onChange: AppSettings.didSet already drives WindowBorderController.update().

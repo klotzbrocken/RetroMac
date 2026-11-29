@@ -131,4 +131,27 @@ final class AtariTOSTests: XCTestCase {
         XCTAssertFalse(r.apps.contains { $0.url.path == "/elsewhere/Other.app" }, "not under a located place")
         XCTAssertEqual(r.remember, [away + "/Tool.app"])
     }
+
+    /// The Desk menu lists the running programs after a rule, RetroMac itself left out.
+    func testDeskMenuListsTheRunningPrograms() {
+        let titles = GEMMenus.items("Desk").map(\.title)
+        XCTAssertEqual(Array(titles.prefix(3)).filter { !$0.isEmpty }, ["Desktop Info...", "RetroMac Applications..."])
+        let listed = GEMRunning.shared.recent()
+        XCTAssertFalse(listed.contains { $0.processIdentifier == getpid() })
+        XCTAssertEqual(titles.count, listed.isEmpty ? 3 : 4 + listed.count)
+        XCTAssertTrue(titles.dropFirst(4).allSatisfy { $0.hasPrefix("  ") }, "indented as GEM listed its accessories")
+    }
+
+    /// GEM's bars over the windows: the APPS window's 20-unit row at either desktop resolution.
+    func testGEMTitleBarsAndTheDesktopResolution() {
+        XCTAssertEqual(TitleBarOverlayController.style(for: "gem"), .gem)
+        XCTAssertEqual(GEMChrome.scale(for: "original"), 2); XCTAssertEqual(GEMChrome.scale(for: "half"), 1); XCTAssertEqual(GEMChrome.scale(for: nil), 2)
+        let before = GEMChrome.scale
+        defer { GEMChrome.scale = before }
+        GEMChrome.scale = 2; XCTAssertEqual(TitleBarOverlayController.stripHeight(.gem), 40)
+        GEMChrome.scale = 1; XCTAssertEqual(TitleBarOverlayController.stripHeight(.gem), 20)
+        let v = GEMView(frame: NSRect(x: 0, y: 0, width: 400, height: 200))
+        XCTAssertEqual(v.bounds.size, NSSize(width: 400, height: 200), "one unit a point at 50%")
+    }
 }
+

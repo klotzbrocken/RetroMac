@@ -5,8 +5,10 @@ import AppKit
 /// Measures are GEM units, one Falcon pixel each, drawn at `scale` points (`GEMView`).
 enum GEMChrome {
     /// Points per GEM unit. The Lastenheft "Überarbeitung Atari TOS 4.04" doubles the Falcon's
-    /// 640 × 480 pixels, so a 32 × 32 icon is 64 points and a GEM view's bounds are half its frame.
-    static let scale: CGFloat = 2
+    /// 640 × 480 pixels ("TOS original", a 32 × 32 icon is 64 points); the "50%" desktop
+    /// resolution in Settings draws a unit as one point, everything at half that size.
+    static var scale: CGFloat = scale(for: UserDefaults.standard.string(forKey: "gemResolution"))
+    static func scale(for resolution: String?) -> CGFloat { resolution == "half" ? 1 : 2 }
 
     /// The free desktop, RGB 158/190/255 in the blue series; the turquoise #00AAA9 of the second
     /// 4.04 picture was another user's setting, offered in Set Color & Style.
@@ -291,10 +293,51 @@ class GEMView: NSView {
     override init(frame: NSRect) { super.init(frame: frame); rescale() }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
     override func setFrameSize(_ s: NSSize) { super.setFrameSize(s); rescale() }
-    private func rescale() {
+    func rescale() {
         let b = NSSize(width: frame.width / GEMChrome.scale, height: frame.height / GEMChrome.scale)
         if bounds.size != b { setBoundsSize(b) }
     }
     /// A size in units as the frame size in points.
     static func points(_ s: NSSize) -> NSSize { NSSize(width: s.width * GEMChrome.scale, height: s.height * GEMChrome.scale) }
+}
+
+/// GEM's window bar over other apps' windows (TitleBarOverlayController's `.gem`): the APPS
+/// window's top row, drawn in GEM units at the desktop's resolution. Grey gadgets in black lines,
+/// the title centred in the 8 × 16 font; behind, the marks turn white, as in the Falcon's windows.
+enum GEMOverlayBar {
+    static let units: CGFloat = 20
+
+    static func draw(_ b: NSRect, title: String, front: Bool, buttons: [(ChromeButtonKind, NSRect)], pressed: (ChromeButtonKind) -> Bool) {
+        let s = GEMChrome.scale
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current?.cgContext.scaleBy(x: s, y: s)
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        let w = (b.width / s).rounded(.down), g = units
+        let ink: NSColor = front ? .black : .white
+        func unit(_ r: NSRect) -> NSRect { NSRect(x: r.minX / s, y: r.minY / s, width: r.width / s, height: r.height / s) }
+        func gadget(_ r: NSRect, down: Bool) {
+            GEMChrome.outline(r)
+            if down { NSColor.black.setFill(); r.insetBy(dx: 1, dy: 1).fill() } else { GEMChrome.raised(r.insetBy(dx: 1, dy: 1)) }
+        }
+        let left = buttons.filter { $0.0 == .close }.map { unit($0.1).maxX }.max() ?? 0
+        let right = buttons.filter { $0.0 != .close }.map { unit($0.1).minX }.min() ?? w
+        let bar = NSRect(x: left - 1, y: 0, width: right - left + 2, height: g)
+        gadget(bar, down: false)
+        let maxChars = max(0, Int((bar.width - 16) / GEMChrome.charW))
+        let t = title.count > maxChars ? String(title.prefix(max(0, maxChars - 1))) + "…" : title
+        GEMChrome.text(t, at: NSPoint(x: (bar.midX - GEMChrome.textWidth(t) / 2).rounded(), y: 2), color: ink)
+        for (k, r0) in buttons {
+            let r = unit(r0), down = pressed(k)
+            gadget(r, down: down)
+            let c: NSColor = down ? .white : ink
+            switch k {
+            case .close: GEMChrome.bitmap(GEMChrome.closeMark, at: NSPoint(x: (r.midX - 3).rounded(.down), y: (r.midY - 5).rounded(.down)), color: c)
+            case .maximize: GEMChrome.bitmap(GEMChrome.fullMark, at: NSPoint(x: (r.midX - 3).rounded(.down), y: (r.midY - 6).rounded(.down)), color: c)
+            default:
+                // MultiTOS's iconify box: the window, and the small one it becomes in its bottom left corner.
+                GEMChrome.bitmap(["#########", "#.......#", "#.......#", "#.......#", "####....#", "####....#", "####....#", "####....#", "#########"],
+                                 at: NSPoint(x: (r.midX - 4).rounded(.down), y: (r.midY - 4).rounded(.down)), color: c)
+            }
+        }
+    }
 }
