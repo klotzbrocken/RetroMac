@@ -14,7 +14,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   right column, highlighting in Slate's amber, its All Programs list too, standing right on the taskbar with Log Off and Turn Off Computer at its bottom right. Internet and E-mail at its top are your default browser and mail program; the
   right column opens Documents, Photos and Videos, Music, Computer, Contacts, Games, Control
   Panel, Printers and the other places on your Mac. The Sidebar runs the whole right edge from top to bottom, as wide and laid out as in build 4074 at 1024 × 768 and scaled with your screen's height,
-  with a search field, a slide show of a folder you choose, Quick Launch, the tray and the clock
+  with a search field, a slide show of a folder you choose, Quick Launch with the programs pinned to the taskbar (which then leaves its own out), the tray and the clock
   at its foot, each tile dragged up or down to a new place or moved and removed from the options behind its triangle, and the taskbar stops beside it; closed, the clock and tray are back on the
   taskbar. It opens the first time and remembers whether you closed it. The build stamp sits in the corner, as a
   picture only. Icons from the 4051 client; the golden field and Bliss (4051) as wallpapers.

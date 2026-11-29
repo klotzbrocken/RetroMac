@@ -1054,7 +1054,8 @@ final class DockView: NSView {
                 // tiles) | separator | task buttons (one elongated button per open window).
                 // Windows 95 had no Quick Launch bar (it arrived with IE4/Win98) → skip it entirely.
                 let quickLaunchStart = x
-                if theme.showQuickLaunch {
+                // Longhorn's open Sidebar holds Quick Launch, so the taskbar has none (4074).
+                if theme.showQuickLaunch && !SidebarController.shared.holdsQuickLaunch {
                     if hasShowDesktop {
                         addShowDesktopItem(frame: NSRect(x: x, y: barRect.minY + (barRect.height - iconSize) / 2,
                                                          width: iconSize, height: iconSize),

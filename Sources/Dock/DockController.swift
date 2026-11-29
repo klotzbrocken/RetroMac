@@ -506,6 +506,7 @@ final class DockController {
     /// Longhorn's Sidebar opened or closed: the taskbar ends at it or runs to the edge again,
     /// and its clock and tray move into the Sidebar or come back.
     func sidebarChanged() {
+        dockView?.rebuildItems()   // Quick Launch moves between the taskbar and the Sidebar
         repositionWindow()
         dockView?.needsLayout = true
         dockView?.needsDisplay = true

@@ -35,6 +35,8 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
     /// True while the theme has a Sidebar at all (whether or not the user closed it).
     var isAvailable: Bool { !AppSettings.shared.dockOnly && ThemeManager.shared.activeTheme?.config.sidebar != nil }
     var isShown: Bool { panel != nil }
+    /// Longhorn's Sidebar with its Quick Launch tile on: the taskbar leaves its own out.
+    var holdsQuickLaunch: Bool { isShown && loadedSkin == "longhorn" && gadgets.contains("quicklaunch") }
 
     /// Longhorn's Sidebar runs the full height of the right edge, so the taskbar stops short of it.
     func taskbarInset(on screen: NSScreen) -> CGFloat {
@@ -72,6 +74,7 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
         defer { if hadTaskbarRoom { DockController.shared.sidebarChanged() } }
         timer?.invalidate(); timer = nil
         slideTimer?.invalidate(); slideTimer = nil
+        if let o = appsObserver { NotificationCenter.default.removeObserver(o); appsObserver = nil }
         if let o = screenObserver { NotificationCenter.default.removeObserver(o); screenObserver = nil }
         if let wv = webView {
             wv.stopLoading()
@@ -131,11 +134,13 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
         loadedSkin = skin ?? ""
         if skin == "longhorn" {
             slideTimer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in self?.nextSlide() }
+            appsObserver = NotificationCenter.default.addObserver(forName: .dockAppsChanged, object: nil, queue: .main) { [weak self] _ in self?.pushLaunchers() }
             DockController.shared.sidebarChanged()
         }
     }
 
     private var topInset: CGFloat = 17
+    private var appsObserver: NSObjectProtocol?
     private func pushTopInset() {
         let h = loadedSkin == "longhorn" ? "\(Int(max(17, topInset / zoom)))px" : ""   // page pixels, before the zoom
         webView?.evaluateJavaScript("document.getElementById('bar').style.height='\(h)'")
@@ -245,9 +250,8 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
     }
 
     /// Quick Launch: the default browser and mail program, each by its themed icon.
-    private var launchers: [String] {
-        ["https://", "mailto:"].compactMap { NSWorkspace.shared.urlForApplication(toOpen: URL(string: $0)!).flatMap { Bundle(url: $0)?.bundleIdentifier } }
-    }
+    /// The taskbar's Quick Launch: the apps pinned to it, in its order.
+    private var launchers: [String] { AppManager.shared.apps.map(\.bundleID) }
     private func pushLaunchers() {
         let items = launchers.map { bid -> String in
             let png = ThemeManager.shared.icon(for: bid, size: 32).tiffRepresentation.flatMap { NSBitmapImageRep(data: $0)?.representation(using: .png, properties: [:]) }
@@ -338,6 +342,7 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
         gadgets = list
         pushGadgets()
         if id == "slideshow" { nextSlide() }
+        if id == "quicklaunch" { DockController.shared.sidebarChanged() }
     }
 
     /// 4051's tile options, behind the triangle at a tile's top right: Move Up, Move Down and
@@ -356,6 +361,7 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
         menu.addItem(.separator())
         add("Remove from Sidebar") { [weak self] in
             self?.gadgets.removeAll { $0 == id }; self?.pushGadgets()
+            if id == "quicklaunch" { DockController.shared.sidebarChanged() }
         }
         if id == "slideshow" { add("Properties…") { [weak self] in self?.chooseSlideFolder() } }
         menu.popUp(positioning: nil, at: point, in: view)
