@@ -95,7 +95,7 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
         let cfg = WKWebViewConfiguration()
         cfg.websiteDataStore = .nonPersistent()   // a bundled page with nothing to keep
         cfg.userContentController.add(self, name: "sidebar")
-        let wv = WKWebView(frame: .zero, configuration: cfg)
+        let wv = FirstMouseWebView(frame: .zero, configuration: cfg)
         wv.navigationDelegate = self
         wv.autoresizingMask = [.width, .height]
         wv.setValue(false, forKey: "drawsBackground")
@@ -291,6 +291,7 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
         // A gadget dragged to a new place: the order of those on show, top down.
         if let order = body["order"] as? [String] { gadgets = order.filter { id in allGadgets.contains { $0.id == id } }; return }
         guard let x = body["x"] as? Double, let y = body["y"] as? Double else { return }
+        if let tile = body["tile"] as? String { tileMenu(tile, at: NSPoint(x: x, y: y), in: wv); return }
         // The "+" and a right-click both open this: which gadgets to show (Vista's "Add Gadgets"
         // gallery, cut down to a list) and "Close Sidebar".
         let menu = NSMenu()
@@ -327,4 +328,39 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
         pushGadgets()
         if id == "slideshow" { nextSlide() }
     }
+
+    /// 4051's tile options, behind the triangle at a tile's top right: Move Up, Move Down and
+    /// Remove from Sidebar, and the slide show's Properties (its folder).
+    private func tileMenu(_ id: String, at point: NSPoint, in view: NSView) {
+        let list = gadgets
+        guard let i = list.firstIndex(of: id) else { return }
+        let menu = NSMenu(); menu.autoenablesItems = false
+        func add(_ title: String, _ enabled: Bool = true, _ run: @escaping () -> Void) {
+            let item = NSMenuItem(title: title, action: #selector(MenuAction.run(_:)), keyEquivalent: "")
+            let action = MenuAction(run); item.target = action; item.representedObject = action
+            item.isEnabled = enabled; menu.addItem(item)
+        }
+        add("Move Up", i > 0) { [weak self] in self?.move(id, by: -1) }
+        add("Move Down", i < list.count - 1) { [weak self] in self?.move(id, by: 1) }
+        menu.addItem(.separator())
+        add("Remove from Sidebar") { [weak self] in
+            self?.gadgets.removeAll { $0 == id }; self?.pushGadgets()
+        }
+        if id == "slideshow" { add("Properties…") { [weak self] in self?.chooseSlideFolder() } }
+        menu.popUp(positioning: nil, at: point, in: view)
+    }
+
+    func move(_ id: String, by step: Int) {
+        var list = gadgets
+        guard let i = list.firstIndex(of: id), list.indices.contains(i + step) else { return }
+        list.swapAt(i, i + step)
+        gadgets = list
+        pushGadgets()
+    }
+}
+
+/// The Sidebar is a panel of an app that is rarely active: the click that makes it key has to
+/// reach the page too, or a tile could never be dragged with the first press.
+private final class FirstMouseWebView: WKWebView {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }

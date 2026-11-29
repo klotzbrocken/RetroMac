@@ -15,7 +15,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   right column opens Documents, Photos and Videos, Music, Computer, Contacts, Games, Control
   Panel, Printers and the other places on your Mac. The Sidebar runs the whole right edge from top to bottom
   with a search field, a slide show of a folder you choose, Quick Launch, the tray and the clock
-  at its foot, each tile dragged up or down to a new place, and the taskbar stops beside it; closed, the clock and tray are back on the
+  at its foot, each tile dragged up or down to a new place or moved and removed from the options behind its triangle, and the taskbar stops beside it; closed, the clock and tray are back on the
   taskbar. It opens the first time and remembers whether you closed it. The build stamp sits in the corner, as a
   picture only. Icons from the 4051 client; the golden field and Bliss (4051) as wallpapers.
 

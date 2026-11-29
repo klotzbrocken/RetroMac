@@ -15,6 +15,7 @@
   #gadgets { display:flex; flex-direction:column; align-items:center; gap:12px; padding-top:6px; }
   .g { width:130px; display:none; filter:drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
   .g.dragging { opacity:.6; }
+  img { -webkit-user-drag:none; }   /* a picture would start the system's own drag instead of the tile's */
   .g.on { display:block; }
   canvas { display:block; }
 
@@ -265,8 +266,13 @@
     g.classList.remove('dragging'); dragEnd = Date.now();
     post({order: [].map.call(document.querySelectorAll('#gadgets .g.on'), function(t){ return t.id; })});
   });
-  // The click that ends a drag opens nothing.
-  document.addEventListener('click', function(e){ if (Date.now() - dragEnd < 300) { e.stopPropagation(); e.preventDefault(); } }, true);
+  // The click that ends a drag opens nothing; one on a Longhorn tile's triangle opens its options.
+  document.addEventListener('click', function(e){
+    if (Date.now() - dragEnd < 300) { e.stopPropagation(); e.preventDefault(); return; }
+    var g = skin == 'longhorn' && e.target.closest && e.target.closest('.g.on'); if (!g) return;
+    var r = g.getBoundingClientRect();
+    if (e.clientY - r.top < 12 && r.right - e.clientX < 16) { e.stopPropagation(); e.preventDefault(); post({tile: g.id, x: r.right - 8, y: r.top + 10}); }
+  }, true);
   window.setSkin = function(name){ skin = name; document.body.className = name; drawClock(); };
   // The slide show's next picture, a data URL from the chosen folder; none: the tile says so.
   window.setSlide = function(url){
