@@ -15,6 +15,22 @@
       2.3. DO NOT add an <enclosure> here — it can't be signed with the lost key.
     -->
     <item>
+      <title>Version 3.1.1 beta</title>
+      <pubDate>Sun, 29 Nov 2026 05:21:46 +0000</pubDate>
+      <sparkle:version>3.1.1</sparkle:version>
+      <sparkle:shortVersionString>3.1.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:channel>beta</sparkle:channel>
+      <description><![CDATA[
+        <h2>RetroMac 3.1.1</h2><h3>Fixes</h3><ul><li><b>OS X Mavericks shows the apps of its time with their own icons.</b> iPhoto, iMovie, GarageBand, Pages, Numbers, Keynote, iBooks and Reminders now wear the icons they had in 2013, where some showed an older version's picture: Pages no longer the ink pot, Keynote no longer the wooden lectern, iMovie no longer the gold star. GarageBand 10 and iPhoto are recognised by name too.</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/klotzbrocken/RetroMac/releases/download/v3.1.1/RetroMac-3.1.1-beta.dmg"
+        type="application/octet-stream"
+        sparkle:edSignature="DalZT7EenHLbJBhS0rFR1ekk5E7PwPbepLsDlpwhuGzuA/5/q4vwapivyD03G8qk1Z3QvFJ4RXSts1noEzpbAQ==" length="159813881"
+      />
+    </item>
+    <item>
       <title>Version 3.1</title>
       <pubDate>Sat, 28 Nov 2026 05:02:53 +0000</pubDate>
       <sparkle:version>3.1.0</sparkle:version>
@@ -72,21 +88,6 @@
         url="https://github.com/klotzbrocken/RetroMac/releases/download/v3.0.6/RetroMac.dmg"
         type="application/octet-stream"
         sparkle:edSignature="aFR4SjCl4SV9meNlDXltiifq1qNS0nTEZmuiEnVKlsryIsOiFAYfeWtwQd11tos1TAen6uuymYYALsKM4RhWCQ==" length="134218161"
-      />
-    </item>
-    <item>
-      <title>Version 3.0.5</title>
-      <pubDate>Sun, 15 Nov 2026 06:00:36 +0000</pubDate>
-      <sparkle:version>3.0.11</sparkle:version>
-      <sparkle:shortVersionString>3.0.5</sparkle:shortVersionString>
-      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[
-        <h2>RetroMac 3.0.5</h2><h3>New</h3><ul><li><b>Boot Phases.</b> The two boot-screen switches are now one slider with three stops (Settings ▸ Dock ▸ Behaviour and the Setup Assistant): *Desktop* switches a theme on straight away, *OS Boot → Desktop* plays its boot as before, *Firmware → OS Boot → Desktop* starts with the machine's firmware. Each theme can keep its own choice. A new install starts on Desktop; an existing one keeps what it had (boot screens on → OS Boot). VoiceOver and Reduce Motion go straight to the desktop.</li><li><b>A BIOS you can enter.</b> The Windows themes start with their PC's firmware: AMIBIOS of 1992 for Windows 3.1, Award Modular BIOS v4.51PG for 95, 98 and Me, Phoenix - AwardBIOS v6.00PG for XP, Vista and 7. The POST counts this Mac's real memory and names its real processor and model, the Energy Star mark included. DEL (or the delete key) opens the CMOS setup: every page can be walked with the arrow keys and changed with PgUp/PgDn or +/-, F10 saves. Two settings do something: *Quick Power On Self Test* shortens the POST, *Boot Up Floppy Seek* makes the floppy drive seek (with the drive sounds on). The rest are kept as set, as CMOS kept them. The key that enters the setup can be chosen (Settings ▸ Dock ▸ Behaviour): DEL, which a Mac's delete key (⌫) also is, or F1, F2 or F10, and the POST names the one chosen.</li><li><b>New theme: Windows NT 4.0</b>, the Workstation edition (Build 1381, 1996, the shell before IE4's Desktop Update). 95's chrome and taskbar without Quick Launch; the desktop of a fresh install (My Computer, Network Neighborhood, Inbox, Internet Explorer, Recycle Bin, My Briefcase); the Start menu with NT's banner and program groups, whose Administrative Tools open the Mac's own (Disk Administrator is Disk Utility, Event Viewer the Console, Performance Monitor the Activity Monitor). On *Firmware* it boots through an Award BIOS, the OS Loader V4.0 menu, NTDETECT, the blue kernel screen with this Mac's processors and memory, then NT's start-up screen on teal and the desktop: no log-on box, nothing asks for a password. The wallpaper centres NT's start-up artwork on teal #058182.</li><li><b>All Programs in the Windows Start menus.</b> A new folder at the top of Programs lists every app on the Mac, sorted into Communication, Design, Games, Multimedia, Office, Online and System Tools by the app's own App Store category (and a list of well-known apps that have none, like the browsers); the rest follows below the folders. Everything else in the menu stays where it was.</li><li><b>Windows NT 4.0's program groups are filled.</b> Accessories holds Calculator, Clock, Imaging, Notepad, Paint and WordPad, with Games (Minesweeper, Solitaire) and Multimedia (CD Player, Media Player, Sound Recorder, Volume Control); Administrative Tools adds Command Prompt and User Manager; Startup lists what the Mac opens at login.</li></ul><h3>Fixes</h3><ul><li><b>Folders inside the Start menu's flyouts open.</b> A folder in a flyout (All Programs ▸ Office, Accessories ▸ Games) showed its arrow and did nothing; it now opens its own flyout beside it, on hover, on a click or with the arrow keys.</li><li><b>No desktop through the corners under a theme's title bar.</b> A window opened before the bars went on keeps macOS's rounded corners until its app restarts, and under the square bar the desktop showed through them. A band in the window's own colour now sits behind the top of every barred window: the window hides it, except in those corners.</li><li><b>A click on a taskbar button brings its window to the front again.</b> The window came up inside its app but stayed behind the front one: the window server's front-process call RetroMac used reports success on macOS 27.3 and changes nothing. The app is now brought to the front through Accessibility as well.</li><li><b>Settings ▸ Dock: the theme dropdown picks, "Show theme now" switches.</b> Picking a theme no longer switches the Mac to it on the spot; the settings below it show the picked theme, and "Show theme now" (formerly "Show dock now", which with a theme on did nothing visible) turns it on. The button greys out while the picked theme is the one running.</li><li><b>Mac OS 9.2 Classic's desktop icons are as large as Mac OS 9 (authentic)'s</b>: 32 points instead of the dock's 28.</li><li><b>The menu-bar strip in the Mac themes' wallpaper reaches every display.</b> Coming from a theme that hides the menu bar (the Windows ones), a display without a notch kept the plain wallpaper: macOS still reported no menu bar there when the picture was painted. RetroMac now reads the bar from the window server and paints again once the bar is back.</li><li><b>Mountain Lion keeps Applications in the dock again</b>, as a grid stack next to Downloads.</li><li><b>Snow Leopard's and Mountain Lion's traffic lights sit a point higher</b>, level with the title; on the real buttons' centres the gel orbs looked as if they hung low.</li><li><b>Windows 95 shows the MS-DOS Prompt icon of Windows 98</b>, as Windows NT 4.0 now does.</li><li><b>A boot screen left over from a quick theme switch no longer touches the next one.</b> The first switch's video deadline could stop the second one's video and run its switch.</li><li><b>A theme's boot video stays inside the theme</b>, like every other file it names.</li></ul>
-      ]]></description>
-      <enclosure
-        url="https://github.com/klotzbrocken/RetroMac/releases/download/v3.0.5/RetroMac.dmg"
-        type="application/octet-stream"
-        sparkle:edSignature="V/aT6VNvYDkO2rWfApHyBr1Uwcb9fFjzLnCD5TpiFzeYMZFLbufwmL21pmP4hwiLBTseHq2Pz7tjjQ8xOZC2CA==" length="135901488"
       />
     </item>
     <item>
