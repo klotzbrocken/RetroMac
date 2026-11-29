@@ -512,6 +512,20 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
         submenuPanel = nil
     }
 
+    /// The footer's two buttons: XP's halves; Longhorn packs both at the right, Turn Off
+    /// Computer at the edge and Log Off beside it (4051, Maik's screenshot).
+    func footerButtons() -> (logOff: NSRect, shutDown: NSRect) {
+        let bw = borderWidth, h = footerHeight
+        guard slate else {
+            return (NSRect(x: bw, y: bw, width: bounds.width / 2 - bw, height: h),
+                    NSRect(x: bounds.width / 2, y: bw, width: bounds.width / 2 - bw, height: h))
+        }
+        let font = NSFont.systemFont(ofSize: 11)
+        func width(_ s: String) -> CGFloat { 16 + 4 + (s as NSString).size(withAttributes: [.font: font]).width + 12 }
+        let off = NSRect(x: bounds.width - bw - 6 - width("Turn Off Computer"), y: bw, width: width("Turn Off Computer"), height: h)
+        return (NSRect(x: off.minX - 4 - width("Log Off"), y: bw, width: width("Log Off"), height: h), off)
+    }
+
     /// VoiceOver gets every row of both columns, All Programs and the two footer buttons as
     /// menu items, laid out the way `hitSection` walks them; pressing one is a click on it.
     private var axParts: [AccessibleHotspot] = []
@@ -539,8 +553,9 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
             y -= h
             if !item.isSeparator { add(item.title, NSRect(x: bw + leftColumnWidth, y: y, width: bounds.width - bw * 2 - leftColumnWidth, height: h), .right(i)) }
         }
-        add("Log Off", NSRect(x: bw, y: bw, width: bounds.width / 2 - bw, height: footerHeight), .logOff)
-        add("Turn Off Computer", NSRect(x: bounds.width / 2, y: bw, width: bounds.width / 2 - bw, height: footerHeight), .shutDown)
+        let buttons = footerButtons()
+        add("Log Off", buttons.logOff, .logOff)
+        add("Turn Off Computer", buttons.shutDown, .shutDown)
         axParts = parts
         return parts
     }
@@ -567,16 +582,11 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
         let bw = borderWidth
         let cHeight = contentHeight
 
-        // Footer area
+        // Footer area: Log Off and Turn Off Computer, nothing between them on Longhorn
         let footerTop = bw + footerHeight
         if point.y >= bw && point.y < footerTop {
-            // Log Off and Turn Off Computer buttons
-            let midX = bounds.width / 2
-            if point.x < midX {
-                return .logOff
-            } else {
-                return .shutDown
-            }
+            let buttons = footerButtons()
+            return buttons.logOff.contains(point) ? .logOff : buttons.shutDown.contains(point) ? .shutDown : nil
         }
 
         // Content area
@@ -916,11 +926,11 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
         // Log Off icon
         let logOffIconSize: CGFloat = 16
         let logOffTotalWidth = logOffIconSize + 4 + logOffSize.width
-        let logOffStartX = footerRect.minX + footerRect.width * 0.25 - logOffTotalWidth / 2
+        let buttons = footerButtons()
+        let logOffStartX = buttons.logOff.midX - logOffTotalWidth / 2
 
         if hoveredSection == .logOff {
-            let hoverRect = NSRect(x: footerRect.minX, y: footerRect.minY,
-                                   width: footerRect.width / 2, height: footerRect.height)
+            let hoverRect = buttons.logOff
             NSColor.white.withAlphaComponent(0.1).setFill()
             NSBezierPath(rect: hoverRect).fill()
         }
@@ -949,11 +959,10 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
 
         let shutDownIconSize: CGFloat = 16
         let shutDownTotalWidth = shutDownIconSize + 4 + shutDownSize.width
-        let shutDownStartX = footerRect.minX + footerRect.width * 0.75 - shutDownTotalWidth / 2
+        let shutDownStartX = buttons.shutDown.midX - shutDownTotalWidth / 2
 
         if hoveredSection == .shutDown {
-            let hoverRect = NSRect(x: footerRect.minX + footerRect.width / 2, y: footerRect.minY,
-                                   width: footerRect.width / 2, height: footerRect.height)
+            let hoverRect = buttons.shutDown
             NSColor.white.withAlphaComponent(0.1).setFill()
             NSBezierPath(rect: hoverRect).fill()
         }

@@ -14,6 +14,7 @@
   .hb.dim:hover { background:none; box-shadow:none; color:rgba(255,255,255,.35); }
   #gadgets { display:flex; flex-direction:column; align-items:center; gap:12px; padding-top:6px; }
   .g { width:130px; display:none; filter:drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+  .g.dragging { opacity:.6; }
   .g.on { display:block; }
   canvas { display:block; }
 
@@ -239,8 +240,33 @@
 
   window.update = function(d){ cpu = d.cpu; ram = d.ram; requestAnimationFrame(animate); };
   window.setGadgets = function(list){
+    var box = document.getElementById('gadgets');
     ['search','slideshow','quicklaunch','tray','clock','calendar','cpu'].forEach(function(id){ document.getElementById(id).classList.toggle('on', list.indexOf(id) >= 0); });
+    list.forEach(function(id){ var g = document.getElementById(id); if (g) box.appendChild(g); });   // the user's order
   };
+  // A gadget is dragged up or down the Sidebar to a new place; the order goes back to be kept.
+  var drag = null, dragEnd = 0;
+  document.getElementById('gadgets').addEventListener('mousedown', function(e){
+    if (e.button !== 0 || e.target.closest('input')) return;
+    var g = e.target.closest('.g.on'); if (g) drag = {g: g, y: e.clientY, moved: false};
+  });
+  document.addEventListener('mousemove', function(e){
+    if (!drag || (!drag.moved && Math.abs(e.clientY - drag.y) < 5)) return;
+    drag.moved = true; drag.g.classList.add('dragging');
+    var box = document.getElementById('gadgets'), before = null;
+    var tiles = [].filter.call(box.querySelectorAll('.g.on'), function(t){ return t !== drag.g; });
+    for (var i = 0; i < tiles.length; i++) { var r = tiles[i].getBoundingClientRect(); if (e.clientY < r.top + r.height / 2) { before = tiles[i]; break; } }
+    if (before) { if (drag.g.nextElementSibling !== before) box.insertBefore(drag.g, before); } else if (box.lastElementChild !== drag.g) box.appendChild(drag.g);
+  });
+  document.addEventListener('mouseup', function(){
+    if (!drag) return;
+    var g = drag.g, moved = drag.moved; drag = null;
+    if (!moved) return;
+    g.classList.remove('dragging'); dragEnd = Date.now();
+    post({order: [].map.call(document.querySelectorAll('#gadgets .g.on'), function(t){ return t.id; })});
+  });
+  // The click that ends a drag opens nothing.
+  document.addEventListener('click', function(e){ if (Date.now() - dragEnd < 300) { e.stopPropagation(); e.preventDefault(); } }, true);
   window.setSkin = function(name){ skin = name; document.body.className = name; drawClock(); };
   // The slide show's next picture, a data URL from the chosen folder; none: the tile says so.
   window.setSlide = function(url){

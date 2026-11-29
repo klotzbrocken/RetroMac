@@ -288,6 +288,8 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
         if let bid = body["launch"] as? String, launchers.contains(bid) { AppLauncher.launchOrActivate(bundleID: bid); return }
         if let q = body["search"] as? String { if !q.isEmpty { NSWorkspace.shared.showSearchResults(forQueryString: q) }; return }
         if let t = body["tray"] as? String { trayAction(t); return }
+        // A gadget dragged to a new place: the order of those on show, top down.
+        if let order = body["order"] as? [String] { gadgets = order.filter { id in allGadgets.contains { $0.id == id } }; return }
         guard let x = body["x"] as? Double, let y = body["y"] as? Double else { return }
         // The "+" and a right-click both open this: which gadgets to show (Vista's "Add Gadgets"
         // gallery, cut down to a list) and "Close Sidebar".
@@ -317,8 +319,9 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
         guard let id = sender.representedObject as? String else { return }
         var list = gadgets
         if let i = list.firstIndex(of: id) { list.remove(at: i) } else {
-            // Keep the Sidebar's own order whatever order they were ticked in.
-            list = allGadgets.map(\.id).filter { list.contains($0) || $0 == id }
+            // In after the gadget it follows in the Sidebar's own list, keeping the order the user dragged.
+            let before = allGadgets.map(\.id).prefix { $0 != id }.last(where: list.contains)
+            list.insert(id, at: before.flatMap { list.firstIndex(of: $0) }.map { $0 + 1 } ?? 0)
         }
         gadgets = list
         pushGadgets()

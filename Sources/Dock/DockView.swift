@@ -5028,7 +5028,8 @@ final class DockView: NSView {
         let panel = StartMenuPanel()
         startMenuPanel = panel
         panel.onClose = { [weak self] in self?.needsDisplay = true }
-        let pt = NSPoint(x: startButtonFrame.minX, y: startButtonFrame.maxY + 2)
+        // Longhorn's menu stands right on the taskbar (Maik's 4051 screenshot), XP's 2 pt above.
+        let pt = NSPoint(x: startButtonFrame.minX, y: startButtonFrame.maxY + (RetroFrameTheme.isLonghorn ? 0 : 2))
         panel.showXP(data: data, at: pt, in: self, startButtonRect: startButtonFrame)
     }
 
