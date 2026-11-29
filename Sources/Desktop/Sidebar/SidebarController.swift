@@ -12,7 +12,8 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
     static let width: CGFloat = 150
     static let vistaGadgets: [(id: String, title: String)] = [("clock", "Clock"), ("calendar", "Calendar"), ("cpu", "CPU Meter")]
     /// Longhorn 4051's tiles (Bild 7): a slide show, Quick Launch and the clock.
-    static let longhornGadgets: [(id: String, title: String)] = [("slideshow", "Slide Show"), ("quicklaunch", "Quick Launch"), ("clock", "Clock")]
+    static let longhornGadgets: [(id: String, title: String)] = [("search", "Search"), ("slideshow", "Slide Show"), ("quicklaunch", "Quick Launch"),
+                                                                 ("tray", "System Tray"), ("clock", "Clock")]
     private var skin: String? { ThemeManager.shared.activeTheme?.config.sidebar?.skin }
     private var allGadgets: [(id: String, title: String)] { skin == "longhorn" ? Self.longhornGadgets : Self.vistaGadgets }
     private var slideTimer: Timer?
@@ -35,6 +36,12 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
     var isAvailable: Bool { !AppSettings.shared.dockOnly && ThemeManager.shared.activeTheme?.config.sidebar != nil }
     var isShown: Bool { panel != nil }
 
+    /// Longhorn's Sidebar runs the full height of the right edge, so the taskbar stops short of it.
+    func taskbarInset(on screen: NSScreen) -> CGFloat {
+        guard loadedSkin == "longhorn", let p = panel, p.frame.intersects(screen.frame) else { return 0 }
+        return Self.width
+    }
+
     /// "Close Sidebar" sticks, across theme switches and launches, until it is opened again.
     private var userClosed: Bool {
         get { UserDefaults.standard.bool(forKey: "sidebarClosed" + themeSuffix) }
@@ -54,6 +61,8 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
     private var loadedSkin = ""
 
     func hide() {
+        let hadTaskbarRoom = loadedSkin == "longhorn" && panel != nil
+        defer { if hadTaskbarRoom { DockController.shared.sidebarChanged() } }
         timer?.invalidate(); timer = nil
         slideTimer?.invalidate(); slideTimer = nil
         if let o = screenObserver { NotificationCenter.default.removeObserver(o); screenObserver = nil }
@@ -76,6 +85,7 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
 
     private func show(defaultGadgets: [String]) {
         self.defaultGadgets = defaultGadgets
+        if panel == nil { loadedSkin = skin ?? "" }   // before the first reposition: Longhorn's runs full height
         // The taskbar may come up after the theme switch that calls this; look again once it has.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.reposition() }
         guard panel == nil else { reposition(); return }
@@ -114,6 +124,7 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
         loadedSkin = skin ?? ""
         if skin == "longhorn" {
             slideTimer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in self?.nextSlide() }
+            DockController.shared.sidebarChanged()
         }
     }
 
@@ -123,8 +134,10 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
         // With the menu bar hidden its strip still slides in under the pointer and takes the
         // click, so the "+" has to sit below it either way.
         f.size.height = min(f.height, screen.frame.maxY - NSStatusBar.system.thickness - f.minY)
+        // Longhorn's runs down to the screen's foot beside the taskbar (4051 Bild 7, 4074).
+        if loadedSkin == "longhorn" { f.size.height += f.minY - screen.frame.minY; f.origin.y = screen.frame.minY }
         // Stop at the taskbar, as Vista's did.
-        if let bar = DockController.shared.barScreenFrame, bar.intersects(f), bar.maxY < f.maxY - 100 {
+        else if let bar = DockController.shared.barScreenFrame, bar.intersects(f), bar.maxY < f.maxY - 100 {
             f.size.height = f.maxY - bar.maxY; f.origin.y = bar.maxY
         }
         panel.setFrame(NSRect(x: f.maxX - Self.width, y: f.minY, width: Self.width, height: f.height), display: true)
@@ -152,7 +165,7 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
         if let skin { webView.evaluateJavaScript("window.setSkin && window.setSkin('\(skin)')") }
         pushGadgets()
         sample()
-        if skin == "longhorn" { pushLaunchers(); nextSlide() }
+        if skin == "longhorn" { pushLaunchers(); pushTray(); nextSlide() }
     }
 
     // MARK: - Longhorn's tiles
@@ -216,6 +229,26 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
         webView?.evaluateJavaScript("window.setLaunchers && window.setLaunchers([\(items.joined(separator: ","))])")
     }
 
+    /// The tray 4074 put in the Sidebar: the speaker and the messenger, as on the taskbar.
+    private func pushTray() {
+        func png(_ file: String) -> String {
+            let data = ThemeManager.shared.activeTheme?.iconResource(file).flatMap { NSImage(contentsOf: $0)?.tiffRepresentation }
+                .flatMap { NSBitmapImageRep(data: $0)?.representation(using: .png, properties: [:]) }
+            return "data:image/png;base64," + (data?.base64EncodedString() ?? "")
+        }
+        let items = [("volume", "Volume", "volume.png"), ("messenger", "Messenger", DockView.trayMessengerIconName())]
+            .map { "{id:'\($0.0)',name:'\($0.1)',icon:'\(png($0.2))'}" }
+        webView?.evaluateJavaScript("window.setTray && window.setTray([\(items.joined(separator: ","))])")
+    }
+
+    private func trayAction(_ id: String) {
+        switch id {
+        case "volume": NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Sound-Settings.extension")!)
+        case "messenger": NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: "/System/Applications/Messages.app"), configuration: .init())
+        default: break
+        }
+    }
+
     @objc private func chooseSlideFolder() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true; panel.canChooseFiles = false
@@ -236,6 +269,8 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
     func userContentController(_ uc: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.name == "sidebar", let wv = webView, let body = message.body as? [String: Any] else { return }
         if let bid = body["launch"] as? String, launchers.contains(bid) { AppLauncher.launchOrActivate(bundleID: bid); return }
+        if let q = body["search"] as? String { if !q.isEmpty { NSWorkspace.shared.showSearchResults(forQueryString: q) }; return }
+        if let t = body["tray"] as? String { trayAction(t); return }
         guard let x = body["x"] as? Double, let y = body["y"] as? Double else { return }
         // The "+" and a right-click both open this: which gadgets to show (Vista's "Add Gadgets"
         // gallery, cut down to a list) and "Close Sidebar".

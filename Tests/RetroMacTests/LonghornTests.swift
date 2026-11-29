@@ -21,16 +21,15 @@ final class LonghornTests: XCTestCase {
             + ["documents", "recent", "photos", "music", "computer", "controlpanel", "printers", "hardware", "help", "search", "run", "logoff", "shutdown", "folder"].map { "lh_\($0).png" }
         for f in files { XCTAssertNotNil(theme.iconResource(f), f) }
         let sprite = try XCTUnwrap(theme.iconResource("start_slate.png").flatMap { NSImageRep(contentsOf: $0) })
-        XCTAssertEqual(sprite.pixelsHigh, 3 * 23, "normal, hover and pressed, imageres.dll 1157, 1158 and 1156")
+        XCTAssertEqual(sprite.pixelsHigh, 3 * 23, "imageres.dll 1156, the dark button with only the flag: normal, lighter, darker")
         XCTAssertEqual(c.wallpapers?.count, 2)
     }
 
-    func testSlateButtonsAndTheClockFaceShip() {
+    func testSlateButtonsShip() {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         for b in ["min", "max", "restore", "close"] { for s in ["", "-hover", "-active"] {
             XCTAssertTrue(FileManager.default.fileExists(atPath: root.appendingPathComponent("Resources/Chrome/slate/\(b)\(s)@2x.png").path), b + s)
         } }
-        XCTAssertTrue(FileManager.default.fileExists(atPath: root.appendingPathComponent("Resources/Widgets/Sidebar/longhorn-clock.png").path))
     }
 
     func testSlideShowFindsPicturesOneLevelDown() throws {

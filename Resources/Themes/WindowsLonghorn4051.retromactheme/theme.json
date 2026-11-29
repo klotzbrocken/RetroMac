@@ -120,8 +120,10 @@
   "desktopIconSize": 48,
   "sidebar": {
     "gadgets": [
+      "search",
       "slideshow",
       "quicklaunch",
+      "tray",
       "clock"
     ],
     "skin": "longhorn"

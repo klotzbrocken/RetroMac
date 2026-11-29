@@ -145,8 +145,9 @@ final class DockView: NSView {
         ThemeManager.shared.activeTheme?.config.hasStartButton ?? false
     }
 
+    /// Longhorn's open Sidebar holds the clock and the tray (4074's desktop), so the taskbar has none.
     private var hasClock: Bool {
-        ThemeManager.shared.activeTheme?.config.hasClock ?? false
+        (ThemeManager.shared.activeTheme?.config.hasClock ?? false) && !(RetroFrameTheme.isLonghorn && SidebarController.shared.isShown)
     }
 
     private var hasMagnification: Bool {

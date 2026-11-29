@@ -491,7 +491,7 @@ final class DockController {
         let width: CGFloat
         let height: CGFloat
         if theme?.isFullWidth == true {
-            width = screen.frame.width
+            width = screen.frame.width - SidebarController.shared.taskbarInset(on: screen)
             height = shortAxis
         } else {
             width = min(idealWidth * dynScale + effectiveHMagOverflow * 2, maxWidth)
@@ -503,6 +503,14 @@ final class DockController {
 
     /// The retro dock's frame on `screen` while it is actually on screen, else nil. Overlays
     /// that draw their own controls near an edge need this so they do not end up underneath it.
+    /// Longhorn's Sidebar opened or closed: the taskbar ends at it or runs to the edge again,
+    /// and its clock and tray move into the Sidebar or come back.
+    func sidebarChanged() {
+        repositionWindow()
+        dockView?.needsLayout = true
+        dockView?.needsDisplay = true
+    }
+
     func visibleDockFrame(on screen: NSScreen) -> NSRect? {
         guard let win = window, win.isVisible, win.alphaValue > 0.01 else { return nil }
         guard win.frame.intersects(screen.frame) else { return nil }
@@ -538,7 +546,7 @@ final class DockController {
 
         if config?.isFullWidth == true {
             let fullY = (position == "top") ? (screen.frame.maxY - height) : screen.frame.minY
-            return NSRect(x: screen.frame.minX, y: fullY, width: screen.frame.width, height: height)
+            return NSRect(x: screen.frame.minX, y: fullY, width: screen.frame.width - SidebarController.shared.taskbarInset(on: screen), height: height)
         }
         // The Mac OS Control Strip docks flush to the left or right screen edge (user choice),
         // staying horizontal at the bottom — like the historical strip.
