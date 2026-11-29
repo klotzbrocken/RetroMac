@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 2,
+  "id": "com.retromac.microsoft.longhorn4051",
+  "family": {
+    "id": "microsoft",
+    "name": "Microsoft Windows",
+    "order": 2
+  },
+  "release": {
+    "label": "Longhorn 4051",
+    "year": 2003
+  },
+  "experienceLevel": "partial",
+  "chrome": {
+    "style": "winxp"
+  },
+  "name": "Windows Longhorn 4051",
+  "finder": "explorer",
+  "hideMenuBarDefault": true,
+  "version": "1.0",
+  "author": "RetroMac",
+  "boot": {
+    "firmware": "award600"
+  },
+  "wallpaper": "wallpaper.jpg",
+  "wallpapers": [
+    {
+      "name": "Golden Field",
+      "file": "wallpaper.jpg"
+    },
+    {
+      "name": "Bliss (4051)",
+      "file": "wallpaper2.jpg"
+    }
+  ],
+  "dock": {
+    "height": 36,
+    "iconSize": 24,
+    "padding": 6,
+    "spacing": 4,
+    "cornerRadius": 0,
+    "backgroundColor": "#6E7070FF",
+    "backgroundGradientTop": "#8E9090",
+    "backgroundGradientBottom": "#5E6060",
+    "backgroundImage": null,
+    "backgroundImageMode": "tile",
+    "borderColor": "#3E4242FF",
+    "borderWidth": 1,
+    "shadowEnabled": false,
+    "shadowColor": "#00000000",
+    "shadowRadius": 0,
+    "bevelTopColor": "#A6A8A8FF",
+    "bevelBottomColor": "#3A3C3CFF",
+    "bevelWidth": 1,
+    "orientation": "horizontal",
+    "position": "bottom",
+    "fullWidth": true,
+    "startButton": true,
+    "startButtonLabel": "",
+    "showClock": true,
+    "magnification": false,
+    "showTrash": false,
+    "startMenuStyle": "xp",
+    "gradientTop": "#8E9090FF",
+    "gradientBottom": "#5C5E5EFF",
+    "startButtonImage": "start_slate.png"
+  },
+  "icon": {
+    "renderStyle": "smooth",
+    "reflectionEnabled": false,
+    "reflectionOpacity": 0,
+    "hoverScale": 1.0,
+    "hoverAnimationDuration": 0.08
+  },
+  "indicator": {
+    "style": "none",
+    "color": "#5B9BD5",
+    "size": 3,
+    "offset": 2
+  },
+  "desktopIconsSide": "left",
+  "desktopIcons": [
+    {
+      "name": "Recycle Bin",
+      "icon": "recycle_empty.png",
+      "iconFull": "recycle_full.png",
+      "type": "trash",
+      "gridX": 0,
+      "gridY": 0
+    }
+  ],
+  "fallbackIcon": "generic.png",
+  "iconMappings": {
+    "com.anthropic.claudefordesktop": "claude.png",
+    "com.openai.chat": "chatgpt.png",
+    "com.openai.codex": "chatgpt.png",
+    "com.google.Chrome": "chrome.png",
+    "com.apple.Safari": "ie.png",
+    "com.apple.finder": "lh_computer.png",
+    "com.apple.mail": "mail.png",
+    "com.apple.Music": "mediaplayer.png",
+    "com.apple.QuickTimePlayerX": "mediaplayer.png",
+    "com.apple.MobileSMS": "messenger.png",
+    "com.apple.FaceTime": "messenger.png",
+    "com.apple.TextEdit": "notepad.png",
+    "com.apple.Notes": "notepad.png",
+    "com.apple.calculator": "calculator.png",
+    "com.apple.Preview": "paint.png",
+    "com.apple.Photos": "lh_photos.png",
+    "com.apple.systempreferences": "lh_controlpanel.png",
+    "com.apple.MigrateAssistant": "migwiz.png",
+    "com.apple.DiskUtility": "lh_disk.png",
+    "com.apple.Terminal": "terminal.png",
+    "com.apple.Print-Center": "lh_printers.png",
+    "com.microsoft.Word": "word.png",
+    "com.microsoft.Excel": "excel.png",
+    "com.microsoft.Powerpoint": "powerpoint.png",
+    "com.microsoft.Outlook": "outlook.png"
+  },
+  "desktopIconSize": 48,
+  "sidebar": {
+    "gadgets": [
+      "slideshow",
+      "quicklaunch",
+      "clock"
+    ],
+    "skin": "longhorn"
+  },
+  "screensaver": "pipes",
+  "appearance": "light",
+  "accentColor": "graphite"
+}

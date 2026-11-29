@@ -65,6 +65,7 @@ struct SwitcherCapability: Equatable {
         "com.retromac.microsoft.windowsme": pending(.altTab, "The Windows Me Alt+Tab panel"),
         "com.retromac.microsoft.windows2000": pending(.altTab, "The Windows 2000 Alt+Tab panel"),
         "com.retromac.microsoft.windowsxp": pending(.altTab, "The Windows XP Alt+Tab panel"),
+        "com.retromac.microsoft.longhorn4051": pending(.altTab, "Longhorn 4051's Alt+Tab panel, still XP's"),
         "com.retromac.microsoft.windowsvista": pending(.flip, "Windows Flip and Flip 3D"),
         "com.retromac.microsoft.windows7": pending(.flip, "Windows 7's Flip and Flip 3D"),
         "com.retromac.kde.kde1": pending(.focusCycle, "kwm's Alt+Tab through the current desktop's windows (Lastenheft KDE K13)"),

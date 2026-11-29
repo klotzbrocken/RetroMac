@@ -71,6 +71,7 @@ enum RetroFrameTheme {
         if name.contains("windows 2000") { return "win98" }   // 2000 kept the 98 frame, recoloured
         if name.contains("windows 3") { return "win31" }   // flat pre-3D window frame
         if name.contains("windows xp") || name == "xp" || name.hasPrefix("xp ") { return "winxp" }
+        if name.contains("longhorn") { return "winxp" }   // Longhorn 4051 wears XP's chrome in Slate
         if name.contains("maiks favourite") || name.contains("maiks favorite") { return "maiksfav" }
         if name.contains("nextstep") || name.contains("next step") { return "nextstep" }
         if name.contains("solaris") { return "cde" }   // Solaris 8, the Common Desktop Environment
@@ -88,6 +89,12 @@ enum RetroFrameTheme {
     /// menu's foot and the one-line clock.
     static var isVista: Bool {
         key() == "win7" && ThemeManager.shared.activeTheme?.config.name == "Windows Vista"
+    }
+
+    /// Longhorn 4051 declares XP's chrome key ("winxp"): taskbar, tray, task buttons, Start menu
+    /// and title bars are XP's, recoloured in Slate. Ask this where Slate looks different.
+    static var isLonghorn: Bool {
+        key() == "winxp" && ThemeManager.shared.activeTheme?.config.id == "com.retromac.microsoft.longhorn4051"
     }
 
     /// Process environment to merge into a launched game so it can match the RetroMac theme.

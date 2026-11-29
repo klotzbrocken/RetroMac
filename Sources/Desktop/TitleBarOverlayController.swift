@@ -2907,7 +2907,15 @@ final class TitleBarOverlayView: NSView {
 
     private func drawLuna(_ b: NSRect) {
         let cs = ChromeStyleFactory.xp()
-        if isFront {
+        let slate = RetroFrameTheme.isLonghorn
+        if slate {
+            // Slate's caption changes brightness across its width (Bild 4: dark at the ends, light
+            // a third in), over a gloss that is lighter at the top; paler when behind.
+            NSGradient(colors: [NSColor.fromHex("#55585A"), NSColor.fromHex("#B2B4B4"), NSColor.fromHex("#9C9E9E"), NSColor.fromHex("#5E605F")],
+                       atLocations: [0, 0.32, 0.6, 1], colorSpace: .sRGB)?.draw(in: b, angle: 0)
+            NSGradient(starting: NSColor(white: 1, alpha: 0.22), ending: NSColor(white: 0, alpha: 0.18))?.draw(in: b, angle: 90)
+            if !isFront { NSColor(white: 0.85, alpha: 0.45).setFill(); b.fill(using: .sourceOver) }
+        } else if isFront {
             cs.captionGradient?.draw(in: b)
         } else {
             NSGradient(starting: NSColor(srgbRed: 0.55, green: 0.66, blue: 0.91, alpha: 1),
@@ -2938,7 +2946,7 @@ final class TitleBarOverlayView: NSView {
             case .maximize: base = zoomed ? "restore" : "max"   // a maximised window offers Restore
             default: base = "min"
             }
-            if let img = ChromeAssets.image(dir: "winxp", base: base, state: tracker.state(for: k)) {
+            if let img = ChromeAssets.image(dir: slate ? "slate" : "winxp", base: base, state: tracker.state(for: k)) {
                 // Inactive captions paled their buttons along with the gradient.
                 img.draw(in: r, from: .zero, operation: .sourceOver, fraction: isFront ? 1 : 0.75, respectFlipped: true, hints: nil)
             }

@@ -3386,22 +3386,23 @@ final class DockView: NSView {
                 drawWin7Systray(clockFrame: clockFrame, scale: scale, theme: theme)
                 drawWin7PeekStrip()
             } else if isXPClock {
-                // XP Luna system tray: lighter blue gradient background
-                let trayGradTop = NSColor(red: 0.16, green: 0.48, blue: 0.87, alpha: 1.0)
-                let trayGradBottom = NSColor(red: 0.08, green: 0.33, blue: 0.73, alpha: 1.0)
+                // XP Luna system tray: lighter blue gradient background; Longhorn's Slate: a darker graphite.
+                let slate = RetroFrameTheme.isLonghorn
+                let trayGradTop = slate ? NSColor.fromHex("#7C7F7F") : NSColor(red: 0.16, green: 0.48, blue: 0.87, alpha: 1.0)
+                let trayGradBottom = slate ? NSColor.fromHex("#4C4F4F") : NSColor(red: 0.08, green: 0.33, blue: 0.73, alpha: 1.0)
                 let trayPath = NSBezierPath(rect: clockFrame)
                 if let grad = NSGradient(starting: trayGradBottom, ending: trayGradTop) {
                     grad.draw(in: trayPath, angle: 90)
                 }
                 // Left border: subtle darker line to separate from taskbar
-                NSColor(red: 0.06, green: 0.20, blue: 0.60, alpha: 1.0).setStroke()
+                (slate ? NSColor.fromHex("#2E3131") : NSColor(red: 0.06, green: 0.20, blue: 0.60, alpha: 1.0)).setStroke()
                 var sepLine = NSBezierPath()
                 sepLine.move(to: NSPoint(x: clockFrame.minX, y: clockFrame.minY + 2))
                 sepLine.line(to: NSPoint(x: clockFrame.minX, y: clockFrame.maxY - 2))
                 sepLine.lineWidth = 1
                 sepLine.stroke()
                 // Highlight line right of separator
-                NSColor(red: 0.30, green: 0.55, blue: 0.90, alpha: 1.0).setStroke()
+                (slate ? NSColor.fromHex("#9A9D9D") : NSColor(red: 0.30, green: 0.55, blue: 0.90, alpha: 1.0)).setStroke()
                 sepLine = NSBezierPath()
                 sepLine.move(to: NSPoint(x: clockFrame.minX + 1, y: clockFrame.minY + 2))
                 sepLine.line(to: NSPoint(x: clockFrame.minX + 1, y: clockFrame.maxY - 2))
@@ -4991,6 +4992,10 @@ final class DockView: NSView {
             }),
             MI(title: "Run…", icon: xpIcon("xp_run.png"), action: { RunDialogController.shared.show() }),
         ]
+        if RetroFrameTheme.isLonghorn {
+            leftItems = Self.longhornPinned(leftItems)
+            rightItems = Self.longhornPlaces(xpIcon)
+        }
         if TaskManagerController.wanted,   // XP's Task Manager, under its Control Panel entries
            let at = rightItems.firstIndex(where: { $0.title == "RetroMac Settings" }) {
             rightItems.insert(MI(title: "Task Manager", icon: xpIcon("xp_taskmgr.png"), action: {
@@ -5015,8 +5020,8 @@ final class DockView: NSView {
                 NSAppleScript(source: src)?.executeAndReturnError(nil)
             },
             userName: NSFullUserName(),
-            logOffIcon: xpIcon("xp_logoff.png"),
-            shutDownIcon: xpIcon("xp_shutdown.png")
+            logOffIcon: xpIcon(RetroFrameTheme.isLonghorn ? "lh_logoff.png" : "xp_logoff.png"),
+            shutDownIcon: xpIcon(RetroFrameTheme.isLonghorn ? "lh_shutdown.png" : "xp_shutdown.png")
         )
 
         let panel = StartMenuPanel()
@@ -5024,6 +5029,58 @@ final class DockView: NSView {
         panel.onClose = { [weak self] in self?.needsDisplay = true }
         let pt = NSPoint(x: startButtonFrame.minX, y: startButtonFrame.maxY + 2)
         panel.showXP(data: data, at: pt, in: self, startButtonRect: startButtonFrame)
+    }
+
+    /// Longhorn 4051's left column: Internet and E-mail on top with the role in bold over the
+    /// real program (the default browser and mail app), a rule, then the pinned apps.
+    private static func longhornPinned(_ pinned: [StartMenuPanel.MenuItem]) -> [StartMenuPanel.MenuItem] {
+        typealias MI = StartMenuPanel.MenuItem
+        func role(_ title: String, _ scheme: String) -> MI? {
+            guard let app = NSWorkspace.shared.urlForApplication(toOpen: URL(string: scheme)!),
+                  let bid = Bundle(url: app)?.bundleIdentifier else { return nil }
+            var item = MI(title: title, icon: ThemeManager.shared.icon(for: bid, size: 32),
+                          action: { AppLauncher.launchOrActivate(bundleID: bid) }, isBold: true, bundleID: bid)
+            item.subtitle = FileManager.default.displayName(atPath: app.path).replacingOccurrences(of: ".app", with: "")
+            return item
+        }
+        let top = [role("Internet", "https://"), role("E-mail", "mailto:")].compactMap { $0 }
+        let ids = Set(top.compactMap(\.bundleID))
+        let rest = pinned.filter { $0.isSeparator || !ids.contains($0.bundleID ?? "") }
+        return top + (top.isEmpty || rest.isEmpty ? [] : [MI(separator: true)]) + rest
+    }
+
+    /// Longhorn 4051's right column, as its Start menu listed it, each on a real Mac target.
+    private static func longhornPlaces(_ icon: (String) -> NSImage?) -> [StartMenuPanel.MenuItem] {
+        typealias MI = StartMenuPanel.MenuItem
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        func folder(_ u: URL) -> () -> Void { { DesktopLauncher.openFolder(u) } }
+        func pane(_ id: String) -> () -> Void { { if let u = URL(string: "x-apple.systempreferences:" + id) { NSWorkspace.shared.open(u) } } }
+        func app(_ path: String) -> () -> Void { { NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: path), configuration: .init()) } }
+        var items = [
+            MI(title: "Documents", icon: icon("lh_documents.png"), action: folder(home.appendingPathComponent("Documents")), isBold: true),
+            MI(title: "My Documents", icon: icon("lh_documents.png"), action: folder(home), isBold: true),
+            MI(title: "Recent Items", icon: icon("lh_recent.png"), action: { DockView.openRecentDocuments() }, isBold: true),
+            MI(title: "Photos and Videos", icon: icon("lh_photos.png"), action: folder(home.appendingPathComponent("Pictures")), isBold: true),
+            MI(title: "Contacts", icon: icon("messenger.png"), action: app("/System/Applications/Contacts.app"), isBold: true),
+            MI(title: "Games", icon: icon("lh_folder.png"), action: { GameLibraryWindowController.shared.show(tab: .games) }, isBold: true),
+            MI(title: "Music", icon: icon("lh_music.png"), action: folder(home.appendingPathComponent("Music")), isBold: true),
+            MI(title: "Computer", icon: icon("lh_computer.png"), action: folder(URL(fileURLWithPath: "/")), isBold: true),
+            MI(separator: true),
+            MI(title: "Control Panel", icon: icon("lh_controlpanel.png"), action: pane("")),
+            MI(title: "Set Program Access and Defaults", icon: icon("lh_controlpanel.png"), action: pane("com.apple.Desktop-Settings.extension")),
+            MI(title: "Printers and Faxes", icon: icon("lh_printers.png"), action: pane("com.apple.Print-Scan-Settings.extension")),
+            MI(title: "Hardware and Devices", icon: icon("lh_hardware.png"), action: app("/System/Applications/Utilities/System Information.app")),
+            MI(separator: true),
+            MI(title: "Help and Support", icon: icon("lh_help.png"), action: { if let u = URL(string: "https://support.apple.com") { NSWorkspace.shared.open(u) } }),
+            MI(title: "Search", icon: icon("lh_search.png"), action: { SpotlightMenuController.shared.show() }),
+            MI(title: "Run…", icon: icon("lh_run.png"), action: { RunDialogController.shared.show() }),
+        ]
+        // The Sidebar can be closed from its own menu; here it comes back.
+        if SidebarController.shared.isAvailable {
+            items.insert(MI(title: SidebarController.shared.isShown ? "Close Sidebar" : "Sidebar", icon: icon("lh_folder.png"),
+                            action: { SidebarController.shared.toggle() }), at: 13)
+        }
+        return items
     }
 
     /// Windows 7 Aero two-column menu: pinned programs (left, with icons) + text-only places

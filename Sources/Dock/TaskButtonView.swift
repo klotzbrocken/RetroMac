@@ -130,7 +130,11 @@ final class TaskButtonView: NSView {
             NSColor(srgbRed: r, green: g, blue: bl, alpha: 1)
         }
         let top: NSColor, bot: NSColor, border: NSColor
-        if sunken {                                   // active window — dark navy, inset
+        if RetroFrameTheme.isLonghorn {               // Slate (Taskleiste.png): graphite, the active one darker and inset
+            if sunken { top = c(0.33, 0.35, 0.35); bot = c(0.25, 0.27, 0.27); border = c(0.18, 0.19, 0.19) }
+            else if hovered { top = c(0.66, 0.68, 0.68); bot = c(0.47, 0.49, 0.49); border = c(0.76, 0.78, 0.78) }
+            else { top = c(0.58, 0.60, 0.60); bot = c(0.42, 0.44, 0.44); border = c(0.66, 0.67, 0.67) }
+        } else if sunken {                                   // active window — dark navy, inset
             top = c(0.16, 0.33, 0.69); bot = c(0.09, 0.22, 0.52); border = c(0.07, 0.16, 0.40)
         } else if hovered {                           // hover — brighter blue
             top = c(0.49, 0.69, 0.97); bot = c(0.24, 0.47, 0.89); border = c(0.62, 0.79, 0.99)

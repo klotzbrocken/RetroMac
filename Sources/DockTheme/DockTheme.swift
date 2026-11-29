@@ -112,7 +112,7 @@ struct DockThemeConfig: Codable {
     /// Windows Vista's Sidebar on the right edge; `gadgets` lists which ones it starts with
     /// ("clock", "calendar", "cpu").
     var sidebar: SidebarConfig? = nil
-    struct SidebarConfig: Codable { var gadgets: [String]? = nil }
+    struct SidebarConfig: Codable { var gadgets: [String]? = nil; var skin: String? = nil }   // skin "longhorn": 4051's graphite column
     var appearance: String? = nil     // system appearance to match when "Match appearance" is on: light|dark
     var accentColor: String? = nil    // system accent to match: graphite|blue|red|orange|yellow|green|purple|pink
     var iconStyle: String? = nil      // "tinted": macOS 26's icon style, tinted in the accent colour (with Match appearance)

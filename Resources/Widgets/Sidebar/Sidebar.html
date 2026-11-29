@@ -32,11 +32,31 @@
   td.today { background:linear-gradient(#f7a35c,#e8711c); color:#fff; border-radius:2px; box-shadow:inset 0 0 0 1px #c25a10; }
   th:first-child, td.sun { color:#c0392b; }
   td.today.sun { color:#fff; }
+
+  /* Longhorn 4051's Sidebar (Bild 7, Sidebar-Uhr.png): a graphite column, each tile under a thin
+     lighter rule with a small triangle at its right end; a slide show, Quick Launch, the clock. */
+  body.longhorn { background:linear-gradient(to right, #3a3e41 0%, #4a4f52 6%, #43474a 100%); font-family:Tahoma,"Segoe UI",Arial,sans-serif; }
+  body.longhorn #bar { height:8px; padding:0; }
+  body.longhorn #bar .hb { display:none; }
+  body.longhorn #gadgets { gap:0; padding-top:0; align-items:stretch; }
+  body.longhorn .g { width:auto; filter:none; position:relative; border-top:1px solid #6a6f72; padding:8px 0 10px; }
+  body.longhorn .g::after { content:""; position:absolute; right:3px; top:3px; border-left:4px solid transparent; border-top:4px solid #c9cdd0; }
+  #slideshow img { display:block; width:146px; height:100px; object-fit:cover; margin:0 auto; transition:opacity .6s; }
+  #slideshow .none { width:146px; height:100px; margin:0 auto; background:#2c3033; color:#9aa0a4; font-size:10px; display:flex; align-items:center; justify-content:center; text-align:center; }
+  #quicklaunch { display:none; }
+  #quicklaunch.on { display:flex; gap:6px; padding:6px 10px 8px; }
+  #quicklaunch img { width:20px; height:20px; border-radius:3px; }
+  #quicklaunch img:hover { background:rgba(255,255,255,.2); box-shadow:0 0 0 1px rgba(255,255,255,.35); }
+  #clocktime { display:none; color:#fff; font-size:12px; text-align:center; margin-top:6px; text-shadow:0 1px 1px rgba(0,0,0,.6); }
+  body.longhorn #clocktime { display:block; }
+  body.longhorn #clk { margin:0 auto; }
 </style></head>
 <body>
 <div id="bar"><div class="hb" id="add" title="Add Gadgets">+</div><div class="hb dim">&#9664;</div><div class="hb dim">&#9654;</div></div>
 <div id="gadgets">
-  <div class="g" id="clock"><canvas id="clk" width="130" height="130"></canvas></div>
+  <div class="g" id="slideshow"><div class="none" id="noslide">No pictures<br>in the folder</div><img id="slide" style="display:none" alt=""></div>
+  <div class="g" id="quicklaunch"></div>
+  <div class="g" id="clock"><canvas id="clk" width="130" height="130"></canvas><div id="clocktime"></div></div>
   <div class="g" id="calendar">
     <div class="rings"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="sheet">
@@ -59,9 +79,25 @@
     var x = c.getContext('2d'); x.scale(r, r); return x;
   }
 
-  // ---- Clock: Vista's default gadget, a white face in a silver bezel.
+  // ---- Clock: Vista's default gadget, a white face in a silver bezel; under Longhorn 4051 its
+  // own face (imageres.dll 1074) with thin dark hands, a light blue second hand and the time under it.
   var ck = hiDPI(document.getElementById('clk'));
+  var skin = '', lhFace = new Image(); lhFace.src = 'longhorn-clock.png';
+  var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function drawLonghornClock(){
+    var x = ck, c = 65, now = new Date();
+    x.clearRect(0, 0, 130, 130);
+    if (lhFace.complete) x.drawImage(lhFace, 8, 8, 114, 114);
+    function hand(a, len, w, col){ x.beginPath(); x.moveTo(c - Math.sin(a) * 6, c + Math.cos(a) * 6); x.lineTo(c + Math.sin(a) * len, c - Math.cos(a) * len);
+      x.lineWidth = w; x.lineCap = 'round'; x.strokeStyle = col; x.stroke(); }
+    var s = now.getSeconds(), m = now.getMinutes() + s / 60, h = now.getHours() % 12 + m / 60;
+    hand(h * Math.PI / 6, 26, 2.4, '#3d4246'); hand(m * Math.PI / 30, 40, 1.8, '#3d4246'); hand(s * Math.PI / 30, 42, 1, '#3b8fd8');
+    x.beginPath(); x.arc(c, c, 2.5, 0, 7); x.fillStyle = '#3d4246'; x.fill();
+    var hh = now.getHours() % 12 || 12, mm = ('0' + now.getMinutes()).slice(-2);
+    document.getElementById('clocktime').textContent = hh + ':' + mm + ' ' + (now.getHours() < 12 ? 'AM' : 'PM') + ', ' + months[now.getMonth()] + ' ' + now.getDate();
+  }
   function drawClock(){
+    if (skin == 'longhorn') return drawLonghornClock();
     var x = ck, c = 65, R = 60, now = new Date();
     x.clearRect(0, 0, 130, 130);
     var bez = x.createLinearGradient(0, 5, 0, 125);
@@ -174,7 +210,21 @@
 
   window.update = function(d){ cpu = d.cpu; ram = d.ram; requestAnimationFrame(animate); };
   window.setGadgets = function(list){
-    ['clock','calendar','cpu'].forEach(function(id){ document.getElementById(id).classList.toggle('on', list.indexOf(id) >= 0); });
+    ['slideshow','quicklaunch','clock','calendar','cpu'].forEach(function(id){ document.getElementById(id).classList.toggle('on', list.indexOf(id) >= 0); });
+  };
+  window.setSkin = function(name){ skin = name; document.body.className = name; drawClock(); };
+  // The slide show's next picture, a data URL from the chosen folder; none: the tile says so.
+  window.setSlide = function(url){
+    var img = document.getElementById('slide'), none = document.getElementById('noslide');
+    if (!url) { img.style.display = 'none'; none.style.display = 'flex'; return; }
+    none.style.display = 'none'; img.style.display = 'block'; img.style.opacity = 0;
+    img.onload = function(){ img.style.opacity = 1; }; img.src = url;
+  };
+  // Quick Launch: real programs, a click starts or brings one forward.
+  window.setLaunchers = function(list){
+    var q = document.getElementById('quicklaunch'); q.innerHTML = '';
+    list.forEach(function(l){ var i = document.createElement('img'); i.src = l.icon; i.title = l.name; i.alt = l.name;
+      i.onclick = function(){ post({launch: l.id}); }; q.appendChild(i); });
   };
 
   var lastDay = '';

@@ -10,7 +10,7 @@ import IOKit
 /// DeviceSoundMonitor (github.com/kaganisildak/macOS-7-Ultimate-SP1, GPL-3.0).
 final class DeviceSounds {
     static let shared = DeviceSounds()
-    static let themes: Set<String> = ["com.retromac.microsoft.windowsxp", "com.retromac.microsoft.windowsvista",
+    static let themes: Set<String> = ["com.retromac.microsoft.windowsxp", "com.retromac.microsoft.longhorn4051", "com.retromac.microsoft.windowsvista",
                                       "com.retromac.microsoft.windows7"]
 
     private var port: IONotificationPortRef?

@@ -243,6 +243,7 @@ enum ChromeStyleFactory {
 
     // Values lifted verbatim from `WebAppChromeView.drawXP` + `WinXPTVChromeView`.
     static func xp() -> ChromeStyle {
+        if RetroFrameTheme.isLonghorn { return slate() }
         let caption = ChromeGradient(stops: [
             (NSColor(srgbRed: 0.27, green: 0.60, blue: 0.99, alpha: 1), 0.0),   // #459AFD bright top
             (NSColor(srgbRed: 0.11, green: 0.47, blue: 0.96, alpha: 1), 0.08),  // gloss
@@ -267,6 +268,28 @@ enum ChromeStyleFactory {
                              render: .asset(dir: "winxp", base: "max")),
                 ChromeButton(.minimize, interactive: false,
                              render: .asset(dir: "winxp", base: "min")),
+            ])
+    }
+
+    /// Longhorn 4051's Slate (Bild 4): XP's caption and buttons in graphite, the small white title
+    /// on a bar that is lighter in its upper half; the window frame grey.
+    static func slate() -> ChromeStyle {
+        let caption = ChromeGradient(stops: [
+            (NSColor.fromHex("#B4B7B6"), 0.0), (NSColor.fromHex("#9C9F9E"), 0.45),
+            (NSColor.fromHex("#7C7F7E"), 0.55), (NSColor.fromHex("#5E615F"), 1.0),
+        ])
+        let font = NSFont(name: "Tahoma-Bold", size: 12) ?? .boldSystemFont(ofSize: 12)
+        return ChromeStyle(
+            titleHeight: 26, windowBorder: 3,
+            buttonSize: NSSize(width: 21, height: 21), buttonSpacing: 2, buttonInset: 5,
+            cornerRadius: 6, buttonSide: .right,
+            titleFont: font, titleColor: .white, titleShadow: true, titleAlignment: .left,
+            windowFill: NSColor.fromHex("#5E615F"),
+            captionGradient: caption, captionFill: nil,
+            buttons: [
+                ChromeButton(.close, interactive: true, render: .asset(dir: "slate", base: "close")),
+                ChromeButton(.maximize, interactive: false, render: .asset(dir: "slate", base: "max")),
+                ChromeButton(.minimize, interactive: false, render: .asset(dir: "slate", base: "min")),
             ])
     }
 

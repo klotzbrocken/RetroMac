@@ -19,6 +19,8 @@ final class StartMenuPanel: NSPanel {
         /// App bundle id, when this entry represents a launchable app — enables the
         /// right-click "Set Custom Icon…" context menu (persisted via ThemeManager).
         let bundleID: String?
+        /// A second line under the title (Longhorn's "Internet" over the browser's name).
+        var subtitle: String? = nil
 
         init(title: String, icon: NSImage? = nil, action: (() -> Void)? = nil, submenuItems: [MenuItem]? = nil, isBold: Bool = false, bundleID: String? = nil) {
             self.title = title
@@ -361,13 +363,17 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
     private let borderWidth: CGFloat = 2
     private let separatorHeight: CGFloat = 8
 
-    // Colors
-    private let headerBlueTop = NSColor(red: 0.21, green: 0.46, blue: 0.86, alpha: 1.0)
-    private let headerBlueBottom = NSColor(red: 0.05, green: 0.22, blue: 0.66, alpha: 1.0)
+    // Colors: Luna blue, or Longhorn 4051's Slate (measured off its Start menu: graphite header
+    // lighter towards the bottom, the amber rule, a cream right column, graphite footer).
+    private let slate = RetroFrameTheme.isLonghorn
+    private var headerBlueTop: NSColor { slate ? NSColor.fromHex("#666D6F") : NSColor(red: 0.21, green: 0.46, blue: 0.86, alpha: 1.0) }
+    private var headerBlueBottom: NSColor { slate ? NSColor.fromHex("#929899") : NSColor(red: 0.05, green: 0.22, blue: 0.66, alpha: 1.0) }
     private let leftPanelBg = NSColor.white
-    private let rightPanelBg = NSColor(red: 0.82, green: 0.87, blue: 0.96, alpha: 1.0)
-    private let borderBlue = NSColor(red: 0.04, green: 0.16, blue: 0.57, alpha: 1.0)
+    private var rightPanelBg: NSColor { slate ? NSColor.fromHex("#FEF9EB") : NSColor(red: 0.82, green: 0.87, blue: 0.96, alpha: 1.0) }
+    private var borderBlue: NSColor { slate ? NSColor.fromHex("#4A5052") : NSColor(red: 0.04, green: 0.16, blue: 0.57, alpha: 1.0) }
     private let hoverBlue = NSColor(red: 0.24, green: 0.38, blue: 0.82, alpha: 1.0)
+    private var footerTop: NSColor { slate ? NSColor.fromHex("#8B9294") : NSColor(red: 0.16, green: 0.38, blue: 0.85, alpha: 1.0) }
+    private var footerBottom: NSColor { slate ? NSColor.fromHex("#586062") : NSColor(red: 0.15, green: 0.33, blue: 0.77, alpha: 1.0) }
 
     private var hoveredSection: HoverSection? = nil
     private var trackingArea: NSTrackingArea?
@@ -722,10 +728,10 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
                 .draw(in: NSRect(x: bw, y: y, width: innerRect.width, height: 2), angle: 90)
         }
         amberBand(contentTop - 2)
-        amberBand(contentBottom)
+        if !slate { amberBand(contentBottom) }   // Slate has the amber rule under the header only
 
         // Subtle separator line between columns
-        let sepLineColor = NSColor(red: 0.75, green: 0.80, blue: 0.90, alpha: 1.0)
+        let sepLineColor = slate ? NSColor.fromHex("#E3DCCB") : NSColor(red: 0.75, green: 0.80, blue: 0.90, alpha: 1.0)
         sepLineColor.setStroke()
         let colSep = NSBezierPath()
         colSep.move(to: NSPoint(x: leftRect.maxX, y: contentBottom))
@@ -772,8 +778,14 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
             let textColor: NSColor = hoveredSection == .left(i) ? hoverBlue : .black
             let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: textColor]
             let textSize = (item.title as NSString).size(withAttributes: attrs)
-            let textY = itemRect.midY - textSize.height / 2
-            (item.title as NSString).draw(at: NSPoint(x: textX, y: textY), withAttributes: attrs)
+            if let sub = item.subtitle {
+                // "Internet" over "Internet Explorer": the role in bold, the program under it.
+                let subAttrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor(white: 0.3, alpha: 1)]
+                (item.title as NSString).draw(at: NSPoint(x: textX, y: itemRect.midY), withAttributes: attrs)
+                (sub as NSString).draw(at: NSPoint(x: textX, y: itemRect.midY - textSize.height + 1), withAttributes: subAttrs)
+            } else {
+                (item.title as NSString).draw(at: NSPoint(x: textX, y: itemRect.midY - textSize.height / 2), withAttributes: attrs)
+            }
         }
 
         // "All Programs" row
@@ -822,7 +834,7 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
             if item.isSeparator {
                 yRight -= separatorHeight
                 let sepY = yRight + separatorHeight / 2
-                NSColor(red: 0.68, green: 0.75, blue: 0.88, alpha: 1.0).setStroke()
+                (slate ? NSColor.fromHex("#F2D7A6") : NSColor(red: 0.68, green: 0.75, blue: 0.88, alpha: 1.0)).setStroke()
                 let sepLine = NSBezierPath()
                 sepLine.move(to: NSPoint(x: rightRect.minX + 8, y: sepY))
                 sepLine.line(to: NSPoint(x: rightRect.maxX - 8, y: sepY))
@@ -879,14 +891,11 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
         footerPath.line(to: NSPoint(x: footerRect.minX, y: footerRect.maxY))
         footerPath.close()
 
-        let footerGrad = NSGradient(
-            starting: NSColor(red: 0.15, green: 0.33, blue: 0.77, alpha: 1.0),
-            ending: NSColor(red: 0.16, green: 0.38, blue: 0.85, alpha: 1.0)
-        )
+        let footerGrad = NSGradient(starting: footerBottom, ending: footerTop)
         footerGrad?.draw(in: footerPath, angle: 90)
 
         // Top separator line on footer
-        NSColor(red: 0.08, green: 0.22, blue: 0.64, alpha: 1.0).setStroke()
+        (slate ? NSColor.fromHex("#4A5052") : NSColor(red: 0.08, green: 0.22, blue: 0.64, alpha: 1.0)).setStroke()
         let footerSepLine = NSBezierPath()
         footerSepLine.move(to: NSPoint(x: footerRect.minX, y: footerRect.maxY))
         footerSepLine.line(to: NSPoint(x: footerRect.maxX, y: footerRect.maxY))

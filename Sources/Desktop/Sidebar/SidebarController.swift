@@ -10,14 +10,26 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
 
     static let shared = SidebarController()
     static let width: CGFloat = 150
-    static let allGadgets: [(id: String, title: String)] = [("clock", "Clock"), ("calendar", "Calendar"), ("cpu", "CPU Meter")]
+    static let vistaGadgets: [(id: String, title: String)] = [("clock", "Clock"), ("calendar", "Calendar"), ("cpu", "CPU Meter")]
+    /// Longhorn 4051's tiles (Bild 7): a slide show, Quick Launch and the clock.
+    static let longhornGadgets: [(id: String, title: String)] = [("slideshow", "Slide Show"), ("quicklaunch", "Quick Launch"), ("clock", "Clock")]
+    private var skin: String? { ThemeManager.shared.activeTheme?.config.sidebar?.skin }
+    private var allGadgets: [(id: String, title: String)] { skin == "longhorn" ? Self.longhornGadgets : Self.vistaGadgets }
+    private var slideTimer: Timer?
+    private var slideIndex = 0
 
     private var panel: NSPanel?
     private var webView: WKWebView?
     private var timer: Timer?
     private var lastTicks: SystemSampler.Ticks?
     private var screenObserver: NSObjectProtocol?
-    private let gadgetsKey = "sidebarGadgets"
+    /// Vista keeps the keys it always had; another theme's Sidebar remembers its own, so Longhorn's
+    /// opens on first use even where Vista's was closed.
+    private var themeSuffix: String {
+        let id = ThemeManager.shared.activeTheme?.config.id ?? ""
+        return id == "com.retromac.microsoft.windowsvista" || id.isEmpty ? "" : "." + id
+    }
+    private var gadgetsKey: String { "sidebarGadgets" + themeSuffix }
 
     /// True while the theme has a Sidebar at all (whether or not the user closed it).
     var isAvailable: Bool { !AppSettings.shared.dockOnly && ThemeManager.shared.activeTheme?.config.sidebar != nil }
@@ -25,20 +37,25 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
 
     /// "Close Sidebar" sticks, across theme switches and launches, until it is opened again.
     private var userClosed: Bool {
-        get { UserDefaults.standard.bool(forKey: "sidebarClosed") }
-        set { UserDefaults.standard.set(newValue, forKey: "sidebarClosed") }
+        get { UserDefaults.standard.bool(forKey: "sidebarClosed" + themeSuffix) }
+        set { UserDefaults.standard.set(newValue, forKey: "sidebarClosed" + themeSuffix) }
     }
 
     func update() {
+        defer { DispatchQueue.main.async { LonghornWatermark.shared.update() } }   // it moves aside for the Sidebar
         guard isAvailable, !userClosed, let config = ThemeManager.shared.activeTheme?.config.sidebar else { hide(); return }
-        show(defaultGadgets: config.gadgets ?? Self.allGadgets.map(\.id))
+        if panel != nil, loadedSkin != (config.skin ?? "") { hide() }   // Vista → Longhorn: the page dresses anew
+        show(defaultGadgets: config.gadgets ?? allGadgets.map(\.id))
     }
 
     /// Open or close it — the Start menu's "Windows Sidebar" entry.
     func toggle() { userClosed = isShown; update() }
 
+    private var loadedSkin = ""
+
     func hide() {
         timer?.invalidate(); timer = nil
+        slideTimer?.invalidate(); slideTimer = nil
         if let o = screenObserver { NotificationCenter.default.removeObserver(o); screenObserver = nil }
         if let wv = webView {
             wv.stopLoading()
@@ -94,6 +111,10 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
         p.orderFrontRegardless()
 
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.sample() }
+        loadedSkin = skin ?? ""
+        if skin == "longhorn" {
+            slideTimer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in self?.nextSlide() }
+        }
     }
 
     private func reposition() {
@@ -128,8 +149,83 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
     // MARK: - Page
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        if let skin { webView.evaluateJavaScript("window.setSkin && window.setSkin('\(skin)')") }
         pushGadgets()
         sample()
+        if skin == "longhorn" { pushLaunchers(); nextSlide() }
+    }
+
+    // MARK: - Longhorn's tiles
+
+    /// The slide show's folder: the user's choice, else Pictures.
+    private var slideFolder: URL {
+        UserDefaults.standard.string(forKey: "sidebarSlideFolder").map { URL(fileURLWithPath: $0) }
+            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Pictures")
+    }
+
+    /// The next picture, made small off the main thread; a folder without pictures leaves the tile
+    /// saying so, and the show waits.
+    private func nextSlide() {
+        guard gadgets.contains("slideshow") else { return }
+        let folder = slideFolder, index = slideIndex
+        slideIndex += 1
+        DispatchQueue.global(qos: .utility).async {
+            let all = Self.pictures(in: folder)
+            let url = all.isEmpty ? nil : all[index % all.count]
+            let data = url.flatMap { Self.thumbnail($0, width: 292) }
+            DispatchQueue.main.async { [weak self] in
+                let js = data.map { "'data:image/jpeg;base64,\($0.base64EncodedString())'" } ?? "null"
+                self?.webView?.evaluateJavaScript("window.setSlide && window.setSlide(\(js))")
+            }
+        }
+    }
+
+    /// Up to 500 pictures in the folder and its first level of subfolders, by name.
+    static func pictures(in folder: URL) -> [URL] {
+        let fm = FileManager.default, kinds: Set<String> = ["jpg", "jpeg", "png", "heic", "gif", "tif", "tiff"]
+        var out: [URL] = []
+        for item in (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isDirectoryKey], options: .skipsHiddenFiles)) ?? [] {
+            if kinds.contains(item.pathExtension.lowercased()) { out.append(item) }
+            else if (try? item.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true, item.pathExtension.isEmpty {
+                out += ((try? fm.contentsOfDirectory(at: item, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? [])
+                    .filter { kinds.contains($0.pathExtension.lowercased()) }
+            }
+            if out.count >= 500 { break }
+        }
+        return out.sorted { $0.path < $1.path }
+    }
+
+    private static func thumbnail(_ url: URL, width: CGFloat) -> Data? {
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let img = CGImageSourceCreateThumbnailAtIndex(src, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                                                    kCGImageSourceCreateThumbnailWithTransform: true,
+                                                                    kCGImageSourceThumbnailMaxPixelSize: width * 1.5] as CFDictionary) else { return nil }
+        return NSBitmapImageRep(cgImage: img).representation(using: .jpeg, properties: [.compressionFactor: 0.8])
+    }
+
+    /// Quick Launch: the default browser and mail program, each by its themed icon.
+    private var launchers: [String] {
+        ["https://", "mailto:"].compactMap { NSWorkspace.shared.urlForApplication(toOpen: URL(string: $0)!).flatMap { Bundle(url: $0)?.bundleIdentifier } }
+    }
+    private func pushLaunchers() {
+        let items = launchers.map { bid -> String in
+            let png = ThemeManager.shared.icon(for: bid, size: 32).tiffRepresentation.flatMap { NSBitmapImageRep(data: $0)?.representation(using: .png, properties: [:]) }
+            let name = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bid).map { FileManager.default.displayName(atPath: $0.path) } ?? bid
+            return "{id:'\(bid)',name:'\(name.replacingOccurrences(of: "'", with: "\\'"))',icon:'data:image/png;base64,\(png?.base64EncodedString() ?? "")'}"
+        }
+        webView?.evaluateJavaScript("window.setLaunchers && window.setLaunchers([\(items.joined(separator: ","))])")
+    }
+
+    @objc private func chooseSlideFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true; panel.canChooseFiles = false
+        panel.directoryURL = slideFolder
+        panel.message = "Choose the folder whose pictures the slide show shows"
+        NSApp.activate(ignoringOtherApps: true)
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        UserDefaults.standard.set(url.path, forKey: "sidebarSlideFolder")
+        slideIndex = 0
+        nextSlide()
     }
 
     private func pushGadgets() {
@@ -138,34 +234,42 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
     }
 
     func userContentController(_ uc: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard message.name == "sidebar", let wv = webView,
-              let body = message.body as? [String: Any], let x = body["x"] as? Double, let y = body["y"] as? Double else { return }
+        guard message.name == "sidebar", let wv = webView, let body = message.body as? [String: Any] else { return }
+        if let bid = body["launch"] as? String, launchers.contains(bid) { AppLauncher.launchOrActivate(bundleID: bid); return }
+        guard let x = body["x"] as? Double, let y = body["y"] as? Double else { return }
         // The "+" and a right-click both open this: which gadgets to show (Vista's "Add Gadgets"
         // gallery, cut down to a list) and "Close Sidebar".
         let menu = NSMenu()
-        for g in Self.allGadgets {
+        for g in allGadgets {
             let item = NSMenuItem(title: g.title, action: #selector(toggleGadget(_:)), keyEquivalent: "")
             item.target = self; item.representedObject = g.id
             item.state = gadgets.contains(g.id) ? .on : .off
             menu.addItem(item)
         }
         menu.addItem(.separator())
+        if skin == "longhorn" {
+            let pick = NSMenuItem(title: "Choose Slide Show Folder…", action: #selector(chooseSlideFolder), keyEquivalent: "")
+            pick.target = self
+            menu.addItem(pick)
+            menu.addItem(.separator())
+        }
         let close = NSMenuItem(title: "Close Sidebar", action: #selector(closeSidebar), keyEquivalent: "")
         close.target = self
         menu.addItem(close)
         menu.popUp(positioning: nil, at: NSPoint(x: x, y: y), in: wv)   // page coordinates: WKWebView is flipped
     }
 
-    @objc private func closeSidebar() { userClosed = true; hide() }
+    @objc private func closeSidebar() { userClosed = true; hide(); LonghornWatermark.shared.update() }
 
     @objc private func toggleGadget(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? String else { return }
         var list = gadgets
         if let i = list.firstIndex(of: id) { list.remove(at: i) } else {
             // Keep the Sidebar's own order whatever order they were ticked in.
-            list = Self.allGadgets.map(\.id).filter { list.contains($0) || $0 == id }
+            list = allGadgets.map(\.id).filter { list.contains($0) || $0 == id }
         }
         gadgets = list
         pushGadgets()
+        if id == "slideshow" { nextSlide() }
     }
 }

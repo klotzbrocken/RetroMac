@@ -7,6 +7,17 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### New
 
+- **New theme: Windows "Longhorn" 4051.** The preview Microsoft gave developers in October 2003,
+  in its Slate look: graphite title bars that change brightness across their width with small
+  red-closed buttons, a graphite taskbar and tray, the green Windows Start button from the
+  build's own pictures, and the Start menu with a graphite header, the amber rule and a cream
+  right column. Internet and E-mail at its top are your default browser and mail program; the
+  right column opens Documents, Photos and Videos, Music, Computer, Contacts, Games, Control
+  Panel, Printers and the other places on your Mac. The Sidebar on the right holds a slide show
+  of a folder you choose, Quick Launch and the 4051 clock with the time under it; it opens the
+  first time and remembers whether you closed it. The build stamp sits in the corner, as a
+  picture only. Icons from the 4051 client; the golden field and Bliss (4051) as wallpapers.
+
 - **Atari TOS 4.04 made final.** The GEM desktop is drawn at twice the Falcon's size, so APPS,
   TRASH and two app names side by side read from a normal seat, in the Atari ST's own 8 × 8
   and 8 × 16 fonts (from EmuTOS) with names in upper and lower case, broken at words over two
