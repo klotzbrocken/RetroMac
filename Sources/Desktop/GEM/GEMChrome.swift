@@ -1,13 +1,17 @@
 import AppKit
-import CoreText
 
 /// Atari TOS 4.04's GEM desktop, measured off the Falcon030 screenshots in `Downloads/Tos404`
-/// (the 640 × 480 "tos404-multilingual" series, one screen pixel one point). Everything is drawn
-/// into flipped views on whole points, so a Retina display shows each Atari pixel as a 2 × 2 block.
+/// (the 640 × 480 "tos404-multilingual" series) and the Lastenheft's 16:9 and 16:10 mock-ups.
+/// Measures are GEM units, one Falcon pixel each, drawn at `scale` points (`GEMView`).
 enum GEMChrome {
+    /// Points per GEM unit. The Lastenheft "Überarbeitung Atari TOS 4.04" doubles the Falcon's
+    /// 640 × 480 pixels, so a 32 × 32 icon is 64 points and a GEM view's bounds are half its frame.
+    static let scale: CGFloat = 2
+
     /// The free desktop, RGB 158/190/255 in the blue series; the turquoise #00AAA9 of the second
-    /// 4.04 picture was another user's setting.
-    static let desk = NSColor.fromHex("#9EBEFF")
+    /// 4.04 picture was another user's setting, offered in Set Color & Style.
+    static let blue = "#9EBEFF"
+    static var desk: NSColor { NSColor.fromHex(UserDefaults.standard.string(forKey: "gemDeskColor") ?? blue) }
     /// The grey of dialogs and window gadgets, and their shade.
     static let face = NSColor.fromHex("#CFCFCF")
     static let shade = NSColor.fromHex("#B2B2B2")
@@ -15,38 +19,141 @@ enum GEMChrome {
     /// The menu bar: 18 rows of white and a black rule, the titles each a space either side.
     static let barHeight: CGFloat = 19
     static let charW: CGFloat = 8, rowH: CGFloat = 16
-    /// A desktop icon's cell: 80 across, 51 down, the 32 × 32 picture 20 in, the 72 × 8 label under it.
-    static let cellW: CGFloat = 80, cellH: CGFloat = 51
-    static let iconInset: CGFloat = 20, labelW: CGFloat = 72, labelH: CGFloat = 8
+    /// An icon's cell on the desktop and in APPS: 92 across, 55 down, wide enough for "PowerPoint"
+    /// on a line of its own; the 32 × 32 picture centred at the top, the label's lines under it.
+    static let cellW: CGFloat = 92, cellH: CGFloat = 55
+    static let iconSize: CGFloat = 32
+    /// A label line: the 8 × 8 font with a row above and below, two units of white either side.
+    static let lineH: CGFloat = 10, labelPad: CGFloat = 2
+    /// Characters on a label line, and the room the running mark keeps on an app's first line.
+    static let lineChars = 11
+    static let markRoom: CGFloat = 5
 
     // MARK: The system font
 
-    /// The Falcon's 8 × 16 system font has no free copy; IBM's VGA 8 × 16 (VileR's PxPlus,
-    /// CC BY-SA 4.0, already shipped for Notepad) has the same cell and close letterforms.
-    private static var fontName: String?
-    static var font: NSFont {
-        if fontName == nil, let url = Bundle.main.resourceURL?.appendingPathComponent("Widgets/Notepad/fonts/PxPlus_IBM_VGA_8x16.ttf") {
-            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)   // already registered → harmless error
-            let d = (CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor])?.first
-            fontName = d.flatMap { CTFontDescriptorCopyAttribute($0, kCTFontNameAttribute) as? String } ?? ""
-        }
-        if let n = fontName, !n.isEmpty, let f = NSFont(name: n, size: 16) { return f }
-        return .monospacedSystemFont(ofSize: 13, weight: .regular)
-    }
-
-    /// A line of the system font with the top of its 16-row cell at `p` (flipped view).
+    /// A line of the 8 × 16 system font with the top of its cell at `p` (flipped view).
     static func text(_ s: String, at p: NSPoint, color: NSColor = .black) {
-        NSGraphicsContext.current?.cgContext.setShouldAntialias(false)
-        (s as NSString).draw(at: p, withAttributes: [.font: font, .foregroundColor: color])
-        NSGraphicsContext.current?.cgContext.setShouldAntialias(true)
+        GEMFont.draw(s, face: GEMFont.system, at: p, color: color)
     }
-    static func textWidth(_ s: String) -> CGFloat { CGFloat(s.count) * charW }
+    static func textWidth(_ s: String) -> CGFloat { GEMFont.width(s) }
 
-    // MARK: The small font of the icon labels
+    // MARK: Icon labels
 
-    /// The 6 × 6 font GEM wrote under desktop icons, five rows of five dots in a six-dot cell.
-    /// The letters of the blue series' labels are read off the screenshot; the rest are drawn to
-    /// match them. Lower case shows as capitals, as TOS file names were.
+    /// A name broken for a label: at spaces, case kept, two lines at most; what does not fit ends
+    /// in an ellipsis. `first` is the first line's room, the running mark's taken off for an app.
+    static func wrap(_ name: String, first: Int = lineChars, rest: Int = lineChars, maxLines: Int = 2) -> [String] {
+        var words = name.split(separator: " ").map(String.init)
+        var lines: [String] = [], line = ""
+        func room() -> Int { lines.isEmpty ? first : rest }
+        while !words.isEmpty, lines.count < maxLines {
+            let w = words[0]
+            let joined = line.isEmpty ? w : line + " " + w
+            if joined.count <= room() { line = joined; words.removeFirst(); continue }
+            if line.isEmpty { line = String(w.prefix(room())); words[0] = String(w.dropFirst(room())) }   // longer than a line
+            lines.append(line); line = ""
+        }
+        if !line.isEmpty, lines.count < maxLines { lines.append(line); line = "" }
+        if !words.isEmpty || !line.isEmpty, let last = lines.popLast() {
+            let r = lines.isEmpty ? first : rest
+            lines.append(String(last.prefix(r - 1)) + "…")
+        }
+        return lines
+    }
+
+    /// Where an icon's parts lie in its cell: the picture centred at the top, each label line in a
+    /// box of its own width under it. Drawing, hits, the rubber band and VoiceOver all use this.
+    struct IconLayout {
+        let icon: NSRect
+        let lines: [(text: String, box: NSRect)]
+        let isApp: Bool
+        /// Selected, the label is one black block over both lines, as wide as the widest.
+        var block: NSRect {
+            guard let f = lines.first?.box else { return .zero }
+            let minX = lines.map(\.box.minX).min() ?? f.minX, maxX = lines.map(\.box.maxX).max() ?? f.maxX
+            return NSRect(x: minX, y: f.minY, width: maxX - minX, height: CGFloat(lines.count) * lineH)
+        }
+        var frame: NSRect { lines.reduce(icon) { $0.union($1.box) } }
+        func contains(_ p: NSPoint) -> Bool { icon.contains(p) || lines.contains { $0.box.contains(p) } }
+        func intersects(_ r: NSRect) -> Bool { icon.intersects(r) || lines.contains { $0.box.intersects(r) } }
+    }
+
+    static func iconLayout(cell: NSRect, name: String, isApp: Bool) -> IconLayout {
+        let icon = NSRect(x: (cell.midX - iconSize / 2).rounded(.down), y: cell.minY, width: iconSize, height: iconSize)
+        let mark = isApp ? markRoom : 0
+        let texts = wrap(name, first: lineChars - (isApp ? 1 : 0))
+        let lines = texts.enumerated().map { i, t -> (text: String, box: NSRect) in
+            let w = GEMFont.width(t) + 2 * labelPad + (i == 0 ? mark : 0)
+            return (t, NSRect(x: (cell.midX - w / 2).rounded(.down), y: icon.maxY + CGFloat(i) * lineH, width: w, height: lineH))
+        }
+        return IconLayout(icon: icon, lines: lines, isApp: isApp)
+    }
+
+    /// An icon as GEM put it down: the picture, the drive letter in its window, the label in
+    /// white boxes, white on one black block when selected; a running app's diamond before its name.
+    static func drawIcon(_ picture: NSImage?, letter: Character?, letterAt: NSPoint = NSPoint(x: 13, y: 19),
+                         layout l: IconLayout, selected: Bool, running: Bool = false, dimmed: Bool = false) {
+        picture?.draw(in: l.icon, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: [.interpolation: NSImageInterpolation.none])
+        if dimmed { checker(l.icon, color: .white) }
+        if let letter { smallText(String(letter), at: NSPoint(x: l.icon.minX + letterAt.x, y: l.icon.minY + letterAt.y), color: .black) }
+        if selected { NSColor.black.setFill(); l.block.fill() } else { NSColor.white.setFill(); l.lines.forEach { $0.box.fill() } }
+        let ink: NSColor = selected ? .white : .black
+        for (i, line) in l.lines.enumerated() {
+            var x = line.box.minX + labelPad
+            if i == 0, l.isApp {
+                if running { diamond(at: NSPoint(x: x, y: line.box.minY + 3), color: ink) }
+                x += markRoom
+            }
+            GEMFont.draw(line.text, face: GEMFont.label, at: NSPoint(x: x, y: line.box.minY + 1), color: ink)
+        }
+    }
+
+    /// The running mark: three bars of one, three and one unit, a 3 × 3 diamond (6 × 6 points).
+    static func diamond(at p: NSPoint, color: NSColor) {
+        color.setFill()
+        NSRect(x: p.x + 1, y: p.y, width: 1, height: 1).fill()
+        NSRect(x: p.x, y: p.y + 1, width: 3, height: 1).fill()
+        NSRect(x: p.x + 1, y: p.y + 2, width: 1, height: 1).fill()
+    }
+
+    // MARK: The desktop's colour and pattern (Set Color & Style)
+
+    /// GEM's fill patterns, eight rows of eight, the top bit the left pixel; 0 is plain colour.
+    static let patterns: [[UInt8]] = [
+        [0, 0, 0, 0, 0, 0, 0, 0],
+        [0x80, 0, 0x08, 0, 0x80, 0, 0x08, 0],
+        [0x88, 0, 0x22, 0, 0x88, 0, 0x22, 0],
+        [0xAA, 0x55, 0xAA, 0x55, 0xAA, 0x55, 0xAA, 0x55],
+        [0xFF, 0, 0, 0, 0xFF, 0, 0, 0],
+        [0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0x88],
+        [0x80, 0x40, 0x20, 0x10, 0x08, 0x04, 0x02, 0x01],
+        [0xFF, 0x80, 0x80, 0x80, 0xFF, 0x08, 0x08, 0x08],
+    ]
+    static let colours = [blue, "#00AAA9", "#CFCFCF", "#FFFFFF", "#55AA55", "#AA5555", "#FFFF55", "#AA55AA"]
+    static var deskPattern: Int { min(max(0, UserDefaults.standard.integer(forKey: "gemDeskPattern")), patterns.count - 1) }
+
+    /// One pattern cell as a pattern colour, in points: AppKit lays patterns out in the window's
+    /// own space, not the view's units.
+    static func patternColour(_ i: Int) -> NSColor? {
+        guard i > 0, i < patterns.count else { return nil }
+        let rows = patterns[i], s = scale
+        let img = NSImage(size: NSSize(width: 8 * s, height: 8 * s), flipped: true) { _ in
+            NSColor.black.setFill()
+            for (y, bits) in rows.enumerated() { for x in 0..<8 where bits & (0x80 >> x) != 0 { NSRect(x: CGFloat(x) * s, y: CGFloat(y) * s, width: s, height: s).fill() } }
+            return true
+        }
+        return NSColor(patternImage: img)
+    }
+
+    static func fillDesk(_ r: NSRect, colour: NSColor = desk, pattern: Int = deskPattern) {
+        colour.setFill(); r.fill()
+        if let p = patternColour(pattern) { p.setFill(); r.fill(using: .sourceOver) }
+    }
+
+    // MARK: The small font of the drive letters
+
+    /// The 6 × 6 font GEM wrote under desktop icons, five rows of five dots in a six-dot cell,
+    /// read off the blue series' labels. The labels now use the 8 × 8 font (Lastenheft: readable
+    /// from a normal seat); the drive letter in the disk's window keeps the small one.
     static let small: [Character: [UInt8]] = {
         func g(_ rows: [String]) -> [UInt8] { rows.map { (UInt8($0, radix: 2) ?? 0) << 3 } }   // column 0 in the top bit
         let t: [Character: [String]] = [
@@ -81,18 +188,7 @@ enum GEMChrome {
         return t.mapValues(g)
     }()
 
-    /// What a label can show: capitals, umlauts kept, anything else a question mark.
-    static func smallLabel(_ name: String, maxChars: Int = 12) -> String {
-        let up = name.replacingOccurrences(of: "ß", with: "SS").uppercased()
-        let mapped = String(up.map { c -> Character in
-            if small[c] != nil { return c }
-            let plain = String(c).folding(options: .diacriticInsensitive, locale: nil).first ?? "?"   // É → E
-            return small[plain] != nil ? plain : "?"
-        })
-        return mapped.count <= maxChars ? mapped : String(mapped.prefix(maxChars - 1)) + "."
-    }
-
-    /// The label text in the small font, its first cell's top left at `p`.
+    /// Text in the small font, its first cell's top left at `p`.
     static func smallText(_ s: String, at p: NSPoint, color: NSColor) {
         color.setFill()
         for (i, ch) in s.enumerated() {
@@ -186,4 +282,19 @@ enum GEMChrome {
         if pressed { NSColor.black.setFill(); inner.fill() } else { raised(inner) }
         text(title, at: NSPoint(x: (r.midX - textWidth(title) / 2).rounded(), y: (r.midY - 8).rounded()), color: pressed ? .white : .black)
     }
+}
+
+/// A GEM surface: flipped, its bounds in GEM units, so its frame is `GEMChrome.scale` times as
+/// large in points and every unit lands on whole device pixels on Retina and 1× screens alike.
+class GEMView: NSView {
+    override var isFlipped: Bool { true }
+    override init(frame: NSRect) { super.init(frame: frame); rescale() }
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+    override func setFrameSize(_ s: NSSize) { super.setFrameSize(s); rescale() }
+    private func rescale() {
+        let b = NSSize(width: frame.width / GEMChrome.scale, height: frame.height / GEMChrome.scale)
+        if bounds.size != b { setBoundsSize(b) }
+    }
+    /// A size in units as the frame size in points.
+    static func points(_ s: NSSize) -> NSSize { NSSize(width: s.width * GEMChrome.scale, height: s.height * GEMChrome.scale) }
 }

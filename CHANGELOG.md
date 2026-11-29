@@ -3,6 +3,23 @@
 All notable changes to RetroMac are documented here. For older releases and the
 downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/RetroMac/releases).
 
+## Unreleased
+
+### New
+
+- **Atari TOS 4.04 made final.** The GEM desktop is drawn at twice the Falcon's size, so APPS,
+  TRASH and two app names side by side read from a normal seat, in the Atari ST's own 8 × 8
+  and 8 × 16 fonts (from EmuTOS) with names in upper and lower case, broken at words over two
+  lines. The desktop is the Falcon's: SYSTEM and APPS down the left, TRASH in the corner, the
+  apps you pin down the right, with a More icon when the screen runs out of room. APPS opens
+  as the big `D:\*.*` window with 40-point gadgets, finds apps in nested vendor folders, adds
+  others with File › Locate Application (an app on a disk that is away stays listed, marked
+  unreachable), names two copies of an app by where they lie, and shows a small diamond before
+  every running app. The View menu has the Falcon's full order: Sort by Name, Date, Size, Type
+  or No sort, Size to Fit and Set Color & Style for the desktop's colour and pattern. The icons
+  are a new set of 34 originals and adaptations with their selected pictures; your own icon
+  for an app comes first. A Finder window in front gets the Mac's menu bar back.
+
 ## 3.1.1
 
 ### Fixes

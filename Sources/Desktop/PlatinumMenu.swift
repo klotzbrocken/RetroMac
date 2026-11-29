@@ -242,7 +242,7 @@ private final class PlatinumMenuView: NSView {
     private lazy var gem = controller?.look == .gem
     private var rowH: CGFloat { gem ? GEMChrome.rowH : amiga ? 21 : (aqua ? PlatinumMenuController.aquaRowHeight : PlatinumMenuController.rowHeight) }
     private var sepH: CGFloat { gem ? GEMChrome.rowH : amiga ? 6 : (aqua ? PlatinumMenuController.aquaSeparatorHeight : PlatinumMenuController.separatorHeight) }
-    private var menuFont: NSFont { gem ? GEMChrome.font : amiga ? AmigaChrome.titleFont() : (aqua ? PlatinumMenuController.aquaFont : PlatinumMenuController.font) }
+    private var menuFont: NSFont { amiga ? AmigaChrome.titleFont() : (aqua ? PlatinumMenuController.aquaFont : PlatinumMenuController.font) }
     /// Space above the first row and below the last.
     private var padTop: CGFloat { gem ? 1 : aqua ? 4 : 2 }
     private var padBottom: CGFloat { gem ? 1 : aqua ? 3 : 2 }
@@ -262,7 +262,8 @@ private final class PlatinumMenuView: NSView {
 
     var intrinsicSize: NSSize {
         // GEM sized a menu by its longest entry: two cells for the tick, the text, three to spare (View in `_3.png`: 25 cells).
-        if gem { return NSSize(width: CGFloat((items.map(\.title.count).max() ?? 0) + 5) * GEMChrome.charW + 2, height: min(fullHeight, maxHeight)) }
+        // In GEM units, drawn at `GEMChrome.scale` points each, as the GEM bar it hangs from.
+        if gem { return GEMView.points(NSSize(width: CGFloat((items.map(\.title.count).max() ?? 0) + 5) * GEMChrome.charW + 2, height: fullHeight)) }
         let font = menuFont
         var maxW: CGFloat = 100
         let hasIcons = items.contains { $0.icon != nil }
@@ -283,6 +284,10 @@ private final class PlatinumMenuView: NSView {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
     override var isFlipped: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func setFrameSize(_ s: NSSize) {
+        super.setFrameSize(s)
+        if gem { setBoundsSize(NSSize(width: s.width / GEMChrome.scale, height: s.height / GEMChrome.scale)) }
+    }
 
     private func isSeparator(_ it: PlatinumMenuItem) -> Bool { if case .separator = it.kind { return true }; return false }
     private var hasIcons: Bool { items.contains { $0.icon != nil } }

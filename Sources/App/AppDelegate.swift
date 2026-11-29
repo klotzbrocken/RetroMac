@@ -320,6 +320,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if let path = ProcessInfo.processInfo.environment["RETROMAC_OPEN_DRAWER"] {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 9) { AmigaDrawer.show(path == AmigaDrawer.systemToken ? path : AmigaRAMDisk.resolve(path)) }
                 }
+                // QA: TOS's bar, desktop, APPS and View menu drawn to PNGs in this folder, no screen capture.
+                if let dir = ProcessInfo.processInfo.environment["RETROMAC_GEM_SNAPSHOT"] {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 6) { GEMDesktopController.shared.snapshot(to: URL(fileURLWithPath: dir)) }
+                }
                 if ProcessInfo.processInfo.environment["RETROMAC_OPEN_APPS"] != nil {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                         CPUMonitorController.shared.show()

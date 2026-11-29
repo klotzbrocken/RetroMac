@@ -1,11 +1,12 @@
 import AppKit
 
-/// Atari TOS 4.04's GEM desktop on a Falcon030 (Lastenheft "Atari TOS 4.04 für RetroMac"): the
-/// menu bar along the top edge, the drives and the trash on the coloured desktop, and APPS, the
-/// RetroMac catalogue of every Mac app, as one more drive. Folders and documents go to the Finder.
+/// Atari TOS 4.04's GEM desktop on a Falcon030 (Lastenheft "Atari TOS 4.04 für RetroMac", revised
+/// by "Überarbeitung Atari TOS 4.04"): the menu bar along the top edge, SYSTEM and APPS down the
+/// left, TRASH in the bottom left corner, the apps the user pinned down the right, on the blue
+/// desktop. APPS is the RetroMac catalogue of every Mac app; folders and disks open in the Finder.
 ///
-/// The bar covers the Mac's menu bar only while the desktop is in front (the Finder or a click on
-/// the bare desktop): when a Mac app is in front, its own menus are back (D5).
+/// The bar covers the Mac's menu bar while the desktop, APPS or a GEM dialog has the focus: an app
+/// in front, a Finder window included, gets its own menus back.
 final class GEMDesktopController {
     static let shared = GEMDesktopController()
     private var bar: NSPanel?
@@ -29,6 +30,7 @@ final class GEMDesktopController {
         DistributedNotificationCenter.default().removeObserver(self)
         if let m = clickMonitor { NSEvent.removeMonitor(m); clickMonitor = nil }
         trashTimer?.invalidate(); trashTimer = nil
+        GEMRunning.shared.stop()
         if PlatinumMenuController.shared.isOpen { PlatinumMenuController.shared.dismissAll() }
         GEMAppsWindowController.shared.close()
         bar?.orderOut(nil); desk?.orderOut(nil)
@@ -66,11 +68,24 @@ final class GEMDesktopController {
             desk = d
 
             let nc = NotificationCenter.default, ws = NSWorkspace.shared.notificationCenter
-            observers = [nc.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in self?.layout() }]
+            observers = [
+                nc.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in self?.layout() },
+                // A personal icon set or cleared: both pictures of the app follow (P2).
+                nc.addObserver(forName: .dockAppsChanged, object: nil, queue: .main) { [weak self] _ in
+                    GEMApps.clearIcons(); self?.deskView?.needsDisplay = true; GEMAppsWindowController.shared.view?.needsDisplay = true
+                },
+                nc.addObserver(forName: GEMRunning.changed, object: nil, queue: .main) { [weak self] note in
+                    let paths = note.object as? Set<String> ?? []
+                    self?.deskView?.runningChanged(paths); GEMAppsWindowController.shared.view?.runningChanged(paths)
+                },
+            ]
             workspaceObservers = [
                 ws.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in self?.followFront() },
             ] + [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification, NSWorkspace.didRenameVolumeNotification].map {
-                ws.addObserver(forName: $0, object: nil, queue: .main) { [weak self] _ in self?.deskView?.reload() }
+                ws.addObserver(forName: $0, object: nil, queue: .main) { [weak self] _ in
+                    self?.deskView?.reload()
+                    if GEMAppsWindowController.shared.isVisible { GEMAppsWindowController.shared.view?.rescan() }
+                }
             }
             DistributedNotificationCenter.default().addObserver(self, selector: #selector(trashChanged),
                                                                 name: NSNotification.Name("com.apple.finder.trashdirectory.changed"), object: nil)
@@ -79,6 +94,7 @@ final class GEMDesktopController {
             clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown]) { [weak self] _ in
                 DispatchQueue.main.async { self?.followFront() }
             }
+            GEMRunning.shared.start()
         }
         layout()
         desk?.orderFrontRegardless()
@@ -86,10 +102,10 @@ final class GEMDesktopController {
         refreshTrash()
     }
 
-    /// The bar's height: the Atari's 19 points, or the Mac menu bar's when that is taller, so
-    /// none of it shows below the rule (the strip under the rule is desktop).
+    /// The bar's height in points: the Atari's 19 units, or the Mac menu bar's when that is
+    /// taller, so none of it shows below the rule (the strip under the rule is desktop).
     static func barHeight(on screen: NSScreen) -> CGFloat {
-        max(GEMChrome.barHeight, screen.frame.maxY - screen.visibleFrame.maxY)
+        max(GEMChrome.barHeight * GEMChrome.scale, screen.frame.maxY - screen.visibleFrame.maxY)
     }
 
     private func layout() {
@@ -97,15 +113,28 @@ final class GEMDesktopController {
         let h = Self.barHeight(on: screen)
         bar?.setFrame(NSRect(x: screen.frame.minX, y: screen.frame.maxY - h, width: screen.frame.width, height: h), display: true)
         desk?.setFrame(screen.frame, display: false)
-        deskView?.top = h
+        deskView?.top = (h / GEMChrome.scale).rounded(.up)
         deskView?.reload()
+        GEMAppsWindowController.shared.keepOnScreen()
     }
 
-    /// The bar is up while the desktop is in front: the Finder, RetroMac, or right after a click on it.
+    /// The bar is up while the desktop has the focus: RetroMac (APPS, a GEM dialog), the Finder
+    /// with no window of its own in front, or right after a click on the desktop (P2).
     private func followFront() {
         let front = NSWorkspace.shared.frontmostApplication
-        let deskInFront = front == nil || front?.bundleIdentifier == "com.apple.finder" || front?.processIdentifier == getpid()
-        setBar(deskInFront)
+        if front == nil || front?.processIdentifier == getpid() { setBar(true); return }
+        if front?.bundleIdentifier == "com.apple.finder" { setBar(!Self.windowInFront(of: front!.processIdentifier)); return }
+        setBar(false)
+    }
+
+    /// Whether the frontmost ordinary window on screen belongs to `pid`.
+    static func windowInFront(of pid: pid_t) -> Bool {
+        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        let top = list.first {
+            ($0[kCGWindowLayer as String] as? Int) == 0 && (($0[kCGWindowAlpha as String] as? Double) ?? 1) > 0
+                && (($0[kCGWindowBounds as String] as? [String: Double])?["Height"] ?? 0) > 40
+        }
+        return (top?[kCGWindowOwnerPID as String] as? Int).map { pid_t($0) == pid } ?? false
     }
 
     func desktopClicked() { setBar(true) }
@@ -123,9 +152,12 @@ final class GEMDesktopController {
         TrashState.isEmpty { [weak self] empty in
             guard let self, self.trashFull == empty else { return }
             self.trashFull = !empty
-            self.deskView?.needsDisplay = true
+            self.deskView?.redraw("trash")
         }
     }
+
+    /// The desktop's colour and pattern changed: the desktop and the strip under the bar repaint.
+    func styleChanged() { deskView?.needsDisplay = true; barView?.needsDisplay = true }
 
     // MARK: Actions the menus share
 
@@ -158,6 +190,77 @@ final class GEMDesktopController {
         guard panel.runModal() == .OK else { return }
         deskView?.pin(panel.urls, near: nil)
     }
+
+    /// Locate Application: a folder or an app elsewhere (another disk, a folder of one's own)
+    /// joins APPS for good; its apps stay listed, marked unreachable, while its disk is away (P1).
+    func locateApplication() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.application]
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = true
+        panel.message = "Choose an application, or a folder of applications, to add to APPS"
+        NSApp.activate(ignoringOtherApps: true)
+        guard panel.runModal() == .OK else { return }
+        GEMApps.located = Array(Set(GEMApps.located + panel.urls.map(\.path))).sorted()
+        GEMAppsWindowController.shared.show()
+    }
+}
+
+// MARK: - QA snapshot (RETROMAC_GEM_SNAPSHOT)
+
+extension GEMDesktopController {
+    /// Opens APPS with PowerPoint selected when there is one, then draws each part to a PNG.
+    func snapshot(to dir: URL) {
+        guard openApps() else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+            let apps = GEMAppsWindowController.shared.view
+            apps?.select(named: "Microsoft PowerPoint")
+            func write(_ v: NSView?, _ name: String) {
+                guard let v, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { return }
+                v.cacheDisplay(in: v.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent(name))
+            }
+            write(self?.barView, "gem-bar.png"); write(self?.deskView, "gem-desk.png"); write(apps, "gem-apps.png")
+            if let rep = PlatinumMenuController.shared.snapshot(GEMMenus.items("View"), look: .gem, hovered: 4) {
+                try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("gem-view-menu.png"))
+            }
+            let frame = GEMAppsWindowController.shared.view?.window?.frame ?? .zero
+            try? "\(frame)".write(to: dir.appendingPathComponent("gem-apps-frame.txt"), atomically: true, encoding: .utf8)
+            GEMAppsWindowController.shared.close()
+        }
+    }
+}
+
+// MARK: - Running apps (Lastenheft: "Laufende Apps erkennen und wieder aufrufen")
+
+/// The installations that run, by their resolved bundle path: an app counts until its last
+/// process of that copy ends, hidden or without a window as much as in front.
+final class GEMRunning {
+    static let shared = GEMRunning()
+    static let changed = Notification.Name("GEMRunningChanged")
+    private(set) var paths: Set<String> = []
+    private var observers: [NSObjectProtocol] = []
+
+    func start() {
+        guard observers.isEmpty else { return }
+        refresh()
+        let ws = NSWorkspace.shared.notificationCenter
+        observers = [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification].map {
+            ws.addObserver(forName: $0, object: nil, queue: .main) { [weak self] _ in self?.refresh() }
+        }
+    }
+
+    func stop() { observers.forEach(NSWorkspace.shared.notificationCenter.removeObserver); observers = [] }
+
+    func isRunning(_ url: URL) -> Bool { paths.contains(url.resolvingSymlinksInPath().path) }
+
+    private func refresh() {
+        let now = Set(NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular && !$0.isTerminated }
+            .compactMap { $0.bundleURL?.resolvingSymlinksInPath().path })
+        let changed = now.symmetricDifference(paths)
+        paths = now
+        if !changed.isEmpty { NotificationCenter.default.post(name: Self.changed, object: changed) }
+    }
 }
 
 // MARK: - Menu bar (D3, D4)
@@ -179,16 +282,22 @@ enum GEMMenus {
             return [.action("Open", dimmed: none) { c.openSelection() },
                     .action("Show Info...", dimmed: none) { c.showInfo() },
                     .separator(),
+                    .action("Locate Application...") { c.locateApplication() },
+                    .separator(),
                     .action("Close Window", dimmed: !apps.isVisible) { apps.close() }]
         case "View":
+            // The order and the separators of the Falcon's View menu (`_3.png`).
             let s = GEMAppsSettings.self
+            let sort = { (m: GEMAppsSettings.Sort, t: String) in PlatinumMenuItem.action(t, ticked: s.sort == m) { s.sort = m } }
             return [.action("Show as Icons", ticked: !s.asText) { s.asText = false },
                     .action("Show as Text", ticked: s.asText) { s.asText = true },
                     .separator(),
-                    .action("Sort by Name", ticked: !s.byType) { s.byType = false },
-                    .action("Sort by Type", ticked: s.byType) { s.byType = true },
+                    sort(.name, "Sort by Name"), sort(.date, "Sort by Date"), sort(.size, "Sort by Size"),
+                    sort(.type, "Sort by Type"), sort(.none, "No sort"),
                     .separator(),
-                    .action("Size to Fit", ticked: s.sizeToFit) { s.sizeToFit.toggle() }]
+                    .action("Size to Fit", ticked: s.sizeToFit) { s.sizeToFit.toggle() },
+                    .separator(),
+                    .action("Set Color & Style...") { GEMDialog.colorAndStyle() }]
         default:
             let pinned = sel.desk.contains { if case .app = $0.kind { return true }; return false }
             return [.action("Install Application...") { c.installApplication() },
@@ -199,9 +308,8 @@ enum GEMMenus {
     }
 }
 
-final class GEMMenuBarView: NSView {
+final class GEMMenuBarView: GEMView {
     private(set) var openTitle: Int? { didSet { needsDisplay = true } }
-    override var isFlipped: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     /// Each title a space either side, from 16 in: " Desk " covers 16 … 63 in `_2.png`.
@@ -211,16 +319,19 @@ final class GEMMenuBarView: NSView {
         return NSRect(x: x, y: 0, width: GEMChrome.textWidth(" \(GEMMenus.titles[i]) "), height: GEMChrome.barHeight - 1)
     }
     func titleIndex(at p: NSPoint) -> Int? { GEMMenus.titles.indices.first { Self.titleRect($0).contains(p) } }
+    /// The black rule: the bar's last row, however tall the Mac's menu bar made it.
+    private var rule: CGFloat { max(GEMChrome.barHeight, bounds.height) - 1 }
 
     override func draw(_ dirtyRect: NSRect) {
-        GEMChrome.desk.setFill(); bounds.fill()
-        NSColor.white.setFill(); NSRect(x: 0, y: 0, width: bounds.width, height: GEMChrome.barHeight - 1).fill()
-        NSColor.black.setFill(); NSRect(x: 0, y: GEMChrome.barHeight - 1, width: bounds.width, height: 1).fill()
+        GEMChrome.fillDesk(bounds)
+        NSColor.white.setFill(); NSRect(x: 0, y: 0, width: bounds.width, height: rule).fill()
+        NSColor.black.setFill(); NSRect(x: 0, y: rule, width: bounds.width, height: 1).fill()
+        let textY = ((rule - GEMChrome.rowH) / 2).rounded(.down)
         for (i, t) in GEMMenus.titles.enumerated() {
             let r = Self.titleRect(i)
             let open = openTitle == i
-            if open { NSColor.black.setFill(); r.insetBy(dx: 1, dy: 0).offsetBy(dx: 0, dy: 1).intersection(NSRect(x: 0, y: 1, width: bounds.width, height: 17)).fill() }
-            GEMChrome.text(t, at: NSPoint(x: r.minX + GEMChrome.charW, y: 1), color: open ? .white : .black)
+            if open { NSColor.black.setFill(); NSRect(x: r.minX + 1, y: 1, width: r.width - 2, height: rule - 1).fill() }
+            GEMChrome.text(t, at: NSPoint(x: r.minX + GEMChrome.charW, y: textY), color: open ? .white : .black)
         }
     }
 
@@ -242,10 +353,10 @@ final class GEMMenuBarView: NSView {
         guard openTitle != i, let window else { return }
         let menus = PlatinumMenuController.shared
         let r = Self.titleRect(i)
-        // The pulldown's top line lies on the bar's rule, its left edge one point left of the title.
-        let anchor = window.convertToScreen(convert(NSRect(x: r.minX - 1, y: 0, width: r.width, height: GEMChrome.barHeight - 1), to: nil))
+        // The pulldown's top line lies on the bar's rule, its left edge one unit left of the title.
+        let anchor = window.convertToScreen(convert(NSRect(x: r.minX - 1, y: 0, width: r.width, height: rule + 1), to: nil))
         menus.ignoreClickWindow = window
-        menus.show(GEMMenus.items(GEMMenus.titles[i]), below: anchor, look: .gem)
+        menus.show(GEMMenus.items(GEMMenus.titles[i]), below: anchor.offsetBy(dx: 0, dy: GEMChrome.scale), look: .gem)
         openTitle = i
         menus.onDismiss = { [weak self] in self?.openTitle = nil }
     }
@@ -264,13 +375,21 @@ final class GEMMenuBarView: NSView {
 
 // MARK: - Desktop (D1, D2)
 
-final class GEMDesktopView: NSView {
-    enum Kind: Equatable { case boot(URL), apps, trash, volume(URL), app(URL), floppy, games, readme, link(URL, icon: String) }
-    struct Item { let id: String; let name: String; let kind: Kind; let letter: Character? }
+final class GEMDesktopView: GEMView {
+    enum Kind: Equatable { case boot(URL), apps, trash, volume(URL), app(URL), more }
+    struct Item {
+        let id: String; let name: String; let kind: Kind; let letter: Character?
+        var isApp: Bool { if case .app = kind { return true }; return false }
+        var appURL: URL? { if case .app(let u) = kind { return u }; return nil }
+    }
 
+    /// The bar's height in units; the first row starts a little under it.
     var top: CGFloat = GEMChrome.barHeight
+    static let margin: CGFloat = 4
     private(set) var items: [Item] = []
     private var cells: [String: (c: Int, r: Int)] = [:]
+    /// Pins that found no cell: the More icon offers them.
+    private(set) var overflow: [Item] = []
     private var selection: Set<String> = [] { didSet { needsDisplay = true } }
     private var custom = DesktopStore.ThemeCustom()
     private var themeKey: String { ThemeManager.shared.activeTheme?.config.settingsKey ?? "gem" }
@@ -284,88 +403,87 @@ final class GEMDesktopView: NSView {
         super.init(frame: frame)
         registerForDraggedTypes([.fileURL])
     }
-    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     var selectedItems: [Item] { items.filter { selection.contains($0.id) } }
 
     // MARK: Model
 
+    /// Columns of at least a cell's width, spread over the whole width, so the left column sits at
+    /// the left edge and the pins' at the right one (P1: the desktop fills the usable area).
     var columns: Int { max(1, Int(bounds.width / GEMChrome.cellW)) }
-    var rows: Int { max(2, Int((bounds.height - top) / GEMChrome.cellH)) }
+    var columnW: CGFloat { (bounds.width / CGFloat(columns)).rounded(.down) }
+    var rows: Int { max(2, Int((bounds.height - top - 2 * Self.margin) / GEMChrome.cellH)) }
 
-    /// The right column a TOS user filled with programs and folders (`_2.png`: ATARIWORKS with the
-    /// pencil, IMAGECOPY with the drawing hand, ATARIMANIA, UTILS), as the Mac's counterparts.
-    static let links: [(name: String, path: String, icon: String)] = [
-        ("TEXTEDIT", "/System/Applications/TextEdit.app", "gem_pencil"),
-        ("PREVIEW", "/System/Applications/Preview.app", "gem_paint"),
-        ("DOCUMENTS", NSHomeDirectory() + "/Documents", "gem_folder"),
-        ("UTILS", "/System/Applications/Utilities", "gem_tools"),
-    ]
-
-    /// The drives in their letters (A the floppy drive, C the startup disk, D APPS as in `_2.png`,
-    /// then the mounted volumes and GAMES), the trash, the program column on the right and the
-    /// apps installed on the desktop.
-    /// shortcut: the built-in icons cannot be removed (only installed apps can), until someone asks.
+    /// SYSTEM (C) and APPS (D), then the mounted volumes, TRASH, and the apps the user pinned.
     func reload() {
         custom = DesktopStore.load(theme: themeKey)
-        let boot = URL(fileURLWithPath: "/")
-        let bootName = (try? boot.resourceValues(forKeys: [.volumeNameKey]).volumeName) ?? "Hard Disk"
-        var list = [Item(id: "floppy", name: "FLOPPY DISK", kind: .floppy, letter: "A"),
-                    Item(id: "boot", name: bootName, kind: .boot(boot), letter: "C"),
+        var list = [Item(id: "boot", name: "SYSTEM", kind: .boot(URL(fileURLWithPath: "/")), letter: "C"),
                     Item(id: "apps", name: "APPS", kind: .apps, letter: "D")]
         let letters = Array("EFGHIJKLMNOPQRSTUVWXYZ")
-        let volumes = DesktopIconsController.mountedVolumes()
-        for (n, v) in volumes.enumerated() {
+        for (n, v) in DesktopIconsController.mountedVolumes().enumerated() {
             list.append(Item(id: "vol:" + v.path, name: v.lastPathComponent, kind: .volume(v), letter: n < letters.count ? letters[n] : nil))
         }
-        // GAMES was a partition of its own, with the next letter (H in `_2.png`).
-        list.append(Item(id: "games", name: "GAMES", kind: .games, letter: volumes.count < letters.count ? letters[volumes.count] : nil))
         list.append(Item(id: "trash", name: "TRASH", kind: .trash, letter: nil))
-        for l in Self.links where FileManager.default.fileExists(atPath: l.path) {
-            list.append(Item(id: "link:" + l.name, name: l.name, kind: .link(URL(fileURLWithPath: l.path), icon: l.icon), letter: nil))
-        }
-        list.append(Item(id: "link:README", name: "README", kind: .readme, letter: nil))
         for e in custom.added where e.type == "app" {
             guard let path = e.path, FileManager.default.fileExists(atPath: path) else { continue }
             list.append(Item(id: "app:" + path, name: e.name, kind: .app(URL(fileURLWithPath: path)), letter: nil))
         }
-        items = list
-        cells = Self.layout(items.map(\.id), saved: custom.positions, columns: columns, rows: rows)
+        let placed = Self.layout(list.map(\.id), saved: custom.positions, columns: columns, rows: rows)
+        cells = placed.cells
+        overflow = list.filter { placed.overflow.contains($0.id) }
+        items = list.filter { cells[$0.id] != nil }
+        if cells["more"] != nil { items.append(Item(id: "more", name: "More…", kind: .more, letter: nil)) }
         selection = selection.filter { id in items.contains { $0.id == id } }
         needsDisplay = true
     }
 
     /// Where every icon goes: its saved cell if that is on screen and free; the drives down the
-    /// left from the top, TRASH in the bottom left corner, installed apps down the right edge.
-    static func layout(_ ids: [String], saved: [String: [CGFloat]], columns: Int, rows: Int) -> [String: (c: Int, r: Int)] {
+    /// left from the top, TRASH in the bottom left corner, pinned apps down the right edge. When
+    /// the cells run out the last pins give way to a More icon that lists them, and no icon ever
+    /// covers another; SYSTEM, APPS and TRASH always keep a cell.
+    static func layout(_ ids: [String], saved: [String: [CGFloat]], columns: Int, rows: Int) -> (cells: [String: (c: Int, r: Int)], overflow: [String]) {
         var out: [String: (c: Int, r: Int)] = [:]
         var taken = Set<Int>()
         func key(_ c: Int, _ r: Int) -> Int { c * 10_000 + r }
         func place(_ id: String, _ c: Int, _ r: Int) { out[id] = (c, r); taken.insert(key(c, r)) }
+        let isPin = { (id: String) in id.hasPrefix("app:") }
         for id in ids {
             if let p = saved[id], p.count == 2, Int(p[0]) < columns, Int(p[1]) < rows, Int(p[0]) >= 0, Int(p[1]) >= 0,
                !taken.contains(key(Int(p[0]), Int(p[1]))) { place(id, Int(p[0]), Int(p[1])) }
         }
-        func free(fromRight: Bool) -> (Int, Int) {
+        func free(fromRight: Bool) -> (Int, Int)? {
             for c in (fromRight ? Array((0..<columns).reversed()) : Array(0..<columns)) {
                 for r in 0..<rows where !taken.contains(key(c, r)) { return (c, r) }
             }
-            return (0, 0)
+            return nil
         }
         if out["trash"] == nil, ids.contains("trash") {
-            if !taken.contains(key(0, rows - 1)) { place("trash", 0, rows - 1) } else { let f = free(fromRight: false); place("trash", f.0, f.1) }
+            if !taken.contains(key(0, rows - 1)) { place("trash", 0, rows - 1) } else if let f = free(fromRight: false) { place("trash", f.0, f.1) }
         }
+        var homeless: [String] = []
         for id in ids where out[id] == nil {
-            let f = free(fromRight: id.hasPrefix("app:") || id.hasPrefix("link:"))
-            place(id, f.0, f.1)
+            if let f = free(fromRight: isPin(id)) { place(id, f.0, f.1) } else { homeless.append(id) }
         }
-        return out
+        var overflow = homeless.filter(isPin)
+        /// The last pin placed gives its cell up.
+        func evictPin() -> (c: Int, r: Int)? {
+            guard let pin = ids.last(where: { isPin($0) && out[$0] != nil }), let cell = out[pin] else { return nil }
+            out[pin] = nil; overflow.append(pin)
+            return cell
+        }
+        for id in homeless where !isPin(id) {
+            if let cell = evictPin() { out[id] = cell } else { overflow.append(id) }
+        }
+        if !overflow.isEmpty {
+            if let f = free(fromRight: true) { place("more", f.0, f.1) } else if let cell = evictPin() { out["more"] = cell }
+        }
+        let order = Dictionary(uniqueKeysWithValues: ids.enumerated().map { ($1, $0) })
+        return (out, overflow.sorted { order[$0, default: 0] < order[$1, default: 0] })
     }
 
     func save() {
-        custom.positions = cells.mapValues { [CGFloat($0.c), CGFloat($0.r)] }
+        custom.positions = cells.filter { $0.key != "more" }.mapValues { [CGFloat($0.c), CGFloat($0.r)] }
         DesktopStore.save(custom, theme: themeKey)
     }
 
@@ -385,7 +503,7 @@ final class GEMDesktopView: NSView {
 
     /// Remove Desktop Icon: only the icon goes; the app stays where it is (D2).
     func unpinSelected() {
-        let paths = Set(selectedItems.compactMap { if case .app(let u) = $0.kind { return u.path }; return nil })
+        let paths = Set(selectedItems.compactMap { $0.appURL?.path })
         guard !paths.isEmpty else { return }
         custom.added.removeAll { paths.contains($0.path ?? "") }
         for p in paths { custom.positions["app:" + p] = nil }
@@ -400,33 +518,36 @@ final class GEMDesktopView: NSView {
         case .apps: GEMAppsWindowController.shared.show()
         case .trash: NSWorkspace.shared.open(CDEActions.trash)
         case .app(let u): GEMApps.open(GEMApp(url: u, name: item.name, bundleID: Bundle(url: u)?.bundleIdentifier, category: ""))
-        case .link(let u, _): NSWorkspace.shared.open(u)
-        case .games: GameLibraryWindowController.shared.show(tab: .games)
-        case .readme: ThemeReadmeController.shared.showForActiveTheme()
-        case .floppy: Self.noDiskInA()
+        case .more: showOverflow()
         }
     }
 
-    /// A Mac has no drive A, so it answers as an empty one did; Retry asks the drive again.
-    static func noDiskInA() {
-        GEMDialog.show([.text("Drive A: is not responding."), .text("Please check the disk drive,"), .text("or insert a disk.")],
-                       buttons: ["Cancel", "Retry"]) { if $0 == 1 { noDiskInA() } }
+    /// The pins without a cell, as a GEM menu at the More icon; the keyboard reaches it too.
+    func showOverflow() {
+        guard let l = layout(for: "more"), let window else { return }
+        let anchor = window.convertToScreen(convert(l.frame, to: nil))
+        PlatinumMenuController.shared.show(overflow.map { item in .action(item.name) { [weak self] in self?.open(item) } }, below: anchor, look: .gem)
     }
 
     // MARK: Geometry
 
-    func cellOrigin(_ c: Int, _ r: Int) -> NSPoint { NSPoint(x: CGFloat(c) * GEMChrome.cellW, y: top + CGFloat(r) * GEMChrome.cellH) }
-    func iconRect(_ id: String) -> NSRect? {
-        cells[id].map { let o = cellOrigin($0.c, $0.r); return NSRect(x: o.x + GEMChrome.iconInset, y: o.y, width: 32, height: 32) }
+    func cellRect(_ c: Int, _ r: Int) -> NSRect {
+        NSRect(x: CGFloat(c) * columnW, y: top + Self.margin + CGFloat(r) * GEMChrome.cellH, width: columnW, height: GEMChrome.cellH)
     }
-    func labelRect(_ id: String) -> NSRect? {
-        cells[id].map { let o = cellOrigin($0.c, $0.r); return NSRect(x: o.x, y: o.y + 32, width: GEMChrome.labelW, height: GEMChrome.labelH) }
+    func layout(for id: String) -> GEMChrome.IconLayout? {
+        guard let cell = cells[id], let item = items.first(where: { $0.id == id }) else { return nil }
+        return GEMChrome.iconLayout(cell: cellRect(cell.c, cell.r), name: item.name, isApp: item.isApp)
     }
-    private func hit(_ p: NSPoint) -> Item? {
-        items.last { (iconRect($0.id)?.contains(p) ?? false) || (labelRect($0.id)?.contains(p) ?? false) }
-    }
+    private func hit(_ p: NSPoint) -> Item? { items.last { layout(for: $0.id)?.contains(p) ?? false } }
     private func cell(at p: NSPoint) -> (c: Int, r: Int) {
-        (min(columns - 1, max(0, Int(p.x / GEMChrome.cellW))), min(rows - 1, max(0, Int((p.y - top) / GEMChrome.cellH))))
+        (min(columns - 1, max(0, Int(p.x / columnW))), min(rows - 1, max(0, Int((p.y - top - Self.margin) / GEMChrome.cellH))))
+    }
+
+    func redraw(_ id: String) { if let l = layout(for: id) { setNeedsDisplay(l.frame.insetBy(dx: -1, dy: -1)) } }
+
+    /// Only the pins whose app started or ended repaint.
+    func runningChanged(_ paths: Set<String>) {
+        for item in items { if let u = item.appURL, paths.contains(u.resolvingSymlinksInPath().path) { redraw(item.id) } }
     }
 
     // MARK: Drawing
@@ -438,59 +559,36 @@ final class GEMDesktopView: NSView {
         return i
     }
 
-    /// The picture of an item, in its selected form when there is one: the originals' second
-    /// bitmaps from DESKICON.RSC, the new app icons' stippled state.
+    /// The picture of an item, in its selected form: the originals' second bitmaps from
+    /// DESKICON.RSC, the app motifs' own selected state.
     func picture(_ item: Item, selected: Bool) -> NSImage? {
         let s = selected ? "_sel" : ""
         switch item.kind {
-        case .boot, .volume, .apps: return image("gem_disk\(s).png")
-        case .trash: return image((GEMDesktopController.shared.trashFull ? "gem_trash_full" : "gem_trash") + "\(s).png")
+        case .boot, .volume, .apps: return image("drive\(s).png")
+        case .trash: return image((GEMDesktopController.shared.trashFull ? "trash-full" : "trash-empty") + "\(s).png")
         case .app(let u): return GEMApps.icon(bundleID: Bundle(url: u)?.bundleIdentifier, selected: selected)
-        case .floppy: return image("gem_floppy\(s).png")
-        case .games: return image("gem_games\(s).png")
-        case .readme: return image("gem_text\(s).png")
-        case .link(_, let icon): return image(icon + "\(s).png")
+        case .more: return image("folder\(s).png")
         }
     }
 
     override func draw(_ dirtyRect: NSRect) {
+        GEMChrome.fillDesk(dirtyRect)
         NSGraphicsContext.current?.imageInterpolation = .none
         for item in items {
-            guard let ir = iconRect(item.id), let lr = labelRect(item.id) else { continue }
+            guard let l = layout(for: item.id), l.frame.intersects(dirtyRect) else { continue }
             let sel = selection.contains(item.id) || dropTarget == item.id
-            GEMDesktopView.drawIcon(picture(item, selected: sel), letter: item.letter, letterAt: Self.letterOffset(item.kind),
-                                    name: item.name, icon: ir, labelBox: lr, selected: sel)
+            GEMChrome.drawIcon(picture(item, selected: sel), letter: item.letter, layout: l, selected: sel,
+                               running: item.appURL.map(GEMRunning.shared.isRunning) ?? false)
         }
         // The outlines GEM drags across the desktop, and the rubber band.
         if let off = dragOffset {
             for item in selectedItems {
-                guard let ir = iconRect(item.id), let lr = labelRect(item.id) else { continue }
-                GEMChrome.outline(ir.offsetBy(dx: off.width, dy: off.height))
-                GEMChrome.outline(lr.offsetBy(dx: off.width, dy: off.height))
+                guard let l = layout(for: item.id) else { continue }
+                GEMChrome.outline(l.icon.offsetBy(dx: off.width, dy: off.height))
+                GEMChrome.outline(l.block.offsetBy(dx: off.width, dy: off.height))
             }
         }
         if let band { GEMChrome.outline(band) }
-    }
-
-    /// An icon as GEM put it down: the picture, the drive letter in its window, the white label
-    /// box under it with the name in the small font, white on black when selected.
-    /// Where the desktop wrote the drive letter: in the disk's window, on the floppy's label, and in
-    /// the top left corner beside the joystick (Festplatte-C, Diskette-A and Spiele from `_2.png`).
-    static func letterOffset(_ kind: Kind) -> NSPoint {
-        switch kind {
-        case .floppy: return NSPoint(x: 13, y: 18)
-        case .games: return NSPoint(x: 0, y: 0)
-        default: return NSPoint(x: 13, y: 19)
-        }
-    }
-
-    static func drawIcon(_ picture: NSImage?, letter: Character?, letterAt: NSPoint = NSPoint(x: 13, y: 19), name: String, icon ir: NSRect, labelBox lr: NSRect, selected: Bool) {
-        picture?.draw(in: ir, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: [.interpolation: NSImageInterpolation.none])
-        if let letter { GEMChrome.smallText(String(letter), at: NSPoint(x: ir.minX + letterAt.x, y: ir.minY + letterAt.y), color: .black) }
-        (selected ? NSColor.black : NSColor.white).setFill(); lr.fill()
-        let text = GEMChrome.smallLabel(name)
-        GEMChrome.smallText(text, at: NSPoint(x: lr.minX + ((lr.width - CGFloat(text.count * 6)) / 2).rounded(.down), y: lr.minY + 1),
-                            color: selected ? .white : .black)
     }
 
     // MARK: Mouse
@@ -513,13 +611,13 @@ final class GEMDesktopView: NSView {
     override func mouseDragged(with event: NSEvent) {
         let p = convert(event.locationInWindow, from: nil)
         if let s = dragStart, !selection.isEmpty {
-            if dragOffset != nil || hypot(p.x - s.x, p.y - s.y) > 3 { dragOffset = NSSize(width: p.x - s.x, height: p.y - s.y) }
+            if dragOffset != nil || hypot(p.x - s.x, p.y - s.y) > 2 { dragOffset = NSSize(width: p.x - s.x, height: p.y - s.y) }
             dropTarget = hit(p).flatMap { $0.kind == .trash && !selection.contains($0.id) ? $0.id : nil }
             needsDisplay = true
         } else if let s = bandStart {
             let r = NSRect(x: min(s.x, p.x), y: min(s.y, p.y), width: abs(p.x - s.x), height: abs(p.y - s.y))
             band = r
-            selection = Set(items.filter { (iconRect($0.id)?.intersects(r) ?? false) || (labelRect($0.id)?.intersects(r) ?? false) }.map(\.id))
+            selection = Set(items.filter { layout(for: $0.id)?.intersects(r) ?? false }.map(\.id))
         }
     }
 
@@ -528,11 +626,11 @@ final class GEMDesktopView: NSView {
         guard let off = dragOffset else { return }
         let p = convert(event.locationInWindow, from: nil)
         if let target = hit(p), target.kind == .trash, !selection.contains(target.id) {
-            // Icons dropped on TRASH: an installed app loses its icon only; drives are not thrown away.
+            // Icons dropped on TRASH: a pinned app loses its icon only; drives are not thrown away.
             unpinSelected()
             return
         }
-        let dc = Int((off.width / GEMChrome.cellW).rounded()), dr = Int((off.height / GEMChrome.cellH).rounded())
+        let dc = Int((off.width / columnW).rounded()), dr = Int((off.height / GEMChrome.cellH).rounded())
         guard dc != 0 || dr != 0 else { return }
         let moving = selection
         let others = Set(cells.filter { !moving.contains($0.key) }.values.map { $0.c * 10_000 + $0.r })
@@ -591,9 +689,10 @@ final class GEMDesktopView: NSView {
     override func accessibilityRole() -> NSAccessibility.Role? { .group }
     override func accessibilityChildren() -> [Any]? {
         axParts = items.compactMap { item in
-            guard let ir = iconRect(item.id), let lr = labelRect(item.id) else { return nil }
-            let name = item.kind == .apps ? "APPS, all applications" : item.name
-            return AccessibleHotspot.make(in: self, label: name, rect: ir.union(lr)) { [weak self] in self?.open(item) }
+            guard let l = layout(for: item.id) else { return nil }
+            var name = item.kind == .apps ? "APPS, all applications" : item.kind == .more ? "More, \(overflow.count) more applications" : item.name
+            if let u = item.appURL, GEMRunning.shared.isRunning(u) { name += ", running" }
+            return AccessibleHotspot.make(in: self, label: name, rect: l.frame) { [weak self] in self?.open(item) }
         }
         return axParts
     }

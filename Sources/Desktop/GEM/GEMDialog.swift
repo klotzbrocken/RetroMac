@@ -10,20 +10,28 @@ final class GEMDialog {
 
     static func show(_ lines: [Line], buttons: [String], completion: ((Int) -> Void)? = nil) {
         let view = GEMDialogView(lines: lines, buttons: buttons)
-        let size = view.preferredSize
+        present(view, size: view.preferredSize,
+                title: lines.compactMap { if case .text(let s) = $0 { return s }; return nil }.first ?? "Alert") { close in
+            view.finish = { close($0); completion?($0) }
+        }
+    }
+
+    /// A GEM panel for `view`, `size` in units, centred on the main screen; `bind` hands the view
+    /// the closure that closes the panel with the chosen button.
+    static func present(_ view: GEMView, size: NSSize, title: String, bind: (@escaping (Int) -> Void) -> Void) {
+        let pts = GEMView.points(size)
         let screen = NSScreen.screens.first ?? NSScreen.main!
-        let f = NSRect(x: (screen.frame.midX - size.width / 2).rounded(), y: (screen.frame.midY - size.height / 2).rounded(), width: size.width, height: size.height)
+        let f = NSRect(x: (screen.frame.midX - pts.width / 2).rounded(), y: (screen.frame.midY - pts.height / 2).rounded(), width: pts.width, height: pts.height)
         let p = GEMDialogPanel(contentRect: f, styleMask: [.borderless], backing: .buffered, defer: false)
         p.level = .modalPanel
         p.hasShadow = false
         p.isReleasedWhenClosed = false
-        p.title = lines.compactMap { if case .text(let s) = $0 { return s }; return nil }.first ?? "Alert"   // what VoiceOver reads first
-        view.frame = NSRect(origin: .zero, size: size)
-        view.finish = { [weak p] choice in
+        p.title = title   // what VoiceOver reads first
+        view.frame = NSRect(origin: .zero, size: pts)
+        bind { [weak p] _ in
             guard let p else { return }
             p.orderOut(nil)
             open.removeAll { $0 === p }
-            completion?(choice)
         }
         p.contentView = view
         open.append(p)
@@ -39,7 +47,9 @@ final class GEMDialog {
              buttons: ["OK"])
     }
 
+    /// Show Info: the full name the label may have cut, where the copy lies, its version.
     static func info(for app: GEMApp) {
+        guard !app.missing else { show([.text("Application Information"), .rule, .gap, .text(app.name), .text("in \(app.location)"), .text("Its disk is not connected.")], buttons: ["OK"]); return }
         let version = Bundle(url: app.url)?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
         show([.text("Application Information"), .rule, .gap, .text(app.name), .text("in \(app.location)")]
              + (version.map { [.text("Version \($0)")] } ?? []), buttons: ["OK"])
@@ -55,10 +65,8 @@ final class GEMDialog {
             if let free = v?.volumeAvailableCapacityForImportantUsage { lines.append(.text("\(fmt.string(fromByteCount: free)) free")) }
         case .apps: lines.append(.text("Every application on this Mac"))
         case .trash: lines.append(.text("The Mac's Trash"))
-        case .app(let u), .link(let u, _): lines.append(.text("in \(u.deletingLastPathComponent().path)"))
-        case .floppy: lines.append(.text("No disk"))
-        case .games: lines.append(.text("RetroMac's games"))
-        case .readme: lines.append(.text("About this desktop"))
+        case .app(let u): lines.append(.text("in \(u.deletingLastPathComponent().path)"))
+        case .more: lines.append(.text("Applications without room"))
         }
         show(lines, buttons: ["OK"])
     }
@@ -68,7 +76,7 @@ final class GEMDialogPanel: NSPanel {
     override var canBecomeKey: Bool { true }
 }
 
-final class GEMDialogView: NSView {
+final class GEMDialogView: GEMView {
     let lines: [GEMDialog.Line]
     let buttons: [String]
     var finish: ((Int) -> Void)?
@@ -78,8 +86,6 @@ final class GEMDialogView: NSView {
         self.lines = lines; self.buttons = buttons
         super.init(frame: .zero)
     }
-    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
-    override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
@@ -150,5 +156,98 @@ final class GEMDialogView: NSView {
     override func accessibilityChildren() -> [Any]? {
         axParts = buttons.indices.map { i in AccessibleHotspot.make(in: self, label: buttons[i], rect: buttonRect(i)) { [weak self] in self?.finish?(i) } }
         return axParts
+    }
+}
+
+// MARK: - Set Color & Style (the View menu)
+
+extension GEMDialog {
+    /// The desktop's colour and fill pattern, chosen from GEM's swatches; OK keeps them.
+    static func colorAndStyle() {
+        let view = GEMStyleView(frame: .zero)
+        present(view, size: GEMStyleView.size, title: "Set Color & Style") { close in
+            view.finish = { choice in
+                close(choice)
+                guard choice == 0 else { return }
+                UserDefaults.standard.set(GEMChrome.colours[view.colour], forKey: "gemDeskColor")
+                UserDefaults.standard.set(view.pattern, forKey: "gemDeskPattern")
+                GEMDesktopController.shared.styleChanged()
+            }
+        }
+    }
+}
+
+final class GEMStyleView: GEMView {
+    static let size = NSSize(width: 304, height: 176)
+    var finish: ((Int) -> Void)?
+    private(set) var colour = max(0, GEMChrome.colours.firstIndex(of: UserDefaults.standard.string(forKey: "gemDeskColor") ?? GEMChrome.blue) ?? 0)
+    private(set) var pattern = GEMChrome.deskPattern
+    private var pressed: Int?
+    private let buttons = ["OK", "Cancel"]
+
+    override var acceptsFirstResponder: Bool { true }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    func swatch(_ i: Int, row: Int) -> NSRect { NSRect(x: 24 + CGFloat(i) * 33, y: row == 0 ? 54 : 102, width: 28, height: 22) }
+    func buttonRect(_ i: Int) -> NSRect { NSRect(x: 64 + CGFloat(i) * 104, y: bounds.height - 18 - 26, width: 74, height: 26) }
+
+    override func draw(_ dirtyRect: NSRect) {
+        GEMChrome.dialog(bounds)
+        let title = "Set Color & Style"
+        GEMChrome.text(title, at: NSPoint(x: (bounds.midX - GEMChrome.textWidth(title) / 2).rounded(), y: 12))
+        GEMChrome.text("Color", at: NSPoint(x: 24, y: 34))
+        GEMChrome.text("Pattern", at: NSPoint(x: 24, y: 82))
+        let c = NSColor.fromHex(GEMChrome.colours[colour])
+        for i in GEMChrome.colours.indices {
+            let r = swatch(i, row: 0)
+            GEMChrome.fillDesk(r, colour: NSColor.fromHex(GEMChrome.colours[i]), pattern: pattern)
+            GEMChrome.outline(r.insetBy(dx: -1, dy: -1), width: i == colour ? 3 : 1)
+        }
+        for i in GEMChrome.patterns.indices {
+            let r = swatch(i, row: 1)
+            GEMChrome.fillDesk(r, colour: c, pattern: i)
+            GEMChrome.outline(r.insetBy(dx: -1, dy: -1), width: i == pattern ? 3 : 1)
+        }
+        for (i, b) in buttons.enumerated() { GEMChrome.button(buttonRect(i), title: b, isDefault: i == 0, pressed: pressed == i) }
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        let p = convert(event.locationInWindow, from: nil)
+        if let i = GEMChrome.colours.indices.first(where: { swatch($0, row: 0).insetBy(dx: -2, dy: -2).contains(p) }) { colour = i; needsDisplay = true; return }
+        if let i = GEMChrome.patterns.indices.first(where: { swatch($0, row: 1).insetBy(dx: -2, dy: -2).contains(p) }) { pattern = i; needsDisplay = true; return }
+        if let i = buttons.indices.first(where: { buttonRect($0).contains(p) }) { pressed = i; needsDisplay = true }
+    }
+    override func mouseUp(with event: NSEvent) {
+        let p = convert(event.locationInWindow, from: nil)
+        let was = pressed
+        pressed = nil; needsDisplay = true
+        if let i = was, buttonRect(i).contains(p) { finish?(i) }
+    }
+    override func keyDown(with event: NSEvent) {
+        switch event.keyCode {
+        case 36, 76: finish?(0)
+        case 53: finish?(1)
+        case 123: colour = (colour + GEMChrome.colours.count - 1) % GEMChrome.colours.count; needsDisplay = true
+        case 124: colour = (colour + 1) % GEMChrome.colours.count; needsDisplay = true
+        case 125: pattern = (pattern + 1) % GEMChrome.patterns.count; needsDisplay = true
+        case 126: pattern = (pattern + GEMChrome.patterns.count - 1) % GEMChrome.patterns.count; needsDisplay = true
+        default: super.keyDown(with: event)
+        }
+    }
+
+    private var axParts: [AccessibleHotspot] = []
+    override func isAccessibilityElement() -> Bool { true }
+    override func accessibilityRole() -> NSAccessibility.Role? { .group }
+    override func accessibilityLabel() -> String? { "Set Color & Style" }
+    override func accessibilityChildren() -> [Any]? {
+        var parts = GEMChrome.colours.indices.map { i in
+            AccessibleHotspot.make(in: self, label: "Color \(i + 1)\(i == colour ? ", chosen" : "")", rect: swatch(i, row: 0)) { [weak self] in self?.colour = i; self?.needsDisplay = true }
+        }
+        parts += GEMChrome.patterns.indices.map { i in
+            AccessibleHotspot.make(in: self, label: "Pattern \(i + 1)\(i == pattern ? ", chosen" : "")", rect: swatch(i, row: 1)) { [weak self] in self?.pattern = i; self?.needsDisplay = true }
+        }
+        parts += buttons.indices.map { i in AccessibleHotspot.make(in: self, label: buttons[i], rect: buttonRect(i)) { [weak self] in self?.finish?(i) } }
+        axParts = parts
+        return parts
     }
 }
