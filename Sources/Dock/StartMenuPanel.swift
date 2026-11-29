@@ -366,17 +366,17 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
     // Colors: Luna blue, or Longhorn 4051's Slate (measured off its Start menu: graphite header
     // lighter towards the bottom, the amber rule, a cream right column, graphite footer).
     private let slate = RetroFrameTheme.isLonghorn
-    private var headerBlueTop: NSColor { slate ? NSColor.fromHex("#666D6F") : NSColor(red: 0.21, green: 0.46, blue: 0.86, alpha: 1.0) }
-    private var headerBlueBottom: NSColor { slate ? NSColor.fromHex("#929899") : NSColor(red: 0.05, green: 0.22, blue: 0.66, alpha: 1.0) }
+    private var headerBlueTop: NSColor { slate ? NSColor.fromHex("#4F5759") : NSColor(red: 0.21, green: 0.46, blue: 0.86, alpha: 1.0) }
+    private var headerBlueBottom: NSColor { slate ? NSColor.fromHex("#7F8486") : NSColor(red: 0.05, green: 0.22, blue: 0.66, alpha: 1.0) }
     private let leftPanelBg = NSColor.white
-    private var rightPanelBg: NSColor { slate ? NSColor.fromHex("#FEF9EB") : NSColor(red: 0.82, green: 0.87, blue: 0.96, alpha: 1.0) }
-    private var borderBlue: NSColor { slate ? NSColor.fromHex("#4A5052") : NSColor(red: 0.04, green: 0.16, blue: 0.57, alpha: 1.0) }
+    private var rightPanelBg: NSColor { slate ? NSColor.fromHex("#FEF9E5") : NSColor(red: 0.82, green: 0.87, blue: 0.96, alpha: 1.0) }
+    private var borderBlue: NSColor { slate ? NSColor.fromHex("#383E40") : NSColor(red: 0.04, green: 0.16, blue: 0.57, alpha: 1.0) }
     private let hoverBlue = NSColor(red: 0.24, green: 0.38, blue: 0.82, alpha: 1.0)
     /// Slate highlights in its amber with black text (4051's Display Properties), Luna in a blue wash.
-    private func hoverFill(_ alpha: CGFloat) -> NSColor { slate ? NSColor.fromHex("#F3BF8D") : hoverBlue.withAlphaComponent(alpha) }
+    private func hoverFill(_ alpha: CGFloat) -> NSColor { slate ? NSColor.fromHex("#EFB27B") : hoverBlue.withAlphaComponent(alpha) }
     private func hoverText(_ luna: NSColor) -> NSColor { slate ? .black : luna }
-    private var footerTop: NSColor { slate ? NSColor.fromHex("#8B9294") : NSColor(red: 0.16, green: 0.38, blue: 0.85, alpha: 1.0) }
-    private var footerBottom: NSColor { slate ? NSColor.fromHex("#586062") : NSColor(red: 0.15, green: 0.33, blue: 0.77, alpha: 1.0) }
+    private var footerTop: NSColor { slate ? NSColor.fromHex("#7A7F82") : NSColor(red: 0.16, green: 0.38, blue: 0.85, alpha: 1.0) }
+    private var footerBottom: NSColor { slate ? NSColor.fromHex("#515659") : NSColor(red: 0.15, green: 0.33, blue: 0.77, alpha: 1.0) }
 
     private var hoveredSection: HoverSection? = nil
     private var trackingArea: NSTrackingArea?
@@ -744,7 +744,7 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
         if !slate { amberBand(contentBottom) }   // Slate has the amber rule under the header only
 
         // Subtle separator line between columns
-        let sepLineColor = slate ? NSColor.fromHex("#E3DCCB") : NSColor(red: 0.75, green: 0.80, blue: 0.90, alpha: 1.0)
+        let sepLineColor = slate ? NSColor.fromHex("#DED6C2") : NSColor(red: 0.75, green: 0.80, blue: 0.90, alpha: 1.0)
         sepLineColor.setStroke()
         let colSep = NSBezierPath()
         colSep.move(to: NSPoint(x: leftRect.maxX, y: contentBottom))
@@ -847,7 +847,7 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
             if item.isSeparator {
                 yRight -= separatorHeight
                 let sepY = yRight + separatorHeight / 2
-                (slate ? NSColor.fromHex("#F2D7A6") : NSColor(red: 0.68, green: 0.75, blue: 0.88, alpha: 1.0)).setStroke()
+                (slate ? NSColor.fromHex("#F0D096") : NSColor(red: 0.68, green: 0.75, blue: 0.88, alpha: 1.0)).setStroke()
                 let sepLine = NSBezierPath()
                 sepLine.move(to: NSPoint(x: rightRect.minX + 8, y: sepY))
                 sepLine.line(to: NSPoint(x: rightRect.maxX - 8, y: sepY))
@@ -908,7 +908,7 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
         footerGrad?.draw(in: footerPath, angle: 90)
 
         // Top separator line on footer
-        (slate ? NSColor.fromHex("#4A5052") : NSColor(red: 0.08, green: 0.22, blue: 0.64, alpha: 1.0)).setStroke()
+        (slate ? NSColor.fromHex("#383E40") : NSColor(red: 0.08, green: 0.22, blue: 0.64, alpha: 1.0)).setStroke()
         let footerSepLine = NSBezierPath()
         footerSepLine.move(to: NSPoint(x: footerRect.minX, y: footerRect.maxY))
         footerSepLine.line(to: NSPoint(x: footerRect.maxX, y: footerRect.maxY))
@@ -1926,8 +1926,8 @@ private final class SubmenuContentView: NSView {
     private func drawModern() {
         // Longhorn's Slate: a graphite edge and its amber selection with black text.
         let slate = RetroFrameTheme.isLonghorn
-        let border = slate ? NSColor.fromHex("#4A5052") : NSColor(red: 0.51, green: 0.58, blue: 0.71, alpha: 1)
-        let selection = slate ? NSColor.fromHex("#F3BF8D") : NSColor(red: 0.19, green: 0.42, blue: 0.77, alpha: 1)
+        let border = slate ? NSColor.fromHex("#383E40") : NSColor(red: 0.51, green: 0.58, blue: 0.71, alpha: 1)
+        let selection = slate ? NSColor.fromHex("#EFB27B") : NSColor(red: 0.19, green: 0.42, blue: 0.77, alpha: 1)
         let selectedText = slate ? NSColor.black : NSColor.white
         let textFont = NSFont(name: "Tahoma", size: 12) ?? NSFont.systemFont(ofSize: 12)
 

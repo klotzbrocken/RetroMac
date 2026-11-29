@@ -2906,6 +2906,16 @@ final class DockView: NSView {
                 ctx.fill(NSRect(x: rect.minX, y: rect.maxY - 1, width: rect.width, height: 1))
                 NSColor.white.withAlphaComponent(0.10 * bgAlpha).setFill()
                 ctx.fill(NSRect(x: rect.minX, y: rect.maxY - 5, width: rect.width, height: 4))
+            } else if RetroFrameTheme.isLonghorn {
+                // Slate, row by row off 4074's 30-pixel bar (4051's Taskleiste.png the same): a dark
+                // top line, a bright gloss under it, then neutral grey down to #4E4E4E, lifting at the foot.
+                let rows: [CGFloat] = [0x88, 0xDE, 0xC3, 0xA5, 0x8E, 0x83, 0x7E, 0x7A, 0x7A, 0x76, 0x71, 0x6F, 0x6A, 0x67, 0x63,
+                                       0x5F, 0x5C, 0x59, 0x56, 0x54, 0x52, 0x50, 0x4E, 0x4E, 0x4E, 0x4E, 0x4E, 0x4F, 0x52, 0x54]
+                let h = rect.height / CGFloat(rows.count)
+                for (i, v) in rows.enumerated() {
+                    NSColor(white: v / 255, alpha: bgAlpha).setFill()
+                    ctx.fill(NSRect(x: rect.minX, y: rect.maxY - CGFloat(i + 1) * h, width: rect.width, height: h + 0.5))
+                }
             } else {
                 NSColor(srgbRed: 0.62, green: 0.82, blue: 1.0, alpha: 0.9 * bgAlpha).setFill()
                 ctx.fill(NSRect(x: rect.minX, y: rect.maxY - 1, width: rect.width, height: 1))
@@ -3389,21 +3399,21 @@ final class DockView: NSView {
             } else if isXPClock {
                 // XP Luna system tray: lighter blue gradient background; Longhorn's Slate: a darker graphite.
                 let slate = RetroFrameTheme.isLonghorn
-                let trayGradTop = slate ? NSColor.fromHex("#7C7F7F") : NSColor(red: 0.16, green: 0.48, blue: 0.87, alpha: 1.0)
-                let trayGradBottom = slate ? NSColor.fromHex("#4C4F4F") : NSColor(red: 0.08, green: 0.33, blue: 0.73, alpha: 1.0)
+                let trayGradTop = slate ? NSColor.fromHex("#6A6D6D") : NSColor(red: 0.16, green: 0.48, blue: 0.87, alpha: 1.0)
+                let trayGradBottom = slate ? NSColor.fromHex("#3A3D3D") : NSColor(red: 0.08, green: 0.33, blue: 0.73, alpha: 1.0)
                 let trayPath = NSBezierPath(rect: clockFrame)
                 if let grad = NSGradient(starting: trayGradBottom, ending: trayGradTop) {
                     grad.draw(in: trayPath, angle: 90)
                 }
                 // Left border: subtle darker line to separate from taskbar
-                (slate ? NSColor.fromHex("#2E3131") : NSColor(red: 0.06, green: 0.20, blue: 0.60, alpha: 1.0)).setStroke()
+                (slate ? NSColor.fromHex("#1C1F1F") : NSColor(red: 0.06, green: 0.20, blue: 0.60, alpha: 1.0)).setStroke()
                 var sepLine = NSBezierPath()
                 sepLine.move(to: NSPoint(x: clockFrame.minX, y: clockFrame.minY + 2))
                 sepLine.line(to: NSPoint(x: clockFrame.minX, y: clockFrame.maxY - 2))
                 sepLine.lineWidth = 1
                 sepLine.stroke()
                 // Highlight line right of separator
-                (slate ? NSColor.fromHex("#9A9D9D") : NSColor(red: 0.30, green: 0.55, blue: 0.90, alpha: 1.0)).setStroke()
+                (slate ? NSColor.fromHex("#888B8B") : NSColor(red: 0.30, green: 0.55, blue: 0.90, alpha: 1.0)).setStroke()
                 sepLine = NSBezierPath()
                 sepLine.move(to: NSPoint(x: clockFrame.minX + 1, y: clockFrame.minY + 2))
                 sepLine.line(to: NSPoint(x: clockFrame.minX + 1, y: clockFrame.maxY - 2))

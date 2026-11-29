@@ -560,7 +560,7 @@ final class WindowBorderController {
         case "winxp":
             // 3, not 4: with the caption above the window the frame reads thick at 4. Longhorn's
             // Slate frame is the caption's graphite.
-            return .solid(color: NSColor.fromHex(RetroFrameTheme.isLonghorn ? "#5E615F" : "#2A63D8"), width: 3, topRadius: R, bottomRadius: R)
+            return .solid(color: NSColor.fromHex(RetroFrameTheme.isLonghorn ? "#4C4F4D" : "#2A63D8"), width: 3, topRadius: R, bottomRadius: R)
         case "win7":
             return .glow(color: NSColor.fromHex("#6FB3F0").withAlphaComponent(0.55), width: 6, radius: R)
         case "futurama":

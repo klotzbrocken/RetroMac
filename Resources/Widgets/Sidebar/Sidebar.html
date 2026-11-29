@@ -38,14 +38,14 @@
   /* Longhorn 4051's Sidebar (Bild 7, Sidebar-Uhr.png): a graphite column, each tile under a thin
      lighter rule with a small triangle at its right end; a slide show, Quick Launch, the clock. */
   /* Measured off 4074 at 1024 x 768 (LH4074_Desktop.png), in its pixels; Swift zooms the page by the
-     screen's height. Slate blue-grey with a bright bevel down the left edge, tiles between a dark and
+     screen's height. Slate blue-grey (#384146) with a bright bevel down the left edge, tiles between a dark and
      a light rule, the menu's arrow at the top right. */
   body.longhorn { display:flex; flex-direction:column; font-family:Tahoma,"Segoe UI",Arial,sans-serif;
-    background:linear-gradient(to right, #838383 0, #b0b4b7 1px, #a4a9ac 2px, #8e9498 3px, #7b8287 4px, #606970 6px, #576168 26px, #4a5459 46px, #485258 76px); }
+    background:linear-gradient(to right, #707070 0, #a1a6a9 1px, #94999d 2px, #7c8287 3px, #686f74 4px, #4e565d 6px, #464f55 26px, #3a4347 46px, #384146 76px); }
   body.longhorn #bar { height:17px; box-sizing:border-box; padding:0 6px 6px 0; flex:none; align-items:flex-end; }   /* height set from Swift: clear of the menu bar strip */
   body.longhorn #bar .hb { display:none; }
   body.longhorn #bar #add { display:block; width:12px; height:8px; font-size:0; border-radius:0; }
-  body.longhorn #bar #add::after { content:""; display:block; margin:1px auto 0; width:0; border-left:4px solid transparent; border-right:4px solid transparent; border-top:5px solid #aaa; }
+  body.longhorn #bar #add::after { content:""; display:block; margin:1px auto 0; width:0; border-left:4px solid transparent; border-right:4px solid transparent; border-top:5px solid #9a9a9a; }
   body.longhorn #bar #add:hover { background:none; box-shadow:none; }
   body.longhorn #bar #add:hover::after { border-top-color:#fff; }
   body.longhorn #gadgets { gap:0; padding-top:0; align-items:stretch; flex:1; min-height:0; }
@@ -58,10 +58,10 @@
   #tray.on { display:flex; gap:6px; padding:6px 10px 8px; }
   #tray img { width:18px; height:18px; border-radius:3px; }
   #tray img:hover { background:rgba(255,255,255,.2); box-shadow:0 0 0 1px rgba(255,255,255,.35); }
-  body.longhorn .g { width:auto; filter:none; position:relative; border-top:1px solid #3e484c; box-shadow:inset 0 1px 0 #646e71; padding:9px 0 8px; }
+  body.longhorn .g { width:auto; filter:none; position:relative; border-top:1px solid #30383c; box-shadow:inset 0 1px 0 #525b5e; padding:9px 0 8px; }
   body.longhorn #search.on { padding:9px 15px 7px 7px; }
-  body.longhorn #search input { height:26px; border:1px solid; border-color:#838383 #929292 #929292 #838383; border-radius:4px; padding:2px 5px;
-    background:linear-gradient(#5b6162,#636b6d); color:#f2f4f5; }
+  body.longhorn #search input { height:26px; border:1px solid; border-color:#707070 #808080 #808080 #707070; border-radius:4px; padding:2px 5px;
+    background:linear-gradient(#494f50,#51585a 4%,#565d5f); color:#f2f4f5; }
   body.longhorn #search input::placeholder { color:#e4e7e9; }
   body.longhorn #quicklaunch.on, body.longhorn #tray.on { gap:10px; padding:10px 15px 8px; }
   body.longhorn #quicklaunch img, body.longhorn #tray img { width:16px; height:16px; }

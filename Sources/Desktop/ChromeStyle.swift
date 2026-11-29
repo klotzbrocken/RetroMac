@@ -275,8 +275,8 @@ enum ChromeStyleFactory {
     /// on a bar that is lighter in its upper half; the window frame grey.
     static func slate() -> ChromeStyle {
         let caption = ChromeGradient(stops: [
-            (NSColor.fromHex("#B4B7B6"), 0.0), (NSColor.fromHex("#9C9F9E"), 0.45),
-            (NSColor.fromHex("#7C7F7E"), 0.55), (NSColor.fromHex("#5E615F"), 1.0),
+            (NSColor.fromHex("#A6AAA9"), 0.0), (NSColor.fromHex("#8A8D8C"), 0.45),
+            (NSColor.fromHex("#6A6D6C"), 0.55), (NSColor.fromHex("#4C4F4D"), 1.0),
         ])
         let font = NSFont(name: "Tahoma-Bold", size: 12) ?? .boldSystemFont(ofSize: 12)
         return ChromeStyle(
@@ -284,7 +284,7 @@ enum ChromeStyleFactory {
             buttonSize: NSSize(width: 21, height: 21), buttonSpacing: 2, buttonInset: 5,
             cornerRadius: 6, buttonSide: .right,
             titleFont: font, titleColor: .white, titleShadow: true, titleAlignment: .left,
-            windowFill: NSColor.fromHex("#5E615F"),
+            windowFill: NSColor.fromHex("#4C4F4D"),
             captionGradient: caption, captionFill: nil,
             buttons: [
                 ChromeButton(.close, interactive: true, render: .asset(dir: "slate", base: "close")),

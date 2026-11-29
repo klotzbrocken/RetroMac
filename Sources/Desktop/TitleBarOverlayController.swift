@@ -2911,8 +2911,8 @@ final class TitleBarOverlayView: NSView {
         if slate {
             // Slate's caption changes brightness across its width (Bild 4: dark at the ends, light
             // a third in), over a gloss that is lighter at the top; paler when behind.
-            NSGradient(colors: [NSColor.fromHex("#55585A"), NSColor.fromHex("#B2B4B4"), NSColor.fromHex("#9C9E9E"), NSColor.fromHex("#5E605F")],
-                       atLocations: [0, 0.32, 0.6, 1], colorSpace: .sRGB)?.draw(in: b, angle: 0)
+            NSGradient(colors: ["#4B504D", "#8A8C87", "#A6A5A6", "#A6A6A8", "#8B8C86", "#737476", "#555756"].map { NSColor.fromHex($0) },
+                       atLocations: [0, 0.30, 0.43, 0.56, 0.68, 0.81, 1], colorSpace: .sRGB)?.draw(in: b, angle: 0)
             NSGradient(starting: NSColor(white: 1, alpha: 0.22), ending: NSColor(white: 0, alpha: 0.18))?.draw(in: b, angle: 90)
             if !isFront { NSColor(white: 0.85, alpha: 0.45).setFill(); b.fill(using: .sourceOver) }
         } else if isFront {
