@@ -17,7 +17,7 @@ final class LonghornWatermark {
         let view = panel?.contentView as? StampView ?? StampView(frame: .zero)
         let size = view.fittingSize
         var right = screen.frame.maxX - 6
-        if SidebarController.shared.isShown { right -= SidebarController.width }
+        if SidebarController.shared.isShown { right -= SidebarController.shared.panelWidth }
         let bottom = (DockController.shared.barScreenFrame.map { $0.maxY } ?? screen.visibleFrame.minY) + 4
         let frame = NSRect(x: right - size.width, y: bottom, width: size.width, height: size.height)
         if panel == nil {

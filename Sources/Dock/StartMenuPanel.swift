@@ -372,6 +372,9 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
     private var rightPanelBg: NSColor { slate ? NSColor.fromHex("#FEF9EB") : NSColor(red: 0.82, green: 0.87, blue: 0.96, alpha: 1.0) }
     private var borderBlue: NSColor { slate ? NSColor.fromHex("#4A5052") : NSColor(red: 0.04, green: 0.16, blue: 0.57, alpha: 1.0) }
     private let hoverBlue = NSColor(red: 0.24, green: 0.38, blue: 0.82, alpha: 1.0)
+    /// Slate highlights in its amber with black text (4051's Display Properties), Luna in a blue wash.
+    private func hoverFill(_ alpha: CGFloat) -> NSColor { slate ? NSColor.fromHex("#F3BF8D") : hoverBlue.withAlphaComponent(alpha) }
+    private func hoverText(_ luna: NSColor) -> NSColor { slate ? .black : luna }
     private var footerTop: NSColor { slate ? NSColor.fromHex("#8B9294") : NSColor(red: 0.16, green: 0.38, blue: 0.85, alpha: 1.0) }
     private var footerBottom: NSColor { slate ? NSColor.fromHex("#586062") : NSColor(red: 0.15, green: 0.33, blue: 0.77, alpha: 1.0) }
 
@@ -770,7 +773,7 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
 
             // Hover highlight
             if hoveredSection == .left(i) {
-                hoverBlue.withAlphaComponent(0.15).setFill()
+                hoverFill(0.15).setFill()
                 NSBezierPath(rect: itemRect).fill()
             }
 
@@ -785,7 +788,7 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
             // Text
             let textX = iconX + icoSize + 8
             let font = item.isBold ? NSFont.boldSystemFont(ofSize: 11) : NSFont.systemFont(ofSize: 11)
-            let textColor: NSColor = hoveredSection == .left(i) ? hoverBlue : .black
+            let textColor: NSColor = hoveredSection == .left(i) ? hoverText(hoverBlue) : .black
             let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: textColor]
             let textSize = (item.title as NSString).size(withAttributes: attrs)
             if let sub = item.subtitle {
@@ -812,12 +815,12 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
         allProgSep.stroke()
 
         if hoveredSection == .allPrograms {
-            hoverBlue.withAlphaComponent(0.15).setFill()
+            hoverFill(0.15).setFill()
             NSBezierPath(rect: allProgRect).fill()
         }
 
         let allProgFont = NSFont.boldSystemFont(ofSize: 11)
-        let allProgColor: NSColor = hoveredSection == .allPrograms ? hoverBlue : .black
+        let allProgColor: NSColor = hoveredSection == .allPrograms ? hoverText(hoverBlue) : .black
         let allProgAttrs: [NSAttributedString.Key: Any] = [.font: allProgFont, .foregroundColor: allProgColor]
         let allProgText = "All Programs"
         let allProgSize = (allProgText as NSString).size(withAttributes: allProgAttrs)
@@ -858,7 +861,7 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
 
             // Hover highlight
             if hoveredSection == .right(i) {
-                hoverBlue.withAlphaComponent(0.2).setFill()
+                hoverFill(0.2).setFill()
                 NSBezierPath(rect: itemRect).fill()
             }
 
@@ -873,7 +876,7 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
             // Text
             let textX = iconX + iconSizeSmall + 8
             let font = item.isBold ? NSFont.boldSystemFont(ofSize: 11) : NSFont.systemFont(ofSize: 11)
-            let textColor: NSColor = hoveredSection == .right(i) ? .white : .black
+            let textColor: NSColor = hoveredSection == .right(i) ? hoverText(.white) : .black
             let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: textColor]
             let textSize = (item.title as NSString).size(withAttributes: attrs)
             let textY = itemRect.midY - textSize.height / 2
@@ -1921,9 +1924,11 @@ private final class SubmenuContentView: NSView {
     /// XP and Windows 7 flyouts: a plain white list with a thin border and a coloured
     /// selection bar, in each era's own blue.
     private func drawModern() {
-        let border = NSColor(red: 0.51, green: 0.58, blue: 0.71, alpha: 1)
-        let selection = NSColor(red: 0.19, green: 0.42, blue: 0.77, alpha: 1)
-        let selectedText = NSColor.white
+        // Longhorn's Slate: a graphite edge and its amber selection with black text.
+        let slate = RetroFrameTheme.isLonghorn
+        let border = slate ? NSColor.fromHex("#4A5052") : NSColor(red: 0.51, green: 0.58, blue: 0.71, alpha: 1)
+        let selection = slate ? NSColor.fromHex("#F3BF8D") : NSColor(red: 0.19, green: 0.42, blue: 0.77, alpha: 1)
+        let selectedText = slate ? NSColor.black : NSColor.white
         let textFont = NSFont(name: "Tahoma", size: 12) ?? NSFont.systemFont(ofSize: 12)
 
         let body = bounds.insetBy(dx: 0.5, dy: 0.5)

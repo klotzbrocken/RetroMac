@@ -39,8 +39,15 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
     /// Longhorn's Sidebar runs the full height of the right edge, so the taskbar stops short of it.
     func taskbarInset(on screen: NSScreen) -> CGFloat {
         guard loadedSkin == "longhorn", let p = panel, p.frame.intersects(screen.frame) else { return 0 }
-        return Self.width
+        return p.frame.width
     }
+
+    /// The panel's width on screen: 150 pt, Longhorn's scaled with the screen (see `zoom`).
+    var panelWidth: CGFloat { panel?.frame.width ?? Self.width }
+
+    /// Longhorn's Sidebar is laid out in 4074's pixels at 1024 × 768 and zoomed by the screen's
+    /// height, so it keeps the share of the screen it had there whatever the aspect ratio.
+    private var zoom: CGFloat = 1
 
     /// "Close Sidebar" sticks, across theme switches and launches, until it is opened again.
     private var userClosed: Bool {
@@ -128,9 +135,9 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
         }
     }
 
-    private var topInset: CGFloat = 8
+    private var topInset: CGFloat = 17
     private func pushTopInset() {
-        let h = loadedSkin == "longhorn" ? "\(Int(topInset))px" : ""
+        let h = loadedSkin == "longhorn" ? "\(Int(max(17, topInset / zoom)))px" : ""   // page pixels, before the zoom
         webView?.evaluateJavaScript("document.getElementById('bar').style.height='\(h)'")
     }
 
@@ -150,13 +157,17 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
             f = NSRect(x: f.minX, y: screen.frame.minY, width: f.width, height: (barHides ? screen.frame.maxY : f.maxY) - screen.frame.minY)
             // The strip slides in over the top on hover, so the search field starts below it.
             let strip = screen.frame.maxY - screen.visibleFrame.maxY
-            topInset = barHides ? max(strip, NSStatusBar.system.thickness) + 6 : 8
+            topInset = barHides ? max(strip, NSStatusBar.system.thickness) + 4 : 17
+            zoom = max(1, screen.frame.height / 768)
         }
         // Stop at the taskbar, as Vista's did.
         else if let bar = DockController.shared.barScreenFrame, bar.intersects(f), bar.maxY < f.maxY - 100 {
             f.size.height = f.maxY - bar.maxY; f.origin.y = bar.maxY
         }
-        panel.setFrame(NSRect(x: f.maxX - Self.width, y: f.minY, width: Self.width, height: f.height), display: true)
+        if loadedSkin != "longhorn" { zoom = 1 }
+        webView?.pageZoom = zoom
+        let width = (Self.width * zoom).rounded()
+        panel.setFrame(NSRect(x: f.maxX - width, y: f.minY, width: width, height: f.height), display: true)
         pushTopInset()
     }
 
