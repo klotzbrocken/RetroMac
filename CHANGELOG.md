@@ -3,6 +3,15 @@
 All notable changes to RetroMac are documented here. For older releases and the
 downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/RetroMac/releases).
 
+## Unreleased
+
+### Fixes
+
+- **OS X Mavericks shows the apps of its time with their own icons.** iPhoto, iMovie, GarageBand,
+  Pages, Numbers, Keynote, iBooks and Reminders now wear the icons they had in 2013, where some
+  showed an older version's picture: Pages no longer the ink pot, Keynote no longer the wooden
+  lectern, iMovie no longer the gold star. GarageBand 10 and iPhoto are recognised by name too.
+
 ## 3.1
 
 ### New
