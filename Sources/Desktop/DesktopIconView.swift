@@ -198,6 +198,7 @@ final class DesktopIconView: NSView {
         }
 
         isSelected = true
+        RhapsodyMenuBarController.shared.desktopClicked()   // a click on the desktop gives the Workspace its menus
         needsDisplay = true
         didDrag = false
         if let parent = superview {

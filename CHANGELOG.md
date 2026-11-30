@@ -15,7 +15,10 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   opens the catalogue of every app on your Mac, subfolders included, two copies of one app told
   apart, six columns wide; the application menu at the right end of the menu bar lists the running
   programs alphabetically, calls the Finder Workspace Manager, and has DR2's Hide Active App Name
-  and Show Processes. No Dock, as in DR2. Icons cut from DR2's own screens.
+  and Show Processes. While the desktop has the focus, DR2's own menu bar lies over the Mac's:
+  the coloured apple, File, Edit, View, Tools, Window, Services and Help for the Workspace, and the
+  front program at the right end; any other program keeps its own Mac menus. No Dock, as in DR2.
+  Icons cut from DR2's own screens.
 - **New theme: Windows "Longhorn" 4051.** The preview Microsoft gave developers in October 2003,
   in its Slate look: graphite title bars that change brightness across their width with small
   red-closed buttons, a graphite taskbar and tray, the dark Start button with just the Windows

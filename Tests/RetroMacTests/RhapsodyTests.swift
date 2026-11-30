@@ -46,4 +46,19 @@ final class RhapsodyTests: XCTestCase {
         let bar = try XCTUnwrap(ThemeManager.menuBarStyle(for: cfg))
         XCTAssertEqual(bar.cacheTag.prefix(18), "DDDDDDDDDDDD000000")
     }
+
+    /// The Workspace's bar: DR2's seven titles in its order, laid out left to right after the apple,
+    /// and menus that only offer what works (Edit greyed, View with its one view, Services empty).
+    func testWorkspaceMenuBar() {
+        XCTAssertEqual(RhapsodyMenus.titles, ["File", "Edit", "View", "Tools", "Window", "Services", "Help"])
+        let v = RhapsodyMenuBarView(frame: NSRect(x: 0, y: 0, width: 1470, height: 24))
+        let rects = RhapsodyMenus.titles.indices.map(v.titleRect)
+        XCTAssertGreaterThan(rects[0].minX, 20, "the apple comes first")
+        for (a, b) in zip(rects, rects.dropFirst()) { XCTAssertEqual(a.maxX, b.minX, accuracy: 0.5) }
+        XCTAssertLessThan(rects.last!.maxX, v.appMenuRect.minX, "the application menu stays at the right end")
+        XCTAssertTrue(RhapsodyMenus.items("Edit").allSatisfy { $0.dimmed || $0.title.isEmpty })
+        XCTAssertEqual(RhapsodyMenus.items("View").map(\.title), ["Icons"])
+        XCTAssertEqual(RhapsodyMenus.items("Tools").map(\.title), ["Processes"])
+        XCTAssertEqual(RhapsodyMenus.items("Services").map(\.dimmed), [true])
+    }
 }

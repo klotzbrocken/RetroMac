@@ -319,7 +319,7 @@ final class RainbowAppleController {
 
     // MARK: - Image
 
-    private func appleImage() -> NSImage {
+    func appleImage() -> NSImage {
         // Futurama: a solid teal-green apple, drawn (no bundled PNG needed).
         if AppSettings.shared.menuBarAppleStyle == 5 {
             if let c = imageCache["futurama_apple"] { return c }

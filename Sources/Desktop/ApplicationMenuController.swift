@@ -208,7 +208,7 @@ final class ApplicationMenuController: NSObject {
 
     /// DR2's menu (applications-menu.png): Hide, Hide Others, Show All, the running programs in
     /// alphabetical order with the front one ticked, then Hide Active App Name and Show Processes.
-    private func openRhapsody(below rect: NSRect, window: NSWindow) {
+    func openRhapsody(below rect: NSRect, window: NSWindow) {
         let front = NSWorkspace.shared.frontmostApplication
         let apps = Self.listedApps(NSWorkspace.shared.runningApplications)
             .sorted { Self.displayName($0).localizedCaseInsensitiveCompare(Self.displayName($1)) == .orderedAscending }
@@ -230,9 +230,7 @@ final class ApplicationMenuController: NSObject {
                 Self.rhapsodyNameHidden = !hidden; self?.refreshIcon()
             },
             // Host adaptation: DR2's process list is Activity Monitor here.
-            .action("Show Processes") {
-                NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app"), configuration: .init())
-            },
+            .action("Show Processes") { RhapsodyMenus.showProcesses() },
         ]
         PlatinumMenuController.shared.ignoreClickWindow = window
         PlatinumMenuController.shared.show(rows, below: rect)

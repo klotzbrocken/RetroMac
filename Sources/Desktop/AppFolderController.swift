@@ -43,6 +43,8 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
     @objc private func themeChanged() { destroy() }
 
     func toggle() { if panel?.isVisible == true { close() } else { show() } }
+    var isVisible: Bool { panel?.isVisible == true }
+    var window: NSWindow? { panel }
 
     func show() {
         guard let html = Bundle.main.resourceURL?
