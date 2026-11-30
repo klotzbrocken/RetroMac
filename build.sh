@@ -110,6 +110,11 @@ cp Resources/apple_hell.png "$CONTENTS/Resources/apple_hell.png"
 cp Resources/windows_logo.png "$CONTENTS/Resources/windows_logo.png"   # the Themes menu's mark for the 100 % Windows themes
 cp Resources/IconCatalog.json "$CONTENTS/Resources/IconCatalog.json"   # the working catalogue of historic icons (Lastenheft 3.0, ICO-03)
 
+# RetroMac's own words in each language (Settings › General › Language)
+for lp in Resources/Localization/*.lproj; do
+    rsync -a --delete "$lp" "$CONTENTS/Resources/"
+done
+
 # Copy dock themes
 if [ -d "Resources/Themes" ]; then
     mkdir -p "$CONTENTS/Resources/Themes"

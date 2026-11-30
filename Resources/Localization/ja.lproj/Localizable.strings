@@ -1,0 +1,92 @@
+/* RetroMac, Japanese. Key = the English text exactly as in the code. Missing keys show in English.
+   Themes keep the words of the systems they recreate; only RetroMac's own UI is translated here. */
+
+/* Settings: sidebar */
+"Themes" = "テーマ";
+"Desktop" = "デスクトップ";
+"Favourite" = "お気に入り";
+"Sounds" = "サウンド";
+"Camera & Streaming" = "カメラとストリーミング";
+"Games" = "ゲーム";
+"Crashes" = "クラッシュ";
+"Shader" = "シェーダ";
+"Shortcuts" = "ショートカット";
+"General" = "一般";
+"Health Check" = "ヘルスチェック";
+"About" = "RetroMacについて";
+"Surfaces" = "サーフェス";
+"System" = "システム";
+
+/* Settings: tab subtitles */
+"Pick a theme and configure the retro dock." = "テーマを選び、レトロなDockを設定します。";
+"Wallpaper, desktop icons and widgets for the active theme." = "使用中のテーマの壁紙、デスクトップアイコン、ウィジェット。";
+"Everything about the effect itself: preset, look, where it draws and when it runs." = "エフェクトのすべて：プリセット、見た目、表示する場所と動作するタイミング。";
+"Global hotkeys." = "グローバルホットキー。";
+"Setup, startup and the permissions RetroMac needs." = "セットアップ、起動、RetroMacに必要なアクセス権。";
+"Simulated failures in period. Nothing ever really crashes." = "当時さながらの障害を再現します。実際にクラッシュすることはありません。";
+"One click to a favourite look, and back." = "ワンクリックでお気に入りの見た目に切り替え、また元に戻せます。";
+"Keys, a spinning drive and a fan, for a Mac that makes no sound." = "音のしないMacに、キーの音、回るドライブ、ファンの音を。";
+"A shader on your webcam, and television bookmarks." = "Webカメラにシェーダを、そしてテレビのブックマーク。";
+"CRT for the games, and where their files live." = "ゲーム用のCRT表示と、ゲームファイルの保存場所。";
+"What this Mac can do, and what RetroMac is doing right now." = "このMacでできること、そしてRetroMacが今していること。";
+
+/* General: language */
+"Language" = "言語";
+"RetroMac's language" = "RetroMacの言語";
+"Settings, menus and messages. The themes keep the words their systems had." = "設定、メニュー、メッセージ。テーマ内の表記は元のシステムのままです。";
+"Restart RetroMac now?" = "今すぐRetroMacを再起動しますか？";
+"The new language is used from the next start." = "新しい言語は次回の起動から使用されます。";
+"Restart" = "再起動";
+"Later" = "後で";
+
+/* General: setup and startup */
+"Setup" = "セットアップ";
+"Setup Assistant" = "設定アシスタント";
+"Re-run the post-install configuration wizard." = "インストール後の設定ウィザードをもう一度実行します。";
+"Re-run…" = "再実行…";
+"Startup" = "起動";
+"Start RetroMac at login" = "ログイン時にRetroMacを起動";
+
+/* General: Spaces */
+"Spaces" = "操作スペース";
+"Keep the theme to some Spaces and plain macOS on the others. Appearance, accent colour, Finder and Terminal changes stay on every Space." = "テーマを一部の操作スペースだけに適用し、ほかは通常のmacOSのままにします。外観、アクセントカラー、Finderとターミナルの変更はすべての操作スペースに適用されます。";
+"Only on chosen Spaces" = "選択した操作スペースのみ";
+"Off: the theme is on every Space." = "オフ：すべての操作スペースでテーマを使用します。";
+"A Space that is gone" = "存在しない操作スペース";
+"The one you are on." = "現在の操作スペースです。";
+"Remove" = "削除";
+"Add the Space you are on" = "現在の操作スペースを追加";
+"Or switch to a Space and choose Themes ▸ On This Space in the menu." = "または、その操作スペースに切り替えてメニューから「Themes ▸ On This Space」を選択します。";
+"Add" = "追加";
+
+/* General: permissions */
+"Permissions" = "アクセス権";
+"RetroMac can’t capture your screen without these." = "これらがないと、RetroMacは画面を取り込めません。";
+"%d missing" = "%d件不足";
+"Reset Permissions…" = "アクセス権をリセット…";
+"Reset Screen Recording & Camera grants, then reopen the panels — useful after an update." = "画面収録とカメラの許可をリセットし、パネルを開き直します。アップデート後に便利です。";
+"Screen Recording" = "画面収録";
+"Required for capturing the desktop." = "デスクトップを取り込むために必要です。";
+"Accessibility" = "アクセシビリティ";
+"Needed for global hotkey + window targeting." = "グローバルホットキーとウインドウの指定に必要です。";
+"Automation" = "オートメーション";
+"Lets RetroMac hide the Dock and menu bar through System Events." = "System Events経由で、RetroMacがDockとメニューバーを隠せるようにします。";
+"Granted" = "許可済み";
+"Grant…" = "許可…";
+
+/* General: macOS defaults */
+"macOS defaults" = "macOSの初期設定";
+"If something stayed behind — cursors, square window corners, a hidden or moved Dock — this puts the system back, whether or not RetroMac remembers changing it." = "カーソル、角張ったウインドウの角、隠れたり移動したりしたDockなど、何かが残ってしまった場合に、RetroMacが変更を記録しているかどうかにかかわらずシステムを元に戻します。";
+"Restore my settings" = "自分の設定に戻す";
+"RetroMac has not changed any macOS setting yet." = "RetroMacはまだmacOSの設定を変更していません。";
+"The %d macOS settings RetroMac has changed, back to how you had them: your Finder view, your Dock, your menu bar. Turns the theme and the shader off." = "RetroMacが変更した%d項目のmacOS設定（Finderの表示、Dock、メニューバー）を元に戻します。テーマとシェーダはオフになります。";
+"The %d macOS settings RetroMac has changed since %@, back to how you had them: your Finder view, your Dock, your menu bar. Turns the theme and the shader off." = "%2$@以降にRetroMacが変更した%1$d項目のmacOS設定（Finderの表示、Dock、メニューバー）を元に戻します。テーマとシェーダはオフになります。";
+"Restore…" = "復元…";
+"Restore your settings?" = "設定を元に戻しますか？";
+"The theme and the shader are turned off, and every macOS setting RetroMac has changed goes back to what it was before. RetroMac's own settings stay." = "テーマとシェーダがオフになり、RetroMacが変更したmacOSの設定はすべて以前の状態に戻ります。RetroMac自体の設定はそのまま残ります。";
+"Restore" = "復元";
+"Cancel" = "キャンセル";
+"Restore macOS defaults" = "macOSの初期設定に戻す";
+"Factory settings instead of yours: turns the theme and the shader off, then restores the cursors, the window corners and every Finder and animation default, the Dock (shown, bottom, Genie), the menu bar, the desktop icons, the wallpaper, the appearance and the Terminal profile." = "ご自分の設定ではなく工場出荷時の設定に戻します。テーマとシェーダをオフにしてから、カーソル、ウインドウの角、Finderとアニメーションのすべての初期設定、Dock（表示、画面下、ジニーエフェクト）、メニューバー、デスクトップアイコン、壁紙、外観、ターミナルのプロファイルを元に戻します。";
+"Restore macOS defaults?" = "macOSの初期設定に戻しますか？";
+"The theme and the shader are turned off, and cursors, window corners, the Dock, the menu bar, the desktop icons, the wallpaper, the appearance and the Terminal profile go back to macOS — including settings you may have chosen yourself (the Finder's view style, the Dock's position). RetroMac's own settings stay." = "テーマとシェーダがオフになり、カーソル、ウインドウの角、Dock、メニューバー、デスクトップアイコン、壁紙、外観、ターミナルのプロファイルがmacOSの初期設定に戻ります。ご自分で選んだ設定（Finderの表示形式、Dockの位置など）も含まれます。RetroMac自体の設定はそのまま残ります。";

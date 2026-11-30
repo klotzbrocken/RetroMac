@@ -14,12 +14,12 @@ struct RMCard<Content: View>: View {
             if let title = title {
                 HStack(alignment: .top, spacing: 0) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(title)
+                        Text(L(title))
                             .font(.system(size: 13, weight: .semibold))
                             .tracking(-0.05)
                             .foregroundColor(.rmTextPrimary)
                         if let subtitle = subtitle {
-                            Text(subtitle)
+                            Text(L(subtitle))
                                 .font(.rmSecondary)
                                 .foregroundColor(.rmTextSecondary)
                                 .lineSpacing(1.35)
@@ -104,13 +104,13 @@ struct RMRow<Control: View>: View {
 
     private var text: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(label)
+            Text(L(label))
                 .font(.rmBody)
                 .foregroundColor(.rmTextPrimary)
                 .lineSpacing(1.35)
                 .accessibilityLabeledPair(role: .label, id: "row", in: axPair)
             if let hint = hint {
-                Text(hint)
+                Text(L(hint))
                     .font(.rmSecondary)
                     .foregroundColor(.rmTextSecondary)
                     .lineSpacing(1.45)
@@ -124,7 +124,7 @@ struct RMRow<Control: View>: View {
 struct RMNote: View {
     var text: String
     var body: some View {
-        Text(text)
+        Text(L(text))
             .font(.rmSecondary)
             .foregroundColor(.rmTextSecondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -181,7 +181,7 @@ struct RMChip: View {
                     .fill(dotColor)
                     .frame(width: 6, height: 6)
             }
-            Text(text)
+            Text(L(text))
                 .font(.system(size: 11.5, weight: .medium))
                 .foregroundColor(fgColor)
         }
@@ -200,7 +200,7 @@ struct RMSectionHeaderView: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: RMSpacing.lg) {
-            Text(title.uppercased())
+            Text(L(title).uppercased())
                 .font(.rmSectionHeader)
                 .tracking(0.5)
                 .foregroundColor(.rmTextSecondary)
@@ -210,7 +210,7 @@ struct RMSectionHeaderView: View {
                 .frame(height: 1)
 
             if let hint = hint {
-                Text(hint)
+                Text(L(hint))
                     .font(.system(size: 11))
                     .foregroundColor(.rmTextTertiary)
             }

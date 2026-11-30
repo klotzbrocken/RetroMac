@@ -39,7 +39,9 @@ enum SettingsTab: String, CaseIterable {
         raw == "advanced" ? .shader : SettingsTab(rawValue: raw)
     }
 
-    var label: String {
+    var label: String { L(englishLabel) }
+
+    private var englishLabel: String {
         switch self {
         case .dock: return "Themes"
         case .desktop: return "Desktop"
@@ -84,7 +86,9 @@ enum SettingsTab: String, CaseIterable {
     }
 
     /// Title bar subtitle
-    var subtitle: String? {
+    var subtitle: String? { englishSubtitle.map(L) }
+
+    private var englishSubtitle: String? {
         switch self {
         case .dock: return "Pick a theme and configure the retro dock."
         case .desktop: return "Wallpaper, desktop icons and widgets for the active theme."
@@ -235,7 +239,7 @@ struct SidebarSectionHeader: View {
 
     var body: some View {
         HStack {
-            Text(title.uppercased())
+            Text(L(title).uppercased())
                 .font(.rmSidebarHeader)
                 .tracking(0.6)
                 .foregroundColor(.rmTextTertiary)

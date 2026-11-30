@@ -61,7 +61,7 @@ final class LicenseManager: ObservableObject {
     /// A feature's name, with a padlock appended while it's locked — e.g. "Live Camera 🔒".
     /// Use this everywhere a paid feature is labelled, so the two never disagree again.
     func label(_ name: String) -> String {
-        isLicensed ? name : "\(name) \u{1F512}"
+        isLicensed ? L(name) : "\(L(name)) \u{1F512}"
     }
 
     /// What a licence gets you, in one sentence — presets plus everything in `premiumFeatures`.

@@ -9,6 +9,7 @@ struct SystemSettingsTab: View {
     @State private var screenRecordingGranted: Bool?
     @State private var accessibilityGranted: Bool?
     @State private var automationGranted: Bool?
+    @State private var language = AppLanguage.current
 
     private var missingPermissions: Int {
         var count = 0
@@ -25,6 +26,7 @@ struct SystemSettingsTab: View {
     var body: some View {
         ScrollView {
             VStack(spacing: RMSpacing.section) {
+                languageCard
                 setupCard
                 startupCard
                 spacesCard
@@ -80,6 +82,33 @@ struct SystemSettingsTab: View {
         }
     }
 
+    /// RetroMac's own language. The new one is read at launch, so choosing offers a restart.
+    private var languageCard: some View {
+        RMCard(title: "Language", bodyPadding: 0) {
+            RMRow(label: "RetroMac's language",
+                  hint: "Settings, menus and messages. The themes keep the words their systems had.",
+                  isLast: true) {
+                Picker("", selection: Binding(
+                    get: { language },
+                    set: { code in
+                        guard code != language else { return }
+                        language = code
+                        AppLanguage.choose(code)
+                        let alert = NSAlert()
+                        alert.messageText = L("Restart RetroMac now?")
+                        alert.informativeText = L("The new language is used from the next start.")
+                        alert.addButton(withTitle: L("Restart"))
+                        alert.addButton(withTitle: L("Later"))
+                        if alert.runModal() == .alertFirstButtonReturn { AppLanguage.relaunch() }
+                    })) {
+                    ForEach(AppLanguage.all, id: \.code) { Text(verbatim: $0.name).tag($0.code) }
+                }
+                .labelsHidden()
+                .fixedSize()
+            }
+        }
+    }
+
     private var setupCard: some View {
         RMCard(title: "Setup", bodyPadding: 0) {
             RMRow(label: "Setup Assistant",
@@ -102,13 +131,14 @@ struct SystemSettingsTab: View {
                 RMRow(label: "Restore my settings",
                       hint: OriginalSettings.count == 0
                         ? "RetroMac has not changed any macOS setting yet."
-                        : "The \(OriginalSettings.count) macOS settings RetroMac has changed\(OriginalSettings.since.map { " since " + $0.formatted(date: .abbreviated, time: .omitted) } ?? ""), back to how you had them: your Finder view, your Dock, your menu bar. Turns the theme and the shader off.") {
+                        : OriginalSettings.since.map { String(format: L("The %d macOS settings RetroMac has changed since %@, back to how you had them: your Finder view, your Dock, your menu bar. Turns the theme and the shader off."), OriginalSettings.count, $0.formatted(date: .abbreviated, time: .omitted)) }
+                          ?? String(format: L("The %d macOS settings RetroMac has changed, back to how you had them: your Finder view, your Dock, your menu bar. Turns the theme and the shader off."), OriginalSettings.count)) {
                     Button("Restore\u{2026}") {
                         let alert = NSAlert()
-                        alert.messageText = "Restore your settings?"
-                        alert.informativeText = "The theme and the shader are turned off, and every macOS setting RetroMac has changed goes back to what it was before. RetroMac's own settings stay."
-                        alert.addButton(withTitle: "Restore")
-                        alert.addButton(withTitle: "Cancel")
+                        alert.messageText = L("Restore your settings?")
+                        alert.informativeText = L("The theme and the shader are turned off, and every macOS setting RetroMac has changed goes back to what it was before. RetroMac's own settings stay.")
+                        alert.addButton(withTitle: L("Restore"))
+                        alert.addButton(withTitle: L("Cancel"))
                         if alert.runModal() == .alertFirstButtonReturn {
                             (NSApp.delegate as? AppDelegate)?.restoreMySettings()
                         }
@@ -121,11 +151,11 @@ struct SystemSettingsTab: View {
                       isLast: true) {
                     Button("Restore\u{2026}") {
                         let alert = NSAlert()
-                        alert.messageText = "Restore macOS defaults?"
-                        alert.informativeText = "The theme and the shader are turned off, and cursors, window corners, the Dock, the menu bar, the desktop icons, the wallpaper, the appearance and the Terminal profile go back to macOS — including settings you may have chosen yourself (the Finder's view style, the Dock's position). RetroMac's own settings stay."
+                        alert.messageText = L("Restore macOS defaults?")
+                        alert.informativeText = L("The theme and the shader are turned off, and cursors, window corners, the Dock, the menu bar, the desktop icons, the wallpaper, the appearance and the Terminal profile go back to macOS — including settings you may have chosen yourself (the Finder's view style, the Dock's position). RetroMac's own settings stay.")
                         alert.alertStyle = .warning
-                        alert.addButton(withTitle: "Restore")
-                        alert.addButton(withTitle: "Cancel")
+                        alert.addButton(withTitle: L("Restore"))
+                        alert.addButton(withTitle: L("Cancel"))
                         if alert.runModal() == .alertFirstButtonReturn {
                             (NSApp.delegate as? AppDelegate)?.restoreMacOSDefaults()
                         }
@@ -156,7 +186,7 @@ struct SystemSettingsTab: View {
             headerAction: AnyView(
                 HStack(spacing: 10) {
                     if missingPermissions > 0 {
-                        RMChip(text: "\(missingPermissions) missing", tone: .warn)
+                        RMChip(text: String(format: L("%d missing"), missingPermissions), tone: .warn)
                     }
                     Button("Reset Permissions\u{2026}") {
                         (NSApp.delegate as? AppDelegate)?.resetPermissions()
@@ -241,8 +271,8 @@ private struct PermissionRow: View {
                         .foregroundColor(granted == true ? .rmAccent : .rmDanger).accessibilityHidden(true)
                 }
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(name).font(.system(size: 13, weight: .medium)).foregroundColor(.rmTextPrimary)
-                    Text(hint).font(.rmSecondary).foregroundColor(.rmTextSecondary)
+                    Text(L(name)).font(.system(size: 13, weight: .medium)).foregroundColor(.rmTextPrimary)
+                    Text(L(hint)).font(.rmSecondary).foregroundColor(.rmTextSecondary)
                 }
                 Spacer()
                 if granted == true {

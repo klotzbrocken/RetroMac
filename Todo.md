@@ -15,6 +15,14 @@ Stand 30. November 2026. Seit 3.1.1 liegen 28 Commits lokal, nichts davon ist ge
   - CHANGELOG-Abschnitt „Unreleased“ umbenennen
   - Push, Release, Appcast
 
+## Japanisch (Anfrage maca1398, 30.11.)
+
+- [x] Grundlage: `L()`, `Resources/Localization/<lang>.lproj/Localizable.strings`, Sprachwahl in Einstellungen › Allgemein
+- [ ] Übrige Einstellungs-Tabs übersetzen (Themes, Shader, Desktop, Sounds, Favourite, Kamera, Spiele, Crashes, Shortcuts, Health, About)
+- [ ] Menüleisten-Menü, Setup-Assistent, What's New, Meldungen (NSAlert) in AppKit-Code
+- [ ] Japanische Texte von maca1398 gegenlesen lassen
+- [ ] Layout mit japanischem Text prüfen (Zeilenlängen, abgeschnittene Knöpfe)
+
 ## Stream-Player (Lastenheft Stream-Player)
 
 - [ ] **Entscheidung**: Die kleinen Symbole in WMP 6.4, 7 und 8 sind als Pixelfolgen aus den Referenzaufnahmen übernommen. Für die Aufnahmen ist keine Auslieferungslizenz belegt. Soll das selbst gezeichnet werden?
