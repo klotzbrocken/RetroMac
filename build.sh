@@ -136,12 +136,6 @@ if [ -d "Resources/Widgets" ]; then
     rsync -a --delete Resources/Widgets/ "$CONTENTS/Resources/Widgets/"
 fi
 
-# Tube Mode bezel catalog
-if [ -d "Resources/TV" ]; then
-    mkdir -p "$CONTENTS/Resources/TV"
-    rsync -a --delete Resources/TV/ "$CONTENTS/Resources/TV/"
-fi
-
 if [ -d "Resources/Cursors" ]; then
     mkdir -p "$CONTENTS/Resources/Cursors"
     rsync -a --delete Resources/Cursors/ "$CONTENTS/Resources/Cursors/"

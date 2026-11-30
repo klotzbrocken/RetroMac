@@ -99,7 +99,7 @@ final class NextFileViewerView: NSView {
         case .apps:  items = installedApps()
         case .demos: items = AppSettings.shared.tvBookmarks.map { bm in
             NextFileItem(name: bm.name, icon: themeIcon("nx_media.png"),
-                         action: { TubeModeController.shared.startOnBookmark(url: bm.url) }) }
+                         action: { AppDelegate.shared?.tvBrowser.open(bookmark: bm, mode: "theme") }) }
         }
         itemCount = items.count
         grid.setItems(items, emptyDash: category == .me)

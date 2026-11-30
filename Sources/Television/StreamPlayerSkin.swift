@@ -1,0 +1,89 @@
+import AppKit
+
+/// What a theme player shows (Lastenheft Stream-Player): the stream's name, whether it plays,
+/// where it is, what can be sought, the volume and a line of status.
+struct StreamPlayerState: Equatable {
+    var title = ""
+    var playing = false
+    var status = ""                       // "Buffering…", an error; empty while all is well
+    var failed = false
+    var time: Double = 0                  // seconds into the stream
+    var range: ClosedRange<Double>? = nil // the seekable span; nil = live with nothing to seek
+    var volume: Float = 1
+    var muted = false
+    var isWeb = false                     // a web page: its own controls, the player draws only the frame
+}
+
+/// The window behind a theme player: the one playback session the player drives.
+protocol StreamPlayerControls: AnyObject {
+    func togglePlay()
+    func stop()
+    func seek(to seconds: Double)
+    func step(_ seconds: Double)
+    func setVolume(_ v: Float)
+    func toggleMute()
+    func toggleFullscreen()
+    func closePlayer()
+    func minimizePlayer()
+    func retry()
+    /// The window's own menu (channels, shader, window mode), for a player's menu bar.
+    func channelMenu() -> NSMenu
+}
+
+/// A theme's media player drawn around the stream (Lastenheft Stream-Player, sections 1–6). It
+/// carries the window's one title bar; the stream's own view (`media`) sits in `mediaRect` and is
+/// never rebuilt, so switching between the normal window and the player keeps the session.
+class StreamPlayerSkinView: NSView {
+    weak var controls: StreamPlayerControls?
+    var state = StreamPlayerState() { didSet { if state != oldValue { needsDisplay = true; needsLayout = true } } }
+    var isFront = true { didSet { if isFront != oldValue { needsDisplay = true } } }
+    let media: NSView
+
+    required init(media: NSView) {
+        self.media = media
+        super.init(frame: .zero)
+        addSubview(media)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override var isFlipped: Bool { true }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func layout() { super.layout(); media.frame = mediaRect }
+
+    /// Where the picture goes, in this view's (flipped) coordinates.
+    var mediaRect: NSRect { bounds }
+    /// The smallest window that keeps every control reachable.
+    var minimumSize: NSSize { NSSize(width: 320, height: 240) }
+    /// The window frame around a picture of `media` points.
+    func frameSize(forMedia size: NSSize) -> NSSize { size }
+
+    /// Theme → player. Every other theme keeps the normal window (F5).
+    static func type(forThemeID id: String?) -> StreamPlayerSkinView.Type? {
+        switch id {
+        case "com.retromac.microsoft.windows95": return Win95MediaPlayerSkin.self
+        default: return nil
+        }
+    }
+
+    // MARK: Helpers for the Windows 9x players
+
+    static let face = NSColor(white: 0xC0 / 255.0, alpha: 1), shadow = NSColor(white: 0x80 / 255.0, alpha: 1)
+    static let navy = NSColor(srgbRed: 0, green: 0, blue: 0x80 / 255.0, alpha: 1)
+
+    func fill(_ r: NSRect, _ c: NSColor) { c.setFill(); r.fill() }
+
+    /// A Windows 95 bevel: `outer` top-left and bottom-right, then `inner` the same way, one pixel in.
+    func bevel(_ r: NSRect, tl: NSColor, br: NSColor, innerTL: NSColor? = nil, innerBR: NSColor? = nil) {
+        fill(NSRect(x: r.minX, y: r.minY, width: r.width - 1, height: 1), tl)
+        fill(NSRect(x: r.minX, y: r.minY, width: 1, height: r.height - 1), tl)
+        fill(NSRect(x: r.minX, y: r.maxY - 1, width: r.width, height: 1), br)
+        fill(NSRect(x: r.maxX - 1, y: r.minY, width: 1, height: r.height), br)
+        if let innerTL, let innerBR { bevel(r.insetBy(dx: 1, dy: 1), tl: innerTL, br: innerBR) }
+    }
+
+    /// Dragging the title bar moves the window; a double-click there toggles full screen.
+    func titleBarMouseDown(_ event: NSEvent) {
+        if event.clickCount == 2 { controls?.toggleFullscreen(); return }
+        window?.performDrag(with: event)
+    }
+}

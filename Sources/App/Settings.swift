@@ -364,14 +364,6 @@ final class AppSettings: ObservableObject {
     @Published var beosUseDock: Bool {
         didSet { defaults.set(beosUseDock, forKey: "beosUseDock") }
     }
-    /// Tube Mode window floats above everything.
-    @Published var tvTubeOnTop: Bool {
-        didSet { defaults.set(tvTubeOnTop, forKey: "tvTubeOnTop") }
-    }
-    /// Which bundled TV cutout the WINDOWED tube shows (file in Resources/TV).
-    @Published var tvTubeWindowTV: String {
-        didSet { defaults.set(tvTubeWindowTV, forKey: "tvTubeWindowTV") }
-    }
     /// Convert a 12-hour DateFormatter pattern to 24-hour when `clockUse24Hour` is on.
     /// e.g. "h:mm a" → "H:mm", "hh:mm:ss a" → "HH:mm:ss"; already-24h patterns are unchanged.
     static func applyClockFormat(_ base: String) -> String {
@@ -473,14 +465,13 @@ final class AppSettings: ObservableObject {
         return (out, changed)
     }
 
-    // ── Tube Mode (flyout retro TV with bezel) ──
-    @Published var tvTubePreset: String {
-        didSet { defaults.set(tvTubePreset, forKey: "tvTubePreset") }
+    // ── Stream window ──
+    /// "normal": the regular stream window; "theme": the active theme's own media player
+    /// (Windows 95's Media Player, QuickTime 4…) where it has one. Lastenheft Stream-Player F1.
+    @Published var tvWindowMode: String {
+        didSet { defaults.set(tvWindowMode, forKey: "tvWindowMode") }
     }
-    @Published var tvTubeBezel: String {   // bezel file name, "" = drawn fallback frame
-        didSet { defaults.set(tvTubeBezel, forKey: "tvTubeBezel") }
-    }
-    @Published var tvTubeDisplayID: CGDirectDisplayID {   // 0 = auto (first external, else main)
+    @Published var tvTubeDisplayID: CGDirectDisplayID {   // the stream window's screen; 0 = the main one
         didSet { defaults.set(Int(tvTubeDisplayID), forKey: "tvTubeDisplayID") }
     }
     @Published var tvLastBookmarkURL: String {
@@ -1243,8 +1234,6 @@ final class AppSettings: ObservableObject {
         macos6UseDock = defaults.object(forKey: "macos6UseDock") as? Bool ?? false
         macos9UseDock = defaults.object(forKey: "macos9UseDock") as? Bool ?? false
         beosUseDock = defaults.object(forKey: "beosUseDock") as? Bool ?? false
-        tvTubeOnTop = defaults.object(forKey: "tvTubeOnTop") as? Bool ?? false
-        tvTubeWindowTV = defaults.string(forKey: "tvTubeWindowTV") ?? "window-tv.png"
         themeIncludeWidgets = defaults.object(forKey: "themeIncludeWidgets") as? Bool ?? false
         setupWizardComplete = defaults.bool(forKey: "setupWizardComplete")
         // Floating launcher defaults ON. One-time migration flips legacy installs
@@ -1361,8 +1350,7 @@ final class AppSettings: ObservableObject {
             defaults.set(true, forKey: "tvBookmarksMerged_v2_9")
             defaults.set(true, forKey: "tvBookmarksXite_v1")
         }
-        tvTubePreset = defaults.string(forKey: "tvTubePreset") ?? "joel-gdv-ntsc"
-        tvTubeBezel = defaults.string(forKey: "tvTubeBezel") ?? ""
+        tvWindowMode = defaults.string(forKey: "tvWindowMode") ?? "normal"
         tvTubeDisplayID = CGDirectDisplayID(defaults.integer(forKey: "tvTubeDisplayID"))
         tvLastBookmarkURL = defaults.string(forKey: "tvLastBookmarkURL") ?? ""
 

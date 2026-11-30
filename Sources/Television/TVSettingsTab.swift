@@ -4,8 +4,6 @@ struct TVSettingsTab: View {
     @ObservedObject var settings = AppSettings.shared
     @State private var newName: String = ""
     @State private var newURL: String = ""
-    @State private var bezelStatus: String = ""
-    @State private var downloadingBezel: String? = nil
 
     private var allPresets: [(id: String, name: String)] { PresetRegistry.pickerList }
 
@@ -30,68 +28,28 @@ struct TVSettingsTab: View {
                     }
                 }
 
-                RMCard(title: "Tube Mode",
-                       subtitle: "The flyout's one-click retro TV: streams inside a real TV bezel with a CRT shader. Arrow keys zap channels, ESC turns it off, double-click toggles fullscreen.",
+                RMCard(title: "Stream window",
+                       subtitle: "How streams and web bookmarks open. The theme player is the media player of the active desktop — Windows 95's Media Player, for one; themes without one use the normal window. A stream's context menu switches a single window either way.",
                        bodyPadding: RMSpacing.card) {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
-                            Text("TV bezel").frame(width: 90, alignment: .leading)
-                            Picker("TV bezel", selection: $settings.tvTubeBezel) {
-                                Text("Simple frame (built-in)").tag("")
-                                ForEach(BezelStore.shared.available) { b in
-                                    Text(BezelStore.shared.isDownloaded(b) ? b.name : "\(b.name)  (download)")
-                                        .tag(b.file)
-                                }
+                            Text("Window").frame(width: 90, alignment: .leading)
+                            Picker("Window", selection: $settings.tvWindowMode) {
+                                Text("Normal window").tag("normal")
+                                Text("Theme player").tag("theme")
                             }
-                            .labelsHidden().frame(width: 260)
-                            .onChange(of: settings.tvTubeBezel) { _, file in
-                                guard let bezel = BezelStore.shared.bezel(named: file),
-                                      !BezelStore.shared.isDownloaded(bezel) else {
-                                    TubeModeController.shared.refreshAppearance(); return
-                                }
-                                downloadingBezel = file
-                                bezelStatus = "Downloading \(bezel.name)…"
-                                BezelStore.shared.download(bezel) { result in
-                                    downloadingBezel = nil
-                                    switch result {
-                                    case .success:
-                                        bezelStatus = "\(bezel.name) ready."
-                                        TubeModeController.shared.refreshAppearance()
-                                    case .failure(let e):
-                                        bezelStatus = "Download failed: \(e.localizedDescription)"
-                                        settings.tvTubeBezel = ""
-                                    }
-                                }
-                            }
-                            if downloadingBezel != nil { ProgressView().controlSize(.small) }
-                        }
-                        HStack {
-                            Text("Shader").frame(width: 90, alignment: .leading)
-                            Picker("Shader", selection: $settings.tvTubePreset) {
-                                ForEach(allPresets.filter { !$0.0.isEmpty }, id: \.0) { id, name in
-                                    Text(name).tag(id)
-                                }
-                            }
-                            .labelsHidden().frame(width: 260)
-                            .onChange(of: settings.tvTubePreset) { _, _ in
-                                TubeModeController.shared.refreshAppearance()
-                            }
+                            .labelsHidden().pickerStyle(.segmented).frame(width: 260)
                         }
                         HStack {
                             Text("Display").frame(width: 90, alignment: .leading)
                             Picker("Display", selection: $settings.tvTubeDisplayID) {
-                                Text("Auto (external if connected)").tag(CGDirectDisplayID(0))
+                                Text("Main display").tag(CGDirectDisplayID(0))
                                 ForEach(NSScreen.screens, id: \.displayID) { s in
                                     Text(s.localizedName).tag(s.displayID)
                                 }
                             }
                             .labelsHidden().frame(width: 260)
                         }
-                        if !bezelStatus.isEmpty {
-                            Text(bezelStatus).font(.rmSecondary).foregroundColor(.rmTextSecondary)
-                        }
-                        Text("Bezel artwork: Soqueroeu Mega Bezel TV Backgrounds — downloaded on demand from the author's GitHub.")
-                            .font(.rmSecondary).foregroundColor(.rmTextSecondary)
                     }
                 }
 

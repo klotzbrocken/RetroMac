@@ -48,7 +48,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var wakeObserver: NSObjectProtocol?
     private var tvBookmarkObserver: NSObjectProtocol?
     private var tvTubeObserver: NSObjectProtocol?
-    private var tubeStateObserver: NSObjectProtocol?
     private var dockThemeObserver: NSObjectProtocol?
     private var dockModeObserver: NSObjectProtocol?
     private var cameraStateObserver: NSObjectProtocol?
@@ -151,21 +150,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let idString = note.object as? String,
                   let uuid = UUID(uuidString: idString),
                   let bookmark = AppSettings.shared.tvBookmarks.first(where: { $0.id == uuid }) else { return }
-            AppSettings.shared.tvLastBookmarkURL = bookmark.url   // Tube Mode starts on this channel
+            AppSettings.shared.tvLastBookmarkURL = bookmark.url
             self?.tvBrowser.open(bookmark: bookmark)
         }
-        // Keep the menu pill in sync when the Tube exits on its own (ESC / Turn Off /
-        // hand-off to the classic window) — stop() posts, but nothing rebuilt the menu.
-        tubeStateObserver = NotificationCenter.default.addObserver(forName: .tubeModeChanged, object: nil, queue: .main) { [weak self] _ in
-            self?.rebuildMenu()
-        }
-        // Start-menu / deskbar streams open the immersive Tube Mode instead of the
-        // small windowed TV (that one stays reachable via the TV desktop widget).
-        tvTubeObserver = NotificationCenter.default.addObserver(forName: .init("openTVBookmarkTube"), object: nil, queue: .main) { note in
+        // The Start menu's and the deskbar's streams used to open the TV tube; they open the
+        // theme player now, on the same channel (Lastenheft Stream-Player F6).
+        tvTubeObserver = NotificationCenter.default.addObserver(forName: .init("openTVBookmarkTube"), object: nil, queue: .main) { [weak self] note in
             guard let idString = note.object as? String,
                   let uuid = UUID(uuidString: idString),
                   let bookmark = AppSettings.shared.tvBookmarks.first(where: { $0.id == uuid }) else { return }
-            TubeModeController.shared.startOnBookmark(url: bookmark.url)
+            AppSettings.shared.tvLastBookmarkURL = bookmark.url
+            self?.tvBrowser.open(bookmark: bookmark, mode: "theme")
         }
 
         // Apply theme shader and update desktop overlays when theme changes via Settings
@@ -1258,10 +1253,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(viewportToggleItem)
 
         // ── TV Tube toggle ──
-        let tubePill = PillToggleView(isOn: TubeModeController.shared.isActive)
+        let tubePill = PillToggleView(isOn: tvBrowser.isOpen)
         let tubeRow = MenuToggleRowView(
             icon: "tv",
-            label: "TV Tube",
+            label: "TV",
             hotkeyHint: nil,
             pill: tubePill
         ) { [weak self] in
@@ -2679,28 +2674,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         rebuildMenu()
     }
 
-    @objc private func openTVBookmark(_ sender: NSMenuItem) {
-        guard let idString = sender.representedObject as? String,
-              let uuid = UUID(uuidString: idString),
-              let bookmark = AppSettings.shared.tvBookmarks.first(where: { $0.id == uuid }) else { return }
-        // Context-menu streams open the immersive Tube Mode directly on that channel
-        // (the small windowed TV stays reachable via the TV desktop widget).
-        TubeModeController.shared.startOnBookmark(url: bookmark.url)
-    }
-
-    /// Flyout / menu "TV Tube" toggle: the one-click retro TV (bezel + streams + shader).
+    /// Flyout / menu "TV" toggle: the last channel in the theme player, or closed again.
     @objc func toggleTubeMode() {
-        TubeModeController.shared.toggle()
+        if tvBrowser.isOpen { tvBrowser.close() }
+        else {
+            let all = AppSettings.shared.tvBookmarks
+            if let bm = all.first(where: { $0.url == AppSettings.shared.tvLastBookmarkURL }) ?? all.first {
+                tvBrowser.open(bookmark: bm, mode: "theme")
+            }
+        }
         rebuildMenu()
-    }
-
-    /// Stop anything that would visually collide with Tube Mode — it renders its own
-    /// shader at window level, so a global overlay/lite (level 28) or the viewport/camera
-    /// must not run at the same time. Called from TubeModeController.start().
-    func stopOverlaysForTube() {
-        if isActive { disableAll() }
-        if retroViewport.isActive { retroViewport.hide() }
-        if VirtualCameraManager.shared.isRunning { VirtualCameraManager.shared.stop() }
     }
 
     /// Save current overlay state so it can be restored later via `restorePreviousOverlay()`.
@@ -4990,7 +4973,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for obs in [appLaunchObserver, appTerminateObserver, sleepObserver, lockObserver, wakeObserver].compactMap({ $0 }) {
             nc.removeObserver(obs)
         }
-        for obs in [tvBookmarkObserver, tvTubeObserver, tubeStateObserver, dockThemeObserver, dockModeObserver, cameraStateObserver, viewportCloseObserver].compactMap({ $0 }) {
+        for obs in [tvBookmarkObserver, tvTubeObserver, dockThemeObserver, dockModeObserver, cameraStateObserver, viewportCloseObserver].compactMap({ $0 }) {
             NotificationCenter.default.removeObserver(obs)
         }
         disableAll()

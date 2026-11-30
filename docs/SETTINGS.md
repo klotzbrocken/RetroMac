@@ -42,7 +42,7 @@ widgets. Stored per theme.
 **Favourite** (called Retro Mode before 3.0) — the favourite look and what to hide in one click.
 
 **Camera & Streaming** — the virtual camera (scenes, source, shader, lower third) and the
-television bookmarks and tube mode.
+television bookmarks and the stream window (normal window or theme player).
 
 **Games** — the CRT in games, where the game data lives, ROMs and emulators. Everything about
 a *particular* game is in the Game Library window, not here.

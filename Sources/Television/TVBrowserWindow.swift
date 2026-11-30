@@ -36,50 +36,42 @@ final class TVBrowserWindow: NSObject {
     private var contentMode: ContentMode = .streamBasic
     private var drawCallCount = 0
 
-    func open(bookmark: TVBookmark) {
+    // MARK: - Session and frame
+    //
+    // The playback session (player, Metal output or web view) lives in `media` and outlasts the
+    // window around it: switching between the normal window and the theme player, or a theme
+    // change, builds a new window around the same view, so sound and picture never restart
+    // (Lastenheft Stream-Player F3–F5).
+
+    /// The view that shows the stream; the frame around it comes and goes.
+    private var media: NSView?
+    private var skin: StreamPlayerSkinView?
+    /// This window's own choice of mode, from its context menu; nil = the global setting (F3).
+    private var modeOverride: String?
+    private var reframing = false
+    private var videoSize: NSSize?
+    private var stateTimer: Timer?
+    private var themeObserver: NSObjectProtocol?
+    private var keyMonitor: Any?
+    private var webStatus = ""
+    private var webFailed = false
+    var isOpen: Bool { window != nil }
+
+    /// The mode this window would wear now: the theme player only where the theme has one (F5).
+    private var wantsThemePlayer: Bool { (modeOverride ?? AppSettings.shared.tvWindowMode) == "theme" }
+    private var skinType: StreamPlayerSkinView.Type? {
+        wantsThemePlayer ? StreamPlayerSkinView.type(forThemeID: ThemeManager.shared.activeTheme?.config.id) : nil
+    }
+
+    /// Opens a stream. `mode` "theme" opens the theme player whatever the setting says (the old
+    /// explicit TV-tube entries, F6); nil follows the setting.
+    func open(bookmark: TVBookmark, mode: String? = nil) {
         close()
-
         guard let url = URL(string: bookmark.url) else { return }
+        modeOverride = mode
 
-        let screen = NSScreen.main ?? NSScreen.screens.first!
-        let size = NSSize(width: min(960, screen.frame.width * 0.6),
-                          height: min(640, screen.frame.height * 0.6))
-        let origin = NSPoint(x: screen.frame.midX - size.width / 2,
-                             y: screen.frame.midY - size.height / 2)
-        let contentRect = NSRect(origin: origin, size: size)
-
-        let win = KeyableWindow(
-            contentRect: contentRect,
-            styleMask: [.titled, .closable, .miniaturizable, .resizable],
-            backing: .buffered,
-            defer: false
-        )
-        win.isReleasedWhenClosed = false
-        win.backgroundColor = .black
-        win.delegate = self
-        win.level = NSWindow.Level(rawValue: 25)
-        // Enable native full-screen (green button / ⌃⌘F). The CRT shader lives in the
-        // window's MTKView content view (autoresizes to fill), so it carries into
-        // full-screen too.
-        win.collectionBehavior = [.fullScreenPrimary]
-
-        // Hide centered title; show a theme-dependent title bar (general hook for our own
-        // windows). BeOS → yellow Lasche chip; other themes → plain right-aligned name.
-        win.titleVisibility = .hidden
-        win.title = bookmark.name
-
-        // Default theme: native right-aligned name. BeOS / Mac OS 9 get a borderless themed
-        // frame applied AFTER the content view is set up (see applyBeOSChrome / applyMac9Chrome).
-        if ["default", "halloween"].contains(RetroFrameTheme.key()) {   // native window chrome
-            let titleLabel = NSTextField(labelWithString: bookmark.name)
-            titleLabel.font = .systemFont(ofSize: 11, weight: .medium)
-            titleLabel.textColor = .secondaryLabelColor
-            titleLabel.alignment = .right
-            let accessory = NSTitlebarAccessoryViewController()
-            accessory.view = titleLabel
-            accessory.layoutAttribute = .right
-            win.addTitlebarAccessoryViewController(accessory)
-        }
+        let screen = Self.targetScreen()
+        let size = NSSize(width: min(960, screen.frame.width * 0.6), height: min(640, screen.frame.height * 0.6))
 
         // Determine effective preset: user's in-window pick > bookmark-specific >
         // active global preset > app default.
@@ -99,60 +91,178 @@ final class TVBrowserWindow: NSObject {
         if let appDel = NSApp.delegate as? AppDelegate, appDel.isActive {
             appDel.saveOverlayState()
             appDel.disableAll()
-            print("[TV] Stopped global overlay (was '\(appDel.savedPreset ?? "nil")')")
         }
-
-        print("[TV] Opening '\(bookmark.name)' effectivePreset=\(effectivePresetID ?? "none")")
+        currentBookmark = bookmark
 
         if Self.isStreamURL(url) {
-            // Stream URL — use AVPlayer (with optional CRT shader)
-            if let presetID = effectivePresetID {
-                setupStreamWithShader(url: url, presetID: presetID, size: size, window: win)
-            } else {
-                setupStreamBasic(url: url, size: size, window: win)
-            }
+            if let presetID = effectivePresetID { setupStreamWithShader(url: url, presetID: presetID, size: size) }
+            else { setupStreamBasic(url: url, size: size) }
         } else {
-            // Web URL — render with WKWebView (overlay driven by the resolved preset)
-            setupWebView(url: url, size: size, window: win, presetID: effectivePresetID)
+            setupWebView(url: url, size: size, presetID: effectivePresetID)
         }
 
-        // BeOS theme: wrap the content in a borderless window with a protruding yellow Lasche.
-        applyBeOSChrome(win, title: bookmark.name)
-        // Mac OS 9 theme: wrap the content in a borderless Platinum window.
-        applyMac9Chrome(win, title: bookmark.name)
-        // Windows XP theme: wrap the content in a borderless Luna window.
-        applyWinXPChrome(win, title: bookmark.name)
-        // Mac System 6 theme: wrap the content in a borderless 1-bit B/W window.
-        applySystem6Chrome(win, title: bookmark.name)
-        // NeXTSTEP theme: wrap the content in the borderless NeXT window (black title bar,
-        // miniaturize-left / close-right, chiseled grey frame).
-        applyNextChrome(win, title: bookmark.name)
-        // Snow Leopard / Mountain Lion: flat unified grey caption. Without this the window kept
-        // `titleVisibility = .hidden` and no themed bar, i.e. an empty native title bar.
-        applySnowLeopardChrome(win, title: bookmark.name)
-
-        // Double-click the video toggles full-screen (keeps the CRT shader + float level).
-        if let cv = win.contentView {
-            let dbl = NSClickGestureRecognizer(target: self, action: #selector(toggleTVFullscreen))
-            dbl.numberOfClicksRequired = 2
-            dbl.delaysPrimaryMouseButtonEvents = false
-            cv.addGestureRecognizer(dbl)
+        let origin = NSPoint(x: screen.frame.midX - size.width / 2, y: screen.frame.midY - size.height / 2)
+        present(contentRect: NSRect(origin: origin, size: size))
+        stateTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in self?.pushState() }
+        themeObserver = NotificationCenter.default.addObserver(forName: .dockThemeChanged, object: nil, queue: .main) { [weak self] _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self?.reframe() }   // the theme is applied by then
         }
-
-        // Right-click: channel switching + hand-off back to Tube Mode.
-        currentBookmark = bookmark
-        installContextMenu(on: win)
-
-        win.makeKeyAndOrderFront(nil)
-        self.window = win
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
+            guard let self, e.window != nil, e.window === self.window else { return e }
+            return self.handleKey(e) ? nil : e
+        }
     }
 
-    // MARK: - Context menu (channels + back to Tube)
+    /// Settings › TV's display, else the main screen.
+    private static func targetScreen() -> NSScreen {
+        let id = AppSettings.shared.tvTubeDisplayID
+        return NSScreen.screens.first { id != 0 && $0.displayID == id } ?? NSScreen.main ?? NSScreen.screens[0]
+    }
+
+    /// Builds the window around `media`: the theme player where there is one and it is wanted,
+    /// else the normal window with the desktop's decoration.
+    private func present(contentRect: NSRect) {
+        guard let media else { return }
+        media.removeFromSuperview()
+        skin = nil
+        let title = currentBookmark?.name ?? "TV"
+        let win: KeyableWindow
+        if let type = skinType {
+            let s = type.init(media: media)
+            s.controls = self
+            var size = videoSize.map { s.frameSize(forMedia: fit($0, in: contentRect.size)) } ?? contentRect.size
+            size.width = max(size.width, s.minimumSize.width); size.height = max(size.height, s.minimumSize.height)
+            let frame = NSRect(x: contentRect.midX - size.width / 2, y: contentRect.midY - size.height / 2,
+                               width: size.width, height: size.height)
+            win = KeyableWindow(contentRect: frame, styleMask: [.borderless, .resizable, .miniaturizable], backing: .buffered, defer: false)
+            win.isOpaque = true; win.hasShadow = true
+            win.minSize = s.minimumSize
+            s.frame = NSRect(origin: .zero, size: size); s.autoresizingMask = [.width, .height]
+            win.contentView = s
+            skin = s
+        } else {
+            win = KeyableWindow(contentRect: contentRect, styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+            win.titleVisibility = .hidden
+            media.frame = NSRect(origin: .zero, size: contentRect.size)
+            media.autoresizingMask = [.width, .height]
+            win.contentView = media
+            if ["default", "halloween"].contains(RetroFrameTheme.key()) {   // native window chrome: a right-aligned name
+                let titleLabel = NSTextField(labelWithString: title)
+                titleLabel.font = .systemFont(ofSize: 11, weight: .medium)
+                titleLabel.textColor = .secondaryLabelColor
+                titleLabel.alignment = .right
+                let accessory = NSTitlebarAccessoryViewController()
+                accessory.view = titleLabel
+                accessory.layoutAttribute = .right
+                win.addTitlebarAccessoryViewController(accessory)
+            }
+            if let v = videoSize { win.contentAspectRatio = v }
+            applyBeOSChrome(win, title: title)
+            applyMac9Chrome(win, title: title)
+            applyWinXPChrome(win, title: title)
+            applySystem6Chrome(win, title: title)
+            applyNextChrome(win, title: title)
+            applySnowLeopardChrome(win, title: title)
+            if let cv = win.contentView {   // double-click the picture: full screen
+                let dbl = NSClickGestureRecognizer(target: self, action: #selector(toggleTVFullscreen))
+                dbl.numberOfClicksRequired = 2
+                dbl.delaysPrimaryMouseButtonEvents = false
+                cv.addGestureRecognizer(dbl)
+            }
+        }
+        (playerView)?.controlsStyle = skin == nil ? .floating : .none   // the player's own buttons only in the normal window
+        win.isReleasedWhenClosed = false
+        win.backgroundColor = .black
+        win.delegate = self
+        win.level = NSWindow.Level(rawValue: 25)
+        win.collectionBehavior = [.fullScreenPrimary]
+        win.title = title
+        installContextMenu(on: win)
+        win.makeKeyAndOrderFront(nil)
+        window = win
+        pushState()
+    }
+
+    /// `size` scaled into `box`, keeping its shape.
+    private func fit(_ size: NSSize, in box: NSSize) -> NSSize {
+        guard size.width > 0, size.height > 0 else { return box }
+        let k = min(box.width / size.width, box.height / size.height)
+        return NSSize(width: (size.width * k).rounded(), height: (size.height * k).rounded())
+    }
+
+    /// A new frame around the running session: the mode changed, or the theme did (F4, F5). The
+    /// window keeps its place and screen; full screen is left first and taken up again after.
+    private func reframe() {
+        guard let old = window, media != nil else { return }
+        let wasFull = savedFrame != nil
+        if wasFull { toggleTVFullscreen() }
+        let wantSkin = skinType
+        if (wantSkin == nil && skin == nil) || (wantSkin != nil && type(of: skin as Any) == wantSkin.map { $0 as Any.Type }) {
+            if wasFull { toggleTVFullscreen() }
+            if wantSkin == nil, let t = currentBookmark?.name { old.title = t }   // the same frame: nothing to rebuild
+            return
+        }
+        let rect = old.contentRect(forFrameRect: old.frame)
+        reframing = true
+        old.delegate = nil
+        old.orderOut(nil)
+        old.contentView = nil
+        old.close()
+        reframing = false
+        window = nil
+        present(contentRect: rect)
+        if wasFull { toggleTVFullscreen() }
+    }
+
+    // MARK: - State and keyboard
+
+    /// The player's picture of the session, a few times a second (cheap: a handful of reads).
+    private func pushState() {
+        guard let skin else { return }
+        var st = StreamPlayerState()
+        st.title = currentBookmark?.name ?? ""
+        st.isWeb = contentMode == .webContent
+        if let p = player {
+            st.playing = p.timeControlStatus != .paused
+            st.volume = p.volume; st.muted = p.isMuted
+            st.time = p.currentTime().seconds.isFinite ? p.currentTime().seconds : 0
+            if let item = p.currentItem {
+                let ranges = item.seekableTimeRanges.map(\.timeRangeValue)
+                if let last = ranges.last, last.duration.seconds.isFinite, last.duration.seconds > 1 {
+                    st.range = last.start.seconds...(last.start.seconds + last.duration.seconds)
+                }
+                if item.status == .failed {
+                    st.failed = true
+                    st.status = "Cannot play: " + (item.error?.localizedDescription ?? "the stream is not available")
+                } else if item.status == .unknown || p.timeControlStatus == .waitingToPlayAtSpecifiedRate {
+                    st.status = "Buffering…"
+                }
+            }
+        } else {
+            st.status = webStatus; st.failed = webFailed
+        }
+        skin.state = st
+        skin.isFront = window?.isKeyWindow ?? false
+    }
+
+    /// Space plays and pauses, the arrows wind and set the volume, Escape leaves full screen.
+    private func handleKey(_ e: NSEvent) -> Bool {
+        switch e.keyCode {
+        case 49: togglePlay(); return true                               // space
+        case 53: if savedFrame != nil { toggleTVFullscreen(); return true }; return false   // escape
+        case 123: step(-10); return true                                 // left
+        case 124: step(10); return true                                  // right
+        case 126: setVolume(min(1, (player?.volume ?? 1) + 0.1)); return true   // up
+        case 125: setVolume(max(0, (player?.volume ?? 1) - 0.1)); return true   // down
+        default: return false
+        }
+    }
+
+    // MARK: - Context menu (channels, shader, window mode)
 
     private var currentBookmark: TVBookmark?
 
-    private func installContextMenu(on win: NSWindow) {
-        let menu = NSMenu()
+    func channelMenu() -> NSMenu {
         let chMenu = NSMenu()
         for b in AppSettings.shared.tvBookmarks {
             let it = NSMenuItem(title: b.name, action: #selector(ctxPickChannel(_:)), keyEquivalent: "")
@@ -161,9 +271,14 @@ final class TVBrowserWindow: NSObject {
             it.state = b.url == currentBookmark?.url ? .on : .off
             chMenu.addItem(it)
         }
+        return chMenu
+    }
+
+    private func installContextMenu(on win: NSWindow) {
+        let menu = NSMenu()
         let chItem = NSMenuItem(title: "Channel", action: nil, keyEquivalent: "")
         menu.addItem(chItem)
-        menu.setSubmenu(chMenu, for: chItem)
+        menu.setSubmenu(channelMenu(), for: chItem)
 
         let shMenu = NSMenu()
         let noneItem = NSMenuItem(title: "None", action: #selector(ctxPickShader(_:)), keyEquivalent: "")
@@ -186,16 +301,30 @@ final class TVBrowserWindow: NSObject {
         menu.addItem(shItem)
         menu.setSubmenu(shMenu, for: shItem)
         menu.addItem(.separator())
-        let tube = NSMenuItem(title: "Open in Tube Mode", action: #selector(ctxOpenTube), keyEquivalent: "")
-        tube.target = self
-        menu.addItem(tube)
+        // The two window modes, for this window (F3); the theme player only where the theme has one.
+        let normal = NSMenuItem(title: "Normal Window", action: #selector(ctxNormalWindow), keyEquivalent: "")
+        normal.target = self; normal.state = skin == nil ? .on : .off
+        menu.addItem(normal)
+        let themeItem = NSMenuItem(title: "Theme Player", action: #selector(ctxThemePlayer), keyEquivalent: "")
+        themeItem.target = self; themeItem.state = skin != nil ? .on : .off
+        let available = StreamPlayerSkinView.type(forThemeID: ThemeManager.shared.activeTheme?.config.id) != nil
+        if !available { themeItem.title = "Theme Player (not for this theme)"; themeItem.action = nil }
+        menu.addItem(themeItem)
+        menu.addItem(.separator())
+        let full = NSMenuItem(title: savedFrame == nil ? "Full Screen" : "Exit Full Screen", action: #selector(toggleTVFullscreen), keyEquivalent: "")
+        full.target = self
+        menu.addItem(full)
+        if webFailed || player?.currentItem?.status == .failed {
+            let again = NSMenuItem(title: "Try Again", action: #selector(ctxRetry), keyEquivalent: "")
+            again.target = self
+            menu.addItem(again)
+        }
         let closeItem = NSMenuItem(title: "Close", action: #selector(ctxClose), keyEquivalent: "")
         closeItem.target = self
         menu.addItem(closeItem)
-        // Attach to the content view AND its direct subviews (chrome wrappers / MTKView
-        // would otherwise swallow the right-click).
-        win.contentView?.menu = menu
-        win.contentView?.subviews.forEach { $0.menu = menu }
+        // On the frame and every view in it: a web page's own context menu leaves the frame's.
+        func attach(_ v: NSView) { if !(v is WKWebView) { v.menu = menu; v.subviews.forEach(attach) } }
+        if let cv = win.contentView { attach(cv) }
     }
 
     @objc private func ctxPickChannel(_ sender: NSMenuItem) {
@@ -203,15 +332,12 @@ final class TVBrowserWindow: NSObject {
               let uuid = UUID(uuidString: idString),
               let bm = AppSettings.shared.tvBookmarks.first(where: { $0.id == uuid }) else { return }
         AppSettings.shared.tvLastBookmarkURL = bm.url
-        open(bookmark: bm)
+        open(bookmark: bm, mode: modeOverride)
     }
 
-    @objc private func ctxOpenTube() {
-        let url = currentBookmark?.url ?? AppSettings.shared.tvLastBookmarkURL
-        close()
-        TubeModeController.shared.startOnBookmark(url: url)
-    }
-
+    @objc private func ctxNormalWindow() { modeOverride = "normal"; reframe() }
+    @objc private func ctxThemePlayer() { modeOverride = "theme"; reframe() }
+    @objc private func ctxRetry() { retry() }
     @objc private func ctxClose() { close() }
 
     /// Session-scoped shader choice for this window (wins over bookmark/global preset).
@@ -230,7 +356,7 @@ final class TVBrowserWindow: NSObject {
             } catch { print("[TV] Shader switch failed: \(error)") }
         }
         // No shader running (basic mode) or switching to None → reopen the stream.
-        if let bm = currentBookmark { open(bookmark: bm) }
+        if let bm = currentBookmark { open(bookmark: bm, mode: modeOverride) }
     }
 
     /// BeOS theme: convert the TV window to a borderless window with a protruding yellow
@@ -398,6 +524,22 @@ final class TVBrowserWindow: NSObject {
     /// full-screen because the TV window floats at an elevated level.
     @objc private func toggleTVFullscreen() {
         guard let win = window, let screen = win.screen ?? NSScreen.main else { return }
+        if let skin, let media {
+            // The theme player: the picture alone fills the screen, the player comes back after.
+            if savedFrame == nil {
+                savedFrame = win.frame
+                media.removeFromSuperview(); media.frame = NSRect(origin: .zero, size: screen.frame.size)
+                win.contentView = media
+                win.setFrame(screen.frame, display: true)
+            } else {
+                media.removeFromSuperview(); skin.addSubview(media)
+                win.contentView = skin
+                if let f = savedFrame { win.setFrame(f, display: true) }
+                savedFrame = nil
+            }
+            installContextMenu(on: win)
+            return
+        }
         if savedFrame == nil {
             savedFrame = win.frame
             win.styleMask.insert(.fullSizeContentView)
@@ -415,10 +557,10 @@ final class TVBrowserWindow: NSObject {
 
     // MARK: - Stream with CRT Shader (AVPlayer → VideoOutput → Metal)
 
-    private func setupStreamWithShader(url: URL, presetID: String, size: NSSize, window: NSWindow) {
+    private func setupStreamWithShader(url: URL, presetID: String, size: NSSize) {
         guard let device = MTLCreateSystemDefaultDevice() else {
             print("[TV] No Metal device — falling back to basic player")
-            setupStreamBasic(url: url, size: size, window: window)
+            setupStreamBasic(url: url, size: size)
             return
         }
         do {
@@ -429,7 +571,7 @@ final class TVBrowserWindow: NSObject {
             self.renderer = r
         } catch {
             print("[TV] Shader load failed: \(error) — falling back to basic player")
-            setupStreamBasic(url: url, size: size, window: window)
+            setupStreamBasic(url: url, size: size)
             return
         }
 
@@ -448,7 +590,7 @@ final class TVBrowserWindow: NSObject {
         mv.enableSetNeedsDisplay = false
         mv.preferredFramesPerSecond = 30
         mv.delegate = self
-        window.contentView = mv
+        media = mv
         self.metalView = mv
 
         let avPlayer = AVPlayer(url: url)
@@ -465,19 +607,19 @@ final class TVBrowserWindow: NSObject {
 
     // MARK: - Stream Basic (AVPlayerView)
 
-    private func setupStreamBasic(url: URL, size: NSSize, window: NSWindow) {
+    private func setupStreamBasic(url: URL, size: NSSize) {
         let avPlayer = AVPlayer(url: url)
         let pv = AVPlayerView(frame: NSRect(origin: .zero, size: size))
         pv.autoresizingMask = [.width, .height]
         pv.player = avPlayer
         pv.controlsStyle = .floating
         pv.showsFullScreenToggleButton = true
-        window.contentView = pv
+        media = pv
         avPlayer.play()
         self.player = avPlayer
         self.playerView = pv
         self.contentMode = .streamBasic
-        observePresentationSize(item: avPlayer.currentItem, window: window)
+        observePresentationSize(item: avPlayer.currentItem)
         print("[TV] Stream basic: \(url.absoluteString)")
     }
 
@@ -492,11 +634,13 @@ final class TVBrowserWindow: NSObject {
 
     // MARK: - Web Content (WKWebView)
 
-    private func setupWebView(url: URL, size: NSSize, window: NSWindow, presetID: String?) {
+    private func setupWebView(url: URL, size: NSSize, presetID: String?) {
         let config = WKWebViewConfiguration()
         config.allowsAirPlayForMediaPlayback = true
         let wv = WKWebView(frame: NSRect(origin: .zero, size: size), configuration: config)
         wv.autoresizingMask = [.width, .height]
+        wv.navigationDelegate = self
+        webStatus = "Loading…"; webFailed = false
         wv.load(URLRequest(url: url))
 
         let container = NSView(frame: NSRect(origin: .zero, size: size))
@@ -512,7 +656,7 @@ final class TVBrowserWindow: NSObject {
             container.addSubview(overlay)
             activePresetID = presetID
         }
-        window.contentView = container
+        media = container
 
         self.webView = wv
         self.contentMode = .webContent
@@ -521,16 +665,31 @@ final class TVBrowserWindow: NSObject {
 
     // MARK: - Aspect Ratio
 
-    private func observePresentationSize(item: AVPlayerItem?, window: NSWindow) {
+    private func observePresentationSize(item: AVPlayerItem?) {
         guard let item = item else { return }
         presentationSizeObserver = item.observe(\.presentationSize, options: [.new]) { [weak self] item, _ in
             guard let self = self, !self.aspectRatioLocked else { return }
             let size = item.presentationSize
             guard size.width > 0 && size.height > 0 else { return }
             self.aspectRatioLocked = true
-            DispatchQueue.main.async {
-                self.window?.contentAspectRatio = NSSize(width: size.width, height: size.height)
-            }
+            DispatchQueue.main.async { self.videoSizeKnown(size) }
+        }
+    }
+
+    /// The picture's shape, once the stream reports it: the normal window keeps it; the theme
+    /// player is sized round it.
+    private func videoSizeKnown(_ size: NSSize) {
+        videoSize = size
+        guard let win = window, savedFrame == nil else { return }
+        if let skin {
+            let box = skin.mediaRect.size
+            let target = skin.frameSize(forMedia: fit(size, in: box))
+            var f = win.frame; let top = f.maxY
+            f.size = NSSize(width: max(target.width, skin.minimumSize.width), height: max(target.height, skin.minimumSize.height))
+            f.origin.y = top - f.height
+            win.setFrame(f, display: true)
+        } else {
+            win.contentAspectRatio = size
         }
     }
 
@@ -554,8 +713,14 @@ final class TVBrowserWindow: NSObject {
         player?.pause()
         player = nil
         playerView = nil
+        webView?.navigationDelegate = nil
         webView = nil
         contentMode = .streamBasic
+        stateTimer?.invalidate(); stateTimer = nil
+        if let o = themeObserver { NotificationCenter.default.removeObserver(o); themeObserver = nil }
+        if let m = keyMonitor { NSEvent.removeMonitor(m); keyMonitor = nil }
+        media = nil; skin = nil; videoSize = nil; savedFrame = nil
+        webStatus = ""; webFailed = false
     }
 
     func close() {
@@ -595,9 +760,7 @@ extension TVBrowserWindow: MTKViewDelegate {
         if !aspectRatioLocked && width > 0 && height > 0 {
             aspectRatioLocked = true
             let ratio = NSSize(width: width, height: height)
-            DispatchQueue.main.async { [weak self] in
-                self?.window?.contentAspectRatio = ratio
-            }
+            DispatchQueue.main.async { [weak self] in self?.videoSizeKnown(ratio) }
         }
 
         var cvTexture: CVMetalTexture?
@@ -617,6 +780,7 @@ extension TVBrowserWindow: MTKViewDelegate {
 
 extension TVBrowserWindow: NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
+        guard !reframing else { return }
         window = nil
         cleanupResources()
         print("[TV] Window closed")
@@ -634,6 +798,18 @@ extension TVBrowserWindow: NSWindowDelegate {
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         return true
+    }
+
+    func windowDidBecomeKey(_ notification: Notification) { skin?.isFront = true }
+    func windowDidResignKey(_ notification: Notification) { skin?.isFront = false }
+
+    /// The theme player keeps the picture's shape as it is resized: the player grows round it.
+    func windowWillResize(_ sender: NSWindow, to frameSize: NSSize) -> NSSize {
+        guard let skin, let v = videoSize, savedFrame == nil, v.width > 0 else { return frameSize }
+        let chrome = NSSize(width: skin.frameSize(forMedia: .zero).width, height: skin.frameSize(forMedia: .zero).height)
+        let w = max(frameSize.width, skin.minimumSize.width)
+        let h = chrome.height + (w - chrome.width) * v.height / v.width
+        return NSSize(width: w, height: max(h, skin.minimumSize.height))
     }
 
     func window(_ window: NSWindow, willUseFullScreenPresentationOptions proposedOptions: NSApplication.PresentationOptions) -> NSApplication.PresentationOptions {
@@ -693,5 +869,56 @@ final class CRTWebOverlay: NSView {
                                        options: [.drawsAfterEndLocation])
             }
         }
+    }
+}
+
+// MARK: - The theme player's controls
+
+extension TVBrowserWindow: StreamPlayerControls {
+    func togglePlay() {
+        guard let p = player else { return }
+        if p.timeControlStatus == .paused {
+            // A live stream paused past its window goes on at the live point (Lastenheft: Direktstream).
+            if let item = p.currentItem, let last = item.seekableTimeRanges.last?.timeRangeValue,
+               p.currentTime() < last.start { p.seek(to: last.end) }
+            p.play()
+        } else { p.pause() }
+        pushState()
+    }
+    func stop() {
+        guard let p = player else { return }
+        p.pause()
+        if let r = p.currentItem?.seekableTimeRanges.first?.timeRangeValue, r.duration.seconds > 1 { p.seek(to: r.start) }
+        pushState()
+    }
+    func seek(to seconds: Double) {
+        guard let p = player, let r = p.currentItem?.seekableTimeRanges.last?.timeRangeValue else { return }
+        let t = max(r.start.seconds, min(seconds, r.end.seconds))
+        p.seek(to: CMTime(seconds: t, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+        pushState()
+    }
+    func step(_ seconds: Double) {
+        guard let p = player, let r = p.currentItem?.seekableTimeRanges.last?.timeRangeValue, r.duration.seconds > 1 else { return }
+        seek(to: p.currentTime().seconds + seconds)
+    }
+    func setVolume(_ v: Float) { player?.volume = v; player?.isMuted = false; pushState() }
+    func toggleMute() { player?.isMuted.toggle(); pushState() }
+    func toggleFullscreen() { toggleTVFullscreen() }
+    func closePlayer() { close() }
+    func minimizePlayer() { window?.miniaturize(nil) }
+    func retry() { if let bm = currentBookmark { open(bookmark: bm, mode: modeOverride) } }
+}
+
+// MARK: - Web pages: loading and errors for the status field
+
+extension TVBrowserWindow: WKNavigationDelegate {
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { webStatus = ""; webFailed = false; pushState() }
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { webLoadFailed(error) }
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { webLoadFailed(error) }
+    private func webLoadFailed(_ error: Error) {
+        if (error as NSError).code == NSURLErrorCancelled { return }
+        webStatus = "Cannot load: " + error.localizedDescription; webFailed = true
+        pushState()
+        if let win = window { installContextMenu(on: win) }   // Try Again
     }
 }

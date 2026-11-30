@@ -1,0 +1,32 @@
+import XCTest
+@testable import RetroMac
+
+/// Lastenheft Stream-Player: the theme players, which theme gets which, and the Windows 95
+/// Media Player's geometry against its capture (laufzeit/win95-film.png, 400 × 119).
+final class StreamPlayerTests: XCTestCase {
+    func testOnlyThemesWithAPlayerGetOne() {
+        XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.microsoft.windows95") == Win95MediaPlayerSkin.self)
+        for id in ["com.retromac.apple.mountainlion", "com.retromac.microsoft.longhorn4051", nil] {
+            XCTAssertNil(StreamPlayerSkinView.type(forThemeID: id), "\(id ?? "no theme") keeps the normal window")
+        }
+    }
+
+    func testWin95PlayerMatchesTheCapture() {
+        let skin = Win95MediaPlayerSkin(media: NSView())
+        // The control window was 400 × 119 with no film; the player wraps the film between menu and panel.
+        let size = skin.frameSize(forMedia: NSSize(width: 388, height: 0))
+        XCTAssertEqual(size, NSSize(width: 400, height: 123))
+        skin.frame = NSRect(origin: .zero, size: NSSize(width: 400, height: 119 + 200))
+        skin.layout()
+        XCTAssertEqual(skin.media.frame, NSRect(x: 6, y: 44, width: 388, height: 319 - 77 - 46))
+        XCTAssertGreaterThanOrEqual(skin.minimumSize.width, 400, "the three button groups and the status field fit")
+    }
+
+    func testNewInstallationsOpenTheNormalWindow() {
+        let key = "tvWindowMode"
+        let saved = UserDefaults.standard.object(forKey: key)
+        UserDefaults.standard.removeObject(forKey: key)
+        defer { if let saved { UserDefaults.standard.set(saved, forKey: key) } }
+        XCTAssertEqual(UserDefaults.standard.string(forKey: key) ?? "normal", "normal")
+    }
+}

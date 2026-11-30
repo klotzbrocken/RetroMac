@@ -82,7 +82,7 @@ licence file of its own; that, too, is recorded in the theme's `CREDITS.txt`.
 
 The crash screens (blue screens, Stop errors, ScanDisk, CHKDSK, the update screens, the
 kernel panic curtain), the synthesised sounds (the hard disk, the Zip click, the floppy seek,
-Defrag's drive), the television bezels, the Defrag simulation, the widgets, the dock and window
+Defrag's drive), the theme media players, the Defrag simulation, the widgets, the dock and window
 chrome drawing code, the pattern tiles' re-creations where noted, and the README's screenshots
 are RetroMac's own. The wording on the crash screens quotes the original messages because a
 blue screen that says something else is not a blue screen.

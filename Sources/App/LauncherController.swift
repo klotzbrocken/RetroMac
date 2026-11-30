@@ -211,7 +211,6 @@ final class LauncherModel: ObservableObject {
         // Shader/preset state can settle asynchronously (full overlay starts on a Task);
         // update the toggle + preset dropdown when it does, without a full theme reload.
         observers.append(nc.addObserver(forName: .overlayStateChanged, object: nil, queue: .main) { [weak self] _ in self?.refreshState() })
-        observers.append(nc.addObserver(forName: .tubeModeChanged, object: nil, queue: .main) { [weak self] _ in self?.refreshState() })
     }
 
     deinit { observers.forEach { NotificationCenter.default.removeObserver($0) } }

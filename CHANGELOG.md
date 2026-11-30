@@ -7,6 +7,16 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### New
 
+- **Streams in the desktop's own media player.** Settings › TV now offers two windows: the normal
+  window, and the theme player — the media player of the active desktop drawn round the stream.
+  Windows 95 has its Media Player, measured off a running copy: the navy caption, the File, Edit,
+  Device, Scale and Help menus, the film in its sunken well, the track with its pointed thumb and
+  scale (only when the stream can be wound), the three groups of grey buttons that press in, and
+  the status field with the time or "Live". A stream's context menu switches one window between the
+  two without the sound or the picture starting again, and a theme change re-dresses an open
+  window. Space plays and pauses, the arrows wind and set the volume, Escape leaves full screen.
+  The TV tube and its downloadable bezels are gone: the TV entry in the menu, the Start menu's and
+  the deskbar's streams open the theme player instead. Themes without a player keep the normal window.
 - **New theme: Apple Rhapsody DR2.** The 1998 developer release of the Mac OS Apple built from
   NeXT: Mac OS 8's Platinum windows over NeXT's Workspace Manager desktop, on its violet pattern
   (#666699 and #6666AA, tiled). At the top right your start-up disk, any other disks, your home
