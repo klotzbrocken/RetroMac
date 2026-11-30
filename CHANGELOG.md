@@ -25,7 +25,9 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   Windows Media Player for Windows XP (version 8), its blue default skin: the Luna caption joined
   straight onto the player with its rounded corners, the task list with Now Playing lit, the deck
   over the picture, the round transport buttons that glow blue under the pointer, and the status
-  line with the clip and time. A stream's context menu switches one window between the
+  line with the clip and time. Both Mac OS 9 themes have QuickTime Player 4, closed as it opened:
+  the metal case with its title strip, the framed LCD with the time and the position track, separate
+  Play and Pause, and the volume thumbwheel whose ridges roll as it is dragged. A stream's context menu switches one window between the
   two without the sound or the picture starting again, and a theme change re-dresses an open
   window. Space plays and pauses, the arrows wind and set the volume, Escape leaves full screen.
   The TV tube and its downloadable bezels are gone: the TV entry in the menu, the Start menu's and

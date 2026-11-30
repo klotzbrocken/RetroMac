@@ -64,6 +64,7 @@ class StreamPlayerSkinView: NSView {
         case "com.retromac.microsoft.windows98": return WMP64Skin.self
         case "com.retromac.microsoft.windowsme": return WMP7Skin.self
         case "com.retromac.microsoft.windowsxp": return WMP8Skin.self
+        case "com.retromac.apple.macos9-authentic", "com.retromac.apple.macos9": return QuickTime4Skin.self
         default: return nil
         }
     }

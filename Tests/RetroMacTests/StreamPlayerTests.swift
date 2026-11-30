@@ -8,6 +8,9 @@ final class StreamPlayerTests: XCTestCase {
         XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.microsoft.windows95") == Win95MediaPlayerSkin.self)
         XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.microsoft.windows98") == WMP64Skin.self)
         XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.microsoft.windowsxp") == WMP8Skin.self)
+        for id in ["com.retromac.apple.macos9-authentic", "com.retromac.apple.macos9"] {
+            XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: id) == QuickTime4Skin.self, "both Mac OS 9 themes open QuickTime 4")
+        }
         XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.microsoft.windowsme") == WMP7Skin.self)
         for id in ["com.retromac.apple.mountainlion", "com.retromac.microsoft.longhorn4051", nil] {
             XCTAssertNil(StreamPlayerSkinView.type(forThemeID: id), "\(id ?? "no theme") keeps the normal window")
