@@ -115,8 +115,8 @@ final class ApplicationMenuController: NSObject {
         button.image = Self.classicIcon(for: front)
         // System 7.1 showed the icon alone; 8.5 put the name beside it.
         let iconOnly = ThemeManager.shared.activeTheme?.config.applicationMenuIsIconOnly == true
-        button.title = iconOnly ? "" : (front?.localizedName ?? "")
-        button.setAccessibilityLabel("Application menu, \(front?.localizedName ?? "")")   // icon-only in 7.1: VoiceOver read nothing
+        button.title = iconOnly || Self.rhapsodyNameHidden ? "" : Self.displayName(front)
+        button.setAccessibilityLabel("Application menu, \(Self.displayName(front))")   // icon-only in 7.1: VoiceOver read nothing
         button.font = RetroFonts.chicago(16)
     }
 
@@ -194,11 +194,58 @@ final class ApplicationMenuController: NSObject {
         return out
     }
 
+    /// Rhapsody's desktop was NeXT's Workspace Manager; under DR2 the Finder goes by that name.
+    static func displayName(_ app: NSRunningApplication?) -> String {
+        if RetroFrameTheme.isRhapsody, app?.bundleIdentifier == "com.apple.finder" { return "Workspace Manager" }
+        return app?.localizedName ?? ""
+    }
+
+    /// DR2's "Hide Active App Name": the icon alone in the bar, kept for the theme.
+    static var rhapsodyNameHidden: Bool {
+        get { RetroFrameTheme.isRhapsody && UserDefaults.standard.bool(forKey: "rhapsodyHideAppName") }
+        set { UserDefaults.standard.set(newValue, forKey: "rhapsodyHideAppName") }
+    }
+
+    /// DR2's menu (applications-menu.png): Hide, Hide Others, Show All, the running programs in
+    /// alphabetical order with the front one ticked, then Hide Active App Name and Show Processes.
+    private func openRhapsody(below rect: NSRect, window: NSWindow) {
+        let front = NSWorkspace.shared.frontmostApplication
+        let apps = Self.listedApps(NSWorkspace.shared.runningApplications)
+            .sorted { Self.displayName($0).localizedCaseInsensitiveCompare(Self.displayName($1)) == .orderedAscending }
+        let hidden = Self.rhapsodyNameHidden
+        var rows: [PlatinumMenuItem] = [
+            .action("Hide \(Self.displayName(front))", dimmed: front == nil || front?.bundleIdentifier == Bundle.main.bundleIdentifier, shortcut: "⌘H") { front?.hide() },
+            .action("Hide Others") { for app in apps where app != front { app.hide() } },
+            .action("Show All") { for app in apps where app.isHidden { app.unhide() } },
+            .separator(),
+        ]
+        for app in apps {
+            rows.append(.action(Self.displayName(app), icon: Self.classicIcon(for: app), ticked: app == front, dimmed: false) {
+                Self.bringForward(app)
+            })
+        }
+        rows += [
+            .separator(),
+            .action(hidden ? "Show Active App Name" : "Hide Active App Name") { [weak self] in
+                Self.rhapsodyNameHidden = !hidden; self?.refreshIcon()
+            },
+            // Host adaptation: DR2's process list is Activity Monitor here.
+            .action("Show Processes") {
+                NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: "/System/Applications/Utilities/Activity Monitor.app"), configuration: .init())
+            },
+        ]
+        PlatinumMenuController.shared.ignoreClickWindow = window
+        PlatinumMenuController.shared.show(rows, below: rect)
+    }
+
     /// The menu, Platinum-drawn, below the item; the item's own click closes it again.
     @objc private func open() {
         guard let button = item?.button, let window = button.window else { return }
         let menu = PlatinumMenuController.shared
         if menu.isOpen { menu.dismissAll(); return }
+        if RetroFrameTheme.isRhapsody {
+            return openRhapsody(below: window.convertToScreen(button.convert(button.bounds, to: nil)), window: window)
+        }
         let front = NSWorkspace.shared.frontmostApplication
         let apps = Self.listedApps(NSWorkspace.shared.runningApplications)
         var rows: [PlatinumMenuItem] = [

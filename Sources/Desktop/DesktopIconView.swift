@@ -11,7 +11,7 @@ final class DesktopIconView: NSView {
     private let imageView: NSImageView
     private let label: NSTextField
     private let iconSize: CGFloat
-    private var isSelected = false
+    private var isSelected = false { didSet { if selectedImage != nil { needsLayout = true } } }
     var selected: Bool { isSelected }
     private var isPixelated: Bool
 
@@ -82,6 +82,13 @@ final class DesktopIconView: NSView {
         let imgX = (w - iconSize) / 2
         let imgY = bounds.height - iconSize - 2
         imageView.frame = NSRect(x: imgX, y: imgY, width: iconSize, height: iconSize)
+        // A selected picture bigger than the icon (Rhapsody's grey plate, 66 × 52 behind a 48 × 48
+        // motif) is drawn at its own size, its origin 9 left and 2 up, so the motif stays put.
+        if isSelected, let sel = selectedImage, let px = sel.representations.first?.pixelsWide,
+           let normal = emptyImage.representations.first?.pixelsWide, px > normal, normal > 0 {
+            let k = iconSize / CGFloat(normal), h = CGFloat(sel.representations.first?.pixelsHigh ?? 0)
+            imageView.frame = NSRect(x: imgX - 9 * k, y: imgY + iconSize + 2 * k - h * k, width: CGFloat(px) * k, height: h * k)
+        }
 
         // Room for the two lines the name may wrap to, in whatever font the theme gives it.
         let labelH = max(30, 2 * lineHeight + 4)

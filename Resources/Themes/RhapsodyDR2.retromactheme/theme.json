@@ -1,0 +1,284 @@
+{
+ "schemaVersion": 2,
+ "id": "com.retromac.apple.rhapsody-dr2",
+ "minAppVersion": "3.0",
+ "family": {
+  "id": "apple",
+  "name": "Apple Macintosh",
+  "order": 1
+ },
+ "release": {
+  "label": "Rhapsody DR2",
+  "year": 1998
+ },
+ "experienceLevel": "full",
+ "chrome": {
+  "style": "macos9"
+ },
+ "name": "Rhapsody DR2",
+ "systemTweaks": [
+  {
+   "domain": "-g",
+   "key": "NSConvolutionOverride1",
+   "type": "float",
+   "value": "4",
+   "refresh": "Finder"
+  },
+  {
+   "domain": "com.apple.universalaccess",
+   "key": "reduceTransparency",
+   "type": "bool",
+   "value": "true",
+   "refresh": "Dock"
+  },
+  {
+   "domain": "-g",
+   "key": "AppleReduceDesktopTinting",
+   "type": "bool",
+   "value": "true"
+  },
+  {
+   "domain": "-g",
+   "key": "NSSplitViewItemSidebarDefaultsToFloatingAppearance",
+   "type": "bool",
+   "value": "false"
+  },
+  {
+   "domain": "-g",
+   "key": "AppleShowScrollBars",
+   "type": "string",
+   "value": "Always"
+  },
+  {
+   "domain": "com.apple.finder",
+   "key": "ShowStatusBar",
+   "type": "bool",
+   "value": "true",
+   "refresh": "Finder"
+  },
+  {
+   "domain": "-g",
+   "key": "AppleShowAllExtensions",
+   "type": "bool",
+   "value": "true",
+   "refresh": "Finder"
+  },
+  {
+   "domain": "com.apple.finder",
+   "key": "DisableAllAnimations",
+   "type": "bool",
+   "value": "true",
+   "refresh": "Finder"
+  },
+  {
+   "domain": "-g",
+   "key": "NSAutomaticWindowAnimationsEnabled",
+   "type": "bool",
+   "value": "false"
+  },
+  {
+   "domain": "-g",
+   "key": "NSUseAnimatedFocusRing",
+   "type": "bool",
+   "value": "false"
+  },
+  {
+   "domain": "-g",
+   "key": "NSTableViewDefaultSizeMode",
+   "type": "int",
+   "value": "1",
+   "refresh": "Finder"
+  },
+  {
+   "domain": "com.apple.dock",
+   "key": "mineffect",
+   "type": "string",
+   "value": "scale",
+   "refresh": "Dock"
+  },
+  {
+   "domain": "com.apple.dock",
+   "key": "launchanim",
+   "type": "bool",
+   "value": "false",
+   "refresh": "Dock"
+  }
+ ],
+ "menuBarApple": "rainbow",
+ "menuBar": {
+  "applicationMenu": true
+ },
+ "version": "1.0",
+ "author": "RetroMac",
+ "dock": {
+  "height": 26,
+  "iconSize": 16,
+  "padding": 0,
+  "spacing": 0,
+  "cornerRadius": 0,
+  "backgroundColor": "#BBBBBBFF",
+  "borderColor": "#262626FF",
+  "borderWidth": 0,
+  "shadowEnabled": false,
+  "shadowColor": "#00000000",
+  "shadowRadius": 0,
+  "orientation": "horizontal",
+  "position": "bottom",
+  "alignment": "left",
+  "fullWidth": false,
+  "dockStyle": "none",
+  "showClock": false,
+  "showDiskFree": false,
+  "showTrash": false,
+  "showGrip": false,
+  "magnification": false,
+  "edgeOffset": 0,
+  "backgroundImageMode": "tile",
+  "bevelTopColor": "#FFFFFFFF",
+  "bevelBottomColor": "#808080FF",
+  "bevelWidth": 1
+ },
+ "icon": {
+  "renderStyle": "pixelated",
+  "reflectionEnabled": false,
+  "reflectionOpacity": 0,
+  "hoverScale": 1.0,
+  "hoverAnimationDuration": 0.05
+ },
+ "indicator": {
+  "style": "none",
+  "color": "#000000",
+  "size": 0,
+  "offset": 0
+ },
+ "wallpaper": "tile-dr2.png",
+ "wallpapers": [
+  {
+   "name": "Rhapsody",
+   "file": "tile-dr2.png",
+   "tiled": true
+  }
+ ],
+ "wallpaperTiled": true,
+ "desktopIconsSide": "right",
+ "desktopIcons": [
+  {
+   "name": "Macintosh HD",
+   "icon": "disk.png",
+   "type": "folder",
+   "path": "/",
+   "gridX": 0,
+   "gridY": 0
+  },
+  {
+   "name": "Volumes",
+   "icon": "disk.png",
+   "type": "volumes",
+   "gridX": 0,
+   "gridY": 1
+  },
+  {
+   "name": "{user}",
+   "icon": "home.png",
+   "type": "folder",
+   "path": "~",
+   "gridX": 0,
+   "gridY": 2
+  },
+  {
+   "name": "Applications",
+   "icon": "applications.png",
+   "type": "appfolder",
+   "gridX": 0,
+   "gridY": 3
+  },
+  {
+   "name": "MailViewer.app",
+   "icon": "mailviewer.png",
+   "type": "app",
+   "bundleID": "com.apple.mail",
+   "gridX": 0,
+   "gridY": 0,
+   "anchor": "middle"
+  },
+  {
+   "name": "TextEdit.app",
+   "icon": "textedit.png",
+   "type": "app",
+   "bundleID": "com.apple.TextEdit",
+   "gridX": 0,
+   "gridY": 1,
+   "anchor": "middle"
+  },
+  {
+   "name": "Preferences.app",
+   "icon": "preferences.png",
+   "type": "app",
+   "bundleID": "com.apple.systempreferences",
+   "gridX": 0,
+   "gridY": 2,
+   "anchor": "middle"
+  },
+  {
+   "name": "Trash",
+   "icon": "trash.png",
+   "type": "trash",
+   "gridX": 0,
+   "gridY": -1
+  }
+ ],
+ "iconMappings": {
+  "com.apple.finder": "workspace.png",
+  "com.apple.mail": "mailviewer.png",
+  "com.apple.TextEdit": "textedit.png",
+  "com.apple.systempreferences": "preferences.png",
+  "com.apple.clock": "clock.png",
+  "com.apple.screenshot.launcher": "grab.png",
+  "com.apple.Preview": "preview.png",
+  "com.apple.helpviewer": "helpviewer.png",
+  "com.apple.Tips": "helpviewer.png",
+  "com.microsoft.Word": "word.png",
+  "com.microsoft.Excel": "excel.png",
+  "com.microsoft.Powerpoint": "powerpoint.png",
+  "com.openai.chat": "chatgpt.png",
+  "com.openai.codex": "chatgpt.png",
+  "com.anthropic.claudefordesktop": "claude.png",
+  "com.apple.iWork.Keynote": "keynote.png",
+  "com.apple.iWork.Pages": "pages.png",
+  "com.apple.iWork.Numbers": "numbers.png",
+  "com.apple.MobileSMS": "messages.png",
+  "com.apple.reminders": "reminders.png",
+  "com.apple.Notes": "notes.png",
+  "com.apple.iCal": "calendar.png",
+  "com.apple.Safari": "safari.png",
+  "com.apple.Music": "music.png",
+  "com.apple.Photos": "photos.png",
+  "com.apple.Terminal": "terminal.png",
+  "com.apple.QuickTimePlayerX": "quicktime.png",
+  "com.apple.DiskUtility": "diskutility.png",
+  "com.apple.garageband10": "garageband.png",
+  "com.apple.garageband": "garageband.png",
+  "com.apple.iMovieApp": "imovie.png",
+  "com.apple.Dictionary": "dictionary.png",
+  "com.apple.dt.Xcode": "xcode.png",
+  "com.apple.AddressBook": "contacts.png",
+  "com.apple.FaceTime": "facetime.png",
+  "com.apple.calculator": "calculator.png",
+  "com.apple.Stickies": "stickies.png",
+  "com.apple.Print-Center": "printmanager.png",
+  "com.apple.print.PrinterProxy": "printmanager.png"
+ },
+ "fallbackIcon": "generic.png",
+ "defaultPreset": "crt-readable",
+ "screensaver": "none",
+ "appearance": "light",
+ "accentColor": "graphite",
+ "desktopIconSize": 48,
+ "desktopCellHeight": 88,
+ "desktopLabel": {
+  "font": "Helvetica-Oblique",
+  "size": 12,
+  "color": "#000000",
+  "background": "#FFFFFF"
+ }
+}

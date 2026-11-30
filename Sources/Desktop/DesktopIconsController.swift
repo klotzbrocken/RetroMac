@@ -39,7 +39,7 @@ final class DesktopIconsController {
     private var iconsFromLeft: Bool {
         ThemeManager.shared.activeTheme?.config.desktopIconsSide == "left"
     }
-    private var cellHeight: CGFloat { iconSize + 66 }     // … and between rows (2-line labels + a comfortable gap)
+    private var cellHeight: CGFloat { ThemeManager.shared.activeTheme?.config.desktopCellHeight ?? (iconSize + 66) }     // … and between rows (2-line labels + a comfortable gap)
     private var marginX: CGFloat { 16 }
     private var marginY: CGFloat { 8 }
     private var scaleObserver: AnyCancellable?
@@ -75,6 +75,8 @@ final class DesktopIconsController {
         // Dock-only changes nothing but the dock — no themed desktop icons.
         if AppSettings.shared.dockOnly { hide(); return }
         var entries = ThemeManager.shared.activeTheme?.config.desktopIcons ?? []
+        // "{user}": the account's short name, as Rhapsody labelled the home folder.
+        for i in entries.indices where entries[i].name == "{user}" { entries[i].name = NSUserName() }
         // Johnny Castaway, once installed from RetroHub, on the desktops of the Windows he ran on.
         if !entries.isEmpty, var e = JohnnyCastaway.desktopEntry(themeID: ThemeManager.shared.activeTheme?.config.id) {
             e.gridX = 0
@@ -107,7 +109,7 @@ final class DesktopIconsController {
             // closes up right under the last one, so no name lands on another and no gap is
             // left behind. Rows counted from the bottom (negative) stay where they are.
             let following = entries.indices
-                .filter { (entries[$0].gridX ?? 0) == column && (entries[$0].gridY ?? 0) > first }
+                .filter { (entries[$0].gridX ?? 0) == column && (entries[$0].gridY ?? 0) > first && entries[$0].anchor == nil }
                 .sorted { (entries[$0].gridY ?? 0) < (entries[$1].gridY ?? 0) }
             for (n, j) in following.enumerated() { entries[j].gridY = first + volumes.count + n }
             for (n, vol) in volumes.enumerated() {
@@ -328,7 +330,7 @@ final class DesktopIconsController {
         // When the theme's DEFAULT icon layout changes (new/renamed/re-gridded entries),
         // stale user-dragged positions would stack old and new icons on top of each
         // other — drop saved positions once and re-align to the fresh grid.
-        let layoutHash = entries.map { "\($0.name):\($0.gridX ?? -1):\($0.gridY ?? -1)" }.joined(separator: "|")
+        let layoutHash = entries.map { "\($0.name):\($0.gridX ?? -1):\($0.gridY ?? -1)\($0.anchor ?? "")" }.joined(separator: "|")
         if custom.layoutHash != layoutHash {
             custom.positions.removeAll()
             custom.layoutHash = layoutHash
@@ -341,7 +343,7 @@ final class DesktopIconsController {
         // take the first cell nothing else claims, walking down column 0 and then across.
         var taken = Set<[Int]>()
         for e in effective {
-            if let y = e.gridY { taken.insert([e.gridX ?? 0, y]) }
+            if let y = e.gridY { taken.insert([e.gridX ?? 0, e.anchor == "middle" ? 1000 + y : y]) }
         }
         let rowsPerColumn = max(4, Int((visibleFrame.height - marginY * 2) / cellHeight))
         func firstFreeCell() -> (Int, Int) {
@@ -358,13 +360,16 @@ final class DesktopIconsController {
 
         let cw = cellWidth, ch = cellHeight
         /// The frame of grid cell (`col`, `row`) in the panel.
-        func cellFrame(_ col: Int, _ row: Int) -> NSRect {
+        func cellFrame(_ col: Int, _ row: Int, middle: Bool = false) -> NSRect {
             let x = iconsFromLeft
                 ? visibleFrame.minX + marginX + (CGFloat(col) * cw) - screenFrame.origin.x
                 : visibleFrame.maxX - marginX - cw - (CGFloat(col) * cw) - screenFrame.origin.x
             // A negative row counts from the bottom edge instead of the top (-1 is the
             // bottom row): the Trash sat down there whatever the screen's size was.
-            let y = row < 0
+            // "middle": row 0 starts a cell and a half above the middle, so three sit centred on it.
+            let y = middle
+                ? visibleFrame.midY + ch * 1.5 - ch - (CGFloat(row) * ch) - screenFrame.origin.y
+                : row < 0
                 ? visibleFrame.minY + marginY + (CGFloat(-row - 1) * ch) - screenFrame.origin.y
                 : visibleFrame.maxY - marginY - ch - (CGFloat(row) * ch) - screenFrame.origin.y
             return NSRect(x: x, y: y, width: cw, height: ch)
@@ -397,8 +402,8 @@ final class DesktopIconsController {
                 // a wider display, sat on Macintosh HD): then back to its own cell, or the next free one.
                 func overlaps(_ f: NSRect) -> Bool { iconViews.contains { $0.frame.insetBy(dx: 8, dy: 8).intersects(f) } }
                 if overlaps(view.frame) {
-                    if let y = entry.gridY, y < rowsPerColumn, !overlaps(cellFrame(entry.gridX ?? 0, y)) {
-                        view.frame = cellFrame(entry.gridX ?? 0, y)
+                    if let y = entry.gridY, y < rowsPerColumn, !overlaps(cellFrame(entry.gridX ?? 0, y, middle: entry.anchor == "middle")) {
+                        view.frame = cellFrame(entry.gridX ?? 0, y, middle: entry.anchor == "middle")
                     } else {
                         let free = firstFreeCell()
                         view.frame = cellFrame(free.0, free.1)
@@ -406,7 +411,9 @@ final class DesktopIconsController {
                 }
             } else {
                 let placed: (col: Int, row: Int)
-                if let y = entry.gridY, y >= rowsPerColumn {
+                if entry.anchor == "middle", let y = entry.gridY {
+                    placed = (entry.gridX ?? 0, y)
+                } else if let y = entry.gridY, y >= rowsPerColumn {
                     // Below the last row that fits this screen: into the first free cell, the
                     // way the Finder wrapped icons that did not fit.
                     let free = firstFreeCell()
@@ -417,7 +424,7 @@ final class DesktopIconsController {
                     let free = firstFreeCell()
                     placed = (free.0, free.1)
                 }
-                view.frame = cellFrame(placed.col, placed.row)
+                view.frame = cellFrame(placed.col, placed.row, middle: entry.anchor == "middle")
             }
             contentView.addSubview(view)
             iconViews.append(view)

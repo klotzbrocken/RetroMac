@@ -66,6 +66,8 @@ struct DockThemeConfig: Codable {
     var iconMappings: [String: String]
     var desktopIcons: [DesktopIconEntry]? = nil
     var desktopIconSize: CGFloat? = nil        // per-theme desktop icon size (e.g. Win98: 40)
+    /// Rows of desktop icons this far apart, in points (Rhapsody: about 80); default icon size + 66.
+    var desktopCellHeight: CGFloat? = nil
     /// How the desktop icons are labelled: a shipped or installed font by PostScript name, its
     /// size, the text colour, and a colour behind the text (Mac OS 9's label plate). Absent →
     /// white system text with a shadow.
@@ -215,6 +217,7 @@ struct DockThemeConfig: Codable {
         var path: String? = nil      // For type "folder" — e.g. "~/Documents"
         var gridX: Int? = nil        // Column position (0-based, from right)
         var gridY: Int? = nil        // Row position (0-based, from top)
+        var anchor: String? = nil    // "middle": rows counted from the screen's vertical middle (Rhapsody's launchers)
     }
 
     struct DockStyle: Codable {

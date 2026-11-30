@@ -50,7 +50,9 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
               FileManager.default.fileExists(atPath: html.path) else { NSSound.beep(); return }
 
         if panel == nil {
-            let initial = NSRect(x: 0, y: 0, width: 700, height: 484)
+            // DR2's catalogue opens six columns wide (desktop-16x10-katalog-word.png).
+            let initial = RetroFrameTheme.isRhapsody && kind == .apps ? NSRect(x: 0, y: 0, width: 756, height: 552)
+                                                                       : NSRect(x: 0, y: 0, width: 700, height: 484)
             let cfg = WKWebViewConfiguration()
             // Non-persistent: the widget is a bundled file: page with no state worth keeping, and
             // the default store caches it across launches by URL. Since the path never changes,
@@ -170,6 +172,8 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
         }
         if kind == .apps && Self.isCDE {
             reloadCDE()
+        } else if kind == .apps && RetroFrameTheme.isRhapsody {
+            loadRhapsodyCatalogue()
         } else {
             let items = (kind == .tv) ? Self.tvItems() : Self.installedApps()
             if let data = try? JSONSerialization.data(withJSONObject: items),
@@ -177,8 +181,9 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
                 webView.evaluateJavaScript("window.setApps && window.setApps(\(json))")
             }
         }
-        // Finder-style "N items, X GB available" info bar (Mac OS 9 theme).
-        if let avail = Self.availableSpaceString() {
+        // Finder-style "N items, X GB available" info bar (Mac OS 9 theme). DR2's catalogue spans
+        // every disk, so it gives the count alone.
+        if !RetroFrameTheme.isRhapsody, let avail = Self.availableSpaceString() {
             webView.evaluateJavaScript("window.setDiskFree && window.setDiskFree('\(avail)')")
         }
         }
@@ -369,7 +374,9 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
                     // TV folder entry → open the stream via AppDelegate's retained TV window.
                     NotificationCenter.default.post(name: .init("openTVBookmark"), object: String(id.dropFirst(3)))
                 } else if id.hasPrefix("/") {
-                    if let p = Self.validatedAppPath(id) { NSWorkspace.shared.open(URL(fileURLWithPath: p)) }
+                    // DR2's catalogue: exactly the package it listed, so a twin elsewhere never starts.
+                    if rhapsodyPaths.contains(id) { NSWorkspace.shared.open(URL(fileURLWithPath: id)) }
+                    else if let p = Self.validatedAppPath(id) { NSWorkspace.shared.open(URL(fileURLWithPath: p)) }
                 }
                 else if id.hasPrefix("cdegroup:") { cdeGroup = String(id.dropFirst("cdegroup:".count)); reloadCDE() }
                 else if id == "cdeup" { cdeGroup = nil; reloadCDE() }
@@ -727,6 +734,29 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
 
     /// The directories `installedApps()` scans. Anything the web page hands back has to be a
     /// direct `.app` child of one of them, or it is not something this window put on screen.
+    /// The packages DR2's catalogue listed last, by path: the only ones it opens.
+    private var rhapsodyPaths: Set<String> = []
+
+    /// Rhapsody's Applications: every app GEM's scan finds (subfolders included, two copies of one
+    /// app told apart by their folder or disk), by path, read off the main thread.
+    private func loadRhapsodyCatalogue() {
+        DispatchQueue.global(qos: .userInitiated).async {
+            let apps = GEMApps.scan(roots: GEMApps.roots).sorted { $0.label.localizedCaseInsensitiveCompare($1.label) == .orderedAscending }
+            DispatchQueue.main.async { [weak self] in
+                // The pictures on the main thread: the theme's icon cache is not shared across threads.
+                let items: [[String: String]] = apps.map { a in
+                    var rec = ["id": a.url.path, "name": a.label, "path": a.url.path, "icon": Self.iconKey(bundleID: a.bundleID, name: a.name)]
+                    if let img = Self.iconDataURL(bundleID: a.bundleID, path: a.url.path) { rec["img"] = img }
+                    return rec
+                }
+                guard let self, let wv = self.webView,
+                      let data = try? JSONSerialization.data(withJSONObject: items), let json = String(data: data, encoding: .utf8) else { return }
+                self.rhapsodyPaths = Set(apps.map(\.url.path))
+                wv.evaluateJavaScript("window.setApps && window.setApps(\(json))")
+            }
+        }
+    }
+
     private static var appSearchDirs: [String] {
         ["/Applications", "/Applications/Utilities",
          "/System/Applications", "/System/Applications/Utilities",

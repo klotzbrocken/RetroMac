@@ -72,6 +72,7 @@ enum RetroFrameTheme {
         if name.contains("windows 3") { return "win31" }   // flat pre-3D window frame
         if name.contains("windows xp") || name == "xp" || name.hasPrefix("xp ") { return "winxp" }
         if name.contains("longhorn") { return "winxp" }   // Longhorn 4051 wears XP's chrome in Slate
+        if name.contains("rhapsody") { return "macos9" }  // Rhapsody DR2 wore Mac OS 8's Platinum
         if name.contains("maiks favourite") || name.contains("maiks favorite") { return "maiksfav" }
         if name.contains("nextstep") || name.contains("next step") { return "nextstep" }
         if name.contains("solaris") { return "cde" }   // Solaris 8, the Common Desktop Environment
@@ -95,6 +96,12 @@ enum RetroFrameTheme {
     /// and title bars are XP's, recoloured in Slate. Ask this where Slate looks different.
     static var isLonghorn: Bool {
         key() == "winxp" && ThemeManager.shared.activeTheme?.config.id == "com.retromac.microsoft.longhorn4051"
+    }
+
+    /// Rhapsody DR2 declares Mac OS 9's chrome key ("macos9"): Platinum windows and the
+    /// Application menu, with NeXT's Workspace Manager behind them. Ask this where DR2 differs.
+    static var isRhapsody: Bool {
+        ThemeManager.shared.activeTheme?.config.id == "com.retromac.apple.rhapsody-dr2"
     }
 
     /// Process environment to merge into a launched game so it can match the RetroMac theme.

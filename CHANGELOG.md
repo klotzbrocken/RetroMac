@@ -7,6 +7,15 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### New
 
+- **New theme: Apple Rhapsody DR2.** The 1998 developer release of the Mac OS Apple built from
+  NeXT: Mac OS 8's Platinum windows over NeXT's Workspace Manager desktop, on its violet pattern
+  (#666699 and #6666AA, tiled). At the top right your start-up disk, any other disks, your home
+  folder and Applications; MailViewer, TextEdit and Preferences round the middle; the Trash in the
+  corner, with white italic name plates and DR2's grey plate behind a selected icon. Applications
+  opens the catalogue of every app on your Mac, subfolders included, two copies of one app told
+  apart, six columns wide; the application menu at the right end of the menu bar lists the running
+  programs alphabetically, calls the Finder Workspace Manager, and has DR2's Hide Active App Name
+  and Show Processes. No Dock, as in DR2. Icons cut from DR2's own screens.
 - **New theme: Windows "Longhorn" 4051.** The preview Microsoft gave developers in October 2003,
   in its Slate look: graphite title bars that change brightness across their width with small
   red-closed buttons, a graphite taskbar and tray, the dark Start button with just the Windows

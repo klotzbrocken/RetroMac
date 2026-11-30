@@ -948,6 +948,9 @@ final class ThemeManager {
         case "Mac OS 9 (authentic)":
             // Platinum, flat #DDDDDD.
             return MenuBarStyle(bottom: c(0.867), top: c(0.867), rule: c(0.333))
+        case "Rhapsody DR2":
+            // DR2, measured off its desktop: flat #DDDDDD closed off by a black rule.
+            return MenuBarStyle(bottom: c(0.867), top: c(0.867), rule: c(0))
         case "Mac OS 8 (Copland)":
             // Copland D11E4, measured off its screenshots: flat #E2E2E2. The rule below is lost
             // in the JPEGs; Platinum's is assumed.
