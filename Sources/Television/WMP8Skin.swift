@@ -46,7 +46,7 @@ final class WMP8Skin: StreamPlayerSkinView {
         return NSRect(x: 222 + (CGFloat(max(0, min(1, f))) * (122 + dx)).rounded(), y: 482 + dy, width: 8, height: 15)
     }
     private var volumeThumb: NSRect {
-        NSRect(x: 295 + (CGFloat(max(0, min(1, state.volume))) * 42).rounded(), y: 508 + dy, width: 7, height: 15)
+        NSRect(x: 295 + (CGFloat(max(0, min(1, state.volume))) * 42).rounded(), y: 508 + dy, width: 8, height: 14)
     }
 
     private func rect(_ p: Part) -> NSRect {
@@ -410,13 +410,22 @@ final class WMP8Skin: StreamPlayerSkinView {
         for p in [Part.prev, .next, .mute] { roundButton(shape(p), p) }
         navGlyph(.prev); navGlyph(.next)
         speaker(x: 272, y: 507 + b)
-        // Volume: green to the thumb, a darkening wedge after it.
+        // Volume (ausschnitte/winxp/lautstaerke.png): a groove that rises to the right, its top edge
+        // from row 8 to row 5 of the crop, dark navy at the top shading to light blue at its foot, and
+        // the four-row green bar in it up to the thumb.
         let v = volumeThumb
-        let wedge = NSBezierPath(); wedge.move(to: NSPoint(x: 295, y: 517 + b)); wedge.line(to: NSPoint(x: 345, y: 509 + b))
-        wedge.line(to: NSPoint(x: 345, y: 511 + b)); wedge.line(to: NSPoint(x: 330, y: 517 + b)); wedge.close()
-        Self.rgb(0x2D3F8A).setFill(); wedge.fill()
-        ramp([0x26318C, 0x5FDE61, 0x2ED331, 0x55DB58], x: 295, y: 513 + b, length: max(0, v.minX - 295))
-        sliderThumb(v)
+        let groove = NSBezierPath()
+        groove.move(to: NSPoint(x: 292, y: 511 + b)); groove.line(to: NSPoint(x: 346, y: 508 + b))
+        groove.line(to: NSPoint(x: 346, y: 518 + b)); groove.line(to: NSPoint(x: 292, y: 517 + b)); groove.close()
+        NSGraphicsContext.saveGraphicsState(); groove.addClip()
+        // The light lower rows end sooner the lower they lie, so the dark opens into a wedge to the right.
+        let rows: [(UInt32, CGFloat)] = [(0x1D246F, 54), (0x1D246F, 54), (0x2C367D, 54), (0x3E4C91, 54), (0x4B5B9E, 46),
+                                         (0x5365AA, 45), (0x5F71B8, 45), (0x6B7FC9, 42), (0x7C90DF, 40), (0x7C90DF, 36)]
+        fill(NSRect(x: 292, y: 508 + b, width: 54, height: 10), 0x4B5AA0)
+        for (i, (c, w)) in rows.enumerated() { fill(NSRect(x: 292, y: 508 + b + CGFloat(i), width: w, height: 1), c) }
+        NSGraphicsContext.restoreGraphicsState()
+        ramp([0x67DF6A, 0x31D434, 0x3CD63F, 0x58A787], x: 295, y: 512 + b, length: max(0, v.minX - 295))
+        volumeKnob(v)
     }
 
     // MARK: Parts
@@ -491,6 +500,22 @@ final class WMP8Skin: StreamPlayerSkinView {
             let grey = Self.rgb(0x7B7B88)
             px(-6, -5, 7, 7, grey); px(-5, -4, 5, 5); px(-3, -1, 9, 8, grey); px(-2, 0, 7, 6)
         }
+    }
+
+    /// The volume knob (lautstaerke.png): 8 wide, a pale face lit from the left over ten rows that
+    /// darken downwards, then a dark point four rows long.
+    private func volumeKnob(_ r: NSRect) {
+        let face: [UInt32] = [0xC5D1EE, 0xF9FDFF, 0xFFFFFF, 0xFFFFFF, 0xE3EBFF, 0xD3DCF2, 0xC1CBE3, 0x8C9AB8]
+        for row in 0..<10 {
+            let k = CGFloat(row) / 9 * 0.32   // the face greys by about a third towards its foot
+            for (i, c) in face.enumerated() where !(row == 0 && (i == 0 || i == 7)) {   // the top corners round off
+                fill(NSRect(x: r.minX + CGFloat(i), y: r.minY + CGFloat(row), width: 1, height: 1),
+                     Self.rgb(c).blended(withFraction: k, of: Self.rgb(0x5D6A8B)) ?? Self.rgb(c))
+            }
+        }
+        let tip: [(CGFloat, CGFloat, UInt32)] = [(0, 8, 0x384057), (0, 8, 0x262C52), (1, 6, 0x252B50), (2, 4, 0x2A3046)]
+        for (row, t) in tip.enumerated() { fill(NSRect(x: r.minX + t.0, y: r.minY + 10 + CGFloat(row), width: t.1, height: 1), t.2) }
+        fill(NSRect(x: r.minX + 2, y: r.minY + 10, width: 4, height: 1), 0x9EA8C1)   // the lit middle of the foot
     }
 
     private func sliderThumb(_ r: NSRect) {
