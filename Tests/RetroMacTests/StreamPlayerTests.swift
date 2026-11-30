@@ -7,6 +7,7 @@ final class StreamPlayerTests: XCTestCase {
     func testOnlyThemesWithAPlayerGetOne() {
         XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.microsoft.windows95") == Win95MediaPlayerSkin.self)
         XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.microsoft.windows98") == WMP64Skin.self)
+        XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.microsoft.windowsxp") == WMP8Skin.self)
         XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.microsoft.windowsme") == WMP7Skin.self)
         for id in ["com.retromac.apple.mountainlion", "com.retromac.microsoft.longhorn4051", nil] {
             XCTAssertNil(StreamPlayerSkinView.type(forThemeID: id), "\(id ?? "no theme") keeps the normal window")

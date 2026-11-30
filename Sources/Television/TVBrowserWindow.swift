@@ -135,7 +135,7 @@ final class TVBrowserWindow: NSObject {
             let frame = NSRect(x: contentRect.midX - size.width / 2, y: contentRect.midY - size.height / 2,
                                width: size.width, height: size.height)
             win = KeyableWindow(contentRect: frame, styleMask: [.borderless, .resizable, .miniaturizable], backing: .buffered, defer: false)
-            win.isOpaque = true; win.hasShadow = true
+            win.isOpaque = false; win.hasShadow = true   // a player may cut its corners round (Luna, QuickTime)
             win.minSize = s.minimumSize
             s.frame = NSRect(origin: .zero, size: size); s.autoresizingMask = [.width, .height]
             win.contentView = s
@@ -172,7 +172,7 @@ final class TVBrowserWindow: NSObject {
         }
         (playerView)?.controlsStyle = skin == nil ? .floating : .none   // the player's own buttons only in the normal window
         win.isReleasedWhenClosed = false
-        win.backgroundColor = .black
+        win.backgroundColor = skin == nil ? .black : .clear
         win.delegate = self
         win.level = NSWindow.Level(rawValue: 25)
         win.collectionBehavior = [.fullScreenPrimary]

@@ -63,6 +63,7 @@ class StreamPlayerSkinView: NSView {
         case "com.retromac.microsoft.windows95": return Win95MediaPlayerSkin.self
         case "com.retromac.microsoft.windows98": return WMP64Skin.self
         case "com.retromac.microsoft.windowsme": return WMP7Skin.self
+        case "com.retromac.microsoft.windowsxp": return WMP8Skin.self
         default: return nil
         }
     }
