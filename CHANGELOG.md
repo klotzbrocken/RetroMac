@@ -8,9 +8,10 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 ### New
 
 - **Japanese.** Settings › General › Language switches RetroMac between English and 日本語 and
-  offers a restart; on a Mac set to Japanese RetroMac starts in Japanese by itself. The Settings
-  sidebar and the General tab are translated so far, the rest follows. The themes keep the words
-  of the systems they recreate.
+  offers a restart; on a Mac set to Japanese RetroMac starts in Japanese by itself. All of
+  RetroMac's own interface is translated: every Settings tab, the menu-bar menu, the messages, the
+  setup assistant, Welcome and What's New, About, the game library and the crash scenarios. The
+  themes keep the words of the systems they recreate.
 - **Streams under My Music.** In the Start menus of Windows 95, 98, Me, 2000, XP and Longhorn, My
   Music (Music in Longhorn's) lists your TV bookmarks; one click opens the stream, and the Music
   folder itself is at the end of the list. In 95 to 2000 it heads the Documents menu.

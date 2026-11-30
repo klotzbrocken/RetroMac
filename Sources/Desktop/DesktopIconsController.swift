@@ -676,7 +676,7 @@ final class DesktopIconsController {
         guard let v = sender.representedObject as? DesktopIconView else { return }
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.png, .jpeg, .tiff, .icns, .image]
-        panel.message = "Choose an icon image"
+        panel.message = L("Choose an icon image")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         custom.iconOverrides[v.entry.name] = url.path
         persist(); update()
@@ -695,7 +695,7 @@ final class DesktopIconsController {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.application]
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
-        panel.message = "Choose an application for the new shortcut"
+        panel.message = L("Choose an application for the new shortcut")
         guard panel.runModal() == .OK, let url = panel.url, let bid = Bundle(url: url)?.bundleIdentifier else { return }
         let name = url.deletingPathExtension().lastPathComponent
         var entry = DockThemeConfig.DesktopIconEntry(name: name, icon: "", type: "app")
@@ -722,7 +722,7 @@ final class DesktopIconsController {
     func browseWallpaper() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.image]
-        panel.message = "Choose a wallpaper image"
+        panel.message = L("Choose a wallpaper image")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         AppSettings.shared.themeCustomWallpaper[themeName] = url.path
         ThemeManager.shared.applyWallpaper()

@@ -1476,3 +1476,252 @@
 "Walks on the Windows 95, 98, Me and XP taskbars." = "Windows 95、98、Me、XPのタスクバーの上を歩きます。";
 "Clippy and The Genius come with RetroMac; the others download when picked." = "ClippyとThe GeniusはRetroMacに付属しています。ほかは選んだときにダウンロードされます。";
 "Click it for the clipboard, a note, today's agenda and Wikipedia's article of the day; double-click to see its animations one by one; right-click for more." = "クリックするとクリップボード、メモ、今日の予定、Wikipediaの今日の記事。ダブルクリックするとアニメーションを1つずつ再生し、右クリックでその他の操作ができます。";
+
+/* ---- leftovers ---- */
+/* ---- Crashes: CrashCatalogue scenario titles (Settings › Crashes) ---- */
+"Blue screen — an error has occurred" = "ブルースクリーン — エラーが発生しました";
+"Blue screen — fatal exception" = "ブルースクリーン — 致命的な例外";
+"Illegal operation" = "不正な処理";
+"Windows protection error" = "Windows保護エラー";
+"Blue screen — Stop error" = "ブルースクリーン — STOPエラー";
+"Visual C++ Runtime Error" = "Visual C++ランタイムエラー";
+"Virus found" = "ウイルスを検出";
+"The system is busy" = "システムがビジー状態";
+"Explorer has stopped responding" = "エクスプローラーが応答しません";
+"Has encountered a problem" = "問題が発生しました";
+"Has stopped working" = "動作を停止しました";
+"System error — with the program named" = "システムエラー — プログラム名つき";
+"Application unexpectedly quit" = "アプリケーションが予期せず終了";
+"System error — the bomb" = "システムエラー — 爆弾";
+"System error — bus error" = "システムエラー — バスエラー";
+"Kernel panic — the text console" = "カーネルパニック — テキストコンソール";
+"Kernel panic — you need to restart" = "カーネルパニック — 再起動が必要です";
+"Kernel panic — BAD TRAP on the console" = "カーネルパニック — コンソールにBAD TRAP";
+"Watchdog reset — the ok prompt" = "ウォッチドッグリセット — okプロンプト";
+"fsck wants the root password" = "fsckがrootのパスワードを要求";
+"The memory could not be read" = "メモリを読み取れませんでした";
+"System Shutdown — the RPC countdown" = "システムのシャットダウン — RPCのカウントダウン";
+"Recovered from a serious error" = "重大なエラーから回復";
+"Dr. Watson" = "ワトソン博士";
+"It's now safe to turn off your computer" = "コンピュータの電源を切る準備ができました";
+"This disk is unreadable" = "このディスクは読み取れません";
+"Data error (cyclic redundancy check)" = "データエラー（巡回冗長検査）";
+"The device is not ready" = "デバイスの準備ができていません";
+"Iomega Zip — the click of death" = "Iomega Zip — クリック・オブ・デス";
+"Non-System disk or disk error" = "非システムディスクまたはディスクエラー";
+"NTLDR is missing" = "NTLDRが見つかりません";
+"BOOTMGR is missing" = "BOOTMGRが見つかりません";
+"Invalid system disk" = "無効なシステムディスク";
+"S.M.A.R.T. Status BAD" = "S.M.A.R.T.ステータス異常";
+"ScanDisk" = "スキャンディスク";
+"CHKDSK" = "CHKDSK";
+"Installing update 3 of 7 (XP)" = "更新プログラム 3/7 をインストール中（XP）";
+"Configuring Windows updates (7)" = "Windows Updateを構成中（7）";
+"Sad Mac" = "Sad Mac";
+"The blinking question mark" = "点滅する疑問符";
+"The prohibitory sign" = "禁止マーク";
+"The beach ball" = "ビーチボール";
+"The wristwatch" = "腕時計";
+"The hourglass" = "砂時計";
+"The busy ring" = "待機リング";
+"Snow" = "スノーノイズ";
+"The palette goes" = "パレットが崩れる";
+"The picture rolls" = "画面が流れる";
+"The monitor switches modes" = "モニタのモード切り替え";
+
+/* ---- Crashes: CrashScheduler ---- */
+"Paused — %@ is running." = "一時停止中 — %@が動作中です。";
+"A conferencing app" = "会議アプリ";
+"That app" = "そのアプリ";
+
+/* ---- Games: GameDownloader ---- */
+"Still downloading %@." = "%@をダウンロード中です。";
+"The Internet Archive answered %d." = "Internet Archiveの応答：%d";
+"Cancelled." = "キャンセルしました。";
+"another title" = "別のタイトル";
+"Finishing up…" = "仕上げ中…";
+"Could not build a URL for %@." = "%@のURLを作成できませんでした。";
+"Downloading %@ (%d of %d)…" = "%1$@をダウンロード中（%2$d/%3$d）…";
+"The Internet Archive returned no data for this file (%lld bytes)." = "Internet Archiveからこのファイルのデータが返されませんでした（%lldバイト）。";
+
+/* ---- Games: InternetArchive ---- */
+"Point this at your %@ folder — the DATA directory from the original install." = "%@のフォルダを指定してください — 元のインストールのDATAディレクトリです。";
+"Point this at your own copy." = "お持ちのコピーを指定してください。";
+"Needs %@ from your own copy." = "お持ちのコピーの%@が必要です。";
+"Without the CD music and cutscenes (they are 1.3 GB of disc images)." = "CD音楽とカットシーンは含みません（ディスクイメージで1.3 GBあるため）。";
+"The shareware episode, as published for free distribution." = "無償配布用に公開されたシェアウェア版エピソードです。";
+"The official 3.14 demo" = "公式3.14デモ版";
+
+/* ---- Games: AppCatalog blurbs, notes and install messages ---- */
+"Today's web in the browsers we grew up with: a real Chromium browser inside 25 rebuilt classics from Mosaic to Safari 1.0, with a Wayback Machine time slider." = "懐かしいブラウザで今のWebを。MosaicからSafari 1.0まで、作り直した25の名作の中で本物のChromiumブラウザが動き、Wayback Machineのタイムスライダーも備えています。";
+"The Finder of OS X 10.8 on your real files: icon, list, column and Cover Flow views, sidebar, Spotlight search and Quick Look." = "OS X 10.8のFinderで実際のファイルを。アイコン、リスト、カラム、Cover Flowの各表示、サイドバー、Spotlight検索、Quick Look。";
+"The leather-bound Address Book of OS X 10.8, working with your Mac's own contacts: groups, search, vCards." = "OS X 10.8の革張りのアドレスブックで、Macの連絡先をそのまま使えます。グループ、検索、vCard。";
+"Reminders as OS X 10.8 had it — dark leather, lined paper, a mini calendar — with your Mac's own reminders behind it." = "OS X 10.8のリマインダー — 濃い色の革、罫線入りの紙、ミニカレンダー — の中身はMacのリマインダーそのものです。";
+"A calendar in leather, torn paper and glass: day, week, month and year, synced with your system calendars." = "革と破れた紙とガラスのカレンダー。日・週・月・年の表示で、システムのカレンダーと同期します。";
+"Notes from OS X 10.8 — yellow lined paper under a leather header — reading and writing your notes from the Notes app." = "OS X 10.8のメモ — 革のヘッダの下に黄色い罫線入りの紙 — で、「メモ」アプリのメモを読み書きします。";
+"A late-90s instant messenger: contact list, message sounds and looks from Windows 98 to Aqua, with optional AI chat friends and a bridge to your iMessage conversations." = "90年代後半のインスタントメッセンジャー。連絡先リスト、メッセージ音、Windows 98からAquaまでの外観に、オプションのAIチャット仲間とiMessageの会話へのブリッジ付き。";
+"The Gemtree stress reducer of 2000: it takes a picture of your screen and lets you wreck it with a hammer, chain-saw, machine gun, flame-thrower, termites and more, then wash it clean. On the Windows 9x and XP desktops as stress.exe once installed." = "2000年のGemtree製ストレス解消ソフト。画面の写真を撮り、ハンマー、チェーンソー、マシンガン、火炎放射器、シロアリなどで壊して、最後にきれいに洗い流せます。インストールするとWindows 9xとXPのデスクトップにstress.exeとして現れます。";
+"An image editor with modern GPU internals and the clean look of the best 1990s paint programs: layers, masks, blend modes." = "中身は最新のGPU、見た目は1990年代の優れたペイントソフトのようにすっきりとした画像エディタ。レイヤー、マスク、描画モード。";
+"A pixel-for-pixel re-creation of the Finder of the Performa and Quadra days, spatial windows included." = "PerformaやQuadraの時代のFinderをピクセル単位で再現。空間型ウインドウも含みます。";
+"Apple Music with the look and feel of the QuickTime 7 player." = "QuickTime 7プレーヤーの外観と操作感で使うApple Music。";
+"Photo library and editing in the style of the pro photo software of the Snow Leopard years: browser, adjustments, places, full screen." = "Snow Leopard時代のプロ向け写真ソフトのスタイルで、写真ライブラリと編集を。ブラウザ、補正、撮影地、フルスクリーン。";
+"A two-panel file manager in the style of the Norton Commander: blue panels, function-key bar, keyboard first." = "Norton Commander風の2画面ファイルマネージャ。青いパネル、ファンクションキーのバー、キーボード操作が中心。";
+"The Windows 2000 Explorer as a real file browser: folder tree always on, an address bar you can type into, details view, classic bevels and Tahoma." = "Windows 2000のエクスプローラーを本物のファイルブラウザとして。常に表示されるフォルダツリー、入力できるアドレスバー、詳細表示、クラシックな立体枠とTahoma。";
+"The ARose screen saver of the Amiga's BlitzBlank, revived with its original authors' blessing: rotating, mirrored dots in ECS and AGA palettes, or a glowing modern mode." = "AmigaのBlitzBlankにあったスクリーンセーバARoseを、原作者の承諾を得て復活。ECSやAGAのパレットで回転し鏡映するドット、または光るモダンモード。";
+"The 1992 Sierra screen saver, his island and his story day by day, on a reimplementation of the original engine. On the Windows 3.x and 9x desktops once installed." = "1992年のSierra製スクリーンセーバ。彼の島と日々の物語を、元のエンジンを再実装したもので。インストールするとWindows 3.xと9xのデスクトップに現れます。";
+"Plays on a picture of your real screen, which needs Screen Recording; without it, on your wallpaper." = "実際の画面の写真の上で遊びます。それには画面収録が必要で、ない場合は壁紙の上で遊びます。";
+"From the Mac App Store. Free for 14 days, then a one-time purchase." = "Mac App Storeから。14日間無料、その後は買い切りです。";
+"Not signed with a Developer ID; RetroMac asks before installing it." = "Developer IDで署名されていません。インストールの前にRetroMacが確認します。";
+"Turn it on in System Settings ▸ Screen Saver." = "「システム設定」▸「スクリーンセーバ」でオンにしてください。";
+"Needs your own copy of the original files (SCRANTIC.SCR, RESOURCE.MAP, RESOURCE.001); RetroMac asks for them the first time." = "お持ちのオリジナルファイル（SCRANTIC.SCR、RESOURCE.MAP、RESOURCE.001）が必要です。初回にRetroMacが指定を求めます。";
+"Needs a Mac with Apple silicon." = "Appleシリコン搭載のMacが必要です。";
+"Built for Intel; runs under Rosetta." = "Intel用に作られています。Rosettaで動作します。";
+"%@ comes from the App Store." = "%@はApp Storeから入手します。";
+"No download of %@ was found on GitHub." = "GitHubに%@のダウンロードが見つかりませんでした。";
+"%@ could not be installed (%@)." = "%1$@をインストールできませんでした（%2$@）。";
+"The download of %@ did not finish." = "%@のダウンロードが完了しませんでした。";
+"%@ was not in the download." = "ダウンロードに%@が含まれていませんでした。";
+"Not installed." = "インストールされていません。";
+
+/* ---- Games: JohnnyCastaway, ThemeCatalog, TrustedDownloadInstaller ---- */
+"the release lists no checksum for its Mac program" = "リリースにMac用プログラムのチェックサムがありません";
+"the download did not finish or did not match its checksum" = "ダウンロードが完了しなかったか、チェックサムが一致しません";
+"cancelled" = "キャンセルされました";
+"Choose the folder with the original Johnny Castaway files: SCRANTIC.SCR, RESOURCE.MAP and RESOURCE.001." = "Johnny Castawayのオリジナルファイル（SCRANTIC.SCR、RESOURCE.MAP、RESOURCE.001）があるフォルダを選択してください。";
+"%@ is not in that folder." = "そのフォルダに%@がありません。";
+"%@ is a different version than the one Open Scrantic reads." = "%@はOpen Scranticが読み込めるものとは別のバージョンです。";
+"Johnny Castaway is not installed" = "Johnny Castawayがインストールされていません";
+"Install it from RetroHub ▸ Apps." = "RetroHub ▸「アプリ」からインストールしてください。";
+"Johnny Castaway did not start" = "Johnny Castawayを起動できませんでした";
+"These are not the files Johnny Castaway needs" = "Johnny Castawayに必要なファイルではありません";
+"The download of %@ did not finish or did not match the catalogue." = "%@のダウンロードが完了しなかったか、カタログと一致しません。";
+"it is not signed and notarized by its developer" = "開発元による署名と公証がありません";
+
+/* ---- System: ThemeSystemChanges (theme page: what the theme changes) ---- */
+"Mac Dock" = "MacのDock";
+"Shown" = "表示";
+"Hidden" = "非表示";
+"Your picture" = "あなたの画像";
+"The theme's picture" = "テーマの画像";
+"Dark" = "ダーク";
+"App icons" = "アプリのアイコン";
+"Tinted" = "色付き";
+"Yours" = "あなたの設定";
+"Tinted in the accent colour" = "アクセントカラーで色付け";
+"Pointer" = "ポインタ";
+"The theme's pointers" = "テーマのポインタ";
+"Window corners" = "ウインドウの角";
+"Rounded" = "丸い角";
+"Square (apps opened from then on)" = "四角（その後に開いたアプリ）";
+"App icons in the Finder" = "Finderのアプリアイコン";
+"The theme's" = "テーマのもの";
+"Wallpaper tint in windows" = "ウインドウの壁紙の色合い";
+"All file extensions" = "すべてのファイル拡張子";
+"Scroll bars" = "スクロールバー";
+"Window animations" = "ウインドウのアニメーション";
+"Smooth scrolling" = "スムーズスクロール";
+"Sidebar corners" = "サイドバーの角";
+"Floating sidebars" = "フローティングサイドバー";
+"Sidebar icon size" = "サイドバーのアイコンサイズ";
+"Animated focus ring" = "アニメーションするフォーカスリング";
+"Bouncing app launch" = "起動中のアプリをバウンド";
+"Minimise effect" = "しまうときのエフェクト";
+"Finder animations off" = "Finderのアニメーションをオフ";
+"Finder view" = "Finderの表示";
+"Finder path bar" = "Finderのパスバー";
+"Finder status bar" = "Finderのステータスバー";
+"Full path in Finder titles" = "Finderのタイトルにフルパス";
+"Reduce transparency" = "透明度を下げる";
+"macOS default" = "macOSのデフォルト";
+"List" = "リスト";
+"Icons" = "アイコン";
+"Columns" = "カラム";
+"Gallery" = "ギャラリー";
+"Always" = "常に";
+"When scrolling" = "スクロール時";
+"Genie" = "ジニーエフェクト";
+"Scale" = "スケールエフェクト";
+"Square" = "四角";
+"Multicolour" = "マルチカラー";
+"Graphite" = "グラファイト";
+"Red" = "レッド";
+"Orange" = "オレンジ";
+"Yellow" = "イエロー";
+"Green" = "グリーン";
+"Blue" = "ブルー";
+"Purple" = "パープル";
+"Pink" = "ピンク";
+"%d setting(s) put back as they were before RetroMac changed them." = "%d件の設定を、RetroMacが変更する前の状態に戻しました。";
+"%d could not be written; Restore macOS defaults still can." = "%d件は書き込めませんでした。「macOSのデフォルトに戻す」なら戻せます。";
+
+/* ---- System: SystemDefaultsRestorer report ---- */
+"Cursors: the system set is back." = "カーソル：システムのセットに戻りました。";
+"Wallpaper, appearance and Terminal profile: restored where RetroMac had changed them." = "壁紙、外観、ターミナルのプロファイル：RetroMacが変更していたものを復元しました。";
+"Window corners, Finder and animation defaults: back to macOS." = "ウインドウの角、Finder、アニメーションの設定：macOSのデフォルトに戻りました。";
+"Dock: shown at the bottom, macOS defaults." = "Dock：画面下部に表示、macOSのデフォルト。";
+"Menu bar and desktop icons: shown." = "メニューバーとデスクトップアイコン：表示。";
+
+/* ---- System: DesktopRescue report ---- */
+"Theme, shader and desktop effects are off. Your settings are kept." = "テーマ、シェーダ、デスクトップ効果をオフにしました。設定はそのまま残っています。";
+"Rolled-up windows are back in place." = "巻き上げたウインドウを元の位置に戻しました。";
+"%d rolled-up window(s) would not move. They stay on record for the next try." = "巻き上げたウインドウのうち%d個が動きませんでした。次回のために記録しておきます。";
+"The menu bar is back as you had it." = "メニューバーを元の状態に戻しました。";
+"The menu bar is still set to hide. Turn it off in System Settings ▸ Control Center ▸ Automatically hide and show the menu bar." = "メニューバーはまだ隠す設定になっています。「システム設定」▸「コントロールセンター」▸「メニューバーを自動的に表示/非表示」でオフにしてください。";
+"Dock and desktop icons are back as they were." = "Dockとデスクトップアイコンを元の状態に戻しました。";
+"Wallpaper…" = "壁紙…";
+"Cursor is the system's again." = "カーソルをシステムのものに戻しました。";
+"Cursor: not touched (RetroMac cannot change cursors on this Mac)." = "カーソル：変更していません（このMacではRetroMacはカーソルを変更できません）。";
+"Windows were not checked: RetroMac has no Accessibility permission." = "ウインドウは確認していません：RetroMacにアクセシビリティのアクセス権がありません。";
+"Looking for windows out of reach…" = "手の届かないウインドウを探しています…";
+"Wallpaper: a RetroMac picture is still showing." = "壁紙：RetroMacの画像がまだ表示されています。";
+"Wallpaper is your own again." = "壁紙をあなたのものに戻しました。";
+"1 other Space gets its own wallpaper back when you switch to it." = "ほかの1つの操作スペースは、切り替えたときに壁紙が戻ります。";
+"%d other Spaces get their own wallpaper back when you switch to them." = "ほかの%d個の操作スペースは、切り替えたときに壁紙が戻ります。";
+"Every window is within reach." = "すべてのウインドウが画面内にあります。";
+"%d window(s) out of reach brought back on screen." = "画面外にあった%d個のウインドウを画面内に戻しました。";
+"%d window(s) brought back, %d did not answer." = "%1$d個のウインドウを戻しました。%2$d個は応答しませんでした。";
+"Open Accessibility Settings" = "アクセシビリティ設定を開く";
+"Don’t show this again" = "今後このメッセージを表示しない";
+"Your desktop is back. Turn a theme on again whenever you like." = "デスクトップが元に戻りました。テーマはいつでもまたオンにできます。";
+"Still working on the windows — one app is slow to answer." = "ウインドウを処理中です — 応答の遅いアプリがあります。";
+
+/* ---- DockTheme: IconPacks ---- */
+"The folder has no icons.json." = "このフォルダにはicons.jsonがありません。";
+"icons.json cannot be read: %@" = "icons.jsonを読み込めません：%@";
+"icons.json is format %d; this RetroMac reads format 1." = "icons.jsonはフォーマット%dです。このRetroMacが読み込めるのはフォーマット1です。";
+"There is no theme %@." = "テーマ%@はありません。";
+"no appID" = "appIDがありません";
+"appID twice in the package" = "パッケージ内でappIDが重複しています";
+"needs exact bundle IDs (reverse-DNS, no names)" = "正確なバンドルIDが必要です（逆DNS形式、名前は不可）";
+"no referenceVersion" = "referenceVersionがありません";
+"an era-adaptation names no historical version; referenceVersion must say Stiladaption" = "時代合わせのアイコンは歴史上のバージョンを示しません。referenceVersionには「Stiladaption」と記してください";
+"no image files" = "画像ファイルがありません";
+
+/* ---- Theme categories, setup assistant ---- */
+"Unix & Amiga" = "UnixとAmiga";
+"%@  (%lld)" = "%@（%lld）";
+
+/* ---- Window switcher (Settings › Shortcuts) ---- */
+"%@ comes once its reference screenshots are in." = "%@は、参照用のスクリーンショットがそろってから対応します。";
+"The Windows 95 Alt+Tab panel" = "Windows 95のAlt+Tabパネル";
+"The Windows NT 4.0 Alt+Tab panel" = "Windows NT 4.0のAlt+Tabパネル";
+"The Windows 98 Alt+Tab panel" = "Windows 98のAlt+Tabパネル";
+"The Windows Me Alt+Tab panel" = "Windows MeのAlt+Tabパネル";
+"The Windows 2000 Alt+Tab panel" = "Windows 2000のAlt+Tabパネル";
+"The Windows XP Alt+Tab panel" = "Windows XPのAlt+Tabパネル";
+"Longhorn 4051's Alt+Tab panel, still XP's" = "Longhorn 4051のAlt+Tabパネル（XPのまま）";
+"Windows Flip and Flip 3D" = "Windowsフリップとフリップ3D";
+"Windows 7's Flip and Flip 3D" = "Windows 7のフリップとフリップ3D";
+"kwm's Alt+Tab through the current desktop's windows (Lastenheft KDE K13)" = "現在のデスクトップのウインドウを巡るkwmのAlt+Tab（Lastenheft KDE K13）";
+"Photon's Alt+Tab cycle (documented for later versions, not yet for 6.2.1)" = "PhotonのAlt+Tab巡回（後のバージョンでは文書化済み、6.2.1ではまだ）";
+
+/* ---- Overlay ---- */
+"Shader Compile Error" = "シェーダのコンパイルエラー";
+
+/* ---- macOS open panels opened from the desktops ---- */
+"Choose an icon image" = "アイコンの画像を選択";
+"Choose an application for the new shortcut" = "新しいショートカットのアプリケーションを選択";
+"Choose the folder whose pictures the slide show shows" = "スライドショーで表示する画像のフォルダを選択";
+"Choose the applications to install on the desktop" = "デスクトップにインストールするアプリケーションを選択";
+"Choose an application, or a folder of applications, to add to APPS" = "APPSに追加するアプリケーション、またはアプリケーションのフォルダを選択";
+"Choose the applications for %@" = "%@のアプリケーションを選択";

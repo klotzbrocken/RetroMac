@@ -114,7 +114,7 @@ struct GameLibraryView: View {
                     .font(.caption2).foregroundStyle(.secondary)
             }
             if let c = t.caveat {
-                Text(c).font(.caption2).foregroundStyle(.secondary)
+                Text(L(c)).font(.caption2).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let e = model.errors[t.id] {
@@ -293,10 +293,10 @@ struct GameLibraryView: View {
             .onAppear { apps.loadShot(a) }
             Text(a.name).font(.headline).lineLimit(1)
             Text(a.author).font(.caption).foregroundStyle(.secondary)
-            Text(a.blurb).font(.caption2).foregroundStyle(.secondary)
+            Text(L(a.blurb)).font(.caption2).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if let note = AppCatalog.archNote(a) ?? a.caveat {
-                Text(note).font(.caption2).foregroundStyle(.secondary)
+                Text(L(note)).font(.caption2).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let e = apps.errors[a.id] {

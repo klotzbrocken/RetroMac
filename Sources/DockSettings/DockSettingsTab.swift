@@ -788,9 +788,9 @@ struct DockSettingsTab: View {
                 VStack(spacing: 0) {
                     ForEach(Array(changes.enumerated()), id: \.offset) { i, c in
                         RMRow(label: c.what, isLast: i == changes.count - 1) {
-                            Text("\(c.before)  \u{2192}  \(c.after)")
+                            Text(verbatim: "\(L(c.before))  \u{2192}  \(L(c.after))")
                                 .font(.rmSecondary).foregroundColor(.rmTextSecondary)
-                                .accessibilityLabel("from \(c.before) to \(c.after)")
+                                .accessibilityLabel("from \(L(c.before)) to \(L(c.after))")
                         }
                     }
                 }
@@ -921,7 +921,7 @@ struct DockSettingsTab: View {
                 }
                 if let report, !report.invalid.isEmpty {
                     RMRow(label: "Turned away at the last import",
-                          hint: report.invalid.prefix(6).map { "\($0.appID): \($0.reason)" }.joined(separator: "\n")
+                          hint: report.invalid.prefix(6).map { "\($0.appID): \(L($0.reason))" }.joined(separator: "\n")
                             + (report.kept.isEmpty ? "" : "\n" + L("Kept the working icon of: ") + report.kept.joined(separator: ", ")),
                           stacked: true) { EmptyView() }
                 }

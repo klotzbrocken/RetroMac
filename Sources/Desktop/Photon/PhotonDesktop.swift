@@ -560,7 +560,7 @@ enum PhotonLaunchMenu {
         panel.allowedContentTypes = [.application]
         panel.allowsMultipleSelection = true
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
-        panel.message = "Choose the applications for \(category)"
+        panel.message = String(format: L("Choose the applications for %@"), category)
         NSApp.activate(ignoringOtherApps: true)
         guard panel.runModal() == .OK else { return }
         var o = overrides

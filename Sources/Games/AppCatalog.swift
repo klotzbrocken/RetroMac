@@ -224,7 +224,7 @@ enum AppCatalog {
     /// Download, unpack, verify and install to /Applications, then take it off the title bars.
     /// `completion(nil)` on success, else what went wrong; runs on the main thread.
     static func install(_ a: App, completion: @escaping (String?) -> Void) {
-        let win = InstallProgressWindow.make(title: "Installing \(a.name)…", detail: "Downloading \(a.name)…")
+        let win = InstallProgressWindow.make(title: String(format: L("Installing %@…"), a.name), detail: String(format: L("Downloading %@…"), a.name))
         func finish(_ error: String?) {
             DispatchQueue.main.async {
                 win.close()
@@ -236,21 +236,21 @@ enum AppCatalog {
             }
         }
         switch a.source {
-        case .appStore: finish("\(a.name) comes from the App Store.")
+        case .appStore: finish(String(format: L("%@ comes from the App Store."), a.name))
         case .direct(let url): DispatchQueue.global(qos: .userInitiated).async { finish(fetch(a, url, win)) }
         case .castaway:
             TrustedDownloadInstaller.latestReleaseAsset(repo: JohnnyCastaway.repo, matches: { $0 == JohnnyCastaway.asset }) { result in
-                guard case .success(let r) = result else { finish("No download of \(a.name) was found on GitHub."); return }
+                guard case .success(let r) = result else { finish(String(format: L("No download of %@ was found on GitHub."), a.name)); return }
                 let error = JohnnyCastaway.install(from: r.url)
                 // The desktop and Program Manager take him in now, not at the next theme switch.
                 if error == nil { DispatchQueue.main.async { DesktopIconsController.shared.update(); ProgramManagerController.shared.update() } }
-                finish(error.map { "\(a.name) could not be installed (\($0))." })
+                finish(error.map { String(format: L("%@ could not be installed (%@)."), a.name, $0) })
             }
         case .github(let repo, let asset):
             TrustedDownloadInstaller.latestReleaseAsset(repo: repo, matches: asset) { result in
                 switch result {
                 case .success(let r): finish(fetch(a, r.url, win))
-                case .failure: finish("No download of \(a.name) was found on GitHub.")
+                case .failure: finish(String(format: L("No download of %@ was found on GitHub."), a.name))
                 }
             }
         }
@@ -265,9 +265,9 @@ enum AppCatalog {
         let isZip = url.pathExtension.lowercased() == "zip"
         let archive = tmp.appendingPathComponent(isZip ? "app.zip" : "app.dmg")
         guard TrustedDownloadInstaller.download(url, to: archive, minBytes: 50_000) else {
-            return "The download of \(a.name) did not finish."
+            return String(format: L("The download of %@ did not finish."), a.name)
         }
-        DispatchQueue.main.async { InstallProgressWindow.update(win, detail: "Installing \(a.name)…") }
+        DispatchQueue.main.async { InstallProgressWindow.update(win, detail: String(format: L("Installing %@…"), a.name)) }
         let found: URL?
         if isZip {
             let out = tmp.appendingPathComponent("x")
@@ -280,14 +280,14 @@ enum AppCatalog {
                 return (try? fm.copyItem(at: app, to: copy)) != nil ? copy : nil
             } ?? nil
         }
-        guard let app = found else { return "\(a.name) was not in the download." }
+        guard let app = found else { return String(format: L("%@ was not in the download."), a.name) }
         let target = URL(fileURLWithPath: "/Applications").appendingPathComponent(app.lastPathComponent)
         switch TrustedDownloadInstaller.installVerifiedApp(
             bundleAt: app, to: target, expectedBundleID: a.bundleID, allowUnverified: a.unsigned,
             confirmUnverified: { InstallProgressWindow.confirmUnverified(name: a.name) }) {
         case .installed: return nil
-        case .cancelled: return "Not installed."
-        case .failed(let why): return "\(a.name) could not be installed (\(why))."
+        case .cancelled: return L("Not installed.")
+        case .failed(let why): return String(format: L("%@ could not be installed (%@)."), a.name, why)
         }
     }
 }

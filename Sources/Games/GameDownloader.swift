@@ -39,12 +39,12 @@ final class GameDownloader: NSObject {
 
         var errorDescription: String? {
             switch self {
-            case .noDestination(let name): return "No folder is set for \(name)."
-            case .busy(let other):         return "Still downloading \(other)."
-            case .http(let code):          return "The Internet Archive answered \(code)."
+            case .noDestination(let name): return String(format: L("No folder is set for %@."), name)
+            case .busy(let other):         return String(format: L("Still downloading %@."), other)
+            case .http(let code):          return String(format: L("The Internet Archive answered %d."), code)
             case .transport(let m):        return m
             case .install(let m):          return m
-            case .cancelled:               return "Cancelled."
+            case .cancelled:               return L("Cancelled.")
             }
         }
     }
@@ -89,7 +89,7 @@ final class GameDownloader: NSObject {
         // swallowed by its own "one at a time" guard. That is what made a title impossible to
         // download a second time.
         guard !isBusy else {
-            completion(.failure(.busy(activeTitleID ?? "another title")))
+            completion(.failure(.busy(activeTitleID ?? L("another title"))))
             return
         }
         guard let folder = InternetArchive.destinationFolder(title) else {
@@ -112,20 +112,20 @@ final class GameDownloader: NSObject {
         func next(_ i: Int) {
             guard !self.cancelled else { finish(.failure(.cancelled)); return }
             guard i < title.members.count else {
-                DispatchQueue.main.async { status("Finishing up…") }
+                DispatchQueue.main.async { status(L("Finishing up…")) }
                 self.finalise(title, stagedIn: folder) { finish($0) }
                 return
             }
             let member = title.members[i]
             memberIndex = i
             guard let url = InternetArchive.downloadURL(title, member: member) else {
-                finish(.failure(.transport("Could not build a URL for \(member).")))
+                finish(.failure(.transport(String(format: L("Could not build a URL for %@."), member))))
                 return
             }
             DispatchQueue.main.async {
                 status(title.members.count > 1
-                       ? "Downloading \((member as NSString).lastPathComponent) (\(i + 1) of \(title.members.count))…"
-                       : "Downloading \((member as NSString).lastPathComponent)…")
+                       ? String(format: L("Downloading %@ (%d of %d)…"), (member as NSString).lastPathComponent, i + 1, title.members.count)
+                       : String(format: L("Downloading %@…"), (member as NSString).lastPathComponent))
             }
             self.download(url, to: folder, named: (member as NSString).lastPathComponent,
                           progress: progress) { result in
@@ -253,7 +253,7 @@ extension GameDownloader: URLSessionDownloadDelegate {
         let tooSmall = got == 0 || (memberCount == 1 && titleTotal > 0 && got < titleTotal / 2)
         if tooSmall {
             DispatchQueue.main.async {
-                self.onFailure?(.transport("The Internet Archive returned no data for this file (\(got) bytes)."))
+                self.onFailure?(.transport(String(format: L("The Internet Archive returned no data for this file (%lld bytes)."), got)))
             }
             return
         }

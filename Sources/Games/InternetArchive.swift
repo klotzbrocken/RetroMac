@@ -618,7 +618,7 @@ enum InternetArchive {
         case .warcraftInstall:
             return nil   // handled by the caller, which knows about extraction
         }
-        return isInstalled(t) ? nil : "No \(t.name) data found in that folder."
+        return isInstalled(t) ? nil : String(format: L("No %@ data found in that folder."), t.name)
     }
 
     /// What the user has to supply for a title RetroMac does not fetch. Naming the file is the
@@ -627,11 +627,11 @@ enum InternetArchive {
     static func neededFilesText(_ t: Title) -> String {
         switch t.destination {
         case .warcraftInstall:
-            return "Point this at your \(t.name) folder — the DATA directory from the original install."
+            return String(format: L("Point this at your %@ folder — the DATA directory from the original install."), t.name)
         case .flat, .subfolder:
             let names = Set(t.members.map { ($0 as NSString).lastPathComponent })
-            guard !names.isEmpty else { return "Point this at your own copy." }
-            return "Needs \(names.sorted().joined(separator: ", ")) from your own copy."
+            guard !names.isEmpty else { return L("Point this at your own copy.") }
+            return String(format: L("Needs %@ from your own copy."), names.sorted().joined(separator: ", "))
         }
     }
 

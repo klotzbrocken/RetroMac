@@ -200,7 +200,7 @@ struct CrashesTab: View {
                         .buttonStyle(RMGhostButtonStyle())
                         .disabled(!license.isLicensed)
                     Toggle("", isOn: enabledBinding(spec.id))   // label for VoiceOver; hidden
-                        .toggleStyle(.switch).tint(.rmAccent).accessibilityLabel(spec.title)
+                        .toggleStyle(.switch).tint(.rmAccent).accessibilityLabel(L(spec.title))
                 }
             }
         }

@@ -300,7 +300,7 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true; panel.canChooseFiles = false
         panel.directoryURL = slideFolder
-        panel.message = "Choose the folder whose pictures the slide show shows"
+        panel.message = L("Choose the folder whose pictures the slide show shows")
         NSApp.activate(ignoringOtherApps: true)
         guard panel.runModal() == .OK, let url = panel.url else { return }
         UserDefaults.standard.set(url.path, forKey: "sidebarSlideFolder")

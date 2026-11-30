@@ -62,15 +62,15 @@ enum JohnnyCastaway {
         guard TrustedDownloadInstaller.download(url.deletingLastPathComponent().appendingPathComponent("checksums.txt"), to: sums),
               let text = try? String(contentsOf: sums, encoding: .utf8),
               let sha = checksum(for: asset, in: text) else {
-            return "the release lists no checksum for its Mac program"
+            return L("the release lists no checksum for its Mac program")
         }
         let file = tmp.appendingPathComponent(asset)
         guard TrustedDownloadInstaller.download(url, to: file, minBytes: 100_000, sha256: sha) else {
-            return "the download did not finish or did not match its checksum"
+            return L("the download did not finish or did not match its checksum")
         }
         // Not signed with a Developer ID: the same question as for any unsigned app.
         guard InstallProgressWindow.confirmUnverified(name: "Johnny Castaway") else {
-            return "cancelled"
+            return L("cancelled")
         }
         do {
             try fm.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -119,8 +119,8 @@ enum JohnnyCastaway {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
-        panel.message = "Choose the folder with the original Johnny Castaway files: SCRANTIC.SCR, RESOURCE.MAP and RESOURCE.001."
-        panel.prompt = "Use Folder"
+        panel.message = L("Choose the folder with the original Johnny Castaway files: SCRANTIC.SCR, RESOURCE.MAP and RESOURCE.001.")
+        panel.prompt = L("Use Folder")
         NSApp.activate(ignoringOtherApps: true)
         guard panel.runModal() == .OK, let dir = panel.url else { return false }
         if let problem = copyOriginals(from: dir) {
@@ -137,10 +137,10 @@ enum JohnnyCastaway {
         let names = (try? fm.contentsOfDirectory(atPath: dir.path)) ?? []
         var found: [String: URL] = [:]
         for (name, sha) in originals {
-            guard let match = names.first(where: { $0.uppercased() == name }) else { return "\(name) is not in that folder." }
+            guard let match = names.first(where: { $0.uppercased() == name }) else { return String(format: L("%@ is not in that folder."), name) }
             let url = dir.appendingPathComponent(match)
             guard TrustedDownloadInstaller.sha256Hex(of: url) == sha else {
-                return "\(name) is a different version than the one Open Scrantic reads."
+                return String(format: L("%@ is a different version than the one Open Scrantic reads."), name)
             }
             found[name] = url
         }
@@ -161,8 +161,8 @@ enum JohnnyCastaway {
 
     private static func alert(_ title: String, _ text: String) {
         let a = NSAlert()
-        a.messageText = title
-        a.informativeText = text
+        a.messageText = L(title)
+        a.informativeText = L(text)
         a.runModal()
     }
 }

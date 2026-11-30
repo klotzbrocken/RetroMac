@@ -39,7 +39,7 @@ struct SwitcherCapability: Equatable {
     }
     private static func pending(_ mode: Mode, _ what: String) -> SwitcherCapability {
         SwitcherCapability(mode: mode, reference: .pending, source: "Lastenheft 3.0, 8.2",
-                           summary: "\(what) comes once its reference screenshots are in.")
+                           summary: String(format: L("%@ comes once its reference screenshots are in."), L(what)))
     }
 
     /// The release matrix of Lastenheft 3.0, 8.2.

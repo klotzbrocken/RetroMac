@@ -542,10 +542,10 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
             if name.hasPrefix("custom:") {
                 DispatchQueue.main.async {
                     let alert = NSAlert()
-                    alert.messageText = "Shader Compile Error"
+                    alert.messageText = L("Shader Compile Error")
                     alert.informativeText = "\(error.localizedDescription)"
                     alert.alertStyle = .warning
-                    alert.addButton(withTitle: "OK")
+                    alert.addButton(withTitle: L("OK"))
                     alert.runModal()
                 }
             }

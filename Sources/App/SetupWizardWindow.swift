@@ -362,9 +362,9 @@ struct SetupWizardView: View {
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(a.name).font(.headline)
-                Text(a.blurb).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                Text(L(a.blurb)).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                 if let note = AppCatalog.archNote(a) ?? a.caveat {
-                    Text(note).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
+                    Text(L(note)).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
                 }
                 if let e = apps.errors[a.id] { Text(e).font(.caption2).foregroundStyle(.orange) }
             }
@@ -508,7 +508,7 @@ struct SetupWizardView: View {
                     }
                     .padding(.leading, 4)
                 } label: {
-                    Text("\(group.category)  (\(group.themes.count))").font(.system(size: 13, weight: .semibold))
+                    Text("\(L(group.category))  (\(group.themes.count))").font(.system(size: 13, weight: .semibold))
                 }
             }
         }

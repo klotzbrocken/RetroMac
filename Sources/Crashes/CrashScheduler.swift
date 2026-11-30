@@ -114,7 +114,7 @@ final class CrashScheduler {
             case .streaming:        return "Paused — RetroMac's virtual camera is running."
             case .screenLocked:     return "The screen is locked."
             case .fullscreenApp:    return "Paused — an app is running full screen."
-            case .presenting(let app): return "Paused — \(app) is running."
+            case .presenting(let app): return String(format: L("Paused — %@ is running."), app)
             case .alreadyRunning:   return "A crash is already on screen."
             case .settingsOpen:     return "Paused while a RetroMac dialog is open."
             case .justLaunched:     return "Warming up — nothing fires in the first ten minutes."
@@ -276,11 +276,11 @@ final class CrashScheduler {
             guard let id = $0.bundleIdentifier else { return false }
             return Self.broadcastApps.contains(id)
         }) {
-            return .presenting(app.localizedName ?? "A conferencing app")
+            return .presenting(app.localizedName ?? L("A conferencing app"))
         }
         if let front = NSWorkspace.shared.frontmostApplication,
            let id = front.bundleIdentifier, Self.presentingApps.contains(id) {
-            return .presenting(front.localizedName ?? "That app")
+            return .presenting(front.localizedName ?? L("That app"))
         }
         if NSApp.modalWindow != nil { return .settingsOpen }
 

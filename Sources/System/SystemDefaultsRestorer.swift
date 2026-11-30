@@ -11,7 +11,7 @@ enum SystemDefaultsRestorer {
 
     struct Report {
         var lines: [String] = []
-        var text: String { lines.joined(separator: "\n") }
+        var text: String { lines.map(L).joined(separator: "\n") }
     }
 
     /// The user's own Mac back: everything RetroMac restores from its snapshots, then every

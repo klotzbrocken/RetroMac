@@ -59,7 +59,7 @@ enum ThemeCatalog {
             let zip = fm.temporaryDirectory.appendingPathComponent("theme-\(UUID().uuidString).zip")
             defer { try? fm.removeItem(at: zip) }
             guard TrustedDownloadInstaller.download(e.download, to: zip, minBytes: 1_000, sha256: e.sha256) else {
-                DispatchQueue.main.async { completion("The download of \(e.name) did not finish or did not match the catalogue.") }
+                DispatchQueue.main.async { completion(String(format: L("The download of %@ did not finish or did not match the catalogue."), e.name)) }
                 return
             }
             DispatchQueue.main.sync {

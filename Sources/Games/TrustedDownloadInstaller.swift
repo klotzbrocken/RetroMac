@@ -176,7 +176,7 @@ enum TrustedDownloadInstaller {
 
         if !verified {
             let expectsIdentity = expectedBundleID != nil || expectedTeamID != nil
-            if expectsIdentity && !allowUnverified { return .failed("it is not signed and notarized by its developer") }
+            if expectsIdentity && !allowUnverified { return .failed(L("it is not signed and notarized by its developer")) }
             if !confirmUnverified() { return .cancelled }
         }
 

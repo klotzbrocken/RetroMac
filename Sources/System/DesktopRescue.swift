@@ -64,7 +64,7 @@ final class DesktopRescue {
         let stillRolledUp = TitleBarOverlayController.shadeRecordsOnFile
         add(stillRolledUp == 0 ? .done : .failed,
             stillRolledUp == 0 ? "Rolled-up windows are back in place."
-                               : "\(stillRolledUp) rolled-up window(s) would not move. They stay on record for the next try.")
+                               : String(format: L("%d rolled-up window(s) would not move. They stay on record for the next try."), stillRolledUp))
 
         // The menu bar is checked, not assumed: a theme or the shortcut may have hidden it, and
         // macOS may not take the change (no Automation permission for System Events).
@@ -123,7 +123,7 @@ final class DesktopRescue {
             if pending > 0 {
                 self.add(.skipped, pending == 1
                     ? "1 other Space gets its own wallpaper back when you switch to it."
-                    : "\(pending) other Spaces get their own wallpaper back when you switch to them.")
+                    : String(format: L("%d other Spaces get their own wallpaper back when you switch to them."), pending))
             }
             self.showReport(finished: true)
         }
@@ -146,8 +146,8 @@ final class DesktopRescue {
     static func sweepLine(_ r: SweepResult) -> Line {
         switch (r.moved, r.failed) {
         case (0, 0): return Line(status: .done, text: "Every window is within reach.")
-        case (_, 0): return Line(status: .done, text: "\(r.moved) window(s) out of reach brought back on screen.")
-        default:     return Line(status: .failed, text: "\(r.moved) window(s) brought back, \(r.failed) did not answer.")
+        case (_, 0): return Line(status: .done, text: String(format: L("%d window(s) out of reach brought back on screen."), r.moved))
+        default:     return Line(status: .failed, text: String(format: L("%d window(s) brought back, %d did not answer."), r.moved, r.failed))
         }
     }
 
@@ -227,13 +227,13 @@ final class DesktopRescue {
 /// cannot hold the menu, and it updates when the last step comes in.
 private final class RescueReportPanel: NSPanel {
     private let text = NSTextField(wrappingLabelWithString: "")
-    private let accessibility = NSButton(title: "Open Accessibility Settings", target: nil, action: nil)
-    private let dontShow = NSButton(checkboxWithTitle: "Don\u{2019}t show this again", target: nil, action: nil)
+    private let accessibility = NSButton(title: L("Open Accessibility Settings"), target: nil, action: nil)
+    private let dontShow = NSButton(checkboxWithTitle: L("Don\u{2019}t show this again"), target: nil, action: nil)
 
     init() {
         super.init(contentRect: NSRect(x: 0, y: 0, width: 440, height: 200),
                    styleMask: [.titled, .closable], backing: .buffered, defer: false)
-        title = "Rescue Desktop"
+        title = L("Rescue Desktop")
         isReleasedWhenClosed = false
         hidesOnDeactivate = false   // a panel hides with the app; this one must stay until read
         level = .floating
@@ -241,7 +241,7 @@ private final class RescueReportPanel: NSPanel {
         text.font = .systemFont(ofSize: 13)
         accessibility.target = self
         accessibility.action = #selector(openAccessibility)
-        let ok = NSButton(title: "OK", target: self, action: #selector(dismiss))
+        let ok = NSButton(title: L("OK"), target: self, action: #selector(dismiss))
         ok.keyEquivalent = "\r"
         dontShow.target = self
         dontShow.action = #selector(toggleDontShow)
@@ -274,7 +274,7 @@ private final class RescueReportPanel: NSPanel {
     func update(lines: [DesktopRescue.Line], finished: Bool, needsAccessibility: Bool) {
         let head = finished ? "Your desktop is back. Turn a theme on again whenever you like."
                             : "Still working on the windows — one app is slow to answer."
-        text.stringValue = ([head, ""] + lines.map { "\($0.status.rawValue)  \($0.text)" }).joined(separator: "\n")
+        text.stringValue = ([L(head), ""] + lines.map { "\($0.status.rawValue)  \(L($0.text))" }).joined(separator: "\n")
         accessibility.isHidden = !needsAccessibility
         dontShow.state = AppSettings.shared.rescueReportShown ? .off : .on
         setContentSize(contentView?.fittingSize ?? frame.size)

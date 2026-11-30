@@ -196,7 +196,7 @@ final class ProgramGroupView: NSView {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.application]
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
-        panel.message = "Choose an application for the new shortcut"
+        panel.message = L("Choose an application for the new shortcut")
         guard panel.runModal() == .OK, let url = panel.url,
               let bid = Bundle(url: url)?.bundleIdentifier else { return }
         let name = url.deletingPathExtension().lastPathComponent
@@ -210,7 +210,7 @@ final class ProgramGroupView: NSView {
     private func changeIcon(_ entry: DockThemeConfig.DesktopIconEntry) {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.png, .jpeg, .tiff, .icns, .image]
-        panel.message = "Choose an icon image"
+        panel.message = L("Choose an icon image")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         custom.iconOverrides[entry.name] = url.path
         persist(); rebuildItems(); needsDisplay = true

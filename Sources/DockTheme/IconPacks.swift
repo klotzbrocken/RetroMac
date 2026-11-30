@@ -57,10 +57,10 @@ enum IconPackError: LocalizedError, Equatable {
     case noManifest, unreadableManifest(String), unknownFormat(Int), unknownTheme(String)
     var errorDescription: String? {
         switch self {
-        case .noManifest: return "The folder has no icons.json."
-        case .unreadableManifest(let why): return "icons.json cannot be read: \(why)"
-        case .unknownFormat(let f): return "icons.json is format \(f); this RetroMac reads format 1."
-        case .unknownTheme(let id): return "There is no theme \(id)."
+        case .noManifest: return L("The folder has no icons.json.")
+        case .unreadableManifest(let why): return String(format: L("icons.json cannot be read: %@"), why)
+        case .unknownFormat(let f): return String(format: L("icons.json is format %d; this RetroMac reads format 1."), f)
+        case .unknownTheme(let id): return String(format: L("There is no theme %@."), id)
         }
     }
 }

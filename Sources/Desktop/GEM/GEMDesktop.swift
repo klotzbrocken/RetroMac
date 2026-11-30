@@ -211,7 +211,7 @@ final class GEMDesktopController {
         panel.allowedContentTypes = [.application]
         panel.allowsMultipleSelection = true
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
-        panel.message = "Choose the applications to install on the desktop"
+        panel.message = L("Choose the applications to install on the desktop")
         NSApp.activate(ignoringOtherApps: true)
         guard panel.runModal() == .OK else { return }
         deskView?.pin(panel.urls, near: nil)
@@ -224,7 +224,7 @@ final class GEMDesktopController {
         panel.allowedContentTypes = [.application]
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = true
-        panel.message = "Choose an application, or a folder of applications, to add to APPS"
+        panel.message = L("Choose an application, or a folder of applications, to add to APPS")
         NSApp.activate(ignoringOtherApps: true)
         guard panel.runModal() == .OK else { return }
         GEMApps.located = Array(Set(GEMApps.located + panel.urls.map(\.path))).sorted()

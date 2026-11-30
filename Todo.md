@@ -18,9 +18,11 @@ Stand 30. November 2026. Seit 3.1.1 liegen 28 Commits lokal, nichts davon ist ge
 ## Japanisch (Anfrage maca1398, 30.11.)
 
 - [x] Grundlage: `L()`, `Resources/Localization/<lang>.lproj/Localizable.strings`, Sprachwahl in Einstellungen › Allgemein
-- [ ] Übrige Einstellungs-Tabs übersetzen (Themes, Shader, Desktop, Sounds, Favourite, Kamera, Spiele, Crashes, Shortcuts, Health, About)
-- [ ] Menüleisten-Menü, Setup-Assistent, What's New, Meldungen (NSAlert) in AppKit-Code
-- [ ] Japanische Texte von maca1398 gegenlesen lassen
+- [x] Übrige Einstellungs-Tabs übersetzen (Themes, Shader, Desktop, Sounds, Favourite, Kamera, Spiele, Crashes, Shortcuts, Health, About)
+- [x] Menüleisten-Menü, Setup-Assistent, What's New, Meldungen (NSAlert) in AppKit-Code
+- [ ] Japanische Texte von maca1398 gegenlesen lassen (1.572 Einträge, maschinell übersetzt)
+- [ ] Offen gebliebene Begriffe: „Control Strip“ als コントロールバー? „Active/Inactive“ einheitlich 有効/無効?
+- [ ] Theme-Beschreibungen aus theme.json und README-Fenster der Themes sind noch Englisch
 - [ ] Layout mit japanischem Text prüfen (Zeilenlängen, abgeschnittene Knöpfe)
 
 ## Stream-Player (Lastenheft Stream-Player)

@@ -89,8 +89,8 @@ enum OriginalSettings {
             AppearanceAdapter.setDarkMode((style as? String)?.lowercased() == "dark")
         }
         for app in refresh { _ = sb.killall(app) }
-        var lines = ["\(store.count) setting(s) put back as they were before RetroMac changed them."]
-        if failed > 0 { lines.append("\(failed) could not be written; Restore macOS defaults still can.") }
+        var lines = [String(format: L("%d setting(s) put back as they were before RetroMac changed them."), store.count)]
+        if failed > 0 { lines.append(String(format: L("%d could not be written; Restore macOS defaults still can."), failed)) }
         return lines
     }
 }
