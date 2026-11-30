@@ -4982,9 +4982,7 @@ final class DockView: NSView {
             MI(title: "My Pictures", icon: xpIcon("xp_pictures.png"), action: {
                 DesktopLauncher.openFolder(FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Pictures"))
             }),
-            MI(title: "My Music", icon: xpIcon("xp_music.png"), action: {
-                DesktopLauncher.openFolder(FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music"))
-            }),
+            MI(title: "My Music", icon: xpIcon("xp_music.png"), submenuItems: Self.musicStreams(icon: xpIcon("xp_music.png"))),
             MI(title: "My Computer", icon: xpIcon("xp_mycomputer.png"), action: {
                 DesktopLauncher.openFolder(URL(fileURLWithPath: "/"))
             }, isBold: true),
@@ -5044,6 +5042,21 @@ final class DockView: NSView {
         panel.showXP(data: data, at: pt, in: self, startButtonRect: startButtonFrame)
     }
 
+    /// My Music in the Start menus: the TV bookmarks, each opening its stream in the stream window,
+    /// and the Music folder itself after them.
+    static func musicStreams(icon: NSImage?) -> [StartMenuPanel.MenuItem] {
+        typealias MI = StartMenuPanel.MenuItem
+        var items = AppSettings.shared.tvBookmarks.map { b -> MI in
+            let id = b.id.uuidString
+            return MI(title: b.name, icon: icon, action: { NotificationCenter.default.post(name: .init("openTVBookmark"), object: id) })
+        }
+        if !items.isEmpty { items.append(MI(separator: true)) }
+        items.append(MI(title: "Open Music Folder", icon: icon, action: {
+            DesktopLauncher.openFolder(FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Music"))
+        }))
+        return items
+    }
+
     /// Longhorn 4051's left column: Internet and E-mail on top with the role in bold over the
     /// real program (the default browser and mail app), a rule, then the pinned apps.
     private static func longhornPinned(_ pinned: [StartMenuPanel.MenuItem]) -> [StartMenuPanel.MenuItem] {
@@ -5076,7 +5089,7 @@ final class DockView: NSView {
             MI(title: "Photos and Videos", icon: icon("lh_photos.png"), action: folder(home.appendingPathComponent("Pictures")), isBold: true),
             MI(title: "Contacts", icon: icon("messenger.png"), action: app("/System/Applications/Contacts.app"), isBold: true),
             MI(title: "Games", icon: icon("lh_folder.png"), action: { GameLibraryWindowController.shared.show(tab: .games) }, isBold: true),
-            MI(title: "Music", icon: icon("lh_music.png"), action: folder(home.appendingPathComponent("Music")), isBold: true),
+            MI(title: "Music", icon: icon("lh_music.png"), submenuItems: Self.musicStreams(icon: icon("lh_music.png")), isBold: true),
             MI(title: "Computer", icon: icon("lh_computer.png"), action: folder(URL(fileURLWithPath: "/")), isBold: true),
             MI(separator: true),
             MI(title: "Control Panel", icon: icon("lh_controlpanel.png"), action: pane("")),
@@ -5328,6 +5341,9 @@ final class DockView: NSView {
         if docItems.isEmpty {
             docItems.append(MI(title: "(empty)"))
         }
+        // My Music at the head of Documents, with the streams in it, as 98 and Me kept it in My Documents.
+        docItems.insert(contentsOf: [MI(title: "My Music", icon: win98Icon("menu-documents.png"), submenuItems: Self.musicStreams(icon: win98Icon("menu-internet.png"))),
+                                     MI(separator: true)], at: 0)
 
         // Settings submenu items
         let settingsSubItems: [MI] = [

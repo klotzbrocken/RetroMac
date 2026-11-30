@@ -7,6 +7,9 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### New
 
+- **Streams under My Music.** In the Start menus of Windows 95, 98, Me, 2000, XP and Longhorn, My
+  Music (Music in Longhorn's) lists your TV bookmarks; one click opens the stream, and the Music
+  folder itself is at the end of the list. In 95 to 2000 it heads the Documents menu.
 - **Streams in the desktop's own media player.** Settings › TV now offers two windows: the normal
   window, and the theme player — the media player of the active desktop drawn round the stream.
   Windows 95 has its Media Player, measured off a running copy: the navy caption, the File, Edit,
@@ -66,6 +69,8 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### Fixed
 
+- **Windows XP's taskbar** is 36 points tall like Longhorn's, with 24-point icons; at 44 points its
+  green Start button stood out far larger than Longhorn's, Vista's and 7's.
 - **Windows Sidebar after standby.** The Sidebar of Vista and Longhorn could be gone after the Mac woke up; it now loads itself again and comes back in place.
 
 ## 3.1.1

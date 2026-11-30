@@ -38,8 +38,8 @@
     }
   ],
   "dock": {
-    "height": 44,
-    "iconSize": 32,
+    "height": 36,
+    "iconSize": 24,
     "padding": 6,
     "spacing": 4,
     "cornerRadius": 0,

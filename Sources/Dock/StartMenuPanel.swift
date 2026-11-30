@@ -479,6 +479,14 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
         case .right(let idx):
             let item = data.rightItems[idx]
             guard !item.isSeparator else { return }
+            // A folder of the right column (My Music's streams): its list beside the row, the menu stays.
+            if let sub = item.submenuItems, !sub.isEmpty {
+                if submenuPanel != nil { dismissSubmenu(); return }
+                let row = rightRowRect(idx)
+                submenuPanel = makeProgramsFlyout(items: sub, style: .xp, bottomLeft: NSPoint(x: row.maxX, y: row.minY),
+                                                  in: self, onDismiss: { [weak self] in self?.onDismiss?() })
+                return
+            }
             item.action?()
             onDismiss?()
         case .allPrograms:
@@ -570,6 +578,17 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
         submenuPanel = makeProgramsFlyout(items: items, style: .xp,
                                           bottomLeft: NSPoint(x: row.maxX, y: row.minY),
                                           in: self, onDismiss: { [weak self] in self?.onDismiss?() })
+    }
+
+    /// Row `idx` of the right column, walked as the drawing walks it.
+    private func rightRowRect(_ idx: Int) -> NSRect {
+        var y = borderWidth + footerHeight + contentHeight
+        for (i, item) in data.rightItems.enumerated() {
+            let h = item.isSeparator ? separatorHeight : itemHeight
+            y -= h
+            if i == idx { return NSRect(x: borderWidth + leftColumnWidth, y: y, width: bounds.width - borderWidth * 2 - leftColumnWidth, height: h) }
+        }
+        return .zero
     }
 
     /// The "All Programs" row, walked the same way `hitSection` walks it so the flyout is
@@ -881,6 +900,11 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
             let textSize = (item.title as NSString).size(withAttributes: attrs)
             let textY = itemRect.midY - textSize.height / 2
             (item.title as NSString).draw(at: NSPoint(x: textX, y: textY), withAttributes: attrs)
+            if item.submenuItems?.isEmpty == false {   // a folder: the small black arrow at the right
+                textColor.setFill()
+                let ax = itemRect.maxX - 10, ay = itemRect.midY
+                let tri = NSBezierPath(); tri.move(to: NSPoint(x: ax, y: ay - 4)); tri.line(to: NSPoint(x: ax + 4, y: ay)); tri.line(to: NSPoint(x: ax, y: ay + 4)); tri.close(); tri.fill()
+            }
         }
 
         // 6. Footer — blue gradient with Log Off / Turn Off Computer
