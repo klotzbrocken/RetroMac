@@ -6,6 +6,7 @@ import XCTest
 final class StreamPlayerTests: XCTestCase {
     func testOnlyThemesWithAPlayerGetOne() {
         XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.microsoft.windows95") == Win95MediaPlayerSkin.self)
+        XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.microsoft.windows98") == WMP64Skin.self)
         for id in ["com.retromac.apple.mountainlion", "com.retromac.microsoft.longhorn4051", nil] {
             XCTAssertNil(StreamPlayerSkinView.type(forThemeID: id), "\(id ?? "no theme") keeps the normal window")
         }
@@ -20,6 +21,22 @@ final class StreamPlayerTests: XCTestCase {
         skin.layout()
         XCTAssertEqual(skin.media.frame, NSRect(x: 6, y: 44, width: 388, height: 319 - 77 - 46))
         XCTAssertGreaterThanOrEqual(skin.minimumSize.width, 400, "the three button groups and the status field fit")
+    }
+
+    func testWMP64MatchesTheCapture() {
+        let skin = WMP64Skin(media: NSView())
+        // laufzeit/win98-film.png: the window is 294 × 370 round a black well of 284 × 126.
+        XCTAssertEqual(skin.frameSize(forMedia: NSSize(width: 284, height: 126)), NSSize(width: 294, height: 370))
+        skin.frame = NSRect(x: 0, y: 0, width: 294, height: 370)
+        skin.layout()
+        XCTAssertEqual(skin.media.frame, NSRect(x: 5, y: 67, width: 284, height: 126))
+        // Growing the window grows only the picture; the frame round it stays the same.
+        skin.frame.size = skin.frameSize(forMedia: NSSize(width: 640, height: 360))
+        skin.layout()
+        XCTAssertEqual(skin.media.frame.size, NSSize(width: 640, height: 360))
+        XCTAssertEqual(skin.minimumSize.width, 294, "the transport row and the volume wedge fit side by side")
+        XCTAssertGreaterThan(skin.frameSize(forMedia: .zero).height, 0)
+        XCTAssertLessThanOrEqual(skin.minimumSize.height, 370)
     }
 
     func testNewInstallationsOpenTheNormalWindow() {

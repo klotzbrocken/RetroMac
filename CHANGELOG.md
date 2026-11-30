@@ -12,7 +12,10 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   Windows 95 has its Media Player, measured off a running copy: the navy caption, the File, Edit,
   Device, Scale and Help menus, the film in its sunken well, the track with its pointed thumb and
   scale (only when the stream can be wound), the three groups of grey buttons that press in, and
-  the status field with the time or "Live". A stream's context menu switches one window between the
+  the status field with the time or "Live". Windows 98 has Windows Media Player 6.4: the picture in
+  its black well, the thin seek bar, the flat buttons that rise under the pointer with Play checked
+  while it plays, the volume wedge, and the black Show, Clip and status panels where loading and
+  buffering are reported, so the picture stays free. A stream's context menu switches one window between the
   two without the sound or the picture starting again, and a theme change re-dresses an open
   window. Space plays and pauses, the arrows wind and set the volume, Escape leaves full screen.
   The TV tube and its downloadable bezels are gone: the TV entry in the menu, the Start menu's and
