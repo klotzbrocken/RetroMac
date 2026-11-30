@@ -123,10 +123,40 @@ enum RetroFrameTheme {
         document.body.classList.toggle('brushed',\(on));
         var l=document.getElementById('rm-lion');
         if(!l){l=document.createElement('style');l.id='rm-lion';l.textContent=`\(lionCSS)`;document.head.appendChild(l);}
-        document.body.classList.toggle('lion',\(key == "snowleopard" && SnowLeopardChrome.lion));})();
+        document.body.classList.toggle('lion',\(key == "snowleopard" && SnowLeopardChrome.lion));
+        var g=document.getElementById('rm-slate');
+        if(!g){g=document.createElement('style');g.id='rm-slate';g.textContent=`\(slateCSS)`;document.head.appendChild(g);}
+        document.body.classList.toggle('slate',\(key == "winxp" && isLonghorn));})();
         """
         return js
     }
+
+    /// Longhorn 4051's Slate over the widgets' Luna: the graphite frame, the caption that changes
+    /// brightness across its width, and the drawn Slate caption buttons (Resources/Chrome/slate).
+    /// Each widget names its XP caption a little differently; all of the names are covered.
+    private static let slateCSS = """
+    body.slate.theme-winxp #win,body.slate.theme-winxp .window{background:#4C4F4D!important;}
+    body.slate.theme-winxp .xp-title,body.slate.theme-winxp .xp-caption{
+      background:linear-gradient(to bottom,rgba(255,255,255,.22),rgba(0,0,0,.18)),
+        linear-gradient(to right,#4B504D 0%,#8A8C87 30%,#A6A5A6 43%,#A6A6A8 56%,#8B8C86 68%,#737476 81%,#555756 100%)!important;
+      box-shadow:none!important;}
+    body.slate.theme-winxp.inactive .xp-title,body.slate.theme-winxp.inactive .xp-caption{opacity:.85;}
+    body.slate.theme-winxp .xp-close,body.slate.theme-winxp .xp-min,body.slate.theme-winxp .xp-max,
+    body.slate.theme-winxp #xpclose,body.slate.theme-winxp #xpmin,body.slate.theme-winxp #xpmax{
+      background-color:transparent!important;border:none!important;box-shadow:none!important;
+      background-size:21px 21px!important;background-repeat:no-repeat!important;background-position:center!important;}
+    body.slate.theme-winxp .xp-close::before,body.slate.theme-winxp .xp-close::after,body.slate.theme-winxp .xp-min::before,
+    body.slate.theme-winxp .xp-min::after,body.slate.theme-winxp .xp-max::before,body.slate.theme-winxp .xp-max::after{content:none!important;}
+    body.slate.theme-winxp .xp-close,body.slate.theme-winxp #xpclose{background-image:-webkit-image-set(url(../../Chrome/slate/close.png) 1x,url(../../Chrome/slate/close@2x.png) 2x)!important;}
+    body.slate.theme-winxp .xp-close:hover,body.slate.theme-winxp #xpclose:hover{background-image:-webkit-image-set(url(../../Chrome/slate/close-hover.png) 1x,url(../../Chrome/slate/close-hover@2x.png) 2x)!important;}
+    body.slate.theme-winxp .xp-close:active,body.slate.theme-winxp #xpclose:active{background-image:-webkit-image-set(url(../../Chrome/slate/close-active.png) 1x,url(../../Chrome/slate/close-active@2x.png) 2x)!important;}
+    body.slate.theme-winxp .xp-min,body.slate.theme-winxp #xpmin{background-image:-webkit-image-set(url(../../Chrome/slate/min.png) 1x,url(../../Chrome/slate/min@2x.png) 2x)!important;}
+    body.slate.theme-winxp .xp-min:hover,body.slate.theme-winxp #xpmin:hover{background-image:-webkit-image-set(url(../../Chrome/slate/min-hover.png) 1x,url(../../Chrome/slate/min-hover@2x.png) 2x)!important;}
+    body.slate.theme-winxp .xp-min:active,body.slate.theme-winxp #xpmin:active{background-image:-webkit-image-set(url(../../Chrome/slate/min-active.png) 1x,url(../../Chrome/slate/min-active@2x.png) 2x)!important;}
+    body.slate.theme-winxp .xp-max,body.slate.theme-winxp #xpmax{background-image:-webkit-image-set(url(../../Chrome/slate/max.png) 1x,url(../../Chrome/slate/max@2x.png) 2x)!important;}
+    body.slate.theme-winxp .xp-max:hover,body.slate.theme-winxp #xpmax:hover{background-image:-webkit-image-set(url(../../Chrome/slate/max-hover.png) 1x,url(../../Chrome/slate/max-hover@2x.png) 2x)!important;}
+    body.slate.theme-winxp .xp-max:active,body.slate.theme-winxp #xpmax:active{background-image:-webkit-image-set(url(../../Chrome/slate/max-active.png) 1x,url(../../Chrome/slate/max-active@2x.png) 2x)!important;}
+    """
 
     /// 10.9's caption over the widgets' 10.6 one, the same values SnowLeopardChrome draws.
     /// CPU Monitor's page is scaled 5/3 (it has .mx-btn lights), so its lines are too.

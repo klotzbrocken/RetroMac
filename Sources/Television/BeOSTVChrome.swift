@@ -236,6 +236,7 @@ final class WinXPTVChromeView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
+        if RetroFrameTheme.isLonghorn { return drawSlate() }
         fill(bounds, frameBlue)   // 4px sizing frame shows around the inset content
         let bar = barRect
         vgrad(bar, NSColor(calibratedRed: 0.035, green: 0.592, blue: 1.0, alpha: 1),
@@ -268,6 +269,26 @@ final class WinXPTVChromeView: NSView {
         let attrs: [NSAttributedString.Key: Any] = [.font: titleFont, .foregroundColor: NSColor.white]
         let s = title.size(withAttributes: attrs)
         title.draw(at: NSPoint(x: sysi.maxX + 6, y: bar.midY - s.height / 2), withAttributes: attrs)
+    }
+
+    /// Longhorn 4051's Slate: the graphite frame, the caption that changes brightness across its
+    /// width (the same stops as `TitleBarOverlayController.drawLuna`), the drawn Slate buttons.
+    private func drawSlate() {
+        fill(bounds, NSColor.fromHex("#4C4F4D"))
+        let bar = barRect
+        NSGradient(colors: ["#4B504D", "#8A8C87", "#A6A5A6", "#A6A6A8", "#8B8C86", "#737476", "#555756"].map { NSColor.fromHex($0) },
+                   atLocations: [0, 0.30, 0.43, 0.56, 0.68, 0.81, 1], colorSpace: .sRGB)?.draw(in: bar, angle: 0)
+        NSGradient(starting: NSColor(white: 0, alpha: 0.18), ending: NSColor(white: 1, alpha: 0.22))?.draw(in: bar, angle: 90)
+        tracker.reset()
+        tracker.add(.minimize, minRect, interactive: true)
+        tracker.add(.maximize, maxRect, interactive: true)
+        tracker.add(.close, closeRect, interactive: true)
+        for (k, r, base) in [(ChromeButtonKind.minimize, minRect, "min"), (.maximize, maxRect, "max"), (.close, closeRect, "close")] {
+            ChromeAssets.image(dir: "slate", base: base, state: tracker.state(for: k))?.draw(in: NSRect(x: r.minX, y: r.minY, width: btnS, height: btnS))
+        }
+        let attrs: [NSAttributedString.Key: Any] = [.font: titleFont, .foregroundColor: NSColor.white]
+        let s = title.size(withAttributes: attrs)
+        title.draw(at: NSPoint(x: 8, y: bar.midY - s.height / 2), withAttributes: attrs)
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? {
