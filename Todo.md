@@ -48,6 +48,11 @@ Stand 30. November 2026. Seit 3.1.1 liegen 28 Commits lokal, nichts davon ist ge
   - Zeitziffern in Monaco
   - Spulen springt ±10 s, statt beim Halten zu spulen
 - [ ] Alle Player: Schrift Tahoma statt MS Sans Serif.
+- [ ] **QuickTime X (Snow Leopard)**: ohne Referenzaufnahme aus dem Gedächtnis gebaut, nicht vermessen.
+  - Maße, Farben, Glyphen von Controller und Titelleiste gegen ein laufendes QuickTime Player 10.0 prüfen
+  - Ecken unten rund oder eckig?
+  - Controller lässt sich nicht verschieben (im Original frei über dem Film)
+  - Spulen springt ±10 s
 
 ## Rhapsody DR2 (Lastenheft 18)
 

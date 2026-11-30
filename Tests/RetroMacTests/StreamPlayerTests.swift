@@ -13,6 +13,7 @@ final class StreamPlayerTests: XCTestCase {
         }
         XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.apple.aqua-cheetah") == QuickTime5Skin.self)
         XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.microsoft.windowsme") == WMP7Skin.self)
+        XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.apple.snow-leopard") == QuickTimeXSkin.self)
         for id in ["com.retromac.apple.mountainlion", "com.retromac.microsoft.longhorn4051", nil] {
             XCTAssertNil(StreamPlayerSkinView.type(forThemeID: id), "\(id ?? "no theme") keeps the normal window")
         }
@@ -58,6 +59,20 @@ final class StreamPlayerTests: XCTestCase {
         XCTAssertEqual(skin.media.frame, NSRect(x: 104, y: 84, width: 640, height: 360))
         XCTAssertLessThanOrEqual(skin.minimumSize.width, 678)
         XCTAssertGreaterThanOrEqual(skin.minimumSize.height, 498, "the seven taskbar entries stay clear of the logo corner")
+    }
+
+    func testQuickTimeXIsTheFilmWithItsControlsOverIt() {
+        let skin = QuickTimeXSkin(media: NSView())
+        XCTAssertEqual(skin.frameSize(forMedia: NSSize(width: 640, height: 360)), NSSize(width: 640, height: 360), "no frame round the film")
+        skin.frame = NSRect(x: 0, y: 0, width: 640, height: 360)
+        skin.layout()
+        XCTAssertEqual(skin.media.frame, skin.bounds)
+        XCTAssertTrue(skin.subviews.last !== skin.media, "the bar and controller lie over the film")
+        skin.addSubview(skin.media)   // back from full screen
+        XCTAssertTrue(skin.subviews.last !== skin.media)
+        skin.state.isWeb = true
+        skin.layout()
+        XCTAssertEqual(skin.media.frame.minY, 22, "a web page starts under the bar")
     }
 
     func testStreamsOpenTheThemePlayerUnlessChosenOtherwise() {
