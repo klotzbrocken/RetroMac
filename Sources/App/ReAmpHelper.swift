@@ -45,11 +45,11 @@ enum ReAmpHelper {
         } else {
             // Ask user to download
             let alert = NSAlert()
-            alert.messageText = "Re:Amp not found"
-            alert.informativeText = "Re:Amp is a free Winamp-style music player for macOS.\n\nWould you like to download it?"
+            alert.messageText = L("Re:Amp not found")
+            alert.informativeText = L("Re:Amp is a free Winamp-style music player for macOS.\n\nWould you like to download it?")
             alert.alertStyle = .informational
-            alert.addButton(withTitle: "Download")
-            alert.addButton(withTitle: "Cancel")
+            alert.addButton(withTitle: L("Download"))
+            alert.addButton(withTitle: L("Cancel"))
 
             if alert.runModal() == .alertFirstButtonReturn {
                 NSWorkspace.shared.open(downloadURL)

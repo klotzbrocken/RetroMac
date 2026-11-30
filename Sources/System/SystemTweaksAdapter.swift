@@ -137,13 +137,13 @@ enum SystemTweaksAdapter {
 
     private static func askToRestart(_ apps: [NSRunningApplication]) {
         let alert = NSAlert()
-        alert.messageText = "Restart the open apps for the theme's window corners?"
-        alert.informativeText = "An app takes on this era's window corners when it starts, so the windows already open keep their rounded ones. RetroMac can quit the apps ticked below and open them again now. Each is asked to quit the normal way, so it can ask about unsaved work first. The Finder has the new corners already."
+        alert.messageText = L("Restart the open apps for the theme's window corners?")
+        alert.informativeText = L("An app takes on this era's window corners when it starts, so the windows already open keep their rounded ones. RetroMac can quit the apps ticked below and open them again now. Each is asked to quit the normal way, so it can ask about unsaved work first. The Finder has the new corners already.")
         alert.alertStyle = .informational
-        alert.addButton(withTitle: "Restart Apps")
-        alert.addButton(withTitle: "Not Now")
+        alert.addButton(withTitle: L("Restart Apps"))
+        alert.addButton(withTitle: L("Not Now"))
         alert.showsSuppressionButton = true
-        alert.suppressionButton?.title = "Don't ask again"
+        alert.suppressionButton?.title = L("Don't ask again")
 
         let boxes = apps.map { app -> NSButton in
             let b = NSButton(checkboxWithTitle: app.localizedName ?? app.bundleIdentifier ?? "App", target: nil, action: nil)

@@ -23,7 +23,7 @@ final class EmulatorInstaller {
 
         isInstalling = true
         let progressWindow = InstallProgressWindow.make(
-            title: "Installing \(emulator.displayName)…", detail: "Downloading \(emulator.displayName)…")
+            title: String(format: L("Installing %@…"), emulator.displayName), detail: String(format: L("Downloading %@…"), emulator.displayName))
 
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let self = self else { return }
@@ -41,7 +41,7 @@ final class EmulatorInstaller {
                 return
             }
 
-            DispatchQueue.main.async { InstallProgressWindow.update(progressWindow, detail: "Installing \(emulator.displayName)…") }
+            DispatchQueue.main.async { InstallProgressWindow.update(progressWindow, detail: String(format: L("Installing %@…"), emulator.displayName)) }
 
             // Extract → a local .app copy.
             let foundApp: URL?
@@ -94,10 +94,10 @@ final class EmulatorInstaller {
             progressWindow.close()
             if !success {
                 let alert = NSAlert()
-                alert.messageText = "Installation Failed"
-                alert.informativeText = "Could not install \(emulator.displayName). Please install manually."
-                alert.addButton(withTitle: "Open Website")
-                alert.addButton(withTitle: "Cancel")
+                alert.messageText = L("Installation Failed")
+                alert.informativeText = String(format: L("Could not install %@. Please install manually."), emulator.displayName)
+                alert.addButton(withTitle: L("Open Website"))
+                alert.addButton(withTitle: L("Cancel"))
                 if alert.runModal() == .alertFirstButtonReturn {
                     self?.openWebsite(emulator)
                 }

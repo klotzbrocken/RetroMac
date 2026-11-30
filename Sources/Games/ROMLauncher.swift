@@ -27,7 +27,7 @@ final class ROMLauncher {
         }
 
         guard FileManager.default.fileExists(atPath: rom.path) else {
-            showAlert(title: "ROM Not Found", message: "The ROM file could not be found at:\n\(rom.path)")
+            showAlert(title: L("ROM Not Found"), message: String(format: L("The ROM file could not be found at:\n%@"), rom.path))
             return
         }
 
@@ -268,10 +268,10 @@ final class ROMLauncher {
     private func autoInstallAndLaunch(emulator: EmulatorType, rom: ROMEntry) {
         let systems = emulator.supportedSystems.map(\.shortName).joined(separator: ", ")
         let alert = NSAlert()
-        alert.messageText = "Install \(emulator.displayName)?"
-        alert.informativeText = "\(emulator.displayName) is required to play \(systems) games.\n\nIt will be downloaded and installed automatically.\n\nmacOS will verify this app on first launch."
-        alert.addButton(withTitle: "Install \(emulator.displayName)")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = String(format: L("Install %@?"), emulator.displayName)
+        alert.informativeText = String(format: L("%@ is required to play %@ games.\n\nIt will be downloaded and installed automatically.\n\nmacOS will verify this app on first launch."), emulator.displayName, systems)
+        alert.addButton(withTitle: String(format: L("Install %@"), emulator.displayName))
+        alert.addButton(withTitle: L("Cancel"))
 
         guard alert.runModal() == .alertFirstButtonReturn else { return }
 
@@ -287,10 +287,10 @@ final class ROMLauncher {
 
     private func showEmulatorNotInstalled(_ emulator: EmulatorType) {
         let alert = NSAlert()
-        alert.messageText = "\(emulator.displayName) Not Installed"
-        alert.informativeText = "Install \(emulator.displayName) to play \(emulator.supportedSystems.map(\.shortName).joined(separator: ", ")) games.\n\nDownload: \(emulator.websiteURL)"
-        alert.addButton(withTitle: "Open Website")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = String(format: L("%@ Not Installed"), emulator.displayName)
+        alert.informativeText = String(format: L("Install %@ to play %@ games.\n\nDownload: %@"), emulator.displayName, emulator.supportedSystems.map(\.shortName).joined(separator: ", "), emulator.websiteURL)
+        alert.addButton(withTitle: L("Open Website"))
+        alert.addButton(withTitle: L("Cancel"))
 
         if alert.runModal() == .alertFirstButtonReturn {
             if let url = URL(string: emulator.websiteURL) {
@@ -303,7 +303,7 @@ final class ROMLauncher {
         let alert = NSAlert()
         alert.messageText = title
         alert.informativeText = message
-        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: L("OK"))
         alert.runModal()
     }
 }

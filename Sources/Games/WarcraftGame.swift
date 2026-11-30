@@ -320,18 +320,18 @@ enum WarcraftGame {
 
     static func launch(_ title: Title) {
         guard let engine = engineURL, FileManager.default.isExecutableFile(atPath: engine.path) else {
-            alert("\(title.displayName) engine missing",
-                  "The Stratagus engine was not bundled with this build.")
+            alert(String(format: L("%@ engine missing"), title.displayName),
+                  L("The Stratagus engine was not bundled with this build."))
             return
         }
         guard hasExtractedData(title) else {
-            alert("No \(title.displayName) data configured",
-                  "Choose your extracted \(title.displayName) data folder in Settings → Games.")
+            alert(String(format: L("No %@ data configured"), title.displayName),
+                  String(format: L("Choose your extracted %@ data folder in Settings → Games."), title.displayName))
             return
         }
         guard let run = prepareRuntime(title) else {
-            alert("Could not prepare \(title.displayName)",
-                  "The game data folder could not be combined with the bundled game logic.")
+            alert(String(format: L("Could not prepare %@"), title.displayName),
+                  L("The game data folder could not be combined with the bundled game logic."))
             return
         }
         let user = userStateDir(title)
@@ -392,7 +392,7 @@ enum WarcraftGame {
             startShaderOverlay(pid: p.processIdentifier)
         } catch {
             print("[Warcraft] Launch failed: \(error)")
-            alert("Could not launch \(title.displayName)", "\(error.localizedDescription)")
+            alert(String(format: L("Could not launch %@"), title.displayName), error.localizedDescription)
         }
     }
 

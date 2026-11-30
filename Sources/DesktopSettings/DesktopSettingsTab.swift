@@ -13,7 +13,7 @@ struct DesktopSettingsTab: View {
 
     /// Per-theme storage key; matches what DesktopIconsController persists under.
     private var themeKey: String { ThemeManager.shared.activeTheme?.config.settingsKey ?? "" }
-    private var themeName: String { ThemeManager.shared.activeTheme?.name ?? "No theme" }
+    private var themeName: String { ThemeManager.shared.activeTheme?.name ?? L("No theme") }
     private var themeConfig: DockThemeConfig? { ThemeManager.shared.activeTheme?.config }
 
     /// Icons the theme itself defines, plus anything the user added by hand.
@@ -63,7 +63,7 @@ struct DesktopSettingsTab: View {
     // MARK: - Wallpaper
 
     private var wallpaperCard: some View {
-        RMCard(title: "Wallpaper", subtitle: "Applies to \(themeName).", bodyPadding: 0) {
+        RMCard(title: "Wallpaper", subtitle: String(format: L("Applies to %@."), themeName), bodyPadding: 0) {
             VStack(spacing: 0) {
                 RMRow(label: "Keep my wallpaper",
                       hint: "The theme leaves your desktop picture alone: a live-wallpaper app or macOS\u{2019}s own stays.") {
@@ -135,7 +135,7 @@ struct DesktopSettingsTab: View {
                 // and every other family draws a bar of its own.
                 if let cfg = themeConfig, ThemeManager.menuBarStyle(for: cfg) != nil {
                     RMRow(label: "Tint the menu bar",
-                          hint: "Paints a strip of \(themeName)'s bar colour into the top of the wallpaper, behind the translucent menu bar.") {
+                          hint: String(format: L("Paints a strip of %@'s bar colour into the top of the wallpaper, behind the translucent menu bar."), themeName)) {
                         Toggle("", isOn: $settings.menuBarTint)
                             .toggleStyle(.switch)
                             .tint(.rmAccent)
@@ -175,7 +175,7 @@ struct DesktopSettingsTab: View {
     private func chooseWallpaper() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.image]
-        panel.message = "Choose a wallpaper image"
+        panel.message = L("Choose a wallpaper image")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         settings.themeCustomWallpaper[themeKey] = url.path
         ThemeManager.shared.applyWallpaper()
@@ -205,7 +205,7 @@ struct DesktopSettingsTab: View {
                     }
                     if hiddenCount > 0 {
                         RMRow(label: "Restore hidden icons",
-                              hint: "\(hiddenCount) hidden on \(themeName).",
+                              hint: String(format: L("%d hidden on %@."), hiddenCount, themeName),
                               isLast: true) {
                             Button("Restore all") { restoreAll() }
                                 .buttonStyle(RMGhostButtonStyle())
@@ -312,7 +312,7 @@ struct DesktopSettingsTab: View {
                             Divider()
                             ForEach(AgentCatalog.all, id: \.self) { name in
                                 Text(AgentCatalog.isAvailable(name) ? AgentCatalog.title(name)
-                                                                    : "\(AgentCatalog.title(name)) — download").tag(name)
+                                                                    : String(format: L("%@ — download"), AgentCatalog.title(name))).tag(name)
                             }
                         }
                         .labelsHidden().pickerStyle(.menu).frame(width: 220)
@@ -357,11 +357,11 @@ struct DesktopSettingsTab: View {
     }
 
     private var companionHint: String {
-        if let name = companion.downloading { return "Downloading \(AgentCatalog.title(name))…" }
+        if let name = companion.downloading { return String(format: L("Downloading %@…"), AgentCatalog.title(name)) }
         switch settings.companion.character {
         case "theme":
             return CompanionController.themeCharacter(ThemeManager.shared.activeTheme?.config.name)
-                .map { "Now: \(AgentCatalog.title($0)). Clippy on Windows themes, Rover on XP once downloaded." }
+                .map { String(format: L("Now: %@. Clippy on Windows themes, Rover on XP once downloaded."), AgentCatalog.title($0)) }
                 ?? "Clippy on the Windows themes, Rover on XP once downloaded; nobody on the others."
         case "sheep": return "Walks on the Windows 95, 98, Me and XP taskbars."
         case "off": return "Clippy and The Genius come with RetroMac; the others download when picked."

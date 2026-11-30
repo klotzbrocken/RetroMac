@@ -57,7 +57,7 @@ struct CrashesTab: View {
                               stacked: true) {
                             Picker("", selection: $settings.crashIntensity) {
                                 ForEach(CrashScheduler.Intensity.allCases, id: \.rawValue) { level in
-                                    Text(level.title).tag(level.rawValue)
+                                    Text(L(level.title)).tag(level.rawValue)
                                 }
                             }
                             .labelsHidden().frame(width: 300)
@@ -71,7 +71,7 @@ struct CrashesTab: View {
                 }
 
                 RMCard(title: "Crash now",
-                       subtitle: era.map { "The active theme is \($0.displayName)." }
+                       subtitle: era.map { String(format: L("The active theme is %@."), $0.displayName) }
                        ?? "Activate a theme that can crash to try one.") {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack {
@@ -91,7 +91,7 @@ struct CrashesTab: View {
                         if !holdReason.isEmpty {
                             // Say why nothing happened, where the button is. A button that
                             // silently does nothing is indistinguishable from a broken one.
-                            Text(holdReason)
+                            Text(L(holdReason))
                                 .font(.rmCaption).foregroundColor(.orange)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -228,7 +228,7 @@ struct CrashesTab: View {
         }
         holdReason = ""
         // Get out of the way first: a crash screen over the Settings window looks like a bug.
-        NSApp.windows.first { $0.title == "RetroMac Settings" }?.orderOut(nil)
+        NSApp.windows.first { $0.title == "RetroMac Settings" || $0.title == L("RetroMac Settings") }?.orderOut(nil)
         let countdown = isParty ? settings.crashCountdown : 0
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
             CrashScheduler.shared.fire(scenarioID: id, source: .manual, countdown: countdown)

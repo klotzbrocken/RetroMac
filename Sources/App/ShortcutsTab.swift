@@ -69,7 +69,7 @@ struct ShortcutsTab: View {
             VStack(spacing: 0) {
                 HotkeyRow(
                     label: "Switch windows",
-                    hint: (theme.map { "\($0.config.name): " } ?? "") + cap.summary + " Add Shift to go the other way.",
+                    hint: (theme.map { "\($0.config.name): " } ?? "") + L(cap.summary) + L(" Add Shift to go the other way."),
                     hotkeyCode: settings.switcherHotkeyCode,
                     hotkeyModifiers: settings.switcherHotkeyModifiers,
                     isLast: !cap.isAvailable,
@@ -333,12 +333,12 @@ private struct HotkeyRow: View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(label)
+                    Text(L(label))
                         .font(.system(size: 13, weight: .medium))
                         .tracking(-0.05)
                         .foregroundColor(.rmTextPrimary)
                     if let hint = hint {
-                        Text(hint)
+                        Text(L(hint))
                             .font(.rmSecondary)
                             .foregroundColor(.rmTextSecondary)
                             .lineSpacing(1.4)

@@ -93,15 +93,10 @@ final class VirtualCameraManager: NSObject, ObservableObject {
             logger.error("Camera permission denied — showing alert")
             DispatchQueue.main.async {
                 let alert = NSAlert()
-                alert.messageText = "Camera Permission"
-                alert.informativeText = """
-                    After an update you need to re-grant Camera access:
-
-                    1. Remove RetroMac with the minus (\u{2212}) button
-                    2. Re-add RetroMac with the plus (+) button
-                    """
-                alert.addButton(withTitle: "Open System Settings")
-                alert.addButton(withTitle: "Cancel")
+                alert.messageText = L("Camera Permission")
+                alert.informativeText = L("After an update you need to re-grant Camera access:\n\n1. Remove RetroMac with the minus (\u{2212}) button\n2. Re-add RetroMac with the plus (+) button")
+                alert.addButton(withTitle: L("Open System Settings"))
+                alert.addButton(withTitle: L("Cancel"))
                 if alert.runModal() == .alertFirstButtonReturn {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera") {
                         NSWorkspace.shared.open(url)
@@ -522,12 +517,8 @@ extension VirtualCameraManager: OSSystemExtensionRequestDelegate {
             self.startAfterActivation = false
             NotificationCenter.default.post(name: .virtualCameraStateChanged, object: nil)
             self.showActivationAlert(
-                title: "Allow RetroMac’s Camera Extension",
-                body: """
-                    macOS needs you to approve the virtual-camera extension before it can turn on.
-
-                    Open System Settings → General → Login Items & Extensions → Camera Extensions and enable “RetroMac”, then switch the virtual camera on again.
-                    """,
+                title: L("Allow RetroMac’s Camera Extension"),
+                body: L("macOS needs you to approve the virtual-camera extension before it can turn on.\n\nOpen System Settings → General → Login Items & Extensions → Camera Extensions and enable “RetroMac”, then switch the virtual camera on again."),
                 openExtensions: true
             )
         }
@@ -539,8 +530,8 @@ extension VirtualCameraManager: OSSystemExtensionRequestDelegate {
         let alert = NSAlert()
         alert.messageText = title
         alert.informativeText = body
-        alert.addButton(withTitle: "Open System Settings")
-        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: L("Open System Settings"))
+        alert.addButton(withTitle: L("OK"))
         if alert.runModal() == .alertFirstButtonReturn {
             let urlString = openExtensions
                 ? "x-apple.systempreferences:com.apple.ExtensionsPreferences"
@@ -572,8 +563,8 @@ extension VirtualCameraManager: OSSystemExtensionRequestDelegate {
                 self.startAfterActivation = false
                 NotificationCenter.default.post(name: .virtualCameraStateChanged, object: nil)
                 self.showActivationAlert(
-                    title: "Restart to finish enabling the camera",
-                    body: "macOS will finish installing RetroMac’s virtual-camera extension after you restart your Mac. Once you’re back, switch the virtual camera on again.",
+                    title: L("Restart to finish enabling the camera"),
+                    body: L("macOS will finish installing RetroMac’s virtual-camera extension after you restart your Mac. Once you’re back, switch the virtual camera on again."),
                     openExtensions: false
                 )
             }
@@ -590,12 +581,8 @@ extension VirtualCameraManager: OSSystemExtensionRequestDelegate {
             self.startAfterActivation = false
             NotificationCenter.default.post(name: .virtualCameraStateChanged, object: nil)
             self.showActivationAlert(
-                title: "Couldn’t enable the virtual camera",
-                body: """
-                    The camera extension failed to activate (\(ns.localizedDescription)).
-
-                    Make sure “RetroMac” is enabled under System Settings → General → Login Items & Extensions → Camera Extensions. If it still fails, restarting your Mac usually resolves it.
-                    """,
+                title: L("Couldn’t enable the virtual camera"),
+                body: String(format: L("The camera extension failed to activate (%@).\n\nMake sure “RetroMac” is enabled under System Settings → General → Login Items & Extensions → Camera Extensions. If it still fails, restarting your Mac usually resolves it."), ns.localizedDescription),
                 openExtensions: true
             )
         }

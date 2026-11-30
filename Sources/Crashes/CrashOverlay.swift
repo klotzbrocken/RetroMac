@@ -153,7 +153,7 @@ final class CrashView: NSView {
             // The name is there so a demo can see WHICH failure came up — and so "it always
             // shows the same one" becomes a checkable statement instead of an impression.
             badgeName = name
-            let text = name.map { "simulated crash · \($0)" } ?? "simulated crash"
+            let text = name.map { String(format: L("simulated crash · %@"), $0) } ?? L("simulated crash")
             let l = NSTextField(labelWithString: text)
             l.font = .systemFont(ofSize: 12, weight: .semibold)
             l.textColor = NSColor(srgbRed: 1.0, green: 0.25, blue: 0.22, alpha: 1)

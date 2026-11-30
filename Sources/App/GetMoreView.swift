@@ -64,8 +64,8 @@ struct GetMoreView: View {
                         Image(systemName: perk.icon)
                             .font(.system(size: 18)).foregroundStyle(perk.tint).frame(width: 26)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(perk.title).font(.body.weight(.medium))
-                            Text(perk.subtitle).font(.caption).foregroundStyle(.secondary)
+                            Text(L(perk.title)).font(.body.weight(.medium))
+                            Text(L(perk.subtitle)).font(.caption).foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: 0)

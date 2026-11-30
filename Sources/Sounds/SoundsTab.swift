@@ -14,12 +14,12 @@ struct SoundsTab: View {
     var body: some View {
         VStack(spacing: 0) {
             Picker("Section", selection: $section) {
-                ForEach(Sec.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(Sec.allCases) { Text(L($0.rawValue)).tag($0) }
             }
             .pickerStyle(.segmented).labelsHidden()
             .accessibilityRepresentation {
                 Picker("Sounds section", selection: $section) {
-                    ForEach(Sec.allCases) { Text($0.rawValue).tag($0) }
+                    ForEach(Sec.allCases) { Text(L($0.rawValue)).tag($0) }
                 }
                 .pickerStyle(.menu)
             }
@@ -78,7 +78,7 @@ struct SoundsTab: View {
                     PercentSlider(value: $settings.sounds.volume)
                 }
                 RMRow(label: "Status", hint: status, isLast: true) {
-                    Button(engine.held ? "Resume" : "Pause all") { engine.held.toggle() }
+                    Button(L(engine.held ? "Resume" : "Pause all")) { engine.held.toggle() }
                         .buttonStyle(RMGhostButtonStyle())
                         .disabled(!settings.sounds.enabled)
                 }
@@ -122,7 +122,7 @@ struct SoundsTab: View {
             HStack(spacing: 10) {
                 Button("Preview") { engine.preview(m) }
                     .buttonStyle(RMGhostButtonStyle())
-                    .accessibilityLabel("Preview \(label.lowercased())")
+                    .accessibilityLabel(String(format: L("Preview %@"), L(label).lowercased()))
                 toggle(on)
             }
         }
@@ -144,7 +144,7 @@ struct SoundsTab: View {
                 }
                 RMRow(label: "Sound", stacked: true) {
                     Picker("", selection: $settings.sounds.keyboard.profile) {
-                        ForEach(KeyProfile.allCases, id: \.self) { Text($0.title).tag($0) }
+                        ForEach(KeyProfile.allCases, id: \.self) { Text(L($0.title)).tag($0) }
                     }
                     .pickerStyle(.segmented).labelsHidden().frame(width: 380)
                 }
@@ -178,7 +178,7 @@ struct SoundsTab: View {
                 }
                 RMRow(label: "Drive") {
                     Picker("", selection: $settings.sounds.drive.profile) {
-                        ForEach(DriveModule.profiles, id: \.id) { Text($0.name).tag($0.id) }
+                        ForEach(DriveModule.profiles, id: \.id) { Text(L($0.name)).tag($0.id) }
                     }
                     .labelsHidden().frame(width: 240)
                 }
@@ -198,11 +198,11 @@ struct SoundsTab: View {
                 if settings.sounds.drive.sensitivity == .custom {
                     RMRow(label: "Threshold", hint: String(format: "%.0f KB/s", settings.sounds.drive.customThreshold / 1000), stacked: true) {
                         Slider(value: thresholdKB, in: log10(20)...log10(20_000)).frame(width: 300)
-                            .accessibilityValue(String(format: "%.0f kilobytes per second", settings.sounds.drive.customThreshold / 1000))
+                            .accessibilityValue(String(format: L("%.0f kilobytes per second"), settings.sounds.drive.customThreshold / 1000))
                     }
                     RMRow(label: "Shortest access", hint: String(format: "%.0f ms", settings.sounds.drive.minDuration * 1000), stacked: true) {
                         Slider(value: $settings.sounds.drive.minDuration, in: 0.05...1).frame(width: 300)
-                            .accessibilityValue(String(format: "%.0f milliseconds", settings.sounds.drive.minDuration * 1000))
+                            .accessibilityValue(String(format: L("%.0f milliseconds"), settings.sounds.drive.minDuration * 1000))
                     }
                 }
                 RMRow(label: "Ambient", hint: "Plays light activity of its own, whatever the disk does.") {
@@ -221,14 +221,14 @@ struct SoundsTab: View {
                 RMRow(label: "Fan") { toggle($settings.sounds.fan.enabled) }
                 RMRow(label: "Kind", stacked: true) {
                     Picker("", selection: $settings.sounds.fan.profile) {
-                        ForEach(FanProfile.allCases, id: \.self) { Text($0.title).tag($0) }
+                        ForEach(FanProfile.allCases, id: \.self) { Text(L($0.title)).tag($0) }
                     }
                     .pickerStyle(.segmented).labelsHidden().frame(width: 280)
                 }
                 RMRow(label: "Base noise", hint: "A quiet whir even when the CPU is idle.") { toggle($settings.sounds.fan.baseNoise) }
-                RMRow(label: "Starts at", hint: String(format: "%.0f %% CPU load, smoothed", settings.sounds.fan.threshold * 100), stacked: true) {
+                RMRow(label: "Starts at", hint: String(format: L("%.0f %% CPU load, smoothed"), settings.sounds.fan.threshold * 100), stacked: true) {
                     Slider(value: $settings.sounds.fan.threshold, in: 0.1...0.9).frame(width: 300)
-                        .accessibilityValue(String(format: "%.0f percent CPU load", settings.sounds.fan.threshold * 100))
+                        .accessibilityValue(String(format: L("%.0f percent CPU load"), settings.sounds.fan.threshold * 100))
                 }
                 RMRow(label: "Loudest", stacked: true) { PercentSlider(value: $settings.sounds.fan.volume) }
                 RMRow(label: "Response", stacked: true) {
@@ -239,9 +239,9 @@ struct SoundsTab: View {
                     }
                     .pickerStyle(.segmented).labelsHidden().frame(width: 240)
                 }
-                RMRow(label: "Run-on", hint: String(format: "%.0f seconds to fall quiet", settings.sounds.fan.decay), stacked: true) {
+                RMRow(label: "Run-on", hint: String(format: L("%.0f seconds to fall quiet"), settings.sounds.fan.decay), stacked: true) {
                     Slider(value: $settings.sounds.fan.decay, in: 2...20, step: 1).frame(width: 300)
-                        .accessibilityValue(String(format: "%.0f seconds", settings.sounds.fan.decay))
+                        .accessibilityValue(String(format: L("%.0f seconds"), settings.sounds.fan.decay))
                 }
                 if settings.sounds.fan.enabled {
                     RMRow(label: "Last minute", hint: "CPU load (grey) and the fan's speed (accent).", stacked: true) {
@@ -287,7 +287,7 @@ struct SoundsTab: View {
 
     private func diag(_ label: String, _ value: String, last: Bool = false) -> some View {
         RMRow(label: label, isLast: last) {
-            Text(value).font(.rmSecondary).foregroundColor(.rmTextSecondary)
+            Text(L(value)).font(.rmSecondary).foregroundColor(.rmTextSecondary)
         }
     }
 
@@ -340,7 +340,7 @@ private struct FanChart: View {
         .background(Color.rmDivider.opacity(0.3))
         .accessibilityElement()
         .accessibilityLabel("Last minute, CPU load and fan speed")
-        .accessibilityValue(String(format: "CPU load %.0f percent, fan %.0f percent",
+        .accessibilityValue(String(format: L("CPU load %.0f percent, fan %.0f percent"),
                                    (fan.history.last?.cpu ?? 0) * 100, (fan.history.last?.fan ?? 0) * 100))
     }
 }

@@ -82,10 +82,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var captureModeDescription: String {
         guard let controller = overlayController else { return "—" }
         switch controller.captureMode {
-        case .fullScreen: return "Full Screen"
-        case .singleDisplay: return "Single Display"
-        case .singleWindow: return "Single Window"
-        case .desktopScope: return "Desktop (wallpaper + icons)"
+        case .fullScreen: return L("Full Screen")
+        case .singleDisplay: return L("Single Display")
+        case .singleWindow: return L("Single Window")
+        case .desktopScope: return L("Desktop (wallpaper + icons)")
         }
     }
 
@@ -521,11 +521,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             && NSScreen.screens.contains { $0.frame.intersects(window.frame) }
         guard !onScreen else { return }
         let alert = NSAlert()
-        alert.messageText = "RetroMac is running"
-        alert.informativeText = "macOS is not showing its icon in the menu bar — the menu bar may be full, or RetroMac is switched off under System Settings ▸ Menu Bar. Open RetroMac again from Applications to reach Settings, or give it a Dock icon."
-        alert.addButton(withTitle: "Show in Dock")
-        alert.addButton(withTitle: "Menu Bar Settings")
-        alert.addButton(withTitle: "OK")
+        alert.messageText = L("RetroMac is running")
+        alert.informativeText = L("macOS is not showing its icon in the menu bar — the menu bar may be full, or RetroMac is switched off under System Settings ▸ Menu Bar. Open RetroMac again from Applications to reach Settings, or give it a Dock icon.")
+        alert.addButton(withTitle: L("Show in Dock"))
+        alert.addButton(withTitle: L("Menu Bar Settings"))
+        alert.addButton(withTitle: L("OK"))
         NSApp.activate(ignoringOtherApps: true)
         switch alert.runModal() {
         case .alertFirstButtonReturn: AppSettings.shared.dockModeEnabled = true
@@ -542,7 +542,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard AppSettings.shared.dockModeEnabled else { return nil }
         let menu = NSMenu()
 
-        let themeItem = NSMenuItem(title: "Theme", action: nil, keyEquivalent: "")
+        let themeItem = NSMenuItem(title: L("Theme"), action: nil, keyEquivalent: "")
         let themeMenu = NSMenu()
         let active = ThemeManager.shared.activeTheme?.config.name
         for t in ThemeManager.shared.availableThemes {
@@ -554,22 +554,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         themeItem.submenu = themeMenu
         menu.addItem(themeItem)
-        let spaceItem = NSMenuItem(title: "Theme Only on This Space", action: #selector(toggleThemeOnThisSpace), keyEquivalent: "")
+        let spaceItem = NSMenuItem(title: L("Theme Only on This Space"), action: #selector(toggleThemeOnThisSpace), keyEquivalent: "")
         spaceItem.target = self
         spaceItem.state = AppSettings.shared.themeOnChosenSpaces && ThemeSpaces.shared.showsThemeHere ? .on : .off
         menu.addItem(spaceItem)
 
         menu.addItem(.separator())
-        let shader = NSMenuItem(title: "Shader", action: #selector(toggleOverlay), keyEquivalent: "")
+        let shader = NSMenuItem(title: L("Shader"), action: #selector(toggleOverlay), keyEquivalent: "")
         shader.target = self
         shader.state = isActive ? .on : .off
         menu.addItem(shader)
-        let cam = NSMenuItem(title: "Virtual Camera", action: #selector(toggleVirtualCamera), keyEquivalent: "")
+        let cam = NSMenuItem(title: L("Virtual Camera"), action: #selector(toggleVirtualCamera), keyEquivalent: "")
         cam.target = self
         cam.state = VirtualCameraManager.shared.isRunning ? .on : .off
         menu.addItem(cam)
         menu.addItem(.separator())
-        let settings = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: "")
+        let settings = NSMenuItem(title: L("Settings…"), action: #selector(openSettings), keyEquivalent: "")
         settings.target = self
         menu.addItem(settings)
         return menu
@@ -785,27 +785,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Sequoia), while NSImageView honours contentTintColor reliably. Clicks are
             // dispatched from mouseUp(with:) below, mirroring MenuToggleRowView.
             let gearConfig = NSImage.SymbolConfiguration(pointSize: 16, weight: .medium)
-            gearButton.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: "Settings")?
+            gearButton.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: L("Settings"))?
                 .withSymbolConfiguration(gearConfig)
             gearButton.contentTintColor = .secondaryLabelColor
-            gearButton.toolTip = "Settings"
+            gearButton.toolTip = L("Settings")
             addSubview(gearButton)
 
             // Quit icon — left of the gear
-            quitButton.image = NSImage(systemSymbolName: "power", accessibilityDescription: "Quit RetroMac")?
+            quitButton.image = NSImage(systemSymbolName: "power", accessibilityDescription: L("Quit RetroMac"))?
                 .withSymbolConfiguration(gearConfig)
             quitButton.contentTintColor = .secondaryLabelColor
-            quitButton.toolTip = "Quit RetroMac"
+            quitButton.toolTip = L("Quit RetroMac")
             addSubview(quitButton)
 
             // Retro Mode toggle — left of quit (image + tint set in update())
-            retroButton.toolTip = "Favourite — your favourite look in one click, distractions hidden"
+            retroButton.toolTip = L("Favourite — your favourite look in one click, distractions hidden")
             addSubview(retroButton)
 
             // Floating launcher — left of Retro Mode. It used to be a line at the very bottom
             // of the menu, below the setup assistant, where it read as an afterthought rather
             // than as the always-there way back into RetroMac that it is.
-            floatButton.toolTip = "Floating launcher button"
+            floatButton.toolTip = L("Floating launcher button")
             addSubview(floatButton)
 
             // Apply initial state
@@ -816,12 +816,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         func update(shaderOn: Bool, presetName: String, statusText: String, retroActive: Bool) {
             let retroConfig = NSImage.SymbolConfiguration(pointSize: 16, weight: .medium)
             retroButton.image = NSImage(systemSymbolName: retroActive ? "wand.and.stars.inverse" : "wand.and.stars",
-                                        accessibilityDescription: "Favourite")?.withSymbolConfiguration(retroConfig)
+                                        accessibilityDescription: L("Favourite"))?.withSymbolConfiguration(retroConfig)
             retroButton.contentTintColor = retroActive ? .controlAccentColor : .secondaryLabelColor
 
             let floatOn = AppSettings.shared.floatingLauncherEnabled
             floatButton.image = NSImage(systemSymbolName: floatOn ? "circle.dashed.inset.filled" : "circle.dashed",
-                                        accessibilityDescription: "Floating launcher button")?
+                                        accessibilityDescription: L("Floating launcher button"))?
                 .withSymbolConfiguration(retroConfig)
             floatButton.contentTintColor = floatOn ? .controlAccentColor : .secondaryLabelColor
 
@@ -897,7 +897,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         init(icon: String, label: String, hotkeyHint: String?, pill: PillToggleView, onToggle: @escaping () -> Void) {
             self.pillToggle = pill
             self.onToggle = onToggle
-            self.label = label
+            self.label = L(label)
             super.init(frame: NSRect(x: 0, y: 0, width: 300, height: 26))
             autoresizingMask = .width
 
@@ -916,7 +916,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             addSubview(iconView)
 
             // Label
-            let labelField = NSTextField(labelWithString: label)
+            let labelField = NSTextField(labelWithString: L(label))
             labelField.font = NSFont.systemFont(ofSize: 13, weight: .medium)
             labelField.textColor = .labelColor
             labelField.frame = NSRect(x: 36, y: 5, width: 140, height: 16)
@@ -1053,7 +1053,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let str = NSMutableAttributedString()
         str.append(NSAttributedString(
-            string: label,
+            string: L(label),
             attributes: [
                 .font: NSFont.menuFont(ofSize: 14),
                 .paragraphStyle: para,
@@ -1074,7 +1074,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func sectionLabel(_ text: String) -> NSMenuItem {
         let item = NSMenuItem(title: "", action: nil, keyEquivalent: "")
         item.attributedTitle = NSAttributedString(
-            string: text,
+            string: L(text),
             attributes: [
                 .font: NSFont.systemFont(ofSize: 10, weight: .bold),
                 .foregroundColor: NSColor.tertiaryLabelColor,
@@ -1099,30 +1099,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Get the current display name for the value chip
     private func currentDisplayName() -> String {
         let tid = AppSettings.shared.targetDisplayID
-        if tid == 0 { return "All" }
+        if tid == 0 { return L("All") }
         for screen in NSScreen.screens {
             if screen.displayID == tid { return screen.localizedName }
         }
-        return "Unknown"
+        return L("Unknown")
     }
 
     /// Get current bloom value string
     private func bloomValueString() -> String {
         let s = AppSettings.shared
-        if !s.bloomEnabled { return "Off" }
+        if !s.bloomEnabled { return L("Off") }
         return "\(Int(s.bloomIntensity * 100))%"
     }
 
     /// Get current vignette value string
     private func vignetteValueString() -> String {
-        if currentVignetteIntensity < 0.01 { return "Off" }
+        if currentVignetteIntensity < 0.01 { return L("Off") }
         return "\(Int(currentVignetteIntensity * 100))%"
     }
 
     /// Get current theme value string
     private func themeValueString() -> String {
         let s = AppSettings.shared
-        if !s.dockEnabled { return "Off" }
+        if !s.dockEnabled { return L("Off") }
         // dockTheme stores the stable id — show the theme's display name instead.
         return ThemeManager.shared.theme(for: s.dockTheme)?.name ?? s.dockTheme
     }
@@ -1148,7 +1148,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             settingsWindow.show()
         } catch {
             let alert = NSAlert()
-            alert.messageText = "\(url.deletingPathExtension().lastPathComponent) could not be imported"
+            alert.messageText = String(format: L("%@ could not be imported"), url.deletingPathExtension().lastPathComponent)
             alert.informativeText = error.localizedDescription
             NSApp.activate(ignoringOtherApps: true)
             alert.runModal()
@@ -1170,7 +1170,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let presetName = presetDisplayName(for: currentPresetName)
         let overlayStatus = isActive ? "Overlay on" : "Overlay off"
         let displayName = currentDisplayName()
-        let statusText = "\(overlayStatus) · \(displayName)"
+        let statusText = "\(L(overlayStatus)) · \(displayName)"
 
         let headerView = MenuHeaderView(presetName: presetName, statusText: statusText, shaderOn: isActive, retroActive: retroModeActive, onGear: { [weak self] in
             self?.openSettings()
@@ -1193,7 +1193,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         shaderPillToggle = shaderPill
         let shaderRow = MenuToggleRowView(
             icon: "power.circle",
-            label: "Shader",
+            label: L("Shader"),
             hotkeyHint: "\u{21E7}\u{2318}R",
             pill: shaderPill
         ) { [weak self] in
@@ -1241,7 +1241,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         viewportPillToggle = viewportPill
         let viewportRow = MenuToggleRowView(
             icon: "viewfinder",
-            label: "Retro Viewport",
+            label: L("Retro Viewport"),
             hotkeyHint: nil,
             pill: viewportPill
         ) { [weak self] in
@@ -1256,7 +1256,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let tubePill = PillToggleView(isOn: tvBrowser.isOpen)
         let tubeRow = MenuToggleRowView(
             icon: "tv",
-            label: "TV",
+            label: L("TV"),
             hotkeyHint: nil,
             pill: tubePill
         ) { [weak self] in
@@ -1283,7 +1283,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let windowPill = PillToggleView(isOn: isActive && isWindowMode)
         let windowRow = MenuToggleRowView(
             icon: "macwindow",
-            label: "Apply to Window",
+            label: L("Apply to Window"),
             hotkeyHint: nil,
             pill: windowPill
         ) { [weak self] in
@@ -1298,7 +1298,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(sectionLabel("PRESETS"))
 
         // Shader Presets submenu
-        let presetsItem = NSMenuItem(title: "Shader Presets", action: nil, keyEquivalent: "")
+        let presetsItem = NSMenuItem(title: L("Shader Presets"), action: nil, keyEquivalent: "")
         presetsItem.image = sfIcon("slider.horizontal.3")
         presetsItem.attributedTitle = menuTitle("Shader Presets", value: presetName)
         let presetsMenu = NSMenu()
@@ -1312,12 +1312,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let captureMissing = !CGPreflightScreenCaptureAccess() && !isWallpaperOnlyScope
 
         // Basic (Free) — quick-access folder with all free presets + Surprise
-        let basicItem = NSMenuItem(title: "Basic (Free)", action: nil, keyEquivalent: "")
+        let basicItem = NSMenuItem(title: L("Basic (Free)"), action: nil, keyEquivalent: "")
         basicItem.image = sfIcon("star.circle")
         let basicMenu = NSMenu()
         basicMenu.autoenablesItems = false
 
-        let surpriseItem = NSMenuItem(title: "Surprise!", action: #selector(selectSurprisePreset), keyEquivalent: "")
+        let surpriseItem = NSMenuItem(title: L("Surprise!"), action: #selector(selectSurprisePreset), keyEquivalent: "")
         surpriseItem.target = self
         surpriseItem.image = sfIcon("dice")
         surpriseItem.isEnabled = !captureMissing
@@ -1342,7 +1342,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // "Lite (Permission free)" — directly under Free, ABOVE the divider, with its own icon.
         if let liteEntry = PresetRegistry.categorizedPresets.first(where: { $0.0 == .lite }) {
-            let catItem = NSMenuItem(title: liteEntry.0.rawValue, action: nil, keyEquivalent: "")
+            let catItem = NSMenuItem(title: L(liteEntry.0.rawValue), action: nil, keyEquivalent: "")
             catItem.image = sfIcon("bolt.fill")
             let catMenu = NSMenu()
             for preset in liteEntry.1.sorted(by: byName) {
@@ -1359,14 +1359,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         presetsMenu.addItem(NSMenuItem.separator())
 
         if captureMissing {
-            let note = NSMenuItem(title: "Full shaders need Screen Recording (General)", action: nil, keyEquivalent: "")
+            let note = NSMenuItem(title: L("Full shaders need Screen Recording (General)"), action: nil, keyEquivalent: "")
             note.isEnabled = false
             presetsMenu.addItem(note)
         }
 
         // Category submenus (alphabetical within each; Lite already shown above the divider)
         for (category, presets) in PresetRegistry.categorizedPresets where category != .lite {
-            let catItem = NSMenuItem(title: category.rawValue, action: nil, keyEquivalent: "")
+            let catItem = NSMenuItem(title: L(category.rawValue), action: nil, keyEquivalent: "")
             let catMenu = NSMenu()
             catMenu.autoenablesItems = false
             for preset in presets.sorted(by: byName) {
@@ -1389,7 +1389,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let custom = PresetRegistry.customPresets()
         if !custom.isEmpty {
             presetsMenu.addItem(NSMenuItem.separator())
-            let catItem = NSMenuItem(title: "Custom", action: nil, keyEquivalent: "")
+            let catItem = NSMenuItem(title: L("Custom"), action: nil, keyEquivalent: "")
             if !lm.hasAllPresets { catItem.image = lockIcon }
             let catMenu = NSMenu()
             catMenu.autoenablesItems = false
@@ -1410,16 +1410,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(presetsItem)
 
         // ── Shader Options submenu (Intensity / Vignette / Bloom) ──
-        let shaderOptionsItem = NSMenuItem(title: "Shader Options", action: nil, keyEquivalent: "")
+        let shaderOptionsItem = NSMenuItem(title: L("Shader Options"), action: nil, keyEquivalent: "")
         shaderOptionsItem.image = sfIcon("slider.horizontal.3")
         let shaderOptionsMenu = NSMenu()
         shaderOptionsItem.submenu = shaderOptionsMenu
         menu.addItem(shaderOptionsItem)
 
         // Intensity submenu with value chip
-        let intensityItem = NSMenuItem(title: "Intensity", action: nil, keyEquivalent: "")
+        let intensityItem = NSMenuItem(title: L("Intensity"), action: nil, keyEquivalent: "")
         intensityItem.image = sfIcon("sun.max")
-        intensityItem.title = "Intensity — \(Int(currentIntensity * 100))%"
+        intensityItem.title = String(format: L("Intensity — %d%%"), Int(currentIntensity * 100))
         let intensityMenu = NSMenu()
         for pct in stride(from: 10, through: 100, by: 10) {
             let item = NSMenuItem(title: "\(pct)%", action: #selector(setIntensity(_:)), keyEquivalent: "")
@@ -1433,12 +1433,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // Vignette submenu with value chip (disabled for Lite presets)
         let isLitePreset = Self.isLitePreset(currentPresetName)
-        let vignetteItem = NSMenuItem(title: "Vignette", action: nil, keyEquivalent: "")
+        let vignetteItem = NSMenuItem(title: L("Vignette"), action: nil, keyEquivalent: "")
         vignetteItem.image = sfIcon("circle.circle")
-        vignetteItem.title = "Vignette — \(isLitePreset ? "n/a" : vignetteValueString())"
+        vignetteItem.title = String(format: L("Vignette — %@"), isLitePreset ? L("n/a") : vignetteValueString())
         vignetteItem.isEnabled = !isLitePreset
         let vignetteMenu = NSMenu()
-        let vigOff = NSMenuItem(title: "Off", action: #selector(setVignette(_:)), keyEquivalent: "")
+        let vigOff = NSMenuItem(title: L("Off"), action: #selector(setVignette(_:)), keyEquivalent: "")
         vigOff.target = self
         vigOff.tag = 0
         if currentVignetteIntensity < 0.01 { vigOff.state = .on }
@@ -1454,14 +1454,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         shaderOptionsMenu.addItem(vignetteItem)
 
         // Bloom submenu with value chip (disabled for Lite presets)
-        let bloomItem = NSMenuItem(title: "Bloom", action: nil, keyEquivalent: "")
+        let bloomItem = NSMenuItem(title: L("Bloom"), action: nil, keyEquivalent: "")
         bloomItem.image = sfIcon("sparkles")
-        bloomItem.title = "Bloom — \(isLitePreset ? "n/a" : bloomValueString())"
+        bloomItem.title = String(format: L("Bloom — %@"), isLitePreset ? L("n/a") : bloomValueString())
         bloomItem.isEnabled = !isLitePreset
         let bloomMenu = NSMenu()
 
         let bloomToggle = NSMenuItem(
-            title: settings.bloomEnabled ? "\u{2713} Enabled" : "Off",
+            title: settings.bloomEnabled ? "\u{2713} " + L("Enabled") : L("Off"),
             action: #selector(toggleBloom),
             keyEquivalent: ""
         )
@@ -1482,12 +1482,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         shaderOptionsMenu.addItem(bloomItem)
 
         // Phosphor afterglow — persistence across frames (renderer feature, not a shader preset)
-        let phosItem = NSMenuItem(title: "Phosphor Glow", action: nil, keyEquivalent: "")
+        let phosItem = NSMenuItem(title: L("Phosphor Glow"), action: nil, keyEquivalent: "")
         phosItem.image = sfIcon("light.max")
-        phosItem.title = "Phosphor Glow \u{2014} \(isLitePreset ? "n/a" : phosphorValueString())"
+        phosItem.title = String(format: L("Phosphor Glow — %@"), isLitePreset ? L("n/a") : phosphorValueString())
         phosItem.isEnabled = !isLitePreset
         let phosMenu = NSMenu()
-        let phosOff = NSMenuItem(title: settings.phosphorPersistence <= 0.001 ? "\u{2713} Off" : "Off",
+        let phosOff = NSMenuItem(title: settings.phosphorPersistence <= 0.001 ? "\u{2713} " + L("Off") : L("Off"),
                                  action: #selector(setPhosphorPersistence(_:)), keyEquivalent: "")
         phosOff.target = self; phosOff.tag = 0
         phosMenu.addItem(phosOff)
@@ -1508,7 +1508,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(sectionLabel("RETROMAC"))
 
         // Themes submenu with value chip
-        let themesItem = NSMenuItem(title: "Themes", action: nil, keyEquivalent: "")
+        let themesItem = NSMenuItem(title: L("Themes"), action: nil, keyEquivalent: "")
         themesItem.image = MenuPixelIcons.themes
         themesItem.attributedTitle = menuTitle("Themes", value: themeValueString())
         let themesMenu = NSMenu()
@@ -1519,7 +1519,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let inCategory = ThemeManager.shared.availableThemes.filter { ThemeManager.category(of: $0) == category }
             guard !inCategory.isEmpty else { continue }
             // Each category is its own submenu entry.
-            let catItem = NSMenuItem(title: category, action: nil, keyEquivalent: "")
+            let catItem = NSMenuItem(title: L(category), action: nil, keyEquivalent: "")
             let catMenu = NSMenu()
             for theme in ThemeManager.byAge(inCategory) {
                 // A "100 %" Apple or Windows theme wears its family's logo instead of the 💯.
@@ -1538,17 +1538,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Where the theme shows: on every Space, or only on the ones ticked here.
         themesMenu.addItem(.separator())
         let s = AppSettings.shared
-        let allSpaces = NSMenuItem(title: "On All Spaces", action: #selector(themeOnAllSpaces), keyEquivalent: "")
+        let allSpaces = NSMenuItem(title: L("On All Spaces"), action: #selector(themeOnAllSpaces), keyEquivalent: "")
         allSpaces.target = self
         allSpaces.state = s.themeOnChosenSpaces ? .off : .on
         themesMenu.addItem(allSpaces)
-        let thisSpace = NSMenuItem(title: "On This Space", action: #selector(toggleThemeOnThisSpace), keyEquivalent: "")
+        let thisSpace = NSMenuItem(title: L("On This Space"), action: #selector(toggleThemeOnThisSpace), keyEquivalent: "")
         thisSpace.target = self
         thisSpace.state = s.themeOnChosenSpaces && ThemeSpaces.shared.showsThemeHere ? .on : .off
         thisSpace.isEnabled = ThemeSpaces.currentSpace != nil
         themesMenu.addItem(thisSpace)
         themesMenu.addItem(.separator())
-        let offItem = NSMenuItem(title: "Off", action: #selector(disableTheme), keyEquivalent: "")
+        let offItem = NSMenuItem(title: L("Off"), action: #selector(disableTheme), keyEquivalent: "")
         offItem.target = self
         if !dockOn { offItem.state = .on }
         themesMenu.addItem(offItem)
@@ -1572,7 +1572,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // through RetroArch — so they keep their own submenu, and only when there are any.
         let romEntries = ROMLibrary.shared.entries
         if !romEntries.isEmpty {
-            let retroItem = NSMenuItem(title: "Retro Games", action: nil, keyEquivalent: "")
+            let retroItem = NSMenuItem(title: L("Retro Games"), action: nil, keyEquivalent: "")
             retroItem.image = sfIcon("gamecontroller.fill")
             let retroMenu = NSMenu()
             for rom in romEntries.prefix(15) {
@@ -1599,11 +1599,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(NSMenuItem.separator())
 
         // Display submenu with value chip
-        let displayItem = NSMenuItem(title: "Display", action: nil, keyEquivalent: "")
+        let displayItem = NSMenuItem(title: L("Display"), action: nil, keyEquivalent: "")
         displayItem.image = sfIcon("display")
         displayItem.attributedTitle = menuTitle("Display", value: currentDisplayName())
         let displayMenu = NSMenu()
-        let allDisplays = NSMenuItem(title: "All Displays", action: #selector(selectDisplay(_:)), keyEquivalent: "")
+        let allDisplays = NSMenuItem(title: L("All Displays"), action: #selector(selectDisplay(_:)), keyEquivalent: "")
         allDisplays.target = self
         allDisplays.tag = 0
         if settings.targetDisplayID == 0 { allDisplays.state = .on }
@@ -1621,17 +1621,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         displayItem.submenu = displayMenu
 
         // More: what is used now and then, out of the way of the everyday switches.
-        let moreItem = NSMenuItem(title: "More", action: nil, keyEquivalent: "")
+        let moreItem = NSMenuItem(title: L("More"), action: nil, keyEquivalent: "")
         moreItem.image = sfIcon("ellipsis.circle")
         let moreMenu = NSMenu()
         moreMenu.autoenablesItems = false
-        let dockOnlyItem = NSMenuItem(title: "Dock Only", action: #selector(toggleDockOnly), keyEquivalent: "")
+        let dockOnlyItem = NSMenuItem(title: L("Dock Only"), action: #selector(toggleDockOnly), keyEquivalent: "")
         dockOnlyItem.target = self
         dockOnlyItem.state = settings.dockOnly ? .on : .off
-        dockOnlyItem.toolTip = "Restyle the Dock, not the whole system"
+        dockOnlyItem.toolTip = L("Restyle the Dock, not the whole system")
         dockOnlyItem.image = sfIcon("dock.rectangle")
         moreMenu.addItem(displayItem)
-        let wizardItem = NSMenuItem(title: "Setup Assistant\u{2026}", action: #selector(openSetupWizard), keyEquivalent: "")
+        let wizardItem = NSMenuItem(title: L("Setup Assistant\u{2026}"), action: #selector(openSetupWizard), keyEquivalent: "")
         wizardItem.target = self
         // Not the wand: that is Retro Mode / favourite, up in the header.
         wizardItem.image = sfIcon("checklist")
@@ -1640,7 +1640,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // What changes the desktop (and restarts the Finder) at the end, never first: VoiceOver
         // opened More with Quick Nav on Dock Only and set it off with the first arrow key.
         moreMenu.addItem(dockOnlyItem)
-        let rescueItem = NSMenuItem(title: "Rescue Desktop", action: #selector(rescueDesktop), keyEquivalent: "")
+        let rescueItem = NSMenuItem(title: L("Rescue Desktop"), action: #selector(rescueDesktop), keyEquivalent: "")
         rescueItem.target = self
         rescueItem.image = sfIcon("lifepreserver")
         moreMenu.addItem(rescueItem)
@@ -1679,11 +1679,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             proc.waitUntilExit()
         }
         let alert = NSAlert()
-        alert.messageText = "Permissions reset"
-        alert.informativeText = "Screen Recording and Camera permissions for RetroMac were reset.\n\nQuit and reopen RetroMac, then allow them again when prompted (or enable them in System Settings)."
-        alert.addButton(withTitle: "Open Screen Recording")
-        alert.addButton(withTitle: "Open Camera")
-        alert.addButton(withTitle: "Later")
+        alert.messageText = L("Permissions reset")
+        alert.informativeText = L("Screen Recording and Camera permissions for RetroMac were reset.\n\nQuit and reopen RetroMac, then allow them again when prompted (or enable them in System Settings).")
+        alert.addButton(withTitle: L("Open Screen Recording"))
+        alert.addButton(withTitle: L("Open Camera"))
+        alert.addButton(withTitle: L("Later"))
         switch alert.runModal() {
         case .alertFirstButtonReturn:
             if let u = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") { NSWorkspace.shared.open(u) }
@@ -1699,7 +1699,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let presetName = presetDisplayName(for: currentPresetName)
         let overlayStatus = isActive ? "Overlay on" : "Overlay off"
         let displayName = currentDisplayName()
-        let statusText = "\(overlayStatus) · \(displayName)"
+        let statusText = "\(L(overlayStatus)) · \(displayName)"
 
         menuHeaderView?.update(shaderOn: isActive, presetName: presetName, statusText: statusText, retroActive: retroModeActive)
         shaderPillToggle?.isOn = isActive && !launcherLiveWallpaperActive
@@ -1834,7 +1834,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         // Said out loud: the shortcut changes nothing VoiceOver could see.
                         let on = !d.isActive
                         d.toggleOverlay()
-                        MenuKeyboard.announce(on ? "Shader on" : "Shader off")
+                        MenuKeyboard.announce(L(on ? "Shader on" : "Shader off"))
                     }
                     case 6: DispatchQueue.main.async { d.captureScreenshotWithShader() }
                     case 7: DispatchQueue.main.async { d.toggleMenuBar() }
@@ -2171,7 +2171,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } catch {
             print("[RetroMac] Wallpaper shader ERROR: \(error)")
             let alert = NSAlert()
-            alert.messageText = "RetroMac Error"
+            alert.messageText = L("RetroMac Error")
             alert.informativeText = "\(error.localizedDescription)"
             alert.runModal()
         }
@@ -2357,17 +2357,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             default: break
             }
             let alert = NSAlert()
-            alert.messageText = "Screen Recording Permission"
-            alert.informativeText = """
-                After an update you need to re-grant Screen Recording:
-
-                1. Remove RetroMac with the minus (\u{2212}) button
-                2. Re-add RetroMac with the plus (+) button
-
-                The shader will start automatically once granted.\(fellBack ? " Until then you see its Lite version, which needs no permission." : "")
-                """
-            alert.addButton(withTitle: "Open System Settings")
-            alert.addButton(withTitle: "Cancel")
+            alert.messageText = L("Screen Recording Permission")
+            alert.informativeText = L("After an update you need to re-grant Screen Recording:\n\n1. Remove RetroMac with the minus (\u{2212}) button\n2. Re-add RetroMac with the plus (+) button\n\nThe shader will start automatically once granted.")
+                + (fellBack ? L(" Until then you see its Lite version, which needs no permission.") : "")
+            alert.addButton(withTitle: L("Open System Settings"))
+            alert.addButton(withTitle: L("Cancel"))
             let response = alert.runModal()
             guard response == .alertFirstButtonReturn else { return }
             if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture") {
@@ -2450,7 +2444,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.overlayStartTask = nil
                 await MainActor.run {
                     let alert = NSAlert()
-                    alert.messageText = "RetroMac Error"
+                    alert.messageText = L("RetroMac Error")
                     alert.informativeText = "\(error.localizedDescription)"
                     alert.runModal()
                 }
@@ -2799,7 +2793,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func phosphorValueString() -> String {
         let v = AppSettings.shared.phosphorPersistence
-        return v <= 0.001 ? "Off" : "\(Int(v * 100))%"
+        return v <= 0.001 ? L("Off") : "\(Int(v * 100))%"
     }
 
     /// Phosphor afterglow strength. Applied live to every active renderer.
@@ -3149,10 +3143,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let report = SystemDefaultsRestorer.restoreEverything()
         rebuildMenu()
         let alert = NSAlert()
-        alert.messageText = "macOS defaults restored"
-        alert.informativeText = report.text + "\n\nApps already open keep their window corners until you open them again; log out and back in to apply everything at once."
+        alert.messageText = L("macOS defaults restored")
+        alert.informativeText = report.text + "\n\n" + L("Apps already open keep their window corners until you open them again; log out and back in to apply everything at once.")
         alert.alertStyle = .informational
-        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: L("OK"))
         NSApp.activate(ignoringOtherApps: true)
         alert.runModal()
     }
@@ -3164,10 +3158,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let report = SystemDefaultsRestorer.restoreMine()
         rebuildMenu()
         let alert = NSAlert()
-        alert.messageText = "Your settings are back"
-        alert.informativeText = report.text + "\n\nApps already open keep their window corners until you open them again."
+        alert.messageText = L("Your settings are back")
+        alert.informativeText = report.text + "\n\n" + L("Apps already open keep their window corners until you open them again.")
         alert.alertStyle = .informational
-        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: L("OK"))
         NSApp.activate(ignoringOtherApps: true)
         alert.runModal()
     }
@@ -3393,9 +3387,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         guard let wadPath = wadSearchPaths.first(where: { fm.fileExists(atPath: $0) }) else {
             let alert = NSAlert()
-            alert.messageText = "No Doom WAD Found"
-            alert.informativeText = "Place a Doom WAD file (DOOM1.WAD, DOOM2.WAD, etc.) in:\n\(wadFolder)\n\nYou can change the WAD folder in Settings → Games."
-            alert.addButton(withTitle: "OK")
+            alert.messageText = L("No Doom WAD Found")
+            alert.informativeText = String(format: L("Place a Doom WAD file (DOOM1.WAD, DOOM2.WAD, etc.) in:\n%@\n\nYou can change the WAD folder in Settings → Games."), wadFolder)
+            alert.addButton(withTitle: L("OK"))
             alert.runModal()
             return
         }
@@ -3629,9 +3623,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let hold = CrashScheduler.shared.hold(ignoringSchedule: true)
         guard hold == .ready else {
             let alert = NSAlert()
-            alert.messageText = "Not right now"
-            alert.informativeText = hold.explanation
-            alert.addButton(withTitle: "OK")
+            alert.messageText = L("Not right now")
+            alert.informativeText = L(hold.explanation)
+            alert.addButton(withTitle: L("OK"))
             alert.runModal()
             return nil
         }
@@ -3735,7 +3729,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
-        let progressWindow = createProgressWindow(title: "Downloading Heretic…", detail: "Downloading Heretic Shareware…")
+        let progressWindow = createProgressWindow(title: L("Downloading Heretic…"), detail: L("Downloading Heretic Shareware…"))
 
         guard let url = URL(string: "https://archive.org/download/hereticsw/hereticsw.zip") else {
             progressWindow.close(); completion?(false); return
@@ -3746,9 +3740,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 DispatchQueue.main.async {
                     progressWindow.close()
                     let alert = NSAlert()
-                    alert.messageText = "Download Failed"
-                    alert.informativeText = error?.localizedDescription ?? "Download failed."
-                    alert.addButton(withTitle: "OK")
+                    alert.messageText = L("Download Failed")
+                    alert.informativeText = error?.localizedDescription ?? L("Download failed.")
+                    alert.addButton(withTitle: L("OK"))
                     alert.runModal()
                     completion?(false)
                 }
@@ -3787,9 +3781,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     completion?(true)
                 } else {
                     let alert = NSAlert()
-                    alert.messageText = "Extraction Failed"
-                    alert.informativeText = "HERETIC1.WAD not found in archive."
-                    alert.addButton(withTitle: "OK")
+                    alert.messageText = L("Extraction Failed")
+                    alert.informativeText = L("HERETIC1.WAD not found in archive.")
+                    alert.addButton(withTitle: L("OK"))
                     alert.runModal()
                     completion?(false)
                 }
@@ -3813,8 +3807,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         try? fm.createDirectory(atPath: targetDir, withIntermediateDirectories: true, attributes: nil)
         if fm.fileExists(atPath: targetWAD) { completion(true); return }
 
-        let progressWindow = createProgressWindow(title: "Downloading Doom…",
-                                                  detail: "Downloading Shareware Episode 1: Knee-Deep in the Dead…")
+        let progressWindow = createProgressWindow(title: L("Downloading Doom…"),
+                                                  detail: L("Downloading Shareware Episode 1: Knee-Deep in the Dead…"))
         guard let url = URL(string: "https://archive.org/download/DoomsharewareEpisode/doom.ZIP") else {
             progressWindow.close(); completion(false); return
         }
@@ -3824,9 +3818,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 DispatchQueue.main.async {
                     progressWindow.close()
                     let alert = NSAlert()
-                    alert.messageText = "Download Failed"
-                    alert.informativeText = error?.localizedDescription ?? "Could not download the Doom shareware episode."
-                    alert.addButton(withTitle: "OK")
+                    alert.messageText = L("Download Failed")
+                    alert.informativeText = error?.localizedDescription ?? L("Could not download the Doom shareware episode.")
+                    alert.addButton(withTitle: L("OK"))
                     alert.runModal()
                     completion(false)
                 }
@@ -3860,9 +3854,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     completion(true)
                 } else {
                     let alert = NSAlert()
-                    alert.messageText = "Extraction Failed"
-                    alert.informativeText = "DOOM1.WAD not found in the archive."
-                    alert.addButton(withTitle: "OK")
+                    alert.messageText = L("Extraction Failed")
+                    alert.informativeText = L("DOOM1.WAD not found in the archive.")
+                    alert.addButton(withTitle: L("OK"))
                     alert.runModal()
                     completion(false)
                 }
@@ -3922,7 +3916,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         if fm.fileExists(atPath: targetGRP) { completion(targetGRP); return }
 
-        let progressWindow = createProgressWindow(title: "Downloading Shadow Warrior…", detail: "Downloading Shadow Warrior Shareware…")
+        let progressWindow = createProgressWindow(title: L("Downloading Shadow Warrior…"), detail: L("Downloading Shadow Warrior Shareware…"))
         guard let url = URL(string: "https://archive.org/download/swp426shadowwarriorshareware/Swp426.zip") else {
             progressWindow.close(); completion(nil); return
         }
@@ -3931,9 +3925,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let tempURL = tempURL, error == nil else {
                 DispatchQueue.main.async {
                     progressWindow.close()
-                    let alert = NSAlert(); alert.messageText = "Download Failed"
-                    alert.informativeText = error?.localizedDescription ?? "Download failed."
-                    alert.addButton(withTitle: "OK"); alert.runModal()
+                    let alert = NSAlert(); alert.messageText = L("Download Failed")
+                    alert.informativeText = error?.localizedDescription ?? L("Download failed.")
+                    alert.addButton(withTitle: L("OK")); alert.runModal()
                     completion(nil)
                 }
                 return
@@ -4048,7 +4042,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         if fm.fileExists(atPath: targetWAD) { completion(true); return }
 
-        let progressWindow = createProgressWindow(title: "Downloading Freedoom…", detail: "Downloading Freedoom Phase 1…")
+        let progressWindow = createProgressWindow(title: L("Downloading Freedoom…"), detail: L("Downloading Freedoom Phase 1…"))
         guard let url = URL(string: "https://github.com/freedoom/freedoom/releases/download/v0.13.0/freedoom-0.13.0.zip") else {
             progressWindow.close(); completion(false); return
         }
@@ -4058,16 +4052,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 DispatchQueue.main.async {
                     progressWindow.close()
                     let alert = NSAlert()
-                    alert.messageText = "Download Failed"
-                    alert.informativeText = error?.localizedDescription ?? "Download failed."
-                    alert.addButton(withTitle: "OK"); alert.runModal()
+                    alert.messageText = L("Download Failed")
+                    alert.informativeText = error?.localizedDescription ?? L("Download failed.")
+                    alert.addButton(withTitle: L("OK")); alert.runModal()
                     completion(false)
                 }
                 return
             }
 
             DispatchQueue.main.async {
-                self?.updateProgressWindow(progressWindow, detail: "Extracting freedoom1.wad…")
+                self?.updateProgressWindow(progressWindow, detail: L("Extracting freedoom1.wad…"))
             }
 
             let tempDir = NSTemporaryDirectory() + "freedoom_extract"
@@ -4273,7 +4267,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         try? fm.createDirectory(atPath: baseq2Path, withIntermediateDirectories: true, attributes: nil)
         if fm.fileExists(atPath: targetPAK) { completion(true); return }
 
-        let progressWindow = createProgressWindow(title: "Downloading Quake II…", detail: "Downloading Quake II Demo…")
+        let progressWindow = createProgressWindow(title: L("Downloading Quake II…"), detail: L("Downloading Quake II Demo…"))
         // id Software's own FTP tree, mirrored at the GWDG in Göttingen. The `quake-ii-demo`
         // Archive item this used to point at has been taken down — its metadata API returns
         // nothing and the file answers 503 — so this download had stopped working. The mirror
@@ -4288,16 +4282,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 DispatchQueue.main.async {
                     progressWindow.close()
                     let alert = NSAlert()
-                    alert.messageText = "Download Failed"
-                    alert.informativeText = error?.localizedDescription ?? "Download failed."
-                    alert.addButton(withTitle: "OK"); alert.runModal()
+                    alert.messageText = L("Download Failed")
+                    alert.informativeText = error?.localizedDescription ?? L("Download failed.")
+                    alert.addButton(withTitle: L("OK")); alert.runModal()
                     completion(false)
                 }
                 return
             }
 
             DispatchQueue.main.async {
-                self?.updateProgressWindow(progressWindow, detail: "Extracting pak0.pak…")
+                self?.updateProgressWindow(progressWindow, detail: L("Extracting pak0.pak…"))
             }
 
             let tempDir = NSTemporaryDirectory() + "quake2_extract"
@@ -4351,7 +4345,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         try? fm.createDirectory(atPath: id1Path, withIntermediateDirectories: true, attributes: nil)
         if fm.fileExists(atPath: targetPAK) { completion(true); return }
 
-        let progressWindow = createProgressWindow(title: "Downloading Quake…", detail: "Downloading Quake Shareware (Episode 1)…")
+        let progressWindow = createProgressWindow(title: L("Downloading Quake…"), detail: L("Downloading Quake Shareware (Episode 1)…"))
         guard let url = URL(string: "https://archive.org/download/quakeshareware/QUAKE_SW.zip") else {
             progressWindow.close(); completion(false); return
         }
@@ -4361,16 +4355,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 DispatchQueue.main.async {
                     progressWindow.close()
                     let alert = NSAlert()
-                    alert.messageText = "Download Failed"
-                    alert.informativeText = error?.localizedDescription ?? "Download failed."
-                    alert.addButton(withTitle: "OK"); alert.runModal()
+                    alert.messageText = L("Download Failed")
+                    alert.informativeText = error?.localizedDescription ?? L("Download failed.")
+                    alert.addButton(withTitle: L("OK")); alert.runModal()
                     completion(false)
                 }
                 return
             }
 
             DispatchQueue.main.async {
-                self?.updateProgressWindow(progressWindow, detail: "Extracting PAK0.PAK…")
+                self?.updateProgressWindow(progressWindow, detail: L("Extracting PAK0.PAK…"))
             }
 
             let tempDir = NSTemporaryDirectory() + "quake_extract"
@@ -4455,7 +4449,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                    matches: @escaping (String) -> Bool = { $0.hasSuffix(".dmg") || $0.hasSuffix(".zip") },
                                    expectedBundleID: String? = nil,
                                    completion: @escaping (Bool) -> Void) {
-        let progressWindow = createProgressWindow(title: "Installing \(appName)…", detail: "Fetching latest release from GitHub…")
+        let progressWindow = createProgressWindow(title: String(format: L("Installing %@…"), appName), detail: L("Fetching latest release from GitHub…"))
 
         TrustedDownloadInstaller.latestReleaseAsset(repo: repo, matches: matches) { [weak self] result in
             switch result {
@@ -4463,9 +4457,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 DispatchQueue.main.async {
                     progressWindow.close()
                     let alert = NSAlert()
-                    alert.messageText = "Download Failed"
-                    alert.informativeText = "Could not fetch \(appName) release info from GitHub.\n\(message ?? "")"
-                    alert.addButton(withTitle: "OK")
+                    alert.messageText = L("Download Failed")
+                    alert.informativeText = String(format: L("Could not fetch %@ release info from GitHub.\n%@"), appName, message ?? "")
+                    alert.addButton(withTitle: L("OK"))
                     alert.runModal()
                     completion(false)
                 }
@@ -4473,10 +4467,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 DispatchQueue.main.async {
                     progressWindow.close()
                     let alert = NSAlert()
-                    alert.messageText = "No macOS Build Found"
-                    alert.informativeText = "The latest \(appName) release (\(version)) does not include a macOS build.\nPlease install \(appName) manually from:\nhttps://github.com/\(repo)/releases"
-                    alert.addButton(withTitle: "Open GitHub")
-                    alert.addButton(withTitle: "Cancel")
+                    alert.messageText = L("No macOS Build Found")
+                    alert.informativeText = String(format: L("The latest %1$@ release (%2$@) does not include a macOS build.\nPlease install %1$@ manually from:\nhttps://github.com/%3$@/releases"), appName, version, repo)
+                    alert.addButton(withTitle: L("Open GitHub"))
+                    alert.addButton(withTitle: L("Cancel"))
                     if alert.runModal() == .alertFirstButtonReturn, let url = URL(string: "https://github.com/\(repo)/releases") {
                         NSWorkspace.shared.open(url)
                     }
@@ -4486,23 +4480,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let isDMG = asset.name.lowercased().hasSuffix(".dmg")
                 print("[\(label)] Downloading \(appName) \(asset.version): \(asset.name)")
                 DispatchQueue.main.async {
-                    self?.updateProgressWindow(progressWindow, detail: "Downloading \(appName) \(asset.version) (\(asset.name))…")
+                    self?.updateProgressWindow(progressWindow, detail: String(format: L("Downloading %@ %@ (%@)…"), appName, asset.version, asset.name))
                 }
                 URLSession.shared.downloadTask(with: asset.url) { tempURL, _, dlError in
                     guard let tempURL = tempURL, dlError == nil else {
                         DispatchQueue.main.async {
                             progressWindow.close()
                             let alert = NSAlert()
-                            alert.messageText = "Download Failed"
-                            alert.informativeText = dlError?.localizedDescription ?? "\(appName) download failed."
-                            alert.addButton(withTitle: "OK")
+                            alert.messageText = L("Download Failed")
+                            alert.informativeText = dlError?.localizedDescription ?? String(format: L("%@ download failed."), appName)
+                            alert.addButton(withTitle: L("OK"))
                             alert.runModal()
                             completion(false)
                         }
                         return
                     }
                     DispatchQueue.main.async {
-                        self?.updateProgressWindow(progressWindow, detail: "Installing \(appName) to /Applications…")
+                        self?.updateProgressWindow(progressWindow, detail: String(format: L("Installing %@ to /Applications…"), appName))
                     }
                     let fm = FileManager.default
                     let tempDir = NSTemporaryDirectory() + "\(appName.lowercased())_install_\(ProcessInfo.processInfo.processIdentifier)"
@@ -4531,10 +4525,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                  install: (@escaping (Bool) -> Void) -> Void,
                                  launch: @escaping () -> Void) {
         let alert = NSAlert()
-        alert.messageText = "\(engineName) Required"
-        alert.informativeText = "\(gameName) runs on \(engineName), which isn't installed yet.\n\nDownload and install it now? (\(size) from \(source))"
-        alert.addButton(withTitle: "Install \(engineName)")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = String(format: L("%@ Required"), engineName)
+        alert.informativeText = String(format: L("%1$@ runs on %2$@, which isn't installed yet.\n\nDownload and install it now? (%3$@ from %4$@)"), gameName, engineName, size, source)
+        alert.addButton(withTitle: String(format: L("Install %@"), engineName))
+        alert.addButton(withTitle: L("Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         install { success in
             if success { launch() }
@@ -4629,10 +4623,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         let alert = NSAlert()
-        alert.messageText = "GZDoom Required"
-        alert.informativeText = "\(gameName) runs on GZDoom, which isn't installed yet.\n\nDownload and install the latest GZDoom now? (~40 MB from github.com/ZDoom/gzdoom)"
-        alert.addButton(withTitle: "Install GZDoom")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = String(format: L("%@ Required"), "GZDoom")
+        alert.informativeText = String(format: L("%@ runs on GZDoom, which isn't installed yet.\n\nDownload and install the latest GZDoom now? (~40 MB from github.com/ZDoom/gzdoom)"), gameName)
+        alert.addButton(withTitle: String(format: L("Install %@"), "GZDoom"))
+        alert.addButton(withTitle: L("Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         installGZDoom { success in
             if success { launch() }
@@ -4653,9 +4647,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             print("[\(label)] \(appName).app not found in ZIP")
             DispatchQueue.main.async {
                 let alert = NSAlert()
-                alert.messageText = "Installation Failed"
-                alert.informativeText = "\(appName).app was not found in the downloaded archive."
-                alert.addButton(withTitle: "OK")
+                alert.messageText = L("Installation Failed")
+                alert.informativeText = String(format: L("%@.app was not found in the downloaded archive."), appName)
+                alert.addButton(withTitle: L("OK"))
                 alert.runModal()
             }
             completion(false)
@@ -4682,9 +4676,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             print("[\(label)] \(appName).app not found in DMG (or mount failed)")
             DispatchQueue.main.async {
                 let alert = NSAlert()
-                alert.messageText = "Installation Failed"
-                alert.informativeText = "\(appName).app was not found in the downloaded DMG."
-                alert.addButton(withTitle: "OK")
+                alert.messageText = L("Installation Failed")
+                alert.informativeText = String(format: L("%@.app was not found in the downloaded DMG."), appName)
+                alert.addButton(withTitle: L("OK"))
                 alert.runModal()
             }
             completion(false)
@@ -4719,9 +4713,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .failed(let message):
             DispatchQueue.main.async {
                 let alert = NSAlert()
-                alert.messageText = "Installation Failed"
-                alert.informativeText = "Could not install \(targetName): \(message)"
-                alert.addButton(withTitle: "OK")
+                alert.messageText = L("Installation Failed")
+                alert.informativeText = String(format: L("Could not install %@: %@"), targetName, message)
+                alert.addButton(withTitle: L("OK"))
                 alert.runModal()
             }
             completion(false)
@@ -4746,7 +4740,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         // Show progress window
-        let progressWindow = createProgressWindow(title: "Downloading Duke Nukem 3D…", detail: "Downloading Shareware Episode 1: L.A. Meltdown…")
+        let progressWindow = createProgressWindow(title: L("Downloading Duke Nukem 3D…"), detail: L("Downloading Shareware Episode 1: L.A. Meltdown…"))
 
         // Duke3D Shareware v1.3D from Internet Archive (lowercase filename!)
         guard let downloadURL = URL(string: "https://archive.org/download/3dduke13/3dduke13.zip") else {
@@ -4762,9 +4756,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 DispatchQueue.main.async {
                     progressWindow.close()
                     let alert = NSAlert()
-                    alert.messageText = "Download Failed"
-                    alert.informativeText = error?.localizedDescription ?? "Could not download Duke Nukem 3D Shareware."
-                    alert.addButton(withTitle: "OK")
+                    alert.messageText = L("Download Failed")
+                    alert.informativeText = error?.localizedDescription ?? L("Could not download Duke Nukem 3D Shareware.")
+                    alert.addButton(withTitle: L("OK"))
                     alert.runModal()
                     completion(nil)
                 }
@@ -4772,7 +4766,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
 
             DispatchQueue.main.async {
-                self?.updateProgressWindow(progressWindow, detail: "Extracting game data…")
+                self?.updateProgressWindow(progressWindow, detail: L("Extracting game data…"))
             }
 
             let tempDir = NSTemporaryDirectory() + "duke3d_extract_\(ProcessInfo.processInfo.processIdentifier)"
@@ -4863,9 +4857,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     DispatchQueue.main.async {
                         progressWindow.close()
                         let alert = NSAlert()
-                        alert.messageText = "Installation Failed"
-                        alert.informativeText = "Could not install DUKE3D.GRP: \(error.localizedDescription)"
-                        alert.addButton(withTitle: "OK")
+                        alert.messageText = L("Installation Failed")
+                        alert.informativeText = String(format: L("Could not install %@: %@"), "DUKE3D.GRP", error.localizedDescription)
+                        alert.addButton(withTitle: L("OK"))
                         alert.runModal()
                         completion(nil)
                     }
@@ -4876,9 +4870,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 DispatchQueue.main.async {
                     progressWindow.close()
                     let alert = NSAlert()
-                    alert.messageText = "Extraction Failed"
-                    alert.informativeText = "DUKE3D.GRP was not found in the downloaded archive."
-                    alert.addButton(withTitle: "OK")
+                    alert.messageText = L("Extraction Failed")
+                    alert.informativeText = L("DUKE3D.GRP was not found in the downloaded archive.")
+                    alert.addButton(withTitle: L("OK"))
                     alert.runModal()
                     completion(nil)
                 }
@@ -4952,13 +4946,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let others = ThemeManager.shared.otherSpacesWearingTheme
         guard others > 0, !UserDefaults.standard.bool(forKey: "quitSpacesWallpaperHintOff") else { return true }
         let alert = NSAlert()
-        alert.messageText = others == 1 ? "Another Space still shows the theme's wallpaper"
-                                        : "\(others) other Spaces still show the theme's wallpaper"
-        alert.informativeText = "macOS lets RetroMac change only the Space on screen. Switch to each of them before you quit and they get your own picture back; quit now and they keep the theme's until you change it."
-        alert.addButton(withTitle: "Quit Anyway")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = others == 1 ? L("Another Space still shows the theme's wallpaper")
+                                        : String(format: L("%d other Spaces still show the theme's wallpaper"), others)
+        alert.informativeText = L("macOS lets RetroMac change only the Space on screen. Switch to each of them before you quit and they get your own picture back; quit now and they keep the theme's until you change it.")
+        alert.addButton(withTitle: L("Quit Anyway"))
+        alert.addButton(withTitle: L("Cancel"))
         alert.showsSuppressionButton = true
-        alert.suppressionButton?.title = "Don't tell me again"
+        alert.suppressionButton?.title = L("Don't tell me again")
         NSApp.activate(ignoringOtherApps: true)
         let answer = alert.runModal()
         if alert.suppressionButton?.state == .on { UserDefaults.standard.set(true, forKey: "quitSpacesWallpaperHintOff") }

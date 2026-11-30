@@ -276,12 +276,12 @@ final class TVBrowserWindow: NSObject {
 
     private func installContextMenu(on win: NSWindow) {
         let menu = NSMenu()
-        let chItem = NSMenuItem(title: "Channel", action: nil, keyEquivalent: "")
+        let chItem = NSMenuItem(title: L("Channel"), action: nil, keyEquivalent: "")
         menu.addItem(chItem)
         menu.setSubmenu(channelMenu(), for: chItem)
 
         let shMenu = NSMenu()
-        let noneItem = NSMenuItem(title: "None", action: #selector(ctxPickShader(_:)), keyEquivalent: "")
+        let noneItem = NSMenuItem(title: L("None"), action: #selector(ctxPickShader(_:)), keyEquivalent: "")
         noneItem.target = self
         noneItem.representedObject = ""
         noneItem.state = activePresetID == nil ? .on : .off
@@ -297,29 +297,29 @@ final class TVBrowserWindow: NSObject {
             }
             shMenu.addItem(.separator())
         }
-        let shItem = NSMenuItem(title: "Shader", action: nil, keyEquivalent: "")
+        let shItem = NSMenuItem(title: L("Shader"), action: nil, keyEquivalent: "")
         menu.addItem(shItem)
         menu.setSubmenu(shMenu, for: shItem)
         menu.addItem(.separator())
         // The two window modes, for this window (F3); the theme player only where the theme has one.
-        let normal = NSMenuItem(title: "Normal Window", action: #selector(ctxNormalWindow), keyEquivalent: "")
+        let normal = NSMenuItem(title: L("Normal Window"), action: #selector(ctxNormalWindow), keyEquivalent: "")
         normal.target = self; normal.state = skin == nil ? .on : .off
         menu.addItem(normal)
-        let themeItem = NSMenuItem(title: "Theme Player", action: #selector(ctxThemePlayer), keyEquivalent: "")
+        let themeItem = NSMenuItem(title: L("Theme Player"), action: #selector(ctxThemePlayer), keyEquivalent: "")
         themeItem.target = self; themeItem.state = skin != nil ? .on : .off
         let available = StreamPlayerSkinView.type(forThemeID: ThemeManager.shared.activeTheme?.config.id) != nil
-        if !available { themeItem.title = "Theme Player (not for this theme)"; themeItem.action = nil }
+        if !available { themeItem.title = L("Theme Player (not for this theme)"); themeItem.action = nil }
         menu.addItem(themeItem)
         menu.addItem(.separator())
-        let full = NSMenuItem(title: savedFrame == nil ? "Full Screen" : "Exit Full Screen", action: #selector(toggleTVFullscreen), keyEquivalent: "")
+        let full = NSMenuItem(title: L(savedFrame == nil ? "Full Screen" : "Exit Full Screen"), action: #selector(toggleTVFullscreen), keyEquivalent: "")
         full.target = self
         menu.addItem(full)
         if webFailed || player?.currentItem?.status == .failed {
-            let again = NSMenuItem(title: "Try Again", action: #selector(ctxRetry), keyEquivalent: "")
+            let again = NSMenuItem(title: L("Try Again"), action: #selector(ctxRetry), keyEquivalent: "")
             again.target = self
             menu.addItem(again)
         }
-        let closeItem = NSMenuItem(title: "Close", action: #selector(ctxClose), keyEquivalent: "")
+        let closeItem = NSMenuItem(title: L("Close"), action: #selector(ctxClose), keyEquivalent: "")
         closeItem.target = self
         menu.addItem(closeItem)
         // On the frame and every view in it: a web page's own context menu leaves the frame's.

@@ -94,7 +94,7 @@ struct WelcomeFlowView: View {
                 }
             }
             Spacer()
-            Button(isLast ? "Done" : "Next") { advance() }
+            Button(L(isLast ? "Done" : "Next")) { advance() }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
         }
@@ -159,7 +159,7 @@ struct WelcomeFlowView: View {
     /// updating across two versions is still told what the one in between brought.
     private func sectionHeader(_ text: String) -> some View {
         HStack(spacing: 8) {
-            Text(text).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            Text(L(text)).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             Rectangle().fill(Color.secondary.opacity(0.25)).frame(height: 1)
         }
         .padding(.top, 2)
@@ -169,8 +169,8 @@ struct WelcomeFlowView: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon).font(.system(size: 20)).foregroundStyle(color).frame(width: 32, height: 32)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(desc).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(L(title)).font(.headline)
+                Text(L(desc)).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -287,7 +287,7 @@ struct WelcomeFlowView: View {
                                     .fill(Color(nsColor: .textBackgroundColor)))
                                 .overlay(RoundedRectangle(cornerRadius: 8)
                                     .stroke(Color.secondary.opacity(0.5), lineWidth: 1))
-                            Button(license.isValidating ? "…" : "Activate") { activateKey() }
+                            Button(license.isValidating ? "…" : L("Activate")) { activateKey() }
                                 .buttonStyle(.borderedProminent)
                                 .controlSize(.large)
                                 .disabled(keyInput.trimmingCharacters(in: .whitespaces).isEmpty || license.isValidating)
@@ -318,7 +318,7 @@ struct WelcomeFlowView: View {
     private func benefitCard(_ icon: String, _ tint: Color, _ label: String) -> some View {
         VStack(spacing: 8) {
             Image(systemName: icon).font(.system(size: 20, weight: .semibold)).foregroundStyle(tint)
-            Text(label).font(.caption).foregroundStyle(.secondary)
+            Text(L(label)).font(.caption).foregroundStyle(.secondary)
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 14)
@@ -333,12 +333,12 @@ struct WelcomeFlowView: View {
                     .frame(width: 44, height: 44)
                     .background(RoundedRectangle(cornerRadius: 10).fill(Color.secondary.opacity(0.10)))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.headline)
-                    Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                    Text(L(title)).font(.headline)
+                    Text(L(subtitle)).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 if let chip = chip {
-                    Text(chip).font(.caption.bold()).foregroundStyle(.white)
+                    Text(L(chip)).font(.caption.bold()).foregroundStyle(.white)
                         .padding(.horizontal, 10).padding(.vertical, 5)
                         .background(Capsule().fill(Color.orange))
                 } else {
@@ -359,7 +359,7 @@ struct WelcomeFlowView: View {
         activationMessage = nil; activationSuccess = nil
         license.activate(key: keyInput) { success, error in
             activationSuccess = success
-            activationMessage = success ? "Unlocked — thank you!" : (error ?? "Activation failed")
+            activationMessage = success ? L("Unlocked — thank you!") : (error ?? L("Activation failed"))
         }
     }
 
@@ -369,7 +369,7 @@ struct WelcomeFlowView: View {
     private func statusIndicator(granted: Bool) -> some View {
         HStack(spacing: 4) {
             Image(systemName: granted ? "checkmark.circle.fill" : "circle").foregroundStyle(granted ? .green : .secondary)
-            Text(granted ? "Granted" : "Not yet granted").font(.caption).foregroundStyle(granted ? .primary : .secondary)
+            Text(L(granted ? "Granted" : "Not yet granted")).font(.caption).foregroundStyle(granted ? .primary : .secondary)
         }.padding(.top, 2)
     }
 
@@ -394,7 +394,7 @@ private struct RMDefaultButtonStyleSafe: ButtonStyle {
 
 final class WelcomeFlowWindowController: NSObject, NSWindowDelegate {
     /// Also how the flow view finds this window to resize it per page.
-    static let windowTitle = "Welcome to RetroMac"
+    static let windowTitle = L("Welcome to RetroMac")
     private var window: NSWindow?
 
     /// RetroMac is an agent app with no menu bar, so Cmd+C/V/A don't reach text fields

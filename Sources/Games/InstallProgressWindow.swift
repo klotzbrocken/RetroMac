@@ -48,11 +48,11 @@ enum InstallProgressWindow {
         var proceed = false
         let ask = {
             let alert = NSAlert()
-            alert.messageText = "Could not verify “\(name)”"
-            alert.informativeText = "The downloaded app's code signature or notarization could not be verified. Installing it anyway bypasses macOS Gatekeeper — do this only if you trust the source."
+            alert.messageText = String(format: L("Could not verify “%@”"), name)
+            alert.informativeText = L("The downloaded app's code signature or notarization could not be verified. Installing it anyway bypasses macOS Gatekeeper — do this only if you trust the source.")
             alert.alertStyle = .warning
-            alert.addButton(withTitle: "Install Anyway")
-            alert.addButton(withTitle: "Cancel")
+            alert.addButton(withTitle: L("Install Anyway"))
+            alert.addButton(withTitle: L("Cancel"))
             proceed = (alert.runModal() == .alertFirstButtonReturn)
         }
         if Thread.isMainThread { ask() } else { DispatchQueue.main.sync(execute: ask) }

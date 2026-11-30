@@ -59,15 +59,15 @@ struct GameLibraryView: View {
                 Text("RetroHub").font(.title2.bold())
                 Spacer()
                 Picker("Show", selection: $tab) {
-                    ForEach(Tab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    ForEach(Tab.allCases, id: \.self) { Text(L($0.rawValue)).tag($0) }
                 }
                 .pickerStyle(.segmented).labelsHidden().fixedSize()
             }
-            Text(tab == .games
+            Text(L(tab == .games
                  ? "RetroMac installs the engine each game needs, downloads the free and shareware episodes, and finds the game data you already have. Full commercial games come from your own copy."
                  : tab == .apps
                  ? "Real Mac apps in a classic look. RetroMac downloads them from their makers, checks the signature and puts them in Applications. Theme title bars stay off them, since they draw their own."
-                 : "Themes that are not built into RetroMac. One press downloads and installs one; it then sits in Settings ▸ Themes like the others.")
+                 : "Themes that are not built into RetroMac. One press downloads and installs one; it then sits in Settings ▸ Themes like the others."))
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -105,7 +105,7 @@ struct GameLibraryView: View {
                 }
             }
             if !installed, let f = model.found[t.id] {
-                Text("Found in \(Self.storeName(for: f)).")
+                Text(String(format: L("Found in %@."), Self.storeName(for: f)))
                     .font(.caption2).foregroundStyle(.green)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -149,7 +149,7 @@ struct GameLibraryView: View {
                         Button("Play") { model.play(t) }
                             .lineLimit(1)
                     } else if let action = primaryAction(t, installed: installed) {
-                        Button(action.title) { action.run() }
+                        Button(L(action.title)) { action.run() }
                             .disabled(model.activeID != nil)
                             .lineLimit(1)
                             .layoutPriority(0)
@@ -185,7 +185,7 @@ struct GameLibraryView: View {
     private func showMoreMenu(for t: InternetArchive.Title, installed: Bool) {
         let menu = NSMenu()
         func add(_ title: String, enabled: Bool = true, _ action: @escaping () -> Void) {
-            let item = NSMenuItem(title: title, action: #selector(MenuActions.run(_:)), keyEquivalent: "")
+            let item = NSMenuItem(title: L(title), action: #selector(MenuActions.run(_:)), keyEquivalent: "")
             let holder = MenuActions(action)
             item.target = holder
             item.representedObject = holder      // keeps the target alive while the menu is up
@@ -204,7 +204,7 @@ struct GameLibraryView: View {
         // the same filenames as the retail ones, and the point of this entry is to try the game,
         // not to put an episode where a full game already is.
         if !installed, let sw = t.shareware {
-            add("Download Shareware — \(sw.episode)", enabled: model.activeID == nil) {
+            add(String(format: L("Download Shareware — %@"), sw.episode), enabled: model.activeID == nil) {
                 model.downloadShareware(t)
             }
         }
@@ -228,7 +228,7 @@ struct GameLibraryView: View {
     /// titles download, the rest take the copy that was found or ask for one.
     private func primaryAction(_ t: InternetArchive.Title, installed: Bool) -> (title: String, run: () -> Void)? {
         if !t.engine.isInstalled && t.engine != .bundled {
-            let label = installed || !t.freelyDistributable ? "Install \(t.engine.name)" : "Get Game"
+            let label = installed || !t.freelyDistributable ? String(format: L("Install %@"), t.engine.name) : "Get Game"
             return (label, { model.download(t) })
         }
         if t.freelyDistributable {
@@ -246,7 +246,7 @@ struct GameLibraryView: View {
     /// because that is the only thing that actually knows.
     private static func storeName(for url: URL) -> String {
         let p = url.path
-        if p.contains("/Steam/steamapps/") { return "your Steam library" }
+        if p.contains("/Steam/steamapps/") { return L("your Steam library") }
         return "\(url.deletingLastPathComponent().lastPathComponent)"
     }
 
@@ -323,7 +323,7 @@ struct GameLibraryView: View {
         .background(RoundedRectangle(cornerRadius: 8).fill(Color(nsColor: .controlBackgroundColor)))
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(a.name)\(installed ? ", installed" : "")")
+        .accessibilityLabel(installed ? String(format: L("%@, installed"), a.name) : a.name)
     }
 
     private func themeCard(_ e: ThemeCatalog.Entry) -> some View {
@@ -373,7 +373,7 @@ struct GameLibraryView: View {
         .background(RoundedRectangle(cornerRadius: 8).fill(Color(nsColor: .controlBackgroundColor)))
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(e.name)\(installed ? ", installed" : "")")
+        .accessibilityLabel(installed ? String(format: L("%@, installed"), e.name) : e.name)
     }
 
     private var themesFooter: some View {
@@ -449,7 +449,7 @@ final class GameLibraryModel: ObservableObject {
         activeID = t.id
         fraction = 0
         indeterminate = false
-        status = t.engine.isInstalled ? "Starting…" : "Installing \(t.engine.name)…"
+        status = t.engine.isInstalled ? L("Starting…") : String(format: L("Installing %@…"), t.engine.name)
 
         // "Install <engine>" is offered when only the engine is missing, so honour that: fetching
         // 184 MB of data that is already on disk would be a rude reading of one press. When the
@@ -464,7 +464,7 @@ final class GameLibraryModel: ObservableObject {
         // arming a card that can never finish.
         if GameDownloader.shared.isBusy {
             activeID = nil
-            errors[t.id] = "Another download is still running."
+            errors[t.id] = L("Another download is still running.")
             return
         }
 
@@ -474,7 +474,7 @@ final class GameLibraryModel: ObservableObject {
             guard ok else {
                 self.activeID = nil
                 self.status = ""
-                self.errors[t.id] = "\(t.engine.name) is needed to play \(t.name), and was not installed."
+                self.errors[t.id] = String(format: L("%@ is needed to play %@, and was not installed."), t.engine.name, t.name)
                 return
             }
             guard needsData else {
@@ -498,8 +498,8 @@ final class GameLibraryModel: ObservableObject {
         panel.canChooseDirectories = true
         panel.canChooseFiles = true
         panel.allowsMultipleSelection = true
-        panel.message = "Choose your own \(t.name) files, or the folder they are in"
-        panel.prompt = "Use"
+        panel.message = String(format: L("Choose your own %@ files, or the folder they are in"), t.name)
+        panel.prompt = L("Use")
         guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
         errors[t.id] = nil
 
@@ -507,7 +507,7 @@ final class GameLibraryModel: ObservableObject {
         // installation that has to go through the extractor first.
         if case .warcraftInstall = t.destination {
             guard let dir = panel.urls.first, dir.hasDirectoryPath else {
-                errors[t.id] = "Choose the \(t.name) folder, not a single file."
+                errors[t.id] = String(format: L("Choose the %@ folder, not a single file."), t.name)
                 return
             }
             adoptWarcraft(t, dir)
@@ -547,19 +547,19 @@ final class GameLibraryModel: ObservableObject {
             refresh()
         } else if WarcraftGame.looksLikeInstallation(at: dir, wc) {
             activeID = t.id
-            status = "Extracting game data…"
+            status = L("Extracting game data…")
             WarcraftGame.extract(wc, from: dir) { [weak self] result in
                 guard let self else { return }
                 self.activeID = nil
                 self.status = ""
                 switch result {
                 case .success(let dest): self.setWarcraftFolder(wc, dest.path)
-                case .failure(let e):    self.errors[t.id] = "Extraction failed: \(e.message)"
+                case .failure(let e):    self.errors[t.id] = String(format: L("Extraction failed: %@"), e.message)
                 }
                 self.refresh()
             }
         } else {
-            errors[t.id] = "No \(t.name) data found in that folder."
+            errors[t.id] = String(format: L("No %@ data found in that folder."), t.name)
         }
     }
 
@@ -568,7 +568,7 @@ final class GameLibraryModel: ObservableObject {
     /// verification the next time Steam looks.
     private func adoptFiles(_ t: InternetArchive.Title, _ files: [URL]) {
         guard let dest = InternetArchive.destinationFolder(t) else {
-            errors[t.id] = "No folder is set for \(t.name)."
+            errors[t.id] = String(format: L("No folder is set for %@."), t.name)
             return
         }
         do {
@@ -597,12 +597,12 @@ final class GameLibraryModel: ObservableObject {
         // (DesktopIconsController.swift:21). Writing under the display name saved the shortcut
         // somewhere nobody looks, so it was created and never appeared.
         guard let key = ThemeManager.shared.activeTheme?.config.settingsKey, !key.isEmpty else {
-            errors[t.id] = "Activate a theme first — desktop shortcuts belong to a theme."
+            errors[t.id] = L("Activate a theme first — desktop shortcuts belong to a theme.")
             return
         }
         var custom = DesktopStore.load(theme: key)
         guard !custom.added.contains(where: { $0.type == t.id }) else {
-            errors[t.id] = "\(t.name) is already on the desktop."
+            errors[t.id] = String(format: L("%@ is already on the desktop."), t.name)
             return
         }
         // No grid position: the desktop places it in the first free cell, which is the only
@@ -623,12 +623,13 @@ final class GameLibraryModel: ObservableObject {
         let foreignFolder = InternetArchive.deleteOnlyForgets(t)
 
         let alert = NSAlert()
-        alert.messageText = foreignFolder ? "Forget \(t.name)?" : "Delete \(t.name) game data?"
-        alert.informativeText = foreignFolder
-            ? "This data is outside RetroMac's own folders, so it looks like your own copy:\n\n\(files.map(\.path).joined(separator: "\n"))\n\nRetroMac will forget the path and leave the files alone."
-            : "This moves to the Trash:\n\n\(files.map(\.path).joined(separator: "\n"))"
-        alert.addButton(withTitle: foreignFolder ? "Forget" : "Delete")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = String(format: L(foreignFolder ? "Forget %@?" : "Delete %@ game data?"), t.name)
+        let paths = files.map(\.path).joined(separator: "\n")
+        alert.informativeText = String(format: L(foreignFolder
+            ? "This data is outside RetroMac's own folders, so it looks like your own copy:\n\n%@\n\nRetroMac will forget the path and leave the files alone."
+            : "This moves to the Trash:\n\n%@"), paths)
+        alert.addButton(withTitle: L(foreignFolder ? "Forget" : "Delete"))
+        alert.addButton(withTitle: L("Cancel"))
         alert.alertStyle = .warning
         guard alert.runModal() == .alertFirstButtonReturn else { return }
 
@@ -645,10 +646,10 @@ final class GameLibraryModel: ObservableObject {
         // Freedoom and Shadow Warrior come from their own projects, with their own downloader
         // and its own progress window — no member list to walk.
         if let kind = t.builtIn {
-            runBuiltIn(kind, for: t, label: "Downloading \(t.name)…")
+            runBuiltIn(kind, for: t, label: String(format: L("Downloading %@…"), t.name))
             return
         }
-        status = "Starting…"
+        status = L("Starting…")
         GameDownloader.shared.fetch(t, progress: { [weak self] p in
             guard let self else { return }
             self.fraction = p.fraction
@@ -656,8 +657,8 @@ final class GameLibraryModel: ObservableObject {
             let done = ByteCountFormatter.string(fromByteCount: p.received, countStyle: .file)
             let all = ByteCountFormatter.string(fromByteCount: p.expected, countStyle: .file)
             self.status = p.memberCount > 1
-                ? "\(done) of \(all) — file \(p.memberIndex + 1) of \(p.memberCount)"
-                : "\(done) of \(all)"
+                ? String(format: L("%@ of %@ — file %d of %d"), done, all, p.memberIndex + 1, p.memberCount)
+                : String(format: L("%@ of %@"), done, all)
         }, status: { [weak self] s in
             self?.status = s
         }, completion: { [weak self] result in
@@ -667,7 +668,7 @@ final class GameLibraryModel: ObservableObject {
             if case .failure(let e) = result, case .cancelled = e {
                 // A cancel is a choice, not an error worth shouting about.
             } else if case .failure(let e) = result {
-                self.errors[t.id] = e.errorDescription ?? "Download failed."
+                self.errors[t.id] = e.errorDescription ?? L("Download failed.")
             }
             self.refresh()
         })
@@ -684,17 +685,17 @@ final class GameLibraryModel: ObservableObject {
         activeID = t.id
         fraction = 0
         indeterminate = true
-        status = t.engine.isInstalled ? "Downloading \(sw.episode)…" : "Installing \(t.engine.name)…"
+        status = t.engine.isInstalled ? String(format: L("Downloading %@…"), sw.episode) : String(format: L("Installing %@…"), t.engine.name)
 
         guard let delegate = NSApp.delegate as? AppDelegate else { finishJob(); return }
         delegate.ensureEngine(t.engine) { [weak self] ok in
             guard let self else { return }
             guard ok else {
                 self.finishJob()
-                self.errors[t.id] = "\(t.engine.name) is needed to play \(t.name), and was not installed."
+                self.errors[t.id] = String(format: L("%@ is needed to play %@, and was not installed."), t.engine.name, t.name)
                 return
             }
-            self.runBuiltIn(sw.source, for: t, label: "Downloading \(sw.episode)…")
+            self.runBuiltIn(sw.source, for: t, label: String(format: L("Downloading %@…"), sw.episode))
         }
     }
 
@@ -707,7 +708,7 @@ final class GameLibraryModel: ObservableObject {
         delegate.fetchBuiltInGame(kind) { [weak self] ok in
             guard let self else { return }
             self.finishJob()
-            if !ok { self.errors[t.id] = "The \(t.name) download did not finish." }
+            if !ok { self.errors[t.id] = String(format: L("The %@ download did not finish."), t.name) }
             self.refresh()
         }
     }
@@ -796,7 +797,7 @@ final class ThemeLibraryModel: ObservableObject {
     @Published var errors: [String: String] = [:]
     @Published var activeID: String?
     /// What stands in the empty tab: loading, no themes yet, or that the list could not be read.
-    @Published var note: String? = "Loading the theme list\u{2026}"
+    @Published var note: String? = L("Loading the theme list\u{2026}")
 
     func load() {
         ThemeCatalog.load { [weak self] result in
@@ -804,9 +805,9 @@ final class ThemeLibraryModel: ObservableObject {
             switch result {
             case .success(let list):
                 self.entries = list
-                self.note = list.isEmpty ? "No themes to download yet. New ones will appear here." : nil
+                self.note = list.isEmpty ? L("No themes to download yet. New ones will appear here.") : nil
             case .failure:
-                self.note = "The theme list could not be loaded. Check the connection and open RetroHub again."
+                self.note = L("The theme list could not be loaded. Check the connection and open RetroHub again.")
             }
             self.refresh()
         }

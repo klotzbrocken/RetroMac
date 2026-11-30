@@ -56,22 +56,22 @@ enum AppMainMenu {
 
         let app = NSMenuItem(); app.submenu = NSMenu(); main.addItem(app)
 
-        let edit = NSMenuItem(); let editMenu = NSMenu(title: "Edit")
-        editMenu.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
-        editMenu.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
+        let edit = NSMenuItem(); let editMenu = NSMenu(title: L("Edit"))
+        editMenu.addItem(withTitle: L("Undo"), action: Selector(("undo:")), keyEquivalent: "z")
+        editMenu.addItem(withTitle: L("Redo"), action: Selector(("redo:")), keyEquivalent: "Z")
         editMenu.addItem(.separator())
-        editMenu.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        editMenu.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        editMenu.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        editMenu.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        editMenu.addItem(withTitle: L("Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: L("Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: L("Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: L("Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         edit.submenu = editMenu; main.addItem(edit)
 
-        let window = NSMenuItem(); let windowMenu = NSMenu(title: "Window")
-        let close = NSMenuItem(title: "Close Window", action: #selector(Closer.closeKeyWindow(_:)), keyEquivalent: "w")
+        let window = NSMenuItem(); let windowMenu = NSMenu(title: L("Window"))
+        let close = NSMenuItem(title: L("Close Window"), action: #selector(Closer.closeKeyWindow(_:)), keyEquivalent: "w")
         close.target = Closer.shared
         windowMenu.addItem(close)
         // Esc closes a window too, as asked for by a VoiceOver user; not while text is being typed.
-        let esc = NSMenuItem(title: "Close", action: #selector(Closer.escapeKeyWindow(_:)), keyEquivalent: "\u{1b}")
+        let esc = NSMenuItem(title: L("Close"), action: #selector(Closer.escapeKeyWindow(_:)), keyEquivalent: "\u{1b}")
         esc.keyEquivalentModifierMask = []
         esc.target = Closer.shared
         windowMenu.addItem(esc)

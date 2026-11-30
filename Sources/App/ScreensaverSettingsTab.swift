@@ -21,7 +21,7 @@ struct ScreensaverSettingsTab: View {
         guard let src = Bundle.main.resourceURL?.appendingPathComponent("Savers"),
               let savers = try? FileManager.default.contentsOfDirectory(at: src, includingPropertiesForKeys: nil)
                   .filter({ $0.pathExtension == "saver" }), !savers.isEmpty else {
-            installMessage = "No bundled savers found in this build."
+            installMessage = L("No bundled savers found in this build.")
             return
         }
         let destDir = FileManager.default.homeDirectoryForCurrentUser
@@ -33,7 +33,7 @@ struct ScreensaverSettingsTab: View {
             try? FileManager.default.removeItem(at: dest)
             if (try? FileManager.default.copyItem(at: s, to: dest)) != nil { ok += 1 }
         }
-        installMessage = "Installed \(ok) savers. Pick them in System Settings \u{25B8} Screen Saver."
+        installMessage = String(format: L("Installed %d savers. Pick them in System Settings \u{25B8} Screen Saver."), ok)
     }
 
     private var themeConfig: DockThemeConfig? {
@@ -50,7 +50,7 @@ struct ScreensaverSettingsTab: View {
     /// SETI@home Classic: one simulated client for the window, the background and the saver.
     private var setiCard: some View {
         RMCard(title: "SETI@home",
-               subtitle: "A historical SETI@home Classic simulation. No real data analysis and no connection to the research project. The window, the background and the screensaver share one work unit." + (SETIController.shared.recovered ? " The saved state could not be read; a new work unit was started." : ""),
+               subtitle: L("A historical SETI@home Classic simulation. No real data analysis and no connection to the research project. The window, the background and the screensaver share one work unit.") + (SETIController.shared.recovered ? L(" The saved state could not be read; a new work unit was started.") : ""),
                bodyPadding: 0) {
             VStack(spacing: 0) {
                 RMRow(label: "SETI@home", hint: "In the Windows themes' Start menu and under the telescope in the Mac themes' menu bar.") {
@@ -121,7 +121,7 @@ struct ScreensaverSettingsTab: View {
                             }
                             .disabled(!settings.screensaverEnabled)
                         }
-                        RMRow(label: "Saver for \u{201C}\(themeLabel)\u{201D}",
+                        RMRow(label: String(format: L("Saver for \u{201C}%@\u{201D}"), themeLabel),
                               hint: "A \u{201C}Screen Saver\u{201D} icon on the desktop starts it at once.") {
                             Picker("", selection: saverBinding) {
                                 ForEach(ScreensaverController.available, id: \.id) { s in

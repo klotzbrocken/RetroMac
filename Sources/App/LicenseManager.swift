@@ -68,16 +68,16 @@ final class LicenseManager: ObservableObject {
     /// Welcome, About and Settings each used to word this themselves, so each was wrong in a
     /// different way: none mentioned Live Wallpaper, and only one mentioned the camera.
     static var unlockSummary: String {
-        let items = ["all \(PresetRegistry.builtinPresets.count) presets", "custom shaders"]
-            + premiumFeatures.map(\.name)
-        guard let last = items.last, items.count > 1 else { return "Unlock \(items.first ?? "")" }
-        return "Unlock " + items.dropLast().joined(separator: ", ") + " & " + last
+        let items = [String(format: L("all %d presets"), PresetRegistry.builtinPresets.count), L("custom shaders")]
+            + premiumFeatures.map { L($0.name) }
+        guard let last = items.last, items.count > 1 else { return String(format: L("Unlock %@"), items.first ?? "") }
+        return String(format: L("Unlock %@"), items.dropLast().joined(separator: L(", ")) + L(" & ") + last)
     }
 
     /// Licensed-state heading. Deliberately not "All Presets Unlocked": that framed the licence
     /// as a presets-only deal, which stopped being true once the camera and Live Wallpaper
     /// were gated behind it.
-    static let unlockedTitle = "Everything Unlocked"
+    static var unlockedTitle: String { L("Everything Unlocked") }
 
     private let defaults = UserDefaults.standard
     private let licenseKeyKey = "licenseKey"
@@ -143,7 +143,7 @@ final class LicenseManager: ObservableObject {
     func activate(key: String, completion: @escaping (Bool, String?) -> Void) {
         let trimmedKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedKey.isEmpty else {
-            completion(false, "Please enter a license key.")
+            completion(false, L("Please enter a license key."))
             return
         }
 
@@ -161,7 +161,7 @@ final class LicenseManager: ObservableObject {
                     self?.saveLicense()
                     print("[License] Activated for \(email ?? "unknown")")
                 } else {
-                    self?.validationError = error ?? "Validation failed"
+                    self?.validationError = error ?? L("Validation failed")
                     print("[License] Activation failed: \(error ?? "unknown")")
                 }
                 completion(success, error)
@@ -260,25 +260,25 @@ final class LicenseManager: ObservableObject {
         // No boolean `success` field ⇒ not a real Gumroad verdict (proxy/error page): treat as
         // transient so we never revoke a paying user on a malformed-but-parseable response.
         guard let success = json["success"] as? Bool else {
-            return (false, nil, "Invalid response", false)
+            return (false, nil, L("Invalid response"), false)
         }
         guard success else {
-            let message = json["message"] as? String ?? "Invalid license key"
+            let message = json["message"] as? String ?? L("Invalid license key")
             return (false, nil, message, true)   // server verdict: definitively invalid
         }
         let purchase = json["purchase"] as? [String: Any]
         if let refunded = purchase?["refunded"] as? Bool, refunded {
-            return (false, nil, "This license has been refunded.", true)
+            return (false, nil, L("This license has been refunded."), true)
         }
         if let chargebacked = purchase?["chargebacked"] as? Bool, chargebacked {
-            return (false, nil, "This license has been chargebacked.", true)
+            return (false, nil, L("This license has been chargebacked."), true)
         }
         return (true, purchase?["email"] as? String, nil, true)
     }
 
     private func verifyWithGumroad(key: String, completion: @escaping (Bool, String?, String?, Bool) -> Void) {
         guard let url = URL(string: "https://api.gumroad.com/v2/licenses/verify") else {
-            completion(false, nil, "Invalid API URL", true)
+            completion(false, nil, L("Invalid API URL"), true)
             return
         }
 
@@ -296,13 +296,13 @@ final class LicenseManager: ObservableObject {
 
         URLSession.shared.dataTask(with: request) { data, response, error in
             if let error = error {
-                completion(false, nil, "Network error: \(error.localizedDescription)", false)   // transient — keep status
+                completion(false, nil, String(format: L("Network error: %@"), error.localizedDescription), false)   // transient — keep status
                 return
             }
 
             guard let data = data,
                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                completion(false, nil, "Invalid response", false)   // transient — keep status
+                completion(false, nil, L("Invalid response"), false)   // transient — keep status
                 return
             }
 

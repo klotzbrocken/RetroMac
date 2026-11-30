@@ -96,18 +96,20 @@ struct GamesSettingsTab: View {
                bodyPadding: 0) {
             VStack(spacing: 0) {
                 folderRow(title: "Doom WADs", path: settings.doomWadFolder,
-                          detail: wadFiles.isEmpty ? "No WAD or PK3 files here"
-                                                   : "\(wadFiles.count) file\(wadFiles.count == 1 ? "" : "s"), also used by Heretic and Freedoom",
+                          detail: wadFiles.isEmpty ? L("No WAD or PK3 files here")
+                                : wadFiles.count == 1 ? L("1 file, also used by Heretic and Freedoom")
+                                : String(format: L("%d files, also used by Heretic and Freedoom"), wadFiles.count),
                           choose: chooseWadFolder)
                 folderRow(title: "Duke Nukem GRPs", path: settings.razeGrpFolder,
-                          detail: grpFiles.isEmpty ? "No GRP files here"
-                                                   : "\(grpFiles.count) file\(grpFiles.count == 1 ? "" : "s"), also used by Shadow Warrior",
+                          detail: grpFiles.isEmpty ? L("No GRP files here")
+                                : grpFiles.count == 1 ? L("1 file, also used by Shadow Warrior")
+                                : String(format: L("%d files, also used by Shadow Warrior"), grpFiles.count),
                           choose: chooseGrpFolder)
                 folderRow(title: "Quake", path: settings.quakeBasePath,
-                          detail: "Base folder, holds id1/pak0.pak",
+                          detail: L("Base folder, holds id1/pak0.pak"),
                           choose: chooseQuakeBasePath)
                 folderRow(title: "Quake II", path: settings.quake2BasePath,
-                          detail: "Base folder, holds baseq2/pak0.pak",
+                          detail: L("Base folder, holds baseq2/pak0.pak"),
                           choose: chooseQuake2BasePath)
                 // Warcraft is read-only here: its folder is either data the extractor produced or a
                 // folder the user picked, and both of those routes run through the Library.
@@ -120,7 +122,7 @@ struct GamesSettingsTab: View {
     private func folderRow(title: String, path: String, detail: String,
                            choose: @escaping () -> Void) -> some View {
         RMRow(label: title,
-              hint: (path.isEmpty ? "Not set" : abbreviatePath(path)) + " \u{2014} " + detail) {
+              hint: (path.isEmpty ? L("Not set") : abbreviatePath(path)) + " \u{2014} " + detail) {
             HStack(spacing: 6) {
                 Button("Choose\u{2026}", action: choose)
                     .buttonStyle(RMDefaultButtonStyle())
@@ -136,10 +138,10 @@ struct GamesSettingsTab: View {
     private func warcraftFolderRow(_ title: WarcraftGame.Title, isLast: Bool) -> some View {
         let folder = WarcraftGame.dataFolder(title)
         let engineOK = WarcraftGame.isEngineAvailable(title)
-        let where_ = folder.isEmpty ? "Not set" : abbreviatePath(folder)
+        let where_ = folder.isEmpty ? L("Not set") : abbreviatePath(folder)
         // Build-level, not per-game: without the engine neither Warcraft can run at all.
         let hint = engineOK ? where_
-            : where_ + " \u{2014} the Stratagus engine is not in this build (it needs cmake and pkg-config to compile)."
+            : where_ + L(" \u{2014} the Stratagus engine is not in this build (it needs cmake and pkg-config to compile).")
         return RMRow(label: title.displayName, hint: hint, isLast: isLast) {
             Button("Show") {
                 NSWorkspace.shared.open(URL(fileURLWithPath: folder))
@@ -220,8 +222,8 @@ struct GamesSettingsTab: View {
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
         panel.directoryURL = URL(fileURLWithPath: start)
-        panel.message = message
-        panel.prompt = "Choose"
+        panel.message = L(message)
+        panel.prompt = L("Choose")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         apply(url.path)
     }

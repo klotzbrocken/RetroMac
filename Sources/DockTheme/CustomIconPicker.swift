@@ -26,10 +26,10 @@ final class CustomIconPicker: NSObject {
     }
 
     private func buildMenu() -> NSMenu {
-        let menu = NSMenu(title: "Choose Icon")
+        let menu = NSMenu(title: L("Choose Icon"))
 
         if let theme = ThemeManager.shared.activeTheme {
-            let header = NSMenuItem(title: "Theme Icons (\(theme.name))", action: nil, keyEquivalent: "")
+            let header = NSMenuItem(title: String(format: L("Theme Icons (%@)"), theme.name), action: nil, keyEquivalent: "")
             header.isEnabled = false
             menu.addItem(header)
             menu.addItem(.separator())
@@ -47,13 +47,13 @@ final class CustomIconPicker: NSObject {
             if !theme.availableIcons().isEmpty { menu.addItem(.separator()) }
         }
 
-        let browse = NSMenuItem(title: "Set Custom Icon…", action: #selector(browse(_:)), keyEquivalent: "")
+        let browse = NSMenuItem(title: L("Set Custom Icon…"), action: #selector(browse(_:)), keyEquivalent: "")
         browse.target = self
         browse.image = NSImage(systemSymbolName: "folder", accessibilityDescription: nil)
         menu.addItem(browse)
 
         if ThemeManager.shared.customIconPath(for: bundleID) != nil {
-            let reset = NSMenuItem(title: "Reset to Default", action: #selector(reset(_:)), keyEquivalent: "")
+            let reset = NSMenuItem(title: L("Reset to Default"), action: #selector(reset(_:)), keyEquivalent: "")
             reset.target = self
             reset.image = NSImage(systemSymbolName: "arrow.uturn.backward", accessibilityDescription: nil)
             menu.addItem(reset)
@@ -71,8 +71,8 @@ final class CustomIconPicker: NSObject {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.png, .icns, .tiff, .jpeg, .image]
         panel.allowsMultipleSelection = false
-        panel.message = "Choose a custom icon for the current theme"
-        panel.prompt = "Set Icon"
+        panel.message = L("Choose a custom icon for the current theme")
+        panel.prompt = L("Set Icon")
         guard panel.runModal() == .OK, let url = panel.url else { Self.retained = nil; return }
         ThemeManager.shared.setCustomIcon(for: bundleID, path: url.path)
         finish()

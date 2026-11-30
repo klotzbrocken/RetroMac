@@ -20,14 +20,14 @@ final class CoachMarkController {
 
     private func steps() -> [Step] {
         [
-            Step(title: "Start here",
-                 body: "Click this floating button any time to open RetroMac — themes, shaders, TV and games.",
+            Step(title: L("Start here"),
+                 body: L("Click this floating button any time to open RetroMac — themes, shaders, TV and games."),
                  target: { FloatingLauncherButton.shared.buttonWindow?.frame }),
-            Step(title: "Or start here",
-                 body: "The menu-bar icon opens the very same menu. Drag the floating button aside if it's in your way.",
+            Step(title: L("Or start here"),
+                 body: L("The menu-bar icon opens the very same menu. Drag the floating button aside if it's in your way."),
                  target: { AppDelegate.shared?.statusButtonScreenRect }),
-            Step(title: "Updates & source",
-                 body: "RetroMac updates itself automatically. The full source, release notes and issues live on GitHub.",
+            Step(title: L("Updates & source"),
+                 body: L("RetroMac updates itself automatically. The full source, release notes and issues live on GitHub."),
                  target: { AppDelegate.shared?.statusButtonScreenRect }, showGitHub: true),
         ]
     }
@@ -199,14 +199,14 @@ private final class CoachMarkView: NSView {
 
         // Buttons (bottom-right): [Skip] [View on GitHub?] [Next / Got it]
         let isLast = index == steps.count - 1
-        let nextLabel = isLast ? "Got it" : "Next \u{2192}"
+        let nextLabel = L(isLast ? "Got it" : "Next \u{2192}")
         nextRect = button(label: nextLabel, rightEdge: card.maxX - pad, y: card.minY + 14, filled: true)
         var nextLeft = nextRect.minX - 10
         if step.showGitHub {
-            githubRect = button(label: "View on GitHub", rightEdge: nextLeft, y: card.minY + 14, filled: false)
+            githubRect = button(label: L("View on GitHub"), rightEdge: nextLeft, y: card.minY + 14, filled: false)
             nextLeft = githubRect.minX - 10
         } else { githubRect = .zero }
-        skipRect = button(label: "Skip", rightEdge: nextLeft, y: card.minY + 14, filled: false, subtle: true)
+        skipRect = button(label: L("Skip"), rightEdge: nextLeft, y: card.minY + 14, filled: false, subtle: true)
     }
 
     @discardableResult
@@ -253,13 +253,13 @@ private final class CoachMarkView: NSView {
     private var axParts: [AccessibleHotspot] = []
     override func accessibilityChildren() -> [Any]? {
         let isLast = index == steps.count - 1
-        var parts = [AccessibleHotspot.make(in: self, label: isLast ? "Got it" : "Next", rect: nextRect) { [weak self] in self?.advance() }]
+        var parts = [AccessibleHotspot.make(in: self, label: L(isLast ? "Got it" : "Next"), rect: nextRect) { [weak self] in self?.advance() }]
         if steps[index].showGitHub {
-            parts.append(AccessibleHotspot.make(in: self, label: "View on GitHub", rect: githubRect) { [weak self] in
+            parts.append(AccessibleHotspot.make(in: self, label: L("View on GitHub"), rect: githubRect) { [weak self] in
                 AppDelegate.shared?.openGitHubRepo(); self?.onFinish()
             })
         }
-        parts.append(AccessibleHotspot.make(in: self, label: "Skip", rect: skipRect) { [weak self] in self?.onFinish() })
+        parts.append(AccessibleHotspot.make(in: self, label: L("Skip"), rect: skipRect) { [weak self] in self?.onFinish() })
         axParts = parts
         return parts
     }

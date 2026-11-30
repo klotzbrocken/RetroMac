@@ -19,10 +19,12 @@ enum AppMover {
         guard needsMove(bundle.path), let source = originalURL(of: bundle) else { return }
         let target = URL(fileURLWithPath: "/Applications").appendingPathComponent(bundle.lastPathComponent)
         let alert = NSAlert()
-        alert.messageText = "Move RetroMac to Applications?"
-        alert.informativeText = "RetroMac is running from \(source.deletingLastPathComponent().path.hasPrefix("/Volumes/") ? "the disk image" : "your Downloads folder"). In Applications it stays put, starts again after an eject or a restart, and is easy to find and remove."
-        alert.addButton(withTitle: "Move to Applications")
-        alert.addButton(withTitle: "Not Now")
+        alert.messageText = L("Move RetroMac to Applications?")
+        alert.informativeText = L(source.deletingLastPathComponent().path.hasPrefix("/Volumes/")
+            ? "RetroMac is running from the disk image. In Applications it stays put, starts again after an eject or a restart, and is easy to find and remove."
+            : "RetroMac is running from your Downloads folder. In Applications it stays put, starts again after an eject or a restart, and is easy to find and remove.")
+        alert.addButton(withTitle: L("Move to Applications"))
+        alert.addButton(withTitle: L("Not Now"))
         NSApp.activate(ignoringOtherApps: true)
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         // An older RetroMac still running from Applications quits first, or two would run.
@@ -42,8 +44,8 @@ enum AppMover {
             guard ditto.terminationStatus == 0 else { throw CocoaError(.fileWriteUnknown) }
         } catch {
             let fail = NSAlert()
-            fail.messageText = "RetroMac could not be moved"
-            fail.informativeText = "Drag it from the disk image into Applications yourself. (\(error.localizedDescription))"
+            fail.messageText = L("RetroMac could not be moved")
+            fail.informativeText = String(format: L("Drag it from the disk image into Applications yourself. (%@)"), error.localizedDescription)
             fail.runModal()
             return
         }

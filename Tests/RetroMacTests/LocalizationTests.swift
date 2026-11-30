@@ -19,7 +19,7 @@ final class LocalizationTests: XCTestCase {
         XCTAssertGreaterThan(table.count, 50)
         for (en, ja) in table {
             XCTAssertFalse(ja.isEmpty, en)
-            XCTAssertEqual(specifiers(en), specifiers(ja), en)
+            XCTAssertEqual(Set(specifiers(en)), Set(specifiers(ja)), en)   // a translation may name an argument twice
         }
         XCTAssertEqual(AppLanguage.all.map(\.code), ["en", "ja"])
     }

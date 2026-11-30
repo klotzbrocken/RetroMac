@@ -434,7 +434,7 @@ struct LauncherView: View {
             }
             Text("RetroMac").font(.system(size: 14, weight: .bold))
             Spacer()
-            Button(editMode ? "Done" : "Edit Quick Access") { editMode.toggle() }
+            Button(L(editMode ? "Done" : "Edit Quick Access")) { editMode.toggle() }
                 .buttonStyle(.plain)
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(accentBlue)
@@ -457,7 +457,7 @@ struct LauncherView: View {
             ForEach(Self.tabs, id: \.self) { t in
                 let on = t == tab
                 Button { settings.quickAccessTab = t } label: {
-                    Text(t)
+                    Text(L(t))
                         .font(.system(size: 11, weight: on ? .semibold : .regular))
                         .foregroundStyle(on ? .primary : .secondary)
                         .frame(maxWidth: .infinity, minHeight: 22)
@@ -645,7 +645,7 @@ struct LauncherView: View {
                 .frame(width: 16, height: 16)
                 .saturation(style == 0 ? 0 : 1)
                 .opacity(style == 0 ? 0.4 : 1).accessibilityHidden(true)
-            Text("Apple logo: " + Self.appleStyleName(style))
+            Text(String(format: L("Apple logo: %@"), L(Self.appleStyleName(style))))
             Spacer()
         }
         .contentShape(Rectangle())
@@ -658,7 +658,7 @@ struct LauncherView: View {
         Picker(selection: Binding(get: { model.currentPreset },
                                   set: { AppDelegate.shared?.launcherSelectPreset($0); model.refresh() })) {
             ForEach(model.presetGroups) { group in
-                Section(group.title) {
+                Section(L(group.title)) {
                     ForEach(group.items, id: \.id) { item in
                         Text(item.name).tag(item.id)
                     }

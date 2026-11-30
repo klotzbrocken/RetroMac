@@ -28,7 +28,7 @@ struct ShaderTab: View {
             HStack(spacing: 2) {
                 ForEach(ShaderSection.allCases) { s in
                     Button { section = s } label: {
-                        Text(s.rawValue)
+                        Text(L(s.rawValue))
                             .font(.system(size: 12, weight: section == s ? .semibold : .regular))
                             .foregroundColor(section == s ? .white : .rmTextPrimary)
                             .lineLimit(1)
@@ -45,7 +45,7 @@ struct ShaderTab: View {
             // went looking for; as radio buttons he could not find the four parts.
             .accessibilityRepresentation {
                 Picker("Shader section", selection: $section) {
-                    ForEach(ShaderSection.allCases) { Text($0.rawValue).tag($0) }
+                    ForEach(ShaderSection.allCases) { Text(L($0.rawValue)).tag($0) }
                 }
                 .pickerStyle(.menu)
             }
@@ -83,7 +83,7 @@ private struct PerformanceSection: View {
                     VStack(spacing: 0) {
                         RMRow(label: "Quality", hint: "Balances GPU load against visual fidelity.", isLast: false) {
                             Picker("", selection: $settings.performanceProfile) {
-                                ForEach(PerformanceProfile.allCases) { Text($0.displayName).tag($0) }
+                                ForEach(PerformanceProfile.allCases) { Text(L($0.displayName)).tag($0) }
                             }
                             .labelsHidden()
                             .frame(width: 180)
@@ -172,21 +172,21 @@ private struct ScopeSection: View {
                     // separate switch over in Desktop silently widened it to wallpaper, icons and
                     // dock. A label that can mean two different things is worse than no label.
                     VStack(alignment: .leading, spacing: 0) {
-                        choice(0, "Whole screen",
-                               "Over everything, windows and menu bar included \u{2014} like a monitor.")
+                        choice(0, L("Whole screen"),
+                               L("Over everything, windows and menu bar included \u{2014} like a monitor."))
                         divider
-                        choice(1, "Wallpaper only" + lock,
-                               "Only the desktop picture, animated, behind your icons and windows.")
+                        choice(1, L("Wallpaper only") + lock,
+                               L("Only the desktop picture, animated, behind your icons and windows."))
                         divider
-                        choice(2, "Desktop: wallpaper, icons and dock" + lock,
-                               "One pass over the picture, RetroMac's desktop icons and the retro dock. While this is on, the retro dock sits behind your application windows.")
+                        choice(2, L("Desktop: wallpaper, icons and dock") + lock,
+                               L("One pass over the picture, RetroMac's desktop icons and the retro dock. While this is on, the retro dock sits behind your application windows."))
                     }
                     // VoiceOver: three radio buttons, which is what they are.
                     .accessibilityRepresentation {
                         Picker("Effect scope", selection: mode) {
                             Text("Whole screen").tag(0)
-                            Text("Wallpaper only" + lock).tag(1)
-                            Text("Desktop: wallpaper, icons and dock" + lock).tag(2)
+                            Text(L("Wallpaper only") + lock).tag(1)
+                            Text(L("Desktop: wallpaper, icons and dock") + lock).tag(2)
                         }
                         .pickerStyle(.radioGroup)
                     }
@@ -340,8 +340,10 @@ private struct WhenSection: View {
                         // in keeps it off at launch too, and nothing showed it — the switch
                         // looked broken (a VoiceOver tester, with the theme on every launch).
                         if !themesWithShaderOff.isEmpty {
-                            RMRow(label: "Off for \(ListFormatter.localizedString(byJoining: themesWithShaderOff))",
-                                  hint: "You switched the shader off while \(themesWithShaderOff.count == 1 ? "this theme was" : "these themes were") on. That outranks the launch switch.",
+                            RMRow(label: String(format: L("Off for %@"), ListFormatter.localizedString(byJoining: themesWithShaderOff)),
+                                  hint: themesWithShaderOff.count == 1
+                                      ? "You switched the shader off while this theme was on. That outranks the launch switch."
+                                      : "You switched the shader off while these themes were on. That outranks the launch switch.",
                                   isLast: true) {
                                 Button("Turn On Again") { settings.themeShaderDisabled = [:] }
                                     .buttonStyle(RMGhostButtonStyle())
@@ -351,7 +353,7 @@ private struct WhenSection: View {
                 }
 
                 if settings.dockEnabled && !themeName.isEmpty {
-                    RMCard(title: "For \u{201C}\(themeName)\u{201D}",
+                    RMCard(title: String(format: L("For \u{201C}%@\u{201D}"), themeName),
                            subtitle: "Switching the shader off here is remembered for this theme, and it outranks the launch switch above.",
                            bodyPadding: 0) {
                         VStack(spacing: 0) {
@@ -391,7 +393,7 @@ private struct WhenSection: View {
                                 .disabled(!settings.stopOnSleep)
                         }
                         RMRow(label: "Reset to default preset after wake",
-                              hint: "Restores \(presetDisplayName) regardless of last-used preset.",
+                              hint: String(format: L("Restores %@ regardless of last-used preset."), presetDisplayName),
                               isLast: true) {
                             Toggle("", isOn: $settings.resetOnWake)
                                 .toggleStyle(.switch).tint(.rmAccent)
@@ -450,14 +452,14 @@ private struct CustomPresetsSection: View {
                bodyPadding: RMSpacing.card) {
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(PresetRegistry.categorizedPresets, id: \.0) { category, presets in
-                    DisclosureGroup("\(category.rawValue)  (\(presets.count))") {
+                    DisclosureGroup("\(L(category.rawValue))  (\(presets.count))") {
                         VStack(alignment: .leading, spacing: 6) {
                             ForEach(presets, id: \.id) { p in
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(p.displayName)
                                         .font(.system(size: 12, weight: .medium))
                                         .foregroundColor(.rmTextPrimary)
-                                    Text(p.description)
+                                    Text(L(p.description))
                                         .font(.rmSecondary)
                                         .foregroundColor(.rmTextSecondary)
                                 }
@@ -485,7 +487,7 @@ private struct CustomPresetsSection: View {
             panel.allowedContentTypes = [metalType]
         }
         panel.allowsMultipleSelection = true
-        panel.message = "Select Metal shader files to import"
+        panel.message = L("Select Metal shader files to import")
         guard panel.runModal() == .OK else { return }
         let dest = AppSettings.shared.customPresetsDirectory
         for url in panel.urls {

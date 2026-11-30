@@ -8,7 +8,7 @@ struct DiagnosticsSectionView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             ScrollView {
-                Text(text.isEmpty ? "No log yet." : text)
+                Text(text.isEmpty ? L("No log yet.") : text)
                     .font(.system(size: 10, design: .monospaced))
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -152,10 +152,10 @@ struct AboutTab: View {
                             .font(.system(size: 20))
                             .foregroundStyle(license.isLicensed ? .green : .orange).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(license.isLicensed ? LicenseManager.unlockedTitle : "Basic Edition")
+                            Text(license.isLicensed ? LicenseManager.unlockedTitle : L("Basic Edition"))
                                 .font(.caption)
                                 .fontWeight(.medium)
-                            Text(license.isLicensed ? "Thank you for supporting RetroMac!" : LicenseManager.unlockSummary)
+                            Text(license.isLicensed ? L("Thank you for supporting RetroMac!") : LicenseManager.unlockSummary)
                                 .font(.caption2)
                                 .foregroundStyle(.secondary)
                         }
@@ -168,7 +168,7 @@ struct AboutTab: View {
                             .font(.system(.caption, design: .monospaced))
 
                         HStack {
-                            Button(license.isValidating ? "Validating..." : "Activate") {
+                            Button(L(license.isValidating ? "Validating..." : "Activate")) {
                                 activateKey()
                             }
                             .disabled(keyInput.trimmingCharacters(in: .whitespaces).isEmpty || license.isValidating)
@@ -641,9 +641,9 @@ struct AboutTab: View {
         license.activate(key: keyInput) { success, error in
             activationSuccess = success
             if success {
-                activationMessage = "All presets unlocked!"
+                activationMessage = L("All presets unlocked!")
             } else {
-                activationMessage = error ?? "Activation failed"
+                activationMessage = error ?? L("Activation failed")
             }
         }
     }

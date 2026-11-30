@@ -1552,11 +1552,11 @@ final class DockController {
 
         // URL launcher tile: open + edit the target URL
         if bundleID == "__urllauncher__" {
-            let open = NSMenuItem(title: "Open Link", action: #selector(menuOpenURLLauncher(_:)), keyEquivalent: "")
+            let open = NSMenuItem(title: L("Open Link"), action: #selector(menuOpenURLLauncher(_:)), keyEquivalent: "")
             open.target = self
             menu.addItem(open)
             menu.addItem(.separator())
-            let setURL = NSMenuItem(title: "Change URL…", action: #selector(menuSetURLLauncher(_:)), keyEquivalent: "")
+            let setURL = NSMenuItem(title: L("Change URL…"), action: #selector(menuSetURLLauncher(_:)), keyEquivalent: "")
             setURL.target = self
             menu.addItem(setURL)
             if let window = window {
@@ -1569,13 +1569,13 @@ final class DockController {
 
         // Trash has its own context menu
         if bundleID == "__trash__" {
-            let openTrash = NSMenuItem(title: "Open Trash", action: #selector(menuOpenTrash(_:)), keyEquivalent: "")
+            let openTrash = NSMenuItem(title: L("Open Trash"), action: #selector(menuOpenTrash(_:)), keyEquivalent: "")
             openTrash.target = self
             menu.addItem(openTrash)
 
             menu.addItem(.separator())
 
-            let emptyTrash = NSMenuItem(title: "Empty Trash...", action: #selector(menuEmptyTrash(_:)), keyEquivalent: "")
+            let emptyTrash = NSMenuItem(title: L("Empty Trash..."), action: #selector(menuEmptyTrash(_:)), keyEquivalent: "")
             emptyTrash.target = self
             menu.addItem(emptyTrash)
 
@@ -1598,24 +1598,24 @@ final class DockController {
         let isPinned = AppManager.shared.apps.contains(where: { $0.bundleID == bundleID })
 
         if isRunning {
-            let activate = NSMenuItem(title: "Bring to Front", action: #selector(menuActivate(_:)), keyEquivalent: "")
+            let activate = NSMenuItem(title: L("Bring to Front"), action: #selector(menuActivate(_:)), keyEquivalent: "")
             activate.target = self
             activate.representedObject = bundleID
             menu.addItem(activate)
 
             menu.addItem(.separator())
 
-            let quit = NSMenuItem(title: "Quit", action: #selector(menuQuit(_:)), keyEquivalent: "")
+            let quit = NSMenuItem(title: L("Quit"), action: #selector(menuQuit(_:)), keyEquivalent: "")
             quit.target = self
             quit.representedObject = bundleID
             menu.addItem(quit)
 
-            let forceQuit = NSMenuItem(title: "Force Quit", action: #selector(menuForceQuit(_:)), keyEquivalent: "")
+            let forceQuit = NSMenuItem(title: L("Force Quit"), action: #selector(menuForceQuit(_:)), keyEquivalent: "")
             forceQuit.target = self
             forceQuit.representedObject = bundleID
             menu.addItem(forceQuit)
         } else {
-            let open = NSMenuItem(title: "Open", action: #selector(menuOpen(_:)), keyEquivalent: "")
+            let open = NSMenuItem(title: L("Open"), action: #selector(menuOpen(_:)), keyEquivalent: "")
             open.target = self
             open.representedObject = bundleID
             menu.addItem(open)
@@ -1623,12 +1623,12 @@ final class DockController {
 
         menu.addItem(.separator())
 
-        let finder = NSMenuItem(title: "Show in Finder", action: #selector(menuShowInFinder(_:)), keyEquivalent: "")
+        let finder = NSMenuItem(title: L("Show in Finder"), action: #selector(menuShowInFinder(_:)), keyEquivalent: "")
         finder.target = self
         finder.representedObject = bundleID
         menu.addItem(finder)
 
-        let changeIcon = NSMenuItem(title: "Change Icon...", action: #selector(menuChangeIcon(_:)), keyEquivalent: "")
+        let changeIcon = NSMenuItem(title: L("Change Icon..."), action: #selector(menuChangeIcon(_:)), keyEquivalent: "")
         changeIcon.target = self
         changeIcon.representedObject = bundleID
         menu.addItem(changeIcon)
@@ -1636,12 +1636,12 @@ final class DockController {
         menu.addItem(.separator())
 
         if isPinned {
-            let remove = NSMenuItem(title: "Remove from Dock", action: #selector(menuRemove(_:)), keyEquivalent: "")
+            let remove = NSMenuItem(title: L("Remove from Dock"), action: #selector(menuRemove(_:)), keyEquivalent: "")
             remove.target = self
             remove.representedObject = bundleID
             menu.addItem(remove)
         } else {
-            let add = NSMenuItem(title: "Add to Dock", action: #selector(menuAddToDock(_:)), keyEquivalent: "")
+            let add = NSMenuItem(title: L("Add to Dock"), action: #selector(menuAddToDock(_:)), keyEquivalent: "")
             add.target = self
             add.representedObject = bundleID
             menu.addItem(add)
@@ -1694,7 +1694,7 @@ final class DockController {
             let csTitle = NSMenuItem(title: "Control Strip", action: nil, keyEquivalent: "")
             let csMenu = NSMenu()
             for (label, value) in [("Left", "left"), ("Right", "right")] {
-                let mi = NSMenuItem(title: label, action: #selector(menuSetControlStripSide(_:)), keyEquivalent: "")
+                let mi = NSMenuItem(title: L(label), action: #selector(menuSetControlStripSide(_:)), keyEquivalent: "")
                 mi.target = self; mi.representedObject = value
                 if value == AppSettings.shared.controlStripSide { mi.state = .on }
                 csMenu.addItem(mi)
@@ -1703,14 +1703,14 @@ final class DockController {
             menu.addItem(csTitle)
         } else {
             let current = theme.effectiveDockPosition
-            let posTitle = NSMenuItem(title: "Dock Position", action: nil, keyEquivalent: "")
+            let posTitle = NSMenuItem(title: L("Dock Position"), action: nil, keyEquivalent: "")
             let posMenu = NSMenu()
             // Windows XP taskbar is bottom-only — hide the left/right options for that theme.
             let isXP = theme.name.lowercased().contains("windows xp") || theme.name.lowercased().contains("xp")
             var positions = [("Bottom", "bottom"), ("Left", "left"), ("Right", "right")]
             if isXP { positions = [("Bottom", "bottom")] }
             for (label, value) in positions {
-                let mi = NSMenuItem(title: label, action: #selector(menuSetDockPosition(_:)), keyEquivalent: "")
+                let mi = NSMenuItem(title: L(label), action: #selector(menuSetDockPosition(_:)), keyEquivalent: "")
                 mi.target = self; mi.representedObject = value
                 if value == current { mi.state = .on }
                 posMenu.addItem(mi)
@@ -1719,17 +1719,17 @@ final class DockController {
             menu.addItem(posTitle)
         }
         if theme.supportsAutoHide {
-            let ah = NSMenuItem(title: "Auto-Hide Dock", action: #selector(menuToggleAutoHide(_:)), keyEquivalent: "")
+            let ah = NSMenuItem(title: L("Auto-Hide Dock"), action: #selector(menuToggleAutoHide(_:)), keyEquivalent: "")
             ah.target = self
             ah.state = theme.dockAutoHideEnabled ? .on : .off
             menu.addItem(ah)
         }
         // App-level actions on every dock context menu.
         menu.addItem(.separator())
-        let settings = NSMenuItem(title: "RetroMac Settings…", action: #selector(menuRetroMacSettings), keyEquivalent: "")
+        let settings = NSMenuItem(title: L("RetroMac Settings…"), action: #selector(menuRetroMacSettings), keyEquivalent: "")
         settings.target = self
         menu.addItem(settings)
-        let quit = NSMenuItem(title: "Quit RetroMac", action: #selector(menuQuitRetroMac), keyEquivalent: "")
+        let quit = NSMenuItem(title: L("Quit RetroMac"), action: #selector(menuQuitRetroMac), keyEquivalent: "")
         quit.target = self
         menu.addItem(quit)
     }
@@ -1741,10 +1741,10 @@ final class DockController {
         // It sits among the dock items' own commands, where a slip is easy: ask first. Quitting
         // takes the whole themed desktop away, not just the dock.
         let alert = NSAlert()
-        alert.messageText = "Quit RetroMac?"
-        alert.informativeText = "The theme, the dock and the shader go away, and the Mac returns to its usual look."
-        alert.addButton(withTitle: "Quit")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = L("Quit RetroMac?")
+        alert.informativeText = L("The theme, the dock and the shader go away, and the Mac returns to its usual look.")
+        alert.addButton(withTitle: L("Quit"))
+        alert.addButton(withTitle: L("Cancel"))
         NSApp.activate(ignoringOtherApps: true)
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         // Route through AppDelegate.quitApp so cleanup (wallpaper/dock/menu-bar restore) runs.
@@ -1783,11 +1783,11 @@ final class DockController {
         }
 
         let alert = NSAlert()
-        alert.messageText = "Force Quit \"\(appName)\"?"
-        alert.informativeText = "Unsaved changes may be lost."
+        alert.messageText = String(format: L("Force Quit \"%@\"?"), appName)
+        alert.informativeText = L("Unsaved changes may be lost.")
         alert.alertStyle = .warning
-        alert.addButton(withTitle: "Force Quit")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: L("Force Quit"))
+        alert.addButton(withTitle: L("Cancel"))
 
         guard alert.runModal() == .alertFirstButtonReturn else { return }
 
@@ -1819,10 +1819,10 @@ final class DockController {
         }
 
         // Build a menu-based icon picker showing theme icons + browse option
-        let menu = NSMenu(title: "Choose Icon")
+        let menu = NSMenu(title: L("Choose Icon"))
 
         // Header
-        let header = NSMenuItem(title: "Theme Icons (\(theme.name))", action: nil, keyEquivalent: "")
+        let header = NSMenuItem(title: String(format: L("Theme Icons (%@)"), theme.name), action: nil, keyEquivalent: "")
         header.isEnabled = false
         menu.addItem(header)
         menu.addItem(.separator())
@@ -1843,7 +1843,7 @@ final class DockController {
 
         menu.addItem(.separator())
 
-        let browseItem = NSMenuItem(title: "Browse...", action: #selector(menuBrowseIcon(_:)), keyEquivalent: "")
+        let browseItem = NSMenuItem(title: L("Browse..."), action: #selector(menuBrowseIcon(_:)), keyEquivalent: "")
         browseItem.target = self
         browseItem.representedObject = bundleID
         browseItem.image = NSImage(systemSymbolName: "folder", accessibilityDescription: nil)
@@ -1851,7 +1851,7 @@ final class DockController {
 
         // Reset option if there's a custom override
         if ThemeManager.shared.customIconPath(for: bundleID) != nil {
-            let resetItem = NSMenuItem(title: "Reset to Default", action: #selector(menuResetIcon(_:)), keyEquivalent: "")
+            let resetItem = NSMenuItem(title: L("Reset to Default"), action: #selector(menuResetIcon(_:)), keyEquivalent: "")
             resetItem.target = self
             resetItem.representedObject = bundleID
             resetItem.image = NSImage(systemSymbolName: "arrow.uturn.backward", accessibilityDescription: nil)
@@ -1888,8 +1888,8 @@ final class DockController {
     private func browseCustomIcon(for bundleID: String) {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.png, .icns, .tiff, .jpeg]
-        panel.message = "Choose a custom icon for current theme"
-        panel.prompt = "Set Icon"
+        panel.message = L("Choose a custom icon for current theme")
+        panel.prompt = L("Set Icon")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         ThemeManager.shared.setCustomIcon(for: bundleID, path: url.path)
         dockView?.rebuildItems()
@@ -1915,11 +1915,11 @@ final class DockController {
 
     @objc private func menuEmptyTrash(_ sender: NSMenuItem) {
         let alert = NSAlert()
-        alert.messageText = "Empty Trash?"
-        alert.informativeText = "All items in the Trash will be permanently deleted. This action cannot be undone."
+        alert.messageText = L("Empty Trash?")
+        alert.informativeText = L("All items in the Trash will be permanently deleted. This action cannot be undone.")
         alert.alertStyle = .warning
-        alert.addButton(withTitle: "Empty Trash")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: L("Empty Trash"))
+        alert.addButton(withTitle: L("Cancel"))
 
         guard alert.runModal() == .alertFirstButtonReturn else { return }
 
@@ -1942,10 +1942,10 @@ final class DockController {
 
     @objc private func menuSetURLLauncher(_ sender: NSMenuItem) {
         let alert = NSAlert()
-        alert.messageText = "Change Link URL"
-        alert.informativeText = "Enter the URL to open when the dock tile is clicked:"
-        alert.addButton(withTitle: "Save")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = L("Change Link URL")
+        alert.informativeText = L("Enter the URL to open when the dock tile is clicked:")
+        alert.addButton(withTitle: L("Save"))
+        alert.addButton(withTitle: L("Cancel"))
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 320, height: 24))
         field.stringValue = DockView.urlLauncherURL
         field.placeholderString = DockView.urlLauncherDefault

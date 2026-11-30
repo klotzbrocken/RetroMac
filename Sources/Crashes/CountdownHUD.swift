@@ -12,7 +12,7 @@ final class CountdownHUD {
 
     func show(seconds: Int) {
         if panel == nil { build() }
-        label?.stringValue = "Crashing in \(seconds)…  (Esc cancels)"
+        label?.stringValue = String(format: L("Crashing in %d…  (Esc cancels)"), seconds)
         label?.sizeToFit()
         layout()
         panel?.orderFrontRegardless()

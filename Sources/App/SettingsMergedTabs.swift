@@ -11,14 +11,14 @@ struct CameraStreamingTab: View {
     var body: some View {
         VStack(spacing: 0) {
             Picker("Section", selection: $section) {
-                ForEach(Sec.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(Sec.allCases) { Text(L($0.rawValue)).tag($0) }
             }
             .pickerStyle(.segmented).labelsHidden()
             // VoiceOver: a pop-up with its own name, like the sidebar's. As a radio group called
             // "Section" it was taken for the sidebar's and could not be found.
             .accessibilityRepresentation {
                 Picker("Camera section", selection: $section) {
-                    ForEach(Sec.allCases) { Text($0.rawValue).tag($0) }
+                    ForEach(Sec.allCases) { Text(L($0.rawValue)).tag($0) }
                 }
                 .pickerStyle(.menu)
             }
@@ -46,14 +46,14 @@ struct DockThemesTab: View {
     var body: some View {
         VStack(spacing: 0) {
             Picker("Section", selection: $section) {
-                ForEach(Sec.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(Sec.allCases) { Text(L($0.rawValue)).tag($0) }
             }
             .pickerStyle(.segmented).labelsHidden()
             // VoiceOver: a pop-up with its own name, like the sidebar's. As a radio group called
             // "Section" it was taken for the sidebar's and could not be found.
             .accessibilityRepresentation {
                 Picker("Themes section", selection: $section) {
-                    ForEach(Sec.allCases) { Text($0.rawValue).tag($0) }
+                    ForEach(Sec.allCases) { Text(L($0.rawValue)).tag($0) }
                 }
                 .pickerStyle(.menu)
             }

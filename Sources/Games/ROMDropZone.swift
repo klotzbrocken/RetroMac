@@ -89,7 +89,7 @@ struct ROMDropZone: View {
 
     private func browseForROMs() {
         let panel = NSOpenPanel()
-        panel.title = "Select ROM Files"
+        panel.title = L("Select ROM Files")
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
         panel.canChooseFiles = true
@@ -120,7 +120,7 @@ struct ROMDropZone: View {
 
     private func finishAddROM(from url: URL, system: RetroSystem?) {
         if let entry = library.addROM(from: url, system: system) {
-            lastAddedMessage = "Added \(entry.displayName) (\(entry.system.shortName))"
+            lastAddedMessage = String(format: L("Added %@ (%@)"), entry.displayName, entry.system.shortName)
             // Clear message after 3 seconds
             DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
                 if lastAddedMessage?.contains(entry.displayName) == true {
@@ -130,9 +130,9 @@ struct ROMDropZone: View {
         } else {
             let ext = url.pathExtension.lowercased()
             if RetroSystem.detect(from: url) == nil && system == nil {
-                errorMessage = "Unsupported file type: .\(ext)\n\nSupported: \(supportedExtensionsText)"
+                errorMessage = String(format: L("Unsupported file type: .%@\n\nSupported: %@"), ext, supportedExtensionsText)
             } else {
-                errorMessage = "This ROM is already in your library."
+                errorMessage = L("This ROM is already in your library.")
             }
             showError = true
         }
@@ -141,10 +141,10 @@ struct ROMDropZone: View {
     /// Show a system picker dialog for ambiguous ROM extensions (.iso, .bin, etc.)
     private func showSystemPicker(for url: URL, candidates: [RetroSystem]) -> RetroSystem? {
         let alert = NSAlert()
-        alert.messageText = "Which system is this ROM for?"
-        alert.informativeText = "\"\(url.lastPathComponent)\" matches multiple systems. Please select the correct one."
-        alert.addButton(withTitle: "OK")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = L("Which system is this ROM for?")
+        alert.informativeText = String(format: L("\"%@\" matches multiple systems. Please select the correct one."), url.lastPathComponent)
+        alert.addButton(withTitle: L("OK"))
+        alert.addButton(withTitle: L("Cancel"))
 
         let popup = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 260, height: 28), pullsDown: false)
         for system in candidates {
@@ -216,7 +216,7 @@ struct ROMLibrarySection: View {
                     .foregroundColor(rom.system.emulator.isInstalled ? .primary : .orange)
             }
             .buttonStyle(.borderless)
-            .help(rom.system.emulator.isInstalled ? "Play \(rom.displayName)" : "Install \(rom.system.emulator.displayName) & Play")
+            .help(rom.system.emulator.isInstalled ? String(format: L("Play %@"), rom.displayName) : String(format: L("Install %@ & Play"), rom.system.emulator.displayName))
 
             // Name + system
             VStack(alignment: .leading, spacing: 1) {

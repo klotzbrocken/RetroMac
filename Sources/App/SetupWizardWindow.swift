@@ -123,7 +123,7 @@ struct SetupWizardView: View {
     private func introBullet(_ icon: String, _ text: String) -> some View {
         HStack(spacing: 10) {
             Image(systemName: icon).foregroundStyle(.tint).frame(width: 20)
-            Text(text).font(.callout).foregroundStyle(.secondary)
+            Text(L(text)).font(.callout).foregroundStyle(.secondary)
         }
     }
 
@@ -131,13 +131,13 @@ struct SetupWizardView: View {
         pageScaffold(icon: "paintbrush.fill", tint: .blue, title: "Appearance",
                      subtitle: "How a theme changes your desktop.") {
             toggleRow(icon: "menubar.dock.rectangle", tint: .blue,
-                      title: "Hide original desktop icons",
-                      subtitle: "Recommended — hides your real icons while a theme is on.",
+                      title: L("Hide original desktop icons"),
+                      subtitle: L("Recommended — hides your real icons while a theme is on."),
                       isOn: $settings.hideDesktopIcons)
             Divider()
             toggleRow(icon: "tv.inset.filled", tint: .purple,
-                      title: "Shader on theme change",
-                      subtitle: "Turn on a theme’s CRT shader automatically.",
+                      title: L("Shader on theme change"),
+                      subtitle: L("Turn on a theme’s CRT shader automatically."),
                       isOn: $settings.shaderOnThemeChange)
             Divider()
             HStack(alignment: .top, spacing: 12) {
@@ -149,23 +149,23 @@ struct SetupWizardView: View {
             }
             Divider()
             toggleRow(icon: "menubar.rectangle", tint: .orange,
-                      title: "Hide the macOS menu bar",
-                      subtitle: "Show it again by moving the pointer to the top of the screen.",
+                      title: L("Hide the macOS menu bar"),
+                      subtitle: L("Show it again by moving the pointer to the top of the screen."),
                       isOn: $settings.hideMenuBar)
             Divider()
             toggleRow(icon: "square.grid.2x2", tint: .green,
-                      title: "Also apply theme widgets",
-                      subtitle: "On = Dock, Wallpaper & widgets (desktop Clock). Off = Dock & Wallpaper only.",
+                      title: L("Also apply theme widgets"),
+                      subtitle: L("On = Dock, Wallpaper & widgets (desktop Clock). Off = Dock & Wallpaper only."),
                       isOn: $settings.themeIncludeWidgets)
             Divider()
             toggleRow(icon: "paintpalette.fill", tint: .pink,
-                      title: "Match colour scheme",
-                      subtitle: "Set the macOS appearance & accent colour to fit the theme (e.g. Graphite). Your own settings are restored when the theme goes off.",
+                      title: L("Match colour scheme"),
+                      subtitle: L("Set the macOS appearance & accent colour to fit the theme (e.g. Graphite). Your own settings are restored when the theme goes off."),
                       isOn: $settings.themeAdaptAppearance)
             Divider()
             toggleRow(icon: "cursorarrow.rays", tint: .indigo,
-                      title: "Match cursor",
-                      subtitle: "Replace the system-wide mouse cursor with the theme's set (classic Mac, XP, …). Your normal cursor returns afterwards.",
+                      title: L("Match cursor"),
+                      subtitle: L("Replace the system-wide mouse cursor with the theme's set (classic Mac, XP, …). Your normal cursor returns afterwards."),
                       isOn: $settings.themeAdaptCursor)
         }
     }
@@ -229,13 +229,13 @@ struct SetupWizardView: View {
         pageScaffold(icon: "square.grid.2x2.fill", tint: .green, title: "Desktop",
                      subtitle: themeForDesktop == nil
                         ? "Activate a theme first and its shortcuts will be listed here."
-                        : "Which shortcuts \(themeForDesktop?.config.name ?? "") puts on your desktop.") {
+                        : String(format: L("Which shortcuts %@ puts on your desktop."), themeForDesktop?.config.name ?? "")) {
             if let theme = themeForDesktop, !(theme.config.desktopIcons ?? []).isEmpty {
                 ForEach(Array((theme.config.desktopIcons ?? []).enumerated()), id: \.offset) { i, icon in
                     if i > 0 { Divider() }
                     toggleRow(icon: desktopSymbol(for: icon.type), tint: .green,
                               title: icon.name,
-                              subtitle: desktopHint(for: icon.type),
+                              subtitle: L(desktopHint(for: icon.type)),
                               isOn: Binding(
                                 get: { !desktopRemoved.contains(icon.name) },
                                 set: { on in
@@ -318,8 +318,8 @@ struct SetupWizardView: View {
     private var gamesPage: some View {
         pageScaffold(icon: "gamecontroller.fill", tint: .green, title: "Games",
                      subtitle: "Play classic PC games with your own game files.") {
-            toggleRow(icon: "gamecontroller", tint: .green, title: "Set up games",
-                      subtitle: "Point RetroMac at the games you own — and optionally add a desktop shortcut for the active theme.",
+            toggleRow(icon: "gamecontroller", tint: .green, title: L("Set up games"),
+                      subtitle: L("Point RetroMac at the games you own — and optionally add a desktop shortcut for the active theme."),
                       isOn: $gamesSetup)
             if gamesSetup {
                 ForEach(gamesList) { g in
@@ -390,7 +390,7 @@ struct SetupWizardView: View {
                 .font(.system(size: 16)).foregroundStyle(has ? .green : .secondary).frame(width: 22)
             VStack(alignment: .leading, spacing: 3) {
                 Text(g.name).font(.headline)
-                Text(has ? "Game data set." : g.dataHint).font(.caption).foregroundStyle(.secondary)
+                Text(L(has ? "Game data set." : g.dataHint)).font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if let s = wcStatus[g.id] { Text(s).font(.caption2).foregroundStyle(.orange) }
                 if dlActive == g.id {
@@ -402,12 +402,12 @@ struct SetupWizardView: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 4) {
-                Button(has ? "Change…" : "Choose…") { g.choose() }
+                Button(L(has ? "Change…" : "Choose…")) { g.choose() }
                 // A download is offered only where RetroMac may actually distribute the data.
                 // For the commercial titles this row names the file it wants and takes the
                 // user's own copy; the gallery adds finding the one Steam already has.
                 if let t = InternetArchive.title(id: g.id), t.freelyDistributable {
-                    Button(dlActive == g.id ? "Cancel" : "Download \(InternetArchive.sizeText(t.bytes))") {
+                    Button(dlActive == g.id ? L("Cancel") : String(format: L("Download %@"), InternetArchive.sizeText(t.bytes))) {
                         dlActive == g.id ? GameDownloader.shared.cancel() : startDownload(t)
                     }
                     .disabled(dlActive != nil && dlActive != g.id)
@@ -421,20 +421,20 @@ struct SetupWizardView: View {
     private func startDownload(_ t: InternetArchive.Title) {
         wcStatus[t.id] = nil
         dlActive = t.id
-        dlStatus = "Starting…"
+        dlStatus = L("Starting…")
         GameDownloader.shared.fetch(t, progress: { p in
             let done = ByteCountFormatter.string(fromByteCount: p.received, countStyle: .file)
             let all = ByteCountFormatter.string(fromByteCount: p.expected, countStyle: .file)
             dlStatus = p.memberCount > 1
-                ? "\(done) of \(all) — file \(p.memberIndex + 1) of \(p.memberCount)"
-                : "\(done) of \(all)"
+                ? String(format: L("%@ of %@ — file %d of %d"), done, all, p.memberIndex + 1, p.memberCount)
+                : String(format: L("%@ of %@"), done, all)
         }, status: { s in
             dlStatus = s
         }, completion: { result in
             dlActive = nil
             dlStatus = ""
             if case .failure(let e) = result, !isCancel(e) {
-                wcStatus[t.id] = e.errorDescription ?? "Download failed."
+                wcStatus[t.id] = e.errorDescription ?? L("Download failed.")
             }
             dataTick += 1
         })
@@ -448,7 +448,7 @@ struct SetupWizardView: View {
     private func chooseFolder(_ message: String, _ apply: @escaping (String) -> Void) {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.allowsMultipleSelection = false
-        panel.message = message; panel.prompt = "Use Folder"
+        panel.message = L(message); panel.prompt = L("Use Folder")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         apply(url.path); dataTick += 1
     }
@@ -457,8 +457,8 @@ struct SetupWizardView: View {
     private func chooseWarcraft(_ title: WarcraftGame.Title) {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.allowsMultipleSelection = false
-        panel.message = "Choose your \(title.displayName) folder — the original game or already-extracted data"
-        panel.prompt = "Use Folder"
+        panel.message = String(format: L("Choose your %@ folder — the original game or already-extracted data"), title.displayName)
+        panel.prompt = L("Use Folder")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         func setFolder(_ p: String) {
             if title == .warcraft2 { settings.warcraft2DataFolder = p } else { settings.warcraft1DataFolder = p }
@@ -466,16 +466,16 @@ struct SetupWizardView: View {
         if WarcraftGame.hasExtractedData(at: url, title) {
             setFolder(url.path); wcStatus[title.rawValue] = nil; dataTick += 1
         } else if WarcraftGame.looksLikeInstallation(at: url, title) {
-            wcStatus[title.rawValue] = "Extracting game data — this takes a moment…"
+            wcStatus[title.rawValue] = L("Extracting game data — this takes a moment…")
             WarcraftGame.extract(title, from: url) { result in
                 switch result {
                 case .success(let dest): setFolder(dest.path); wcStatus[title.rawValue] = nil
-                case .failure(let e):    wcStatus[title.rawValue] = "Extraction failed: \(e.message)"
+                case .failure(let e):    wcStatus[title.rawValue] = String(format: L("Extraction failed: %@"), e.message)
                 }
                 dataTick += 1
             }
         } else {
-            wcStatus[title.rawValue] = "No \(title.displayName) data found in that folder."
+            wcStatus[title.rawValue] = String(format: L("No %@ data found in that folder."), title.displayName)
         }
     }
 
@@ -494,7 +494,7 @@ struct SetupWizardView: View {
     private var themePage: some View {
         pageScaffold(icon: "paintbrush.pointed.fill", tint: .indigo, title: "Choose a theme",
                      subtitle: "Which look should RetroMac start with? You can switch any time from the menu.") {
-            themeChoice("", "Keep current / none")
+            themeChoice("", L("Keep current / none"))
             ForEach(themeGroups, id: \.category) { group in
                 DisclosureGroup(isExpanded: Binding(
                     get: { openThemeGroups.contains(group.category) },
@@ -567,18 +567,18 @@ struct SetupWizardView: View {
         pageScaffold(icon: "gearshape.2.fill", tint: .cyan, title: "System",
                      subtitle: "How RetroMac runs on your Mac.") {
             toggleRow(icon: "dock.rectangle", tint: .cyan,
-                      title: "Enable Dock Mode",
-                      subtitle: "Adds a Dock icon with a quick launcher for themes, shader & camera.",
+                      title: L("Enable Dock Mode"),
+                      subtitle: L("Adds a Dock icon with a quick launcher for themes, shader & camera."),
                       isOn: $settings.dockModeEnabled)
             Divider()
             toggleRow(icon: "power", tint: .pink,
-                      title: "Start at login",
-                      subtitle: "Launch RetroMac automatically when you log in.",
+                      title: L("Start at login"),
+                      subtitle: L("Launch RetroMac automatically when you log in."),
                       isOn: $settings.launchAtLogin)
             Divider()
             toggleRow(icon: "circle.dashed", tint: .teal,
-                      title: "Floating launcher button",
-                      subtitle: "Recommended — a small, draggable button (bottom-right) that opens the launcher.",
+                      title: L("Floating launcher button"),
+                      subtitle: L("Recommended — a small, draggable button (bottom-right) that opens the launcher."),
                       isOn: $settings.floatingLauncherEnabled)
             Divider()
             // Spaces: asked here, so nobody has to find it in Settings first (a beta tester did,
@@ -655,7 +655,7 @@ struct SetupWizardView: View {
                 }
             }
             Spacer()
-            Button(primaryTitle) { goNext() }
+            Button(L(primaryTitle)) { goNext() }
                 .keyboardShortcut(.defaultAction)
                 .buttonStyle(.borderedProminent)
         }
@@ -694,8 +694,8 @@ struct SetupWizardView: View {
             HStack(spacing: 12) {
                 Image(systemName: icon).font(.system(size: 24)).foregroundStyle(tint).frame(width: 36)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.title2.bold())
-                    Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                    Text(L(title)).font(.title2.bold())
+                    Text(L(subtitle)).font(.caption).foregroundStyle(.secondary)
                 }
             }
             VStack(alignment: .leading, spacing: 12) { rows() }
@@ -721,8 +721,8 @@ struct SetupWizardView: View {
             Image(systemName: granted ? "checkmark.circle.fill" : "exclamationmark.circle")
                 .font(.system(size: 18)).foregroundStyle(granted ? .green : .orange).frame(width: 26)
             VStack(alignment: .leading, spacing: 3) {
-                Text(name).font(.headline)
-                Text(detail).font(.caption).foregroundStyle(.secondary)
+                Text(L(name)).font(.headline)
+                Text(L(detail)).font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
@@ -772,7 +772,7 @@ final class SetupWizardWindowController: NSObject, NSWindowDelegate {
                                 height: SetupWizardView.windowHeight),
             styleMask: [.titled, .closable],
             backing: .buffered, defer: false)
-        win.title = "RetroMac Setup Assistant"
+        win.title = L("RetroMac Setup Assistant")
         win.contentView = hosting
         win.center()
         win.level = .floating

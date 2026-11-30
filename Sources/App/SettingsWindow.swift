@@ -333,7 +333,7 @@ struct SidebarStatusFooter: View {
                     Text("Overlay")
                         .font(.rmSecondary)
                         .foregroundColor(.rmTextSecondary)
-                    Text(overlayIsOn ? "on" : "off")
+                    Text(L(overlayIsOn ? "on" : "off"))
                         .font(.system(size: 11.5, weight: .semibold))
                         .foregroundColor(overlayIsOn ? .rmTextPrimary : .rmTextTertiary)
                 }
@@ -342,7 +342,7 @@ struct SidebarStatusFooter: View {
 
                 if overlayIsOn {
                     // "Auto" rather than a stored number the effect may not be using.
-                    Text(settings.targetFPSUserSet ? "\(settings.targetFPS) fps" : "auto fps")
+                    Text(settings.targetFPSUserSet ? "\(settings.targetFPS) fps" : L("auto fps"))
                         .font(.rmMono(size: 10.5))
                         .foregroundColor(.rmTextTertiary)
                 }
@@ -352,7 +352,7 @@ struct SidebarStatusFooter: View {
             // One line for VoiceOver. Combined, the dot still came out as an unlabelled image,
             // hidden or not.
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Overlay \(overlayIsOn ? "on" : "off")")
+            .accessibilityLabel(L(overlayIsOn ? "Overlay on" : "Overlay off"))
             .accessibilityAddTraits(.isStaticText)
         }
     }
@@ -494,7 +494,7 @@ struct CameraTab: View {
                             HStack(spacing: 6) {
                                 Circle().fill(vcam.isRunning ? Color.rmAccent : Color.rmTextTertiary)
                                     .frame(width: 8, height: 8)
-                                Text(vcam.isRunning ? "Active" : "Inactive")
+                                Text(L(vcam.isRunning ? "Active" : "Inactive"))
                                     .font(.rmSecondary).foregroundColor(.rmTextSecondary)
                             }
                         }
@@ -621,7 +621,7 @@ struct CameraTab: View {
                       Int(round(ns.greenComponent * 255)), Int(round(ns.blueComponent * 255)))
     }
     private var ltLogoName: String {
-        settings.lowerThirdLogoPath.isEmpty ? "None" : (settings.lowerThirdLogoPath as NSString).lastPathComponent
+        settings.lowerThirdLogoPath.isEmpty ? L("None") : (settings.lowerThirdLogoPath as NSString).lastPathComponent
     }
     private func chooseLowerThirdLogo() {
         let p = NSOpenPanel()
@@ -645,7 +645,7 @@ struct CameraTab: View {
                         .textFieldStyle(.roundedBorder).frame(width: 170)
                     Button("Save current look") {
                         let typed = newSceneName.trimmingCharacters(in: .whitespaces)
-                        let name = typed.isEmpty ? "My Look \(settings.cameraScenes.count + 1)" : typed
+                        let name = typed.isEmpty ? String(format: L("My Look %d"), settings.cameraScenes.count + 1) : typed
                         let scene = CameraScene.fromCurrent(name: name)
                         settings.cameraScenes.append(scene)
                         settings.activeCameraSceneID = scene.id
@@ -821,8 +821,8 @@ struct PerAppRulesTab: View {
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
-        panel.message = "Select an application"
-        panel.prompt = "Add"
+        panel.message = L("Select an application")
+        panel.prompt = L("Add")
 
         guard panel.runModal() == .OK, let url = panel.url else { return }
         guard let bundle = Bundle(url: url),

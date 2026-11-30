@@ -70,7 +70,7 @@ struct HealthCheckTab: View {
         RMCard(title: "Capture", bodyPadding: 0) {
             VStack(spacing: 0) {
                 if let delegate = AppDelegate.shared {
-                    valueRow("Overlay", delegate.isActive ? "Active" : "Inactive", isLast: !delegate.isActive)
+                    valueRow("Overlay", L(delegate.isActive ? "Active" : "Inactive"), isLast: !delegate.isActive)
                     if delegate.isActive {
                         valueRow("Preset", delegate.currentPresetName ?? "\u{2014}")
                         valueRow("Intensity", "\(Int(delegate.currentIntensity * 100))%")
@@ -104,9 +104,9 @@ struct HealthCheckTab: View {
         let settings = AppSettings.shared
         return RMCard(title: "Theme", bodyPadding: 0) {
             VStack(spacing: 0) {
-                valueRow("Retro dock", settings.dockEnabled ? "On" : "Off")
+                valueRow("Retro dock", L(settings.dockEnabled ? "On" : "Off"))
                 valueRow("Selected theme", ThemeManager.shared.theme(for: settings.dockTheme)?.name ?? settings.dockTheme)
-                valueRow("System Dock hidden", settings.dockHideSystemDock ? "Yes" : "No", isLast: true)
+                valueRow("System Dock hidden", L(settings.dockHideSystemDock ? "Yes" : "No"), isLast: true)
             }
         }
     }

@@ -231,13 +231,13 @@ struct DockSettingsTab: View {
                 RMRow(label: "Boot Phases", hint: "What a theme plays when it starts.", stacked: true) {
                     BootPhaseSlider(mode: $settings.bootPhaseMode)
                 }
-                RMRow(label: "Boot Phases for \u{201C}\(themeDisplayName)\u{201D}",
+                RMRow(label: String(format: L("Boot Phases for \u{201C}%@\u{201D}"), themeDisplayName),
                       hint: selectedThemeBootNote) {
                     Picker("", selection: Binding(
                         get: { settings.themeBootPhase[settings.themeChoice] ?? "" },
                         set: { settings.themeBootPhase[settings.themeChoice] = $0.isEmpty ? nil : $0 })) {
                         Text("As above").tag("")
-                        ForEach(BootPhaseMode.allCases, id: \.self) { Text($0.title).tag($0.rawValue) }
+                        ForEach(BootPhaseMode.allCases, id: \.self) { Text(L($0.title)).tag($0.rawValue) }
                     }
                     .labelsHidden().fixedSize()
                 }
@@ -376,7 +376,7 @@ struct DockSettingsTab: View {
                     }
                     ForEach(BeOSDeskbarView.availableShortcuts.indices, id: \.self) { i in
                         let sc = BeOSDeskbarView.availableShortcuts[i]
-                        RMRow(label: "Show \(sc.label)") {
+                        RMRow(label: String(format: L("Show %@"), sc.label)) {
                             Toggle("", isOn: Binding(
                                 get: { settings.deskbarShortcuts.contains(sc.bundleID) },
                                 set: { on in
@@ -435,7 +435,7 @@ struct DockSettingsTab: View {
         let hasMessenger = ["Windows 95", "Windows 98", "Windows Me"].contains(cfg?.name ?? "")
         let isWin7 = cfg?.id == AeroSnap.themeID
         if hasPacman || hasSlayer || hasScheme || hasMessenger || isWin98OrXP || isWin7 {
-            RMCard(title: "\(themeDisplayName) extras", bodyPadding: 0) {
+            RMCard(title: String(format: L("%@ extras"), themeDisplayName), bodyPadding: 0) {
                 VStack(spacing: 0) {
                     if isWin7 {
                         RMRow(label: "Aero Snap",
@@ -622,8 +622,8 @@ struct DockSettingsTab: View {
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
-        panel.message = "Choose an app whose windows keep their own title bar"
-        panel.prompt = "Exclude"
+        panel.message = L("Choose an app whose windows keep their own title bar")
+        panel.prompt = L("Exclude")
         guard panel.runModal() == .OK, let url = panel.url,
               let id = Bundle(url: url)?.bundleIdentifier else { return }
         if !settings.themeTitleBarsExcludedApps.contains(id) { settings.themeTitleBarsExcludedApps.append(id) }
@@ -782,7 +782,7 @@ struct DockSettingsTab: View {
                                                   }(),
                                                   hasCursors: ThemeSystemChanges.hasCursors(config.name),
                                                   terminalProfile: TerminalThemer.profileName(forThemeNamed: config.name))
-            RMCard(title: "What \(themeDisplayName) changes on your Mac",
+            RMCard(title: String(format: L("What %@ changes on your Mac"), themeDisplayName),
                    subtitle: "Yours on the left, the theme's on the right. Everything goes back when the theme goes off.",
                    bodyPadding: 0) {
                 VStack(spacing: 0) {
@@ -851,7 +851,7 @@ struct DockSettingsTab: View {
 
         return RMCard(
             title: "Apps in the dock",
-            subtitle: "\(dockApps.count) apps",
+            subtitle: String(format: L("%d apps"), dockApps.count),
             headerAction: AnyView(
                 Button("Add app or folder\u{2026}") { browseForApp() }
                     .buttonStyle(RMDefaultButtonStyle())
@@ -911,18 +911,18 @@ struct DockSettingsTab: View {
         let report = store.lastReport(for: id)
         _ = iconPackRefresh
         return RMCard(title: "Historic icons",
-                      subtitle: "Icon packages for modern apps in \u{201C}\(themeDisplayName)\u{201D}: a folder with icons.json and its PNGs.",
+                      subtitle: String(format: L("Icon packages for modern apps in \u{201C}%@\u{201D}: a folder with icons.json and its PNGs."), themeDisplayName),
                       bodyPadding: 0) {
             VStack(spacing: 0) {
-                RMRow(label: "\(status.delivered) delivered \u{00B7} \(status.mapped) in use here \u{00B7} \(status.missing) missing \u{00B7} \(status.invalid) invalid",
+                RMRow(label: String(format: L("%d delivered \u{00B7} %d in use here \u{00B7} %d missing \u{00B7} %d invalid"), status.delivered, status.mapped, status.missing, status.invalid),
                       hint: status.delivered == 0 ? "No package for this theme yet. Apps show the theme's own icon or their real one."
-                          : "\(icons.count - adaptations) historical originals, \(adaptations) style adaptations.") {
+                          : String(format: L("%d historical originals, %d style adaptations."), icons.count - adaptations, adaptations)) {
                     EmptyView()
                 }
                 if let report, !report.invalid.isEmpty {
                     RMRow(label: "Turned away at the last import",
                           hint: report.invalid.prefix(6).map { "\($0.appID): \($0.reason)" }.joined(separator: "\n")
-                            + (report.kept.isEmpty ? "" : "\nKept the working icon of: " + report.kept.joined(separator: ", ")),
+                            + (report.kept.isEmpty ? "" : "\n" + L("Kept the working icon of: ") + report.kept.joined(separator: ", ")),
                           stacked: true) { EmptyView() }
                 }
                 RMRow(label: "Package", hint: iconPackMessage, isLast: true) {
@@ -931,11 +931,11 @@ struct DockSettingsTab: View {
                             let panel = NSOpenPanel()
                             panel.canChooseDirectories = true
                             panel.canChooseFiles = false
-                            panel.message = "Choose an icon package folder (with icons.json)"
+                            panel.message = L("Choose an icon package folder (with icons.json)")
                             guard panel.runModal() == .OK, let url = panel.url else { return }
                             do {
                                 let r = try store.importPackage(at: url)
-                                iconPackMessage = "\(r.accepted.count) icons in, \(r.invalid.count) turned away."
+                                iconPackMessage = String(format: L("%d icons in, %d turned away."), r.accepted.count, r.invalid.count)
                             } catch {
                                 iconPackMessage = error.localizedDescription
                             }
@@ -970,7 +970,7 @@ struct DockSettingsTab: View {
                     .buttonStyle(RMDefaultButtonStyle())
                 }
                 if ThemeManager.shared.canSaveExistingTheme {
-                    RMRow(label: "Save changes to \u{201C}\(themeDisplayName)\u{201D}") {
+                    RMRow(label: String(format: L("Save changes to \u{201C}%@\u{201D}"), themeDisplayName)) {
                         Button("Save") {
                             do { try ThemeManager.shared.saveExistingTheme() }
                             catch { NSAlert(error: error).runModal() }
@@ -1155,8 +1155,8 @@ struct DockSettingsTab: View {
         NSApp.activate(ignoringOtherApps: true)
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [UTType.png, UTType.icns, UTType.tiff, UTType.jpeg]
-        panel.message = "Choose a custom icon for \u{201C}\(themeDisplayName)\u{201D} theme"
-        panel.prompt = "Set Icon"
+        panel.message = String(format: L("Choose a custom icon for \u{201C}%@\u{201D} theme"), themeDisplayName)
+        panel.prompt = L("Set Icon")
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
@@ -1176,8 +1176,8 @@ struct DockSettingsTab: View {
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = true
         panel.treatsFilePackagesAsDirectories = false   // an .app is picked, not opened
-        panel.message = "Select an application or a folder to add to the Dock"
-        panel.prompt = "Add"
+        panel.message = L("Select an application or a folder to add to the Dock")
+        panel.prompt = L("Add")
         panel.level = .floating
 
         guard panel.runModal() == .OK, let url = panel.url else { return }
@@ -1198,10 +1198,10 @@ struct DockSettingsTab: View {
 
     private func deleteTheme(_ theme: ThemeBundle) {
         let alert = NSAlert()
-        alert.messageText = "Delete \u{201C}\(theme.name)\u{201D}?"
-        alert.informativeText = "The theme goes to the Trash, so you can still put it back from there."
-        alert.addButton(withTitle: "Move to Trash")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = String(format: L("Delete \u{201C}%@\u{201D}?"), theme.name)
+        alert.informativeText = L("The theme goes to the Trash, so you can still put it back from there.")
+        alert.addButton(withTitle: L("Move to Trash"))
+        alert.addButton(withTitle: L("Cancel"))
         alert.alertStyle = .warning
         NSApp.activate(ignoringOtherApps: true)
         guard alert.runModal() == .alertFirstButtonReturn else { return }
@@ -1209,7 +1209,7 @@ struct DockSettingsTab: View {
             try ThemeManager.shared.deleteTheme(stableID: theme.stableID)
         } catch {
             let fail = NSAlert()
-            fail.messageText = "\(theme.name) could not be deleted"
+            fail.messageText = String(format: L("%@ could not be deleted"), theme.name)
             fail.informativeText = error.localizedDescription
             fail.runModal()
         }
@@ -1222,8 +1222,8 @@ struct DockSettingsTab: View {
         // A .retromactheme is a package, which the panel shows as a file: with only folders
         // allowed it could not be chosen at all, and the button seemed to do nothing.
         panel.allowedContentTypes = [UTType(exportedAs: "de.klotzbrocken.retromac.theme"), .zip]
-        panel.message = "Select a .retromactheme theme or a .zip containing one"
-        panel.prompt = "Import"
+        panel.message = L("Select a .retromactheme theme or a .zip containing one")
+        panel.prompt = L("Import")
         panel.level = .floating
 
         guard panel.runModal() == .OK, let url = panel.url else { return }
