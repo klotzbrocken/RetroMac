@@ -1,0 +1,81 @@
+# RetroMac · Offene Punkte
+
+Stand 30. November 2026. Seit 3.1.1 liegen 28 Commits lokal, nichts davon ist gepusht.
+
+## 3.2 Christmas Edition (Release um den 10. Dezember)
+
+- [ ] **Christmas-Theme**: Konzept bzw. Lastenheft fehlt noch.
+- [ ] **„Make the look complete“**: Der Hub bietet passende Apps zum aktiven Theme an und installiert sie, auch im Setup-Wizard. Lastenheft fehlt noch.
+- [ ] **Caps Lock schaltet Themes um**: Lastenheft fehlt noch.
+- [ ] **Drei neue Shader**: Lastenheft fehlt noch.
+- [ ] **Atari TOS 4.04**: Abnahme der überarbeiteten Fassung (Lastenheft 19).
+- [ ] **Release**:
+  - Version 3.2 mit einer Build-Nummer über 3.1.1
+  - What's-New-Text
+  - CHANGELOG-Abschnitt „Unreleased“ umbenennen
+  - Push, Release, Appcast
+
+## Stream-Player (Lastenheft Stream-Player)
+
+- [ ] **Entscheidung**: Die kleinen Symbole in WMP 6.4, 7 und 8 sind als Pixelfolgen aus den Referenzaufnahmen übernommen. Für die Aufnahmen ist keine Auslieferungslizenz belegt. Soll das selbst gezeichnet werden?
+  - WMP 6.4: Symbole
+  - WMP 7: Titelsymbol, Kugeln, Lautsprecher, Regler, Spultasten, Vollbild
+  - WMP 8: Fensterknöpfe
+- [ ] Alle sechs Player in der laufenden App prüfen:
+  - Hover, Menüs, Ziehen, Größe ändern
+  - Wechsel normal ↔ Theme-Player während der Wiedergabe
+  - Theme-Wechsel bei offenem Fenster
+  - Vollbild
+  - Retina 2×
+  - VoiceOver
+- [ ] Live-Stream pausieren und später fortsetzen: Springt er an den Live-Punkt? (hängt davon ab, was der Stream als spulbaren Bereich meldet)
+- [ ] QuickTime 4 und 5: Ein Film, der schmaler als die Bildfläche ist, wird schwarz eingefasst statt mittig ins Metall gesetzt. Dafür `contentAspectRatio` für Theme-Player-Fenster setzen.
+- [ ] **Windows 95**:
+  - Menü ohne Tastenkürzel-Anzeige
+  - Markierungstasten ausgegraut (im Original aktiv)
+- [ ] **WMP 7**:
+  - Equalizer-, Playlist- und Shuffle-Kugeln tun nichts
+  - Stummschalt-Kreuz ist ein eigener Entwurf
+- [ ] **WMP 8**:
+  - Windows-Logo vereinfacht
+  - Hover/Druck der Fensterknöpfe nur getönt
+- [ ] **QuickTime 4**:
+  - Titel in Chicago statt Charcoal
+  - Ziffern 2 und 4–9 nachempfunden
+  - Breite des Metallrands bei großen Filmen nicht belegt
+- [ ] **QuickTime 5**:
+  - Inaktive Ampel grau statt durchscheinend
+  - Zeitziffern in Monaco
+  - Spulen springt ±10 s, statt beim Halten zu spulen
+- [ ] Alle Player: Schrift Tahoma statt MS Sans Serif.
+
+## Rhapsody DR2 (Lastenheft 18)
+
+- [ ] Shelf und Spaltenansicht im Applications-Fenster
+- [ ] DR2-Zeiger (Pfeil, Texteingabe, Ziehen, Warten) mit Hotspots
+- [ ] Abgerissenes Menü
+- [ ] Startphase (erst mit belegter x86-Aufnahme)
+- [ ] Tastenkürzel ⌘O / ⌘W in der Workspace-Menüleiste verdrahten und anzeigen
+- [ ] Klick auf den freien Schreibtisch bei offenen Finder-Fenstern holt die Workspace-Leiste nicht zurück
+- [ ] Vorschaubild im Theme-Wähler ist noch die 16:10-Vorlage, kein echter Screenshot
+- [ ] Automatisches „Read Me“-Symbol in der rechten Spalte (gab es in DR2 nicht)
+- [ ] Etiketten in Helvetica Oblique, Originalschrift nicht belegt
+- [ ] Zeilenabstand 88 statt etwa 80 pt (sonst passen zweizeilige Namen nicht)
+
+## Longhorn 4051
+
+- [ ] Explorer: Aufgabenleiste links ist noch XP-blau
+- [ ] Uhr: roter Sekundenzeiger nach Maiks HD-Bild, in 4074 hellblau
+- [ ] Leute-Kachel aus 4074 nicht übernommen
+- [ ] Rand, Startmenü-Trennlinien und Tray-Farben ohne Referenzbild, nur rechnerisch korrigiert
+
+## Am Bildschirm zu prüfen
+
+- [ ] XP-Taskleiste auf 36 pt: Startknopf, Tray, Task-Buttons
+- [ ] „My Music“ mit Streams im Startmenü (XP, Longhorn, Win 9x/2000)
+- [ ] Longhorn-Slate in allen Widget-Fenstern (Explorer, Notepad, Rechner, Ausführen, Applications, CPU-Monitor, Uhr, TV)
+- [ ] Rhapsody: Workspace-Leiste mit Chicago auf der Notch-Leiste, Applications-Fenster, App-Menü
+
+## Werkzeuge
+
+- [ ] Das Screenshot-Skript (`theme-screenshots`) wartet auf den Finder im Vordergrund und läuft sonst ins Leere. Lässt sich das ohne Nutzereingriff lösen?
