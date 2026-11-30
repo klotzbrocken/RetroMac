@@ -11,6 +11,7 @@ final class StreamPlayerTests: XCTestCase {
         for id in ["com.retromac.apple.macos9-authentic", "com.retromac.apple.macos9"] {
             XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: id) == QuickTime4Skin.self, "both Mac OS 9 themes open QuickTime 4")
         }
+        XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.apple.aqua-cheetah") == QuickTime5Skin.self)
         XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.microsoft.windowsme") == WMP7Skin.self)
         for id in ["com.retromac.apple.mountainlion", "com.retromac.microsoft.longhorn4051", nil] {
             XCTAssertNil(StreamPlayerSkinView.type(forThemeID: id), "\(id ?? "no theme") keeps the normal window")
