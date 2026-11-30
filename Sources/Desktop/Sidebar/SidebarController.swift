@@ -24,6 +24,7 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
     private var timer: Timer?
     private var lastTicks: SystemSampler.Ticks?
     private var screenObserver: NSObjectProtocol?
+    private var wakeObservers: [NSObjectProtocol] = []
     /// Vista keeps the keys it always had; another theme's Sidebar remembers its own, so Longhorn's
     /// opens on first use even where Vista's was closed.
     private var themeSuffix: String {
@@ -76,6 +77,7 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
         slideTimer?.invalidate(); slideTimer = nil
         if let o = appsObserver { NotificationCenter.default.removeObserver(o); appsObserver = nil }
         if let o = screenObserver { NotificationCenter.default.removeObserver(o); screenObserver = nil }
+        wakeObservers.forEach(NSWorkspace.shared.notificationCenter.removeObserver); wakeObservers = []
         if let wv = webView {
             wv.stopLoading()
             wv.navigationDelegate = nil
@@ -121,6 +123,12 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
         p.contentView = wv
         panel = p; webView = wv
 
+        // After standby the displays come back in steps: put it in place and in front once they have.
+        wakeObservers = [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification].map {
+            NSWorkspace.shared.notificationCenter.addObserver(forName: $0, object: nil, queue: .main) { [weak self] _ in
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self?.reposition(); self?.panel?.orderFrontRegardless() }
+            }
+        }
         screenObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             // The taskbar settles after the screen change; follow it.
@@ -193,6 +201,13 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
     }
 
     // MARK: - Page
+
+    /// macOS may end the page's process while the Mac sleeps; the panel is transparent, so the
+    /// Sidebar was simply gone. Load it again; didFinish puts everything back on it.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        guard let html = Bundle.main.resourceURL?.appendingPathComponent("Widgets/Sidebar/Sidebar.html") else { return }
+        webView.loadFileURL(html, allowingReadAccessTo: html.deletingLastPathComponent())
+    }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         if let skin { webView.evaluateJavaScript("window.setSkin && window.setSkin('\(skin)')") }

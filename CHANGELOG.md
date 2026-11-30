@@ -38,6 +38,10 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   and a window minimises up into the Desk menu. Settings › Themes › Desktop resolution offers
   "TOS original" and "50%", which draws the desktop, its windows and bars at half the size.
 
+### Fixed
+
+- **Windows Sidebar after standby.** The Sidebar of Vista and Longhorn could be gone after the Mac woke up; it now loads itself again and comes back in place.
+
 ## 3.1.1
 
 ### Fixes
