@@ -18,7 +18,10 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   the status field with the time or "Live". Windows 98 has Windows Media Player 6.4: the picture in
   its black well, the thin seek bar, the flat buttons that rise under the pointer with Play checked
   while it plays, the volume wedge, and the black Show, Clip and status panels where loading and
-  buffering are reported, so the picture stays free. A stream's context menu switches one window between the
+  buffering are reported, so the picture stays free. Windows Me has Windows Media Player 7 in its
+  default skin, Now Playing: the metal case round the picture and the playlist, the feature
+  taskbar on the left with Now Playing chosen and the rest greyed, the round Play/Pause that turns
+  blue under the pointer, Stop, the seek and volume bars and the full-screen button. A stream's context menu switches one window between the
   two without the sound or the picture starting again, and a theme change re-dresses an open
   window. Space plays and pauses, the arrows wind and set the volume, Escape leaves full screen.
   The TV tube and its downloadable bezels are gone: the TV entry in the menu, the Start menu's and

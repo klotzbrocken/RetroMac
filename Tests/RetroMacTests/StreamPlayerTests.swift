@@ -7,6 +7,7 @@ final class StreamPlayerTests: XCTestCase {
     func testOnlyThemesWithAPlayerGetOne() {
         XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.microsoft.windows95") == Win95MediaPlayerSkin.self)
         XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.microsoft.windows98") == WMP64Skin.self)
+        XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.microsoft.windowsme") == WMP7Skin.self)
         for id in ["com.retromac.apple.mountainlion", "com.retromac.microsoft.longhorn4051", nil] {
             XCTAssertNil(StreamPlayerSkinView.type(forThemeID: id), "\(id ?? "no theme") keeps the normal window")
         }
@@ -37,6 +38,21 @@ final class StreamPlayerTests: XCTestCase {
         XCTAssertEqual(skin.minimumSize.width, 294, "the transport row and the volume wedge fit side by side")
         XCTAssertGreaterThan(skin.frameSize(forMedia: .zero).height, 0)
         XCTAssertLessThanOrEqual(skin.minimumSize.height, 370)
+    }
+
+    func testWMP7MatchesTheCapture() {
+        let skin = WMP7Skin(media: NSView())
+        // laufzeit/me-film.png: the window is 678 × 528 round a black picture area of 354 × 353.
+        XCTAssertEqual(skin.frameSize(forMedia: NSSize(width: 354, height: 353)), NSSize(width: 678, height: 528))
+        skin.frame = NSRect(x: 0, y: 0, width: 678, height: 528)
+        skin.layout()
+        XCTAssertEqual(skin.media.frame, NSRect(x: 104, y: 84, width: 354, height: 353))
+        // Growing the window grows only the picture; taskbar, playlist and transport keep their size.
+        skin.frame.size = skin.frameSize(forMedia: NSSize(width: 640, height: 360))
+        skin.layout()
+        XCTAssertEqual(skin.media.frame, NSRect(x: 104, y: 84, width: 640, height: 360))
+        XCTAssertLessThanOrEqual(skin.minimumSize.width, 678)
+        XCTAssertGreaterThanOrEqual(skin.minimumSize.height, 498, "the seven taskbar entries stay clear of the logo corner")
     }
 
     func testStreamsOpenTheThemePlayerUnlessChosenOtherwise() {
