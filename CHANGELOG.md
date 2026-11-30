@@ -10,8 +10,8 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 - **Streams under My Music.** In the Start menus of Windows 95, 98, Me, 2000, XP and Longhorn, My
   Music (Music in Longhorn's) lists your TV bookmarks; one click opens the stream, and the Music
   folder itself is at the end of the list. In 95 to 2000 it heads the Documents menu.
-- **Streams in the desktop's own media player.** Settings › TV now offers two windows: the normal
-  window, and the theme player — the media player of the active desktop drawn round the stream.
+- **Streams in the desktop's own media player.** Settings › TV now offers two windows: the theme
+  player, which is what streams open in unless you choose otherwise, and the normal window. The theme player is the media player of the active desktop drawn round the stream.
   Windows 95 has its Media Player, measured off a running copy: the navy caption, the File, Edit,
   Device, Scale and Help menus, the film in its sunken well, the track with its pointed thumb and
   scale (only when the stream can be wound), the three groups of grey buttons that press in, and

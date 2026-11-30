@@ -39,11 +39,9 @@ final class StreamPlayerTests: XCTestCase {
         XCTAssertLessThanOrEqual(skin.minimumSize.height, 370)
     }
 
-    func testNewInstallationsOpenTheNormalWindow() {
-        let key = "tvWindowMode"
-        let saved = UserDefaults.standard.object(forKey: key)
-        UserDefaults.standard.removeObject(forKey: key)
-        defer { if let saved { UserDefaults.standard.set(saved, forKey: key) } }
-        XCTAssertEqual(UserDefaults.standard.string(forKey: key) ?? "normal", "normal")
+    func testStreamsOpenTheThemePlayerUnlessChosenOtherwise() {
+        let src = try! String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Sources/App/Settings.swift"), encoding: .utf8)
+        XCTAssertTrue(src.contains(#"defaults.string(forKey: "tvWindowMode") ?? "theme""#))
     }
 }

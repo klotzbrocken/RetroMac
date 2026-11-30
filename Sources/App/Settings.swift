@@ -1350,7 +1350,7 @@ final class AppSettings: ObservableObject {
             defaults.set(true, forKey: "tvBookmarksMerged_v2_9")
             defaults.set(true, forKey: "tvBookmarksXite_v1")
         }
-        tvWindowMode = defaults.string(forKey: "tvWindowMode") ?? "normal"
+        tvWindowMode = defaults.string(forKey: "tvWindowMode") ?? "theme"   // Maik, 2026-11-30: the theme player by default
         tvTubeDisplayID = CGDirectDisplayID(defaults.integer(forKey: "tvTubeDisplayID"))
         tvLastBookmarkURL = defaults.string(forKey: "tvLastBookmarkURL") ?? ""
 

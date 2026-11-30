@@ -35,8 +35,8 @@ struct TVSettingsTab: View {
                         HStack {
                             Text("Window").frame(width: 90, alignment: .leading)
                             Picker("Window", selection: $settings.tvWindowMode) {
-                                Text("Normal window").tag("normal")
                                 Text("Theme player").tag("theme")
+                                Text("Normal window").tag("normal")
                             }
                             .labelsHidden().pickerStyle(.segmented).frame(width: 260)
                         }
