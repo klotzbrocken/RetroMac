@@ -1507,6 +1507,27 @@ final class DockController {
         return window?.frame
     }
 
+    /// The bar itself: the dock's window less the room it keeps above the shelf for magnified
+    /// icons and their names, and at the ends for the spread (Aqua's window is 161 pt tall round
+    /// a shelf of about 60). What a window has to stay clear of.
+    func currentBarFrame() -> NSRect? {
+        guard let f = currentDockFrame(), let v = dockView else { return nil }
+        return Self.barFrame(window: f, screen: (window?.screen ?? NSScreen.main)?.frame ?? f,
+                             mag: v.magnificationOverflow, ends: v.horizontalMagOverflow)
+    }
+
+    static func barFrame(window f: NSRect, screen: NSRect, mag: CGFloat, ends: CGFloat) -> NSRect {
+        var f = f
+        let mag = min(mag, max(0, min(f.width, f.height) - 1))
+        if f.width >= f.height {
+            if f.midY < screen.midY { f.size.height -= mag } else { f.origin.y += mag; f.size.height -= mag }
+            f = f.insetBy(dx: min(ends, max(0, f.width / 2 - 1)), dy: 0)
+        } else {
+            if f.midX < screen.midX { f.size.width -= mag } else { f.origin.x += mag; f.size.width -= mag }
+        }
+        return f
+    }
+
     // MARK: - Context Menu
 
     /// Right-click on the dock background → move the dock to any edge + auto-hide toggle.

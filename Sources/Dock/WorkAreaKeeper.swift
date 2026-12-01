@@ -134,7 +134,7 @@ final class WorkAreaKeeper {
             self.pending[key] = nil
             // A drag or a resize in progress: look again once the button is up.
             if NSEvent.pressedMouseButtons != 0 { return self.schedule(window, pid: pid) }
-            guard let bar = DockController.shared.currentDockFrame(), let geometry = Self.geometry(barAppKit: bar) else { return }
+            guard let bar = DockController.shared.currentBarFrame(), let geometry = Self.geometry(barAppKit: bar) else { return }
             Self.queue.async { self.settle(window, key: key, geometry: geometry) }
         }
         pending[key] = item

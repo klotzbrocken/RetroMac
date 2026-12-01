@@ -92,6 +92,9 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### Fixed
 
+- **Windows jumped back up** after being dragged down a little in the Mac OS X themes: keeping them
+  clear of the Dock counted the room above it kept for magnified icons, so a window dropped well
+  above the shelf was pushed up. Now only the shelf itself counts.
 - **Mac OS X 10.0: Word, Excel and PowerPoint** wear their Office 2001 icons.
 - **The TV icon on the Windows desktops** (95 to 7) opens an Explorer window like Programs does, each
   channel a file in it; a double-click plays it in the theme's player.
