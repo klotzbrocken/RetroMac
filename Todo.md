@@ -1,13 +1,13 @@
 # RetroMac · Offene Punkte
 
-Stand 30. November 2026. Seit 3.1.1 liegen 28 Commits lokal, nichts davon ist gepusht.
+Stand 30. November 2026. Seit 3.1.1 liegen 49 Commits lokal, nichts davon ist gepusht.
 
 ## 3.2 Christmas Edition (Release um den 10. Dezember)
 
 - [ ] **Christmas-Theme**: Konzept bzw. Lastenheft fehlt noch.
 - [ ] **„Make the look complete“**: Der Hub bietet passende Apps zum aktiven Theme an und installiert sie, auch im Setup-Wizard. Lastenheft fehlt noch.
 - [ ] **Caps Lock schaltet Themes um**: Lastenheft fehlt noch.
-- [ ] **Drei neue Shader**: Lastenheft fehlt noch.
+- [x] **Neue Shader**: Water Damage, Broken LCD, CRT Damage, CRT Mattias, CRT Beam Simulator (ab 100 Hz), alle Premium
 - [ ] **Atari TOS 4.04**: Abnahme der überarbeiteten Fassung (Lastenheft 19).
 - [ ] **Release**:
   - Version 3.2 mit einer Build-Nummer über 3.1.1
@@ -80,7 +80,7 @@ Stand 30. November 2026. Seit 3.1.1 liegen 28 Commits lokal, nichts davon ist ge
 
 ## Longhorn 4051
 
-- [ ] Explorer: Aufgabenleiste links ist noch XP-blau
+- [x] Explorer in Slate (Pflaume gemessen an einem Bilderordner-Screenshot)
 - [ ] Uhr: roter Sekundenzeiger nach Maiks HD-Bild, in 4074 hellblau
 - [ ] Leute-Kachel aus 4074 nicht übernommen
 - [ ] Rand, Startmenü-Trennlinien und Tray-Farben ohne Referenzbild, nur rechnerisch korrigiert
