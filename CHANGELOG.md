@@ -35,7 +35,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   Play and Pause, and the volume thumbwheel whose ridges roll as it is dragged. Mac OS X 10.0 has
   QuickTime Player 5: the brushed-metal case with Aqua's three lights, the LCD with time and track,
   the version-5 volume slider, the five glass transport buttons, the TV button for the channels and
-  the size grip. Snow Leopard has QuickTime Player X: the window is the picture with its corners
+  the size grip. Snow Leopard, Mountain Lion and Mavericks have QuickTime Player X: the window is the picture with its corners
   rounded, the dark title bar over its top and the floating controller over its bottom with
   volume, rewind, play, fast forward, the share button for the channels and full screen, the
   elapsed time, the timeline and the time left (or "Live Broadcast"); both fade away when the

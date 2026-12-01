@@ -59,7 +59,7 @@ Stand 30. November 2026. Seit 3.1.1 liegen 28 Commits lokal, nichts davon ist ge
   - Spulen springt ±10 s, statt beim Halten zu spulen
 - [ ] Alle Player: Schrift Tahoma statt MS Sans Serif.
 - [ ] **QuickTime 7 (Tiger)**: ebenfalls ohne Referenz aus dem Gedächtnis; Maße, Metallton, Knöpfe, Dauer rechts?
-- [ ] **QuickTime X (Snow Leopard)**: ohne Referenzaufnahme aus dem Gedächtnis gebaut, nicht vermessen.
+- [ ] **QuickTime X (Snow Leopard, Mountain Lion, Mavericks)**: ohne Referenzaufnahme aus dem Gedächtnis gebaut, nicht vermessen.
   - Maße, Farben, Glyphen von Controller und Titelleiste gegen ein laufendes QuickTime Player 10.0 prüfen
   - Ecken unten rund oder eckig?
   - Controller lässt sich nicht verschieben (im Original frei über dem Film)

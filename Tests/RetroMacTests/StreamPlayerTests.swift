@@ -13,9 +13,11 @@ final class StreamPlayerTests: XCTestCase {
         }
         XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.apple.aqua-cheetah") == QuickTime5Skin.self)
         XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.microsoft.windowsme") == WMP7Skin.self)
-        XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.apple.snow-leopard") == QuickTimeXSkin.self)
+        for id in ["com.retromac.apple.snow-leopard", "com.retromac.apple.mountain-lion", "com.retromac.apple.mavericks"] {
+            XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: id) == QuickTimeXSkin.self, id)
+        }
         XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.apple.tiger") == QuickTime7Skin.self)
-        for id in ["com.retromac.apple.mountainlion", "com.retromac.microsoft.longhorn4051", nil] {
+        for id in ["com.retromac.apple.system6", "com.retromac.microsoft.longhorn4051", nil] {
             XCTAssertNil(StreamPlayerSkinView.type(forThemeID: id), "\(id ?? "no theme") keeps the normal window")
         }
     }
