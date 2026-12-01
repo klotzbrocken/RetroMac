@@ -20,6 +20,9 @@ final class RetroRenderer {
     let device: MTLDevice
     let commandQueue: MTLCommandQueue
     private var currentPipeline: MTLRenderPipelineState?
+    /// The preset `currentPipeline` was built from.
+    private(set) var presetName: String?
+    private var isBeamSim: Bool { presetName == BeamSim.presetID }
     private var pipelineCache: [String: MTLRenderPipelineState] = [:]
     private var sampler: MTLSamplerState?
     private var tilingSampler: MTLSamplerState?
@@ -66,6 +69,8 @@ final class RetroRenderer {
     private final class OutputState {
         var phosphor: PhosphorPersistence?
         var frameCount: UInt32 = 0
+        /// The CRT Beam Simulator's picture history; only while that preset draws here.
+        var beamRing: BeamFrameRing?
     }
     private var outputs: [ObjectIdentifier: OutputState] = [:]
 
@@ -122,11 +127,12 @@ final class RetroRenderer {
         // afterglow, and that is just as true for a preset that has been compiled before — which,
         // once someone has cycled through the picker, is every switch. Every output, because each
         // screen carries its own history.
-        for out in outputs.values { out.phosphor?.reset() }
+        for out in outputs.values { out.phosphor?.reset(); out.beamRing = nil }
         phosphorKind = PhosphorPersistence.phosphor(forPreset: name)
 
         if let cached = pipelineCache[name] {
             currentPipeline = cached
+            presetName = name
             return
         }
 
@@ -150,6 +156,7 @@ final class RetroRenderer {
         let pipeline = try device.makeRenderPipelineState(descriptor: desc)
         pipelineCache[name] = pipeline
         currentPipeline = pipeline
+        presetName = name
     }
 
     /// Draw one frame.
@@ -168,9 +175,12 @@ final class RetroRenderer {
     ///
     /// `output` identifies the surface being drawn, normally the `MTKView`. It selects that
     /// surface's own afterglow history and frame counter; passing nil shares the renderer's.
+    ///
+    /// `framesPerHz` is how many of these draws make one simulated CRT refresh, for the beam
+    /// simulator only; below 2 it shows the picture unchanged, which every other caller gets.
     func render(sourceTexture: MTLTexture, to drawable: CAMetalDrawable, viewportSize: CGSize,
                 opaque: Bool = false, rasterMatchesOutput: Bool = false,
-                output: AnyObject? = nil) {
+                output: AnyObject? = nil, framesPerHz: Double = 1) {
         guard let pipeline = currentPipeline,
               let commandBuffer = commandQueue.makeCommandBuffer() else { return }
 
@@ -197,6 +207,9 @@ final class RetroRenderer {
         // Phosphor afterglow acts on the SIGNAL, ahead of the mask: the shader then draws a
         // glowing image through a mask that stays razor sharp. Returns `sourceTexture` when off.
         let shaderInput = outputState.phosphor?.accumulate(source: sourceTexture, commandBuffer: commandBuffer) ?? sourceTexture
+        // Ahead of the render pass: a new CRT refresh copies the picture into the ring.
+        let beam = isBeamSim ? beamInputs(outputState, source: shaderInput, framesPerHz: framesPerHz,
+                                          commandBuffer: commandBuffer) : nil
 
         let renderDesc = MTLRenderPassDescriptor()
         renderDesc.colorAttachments[0].texture = drawable.texture
@@ -212,6 +225,7 @@ final class RetroRenderer {
         encoder.setVertexBytes(&uniforms, length: MemoryLayout<ShaderUniforms>.size, index: 1)
         encoder.setFragmentBytes(&uniforms, length: MemoryLayout<ShaderUniforms>.size, index: 0)
         encoder.setFragmentTexture(shaderInput, index: 0)
+        if let beam { bindBeam(encoder, textures: beam.textures, params: beam.params) }
         encoder.setFragmentSamplerState(sampler, index: 0)
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
 
@@ -296,6 +310,7 @@ final class RetroRenderer {
         encoder.setVertexBytes(&uniforms, length: MemoryLayout<ShaderUniforms>.size, index: 1)
         encoder.setFragmentBytes(&uniforms, length: MemoryLayout<ShaderUniforms>.size, index: 0)
         encoder.setFragmentTexture(sourceTexture, index: 0)
+        if isBeamSim { bindBeam(encoder, textures: [sourceTexture, sourceTexture, sourceTexture], params: .passThrough) }
         encoder.setFragmentSamplerState(sampler, index: 0)
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
 
@@ -404,6 +419,7 @@ final class RetroRenderer {
         encoder.setVertexBytes(&uniforms, length: MemoryLayout<ShaderUniforms>.size, index: 1)
         encoder.setFragmentBytes(&uniforms, length: MemoryLayout<ShaderUniforms>.size, index: 0)
         encoder.setFragmentTexture(sourceTexture, index: 0)
+        if isBeamSim { bindBeam(encoder, textures: [sourceTexture, sourceTexture, sourceTexture], params: .passThrough) }
         encoder.setFragmentSamplerState(sampler, index: 0)
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
 
@@ -432,6 +448,39 @@ final class RetroRenderer {
         commandBuffer.commit()
         commandBuffer.waitUntilCompleted()
         frameCount &+= 1
+    }
+
+    // MARK: - CRT Beam Simulator
+
+    /// The beam simulator's inputs for one draw. A still picture has no history, so the one-shot
+    /// paths (screenshots, the camera) bind the source three times with `.passThrough`.
+    private func beamInputs(_ state: OutputState, source: MTLTexture, framesPerHz: Double,
+                            commandBuffer: MTLCommandBuffer) -> (textures: [MTLTexture], params: BeamParams) {
+        guard framesPerHz >= 2 else {
+            state.beamRing = nil
+            return ([source, source, source], .passThrough)
+        }
+        if state.beamRing?.matches(source) != true {
+            state.beamRing = BeamFrameRing(device: device, like: source)
+        }
+        guard let ring = state.beamRing else { return ([source, source, source], .passThrough) }
+        let f = BeamSim.effectiveFramesPerHz(framesPerHz)
+        let t = BeamSim.timing(frame: UInt64(state.frameCount), effectiveFramesPerHz: f)
+        if ring.hzCounter != t.hzCounter {
+            ring.push(source, hz: t.hzCounter, commandBuffer: commandBuffer)
+        }
+        // ShaderBeam's frame-ahead mode wherever its anti-retention slew is off: all three inputs
+        // are the newest picture, which saves a tube refresh of latency. With the slew (an even
+        // whole number of refreshes per Hz, e.g. 120 Hz) the real history is used, as there.
+        let textures = f != framesPerHz ? ring.textures : Array(repeating: ring.textures[0], count: 3)
+        return (textures, BeamParams(effectiveFramesPerHz: Float(f), crtRasterPos: t.rasterPos,
+                                     crtHzCounter: Float(t.hzCounter % 4096)))
+    }
+
+    private func bindBeam(_ encoder: MTLRenderCommandEncoder, textures: [MTLTexture], params: BeamParams) {
+        var p = params
+        encoder.setFragmentTextures(textures, range: 0..<3)
+        encoder.setFragmentBytes(&p, length: MemoryLayout<BeamParams>.size, index: 1)
     }
 
     // MARK: - Setup

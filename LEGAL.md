@@ -24,8 +24,9 @@ to support the project; it does not change the licence of anything in this repos
 | Command Prompt prompt for zsh, the USB device-sound gate, the work area, Aero Snap and Shake, after macOS 7 Ultimate SP1's cmd-zsh, DeviceSoundMonitor, WorkAreaKeeper, SnapController and ShakeDetector | `Sources/System/CmdPrompt.swift`, `Sources/Sounds/DeviceSounds.swift`, `Sources/Dock/WorkAreaKeeper.swift`, `Sources/Desktop/Win7Aero.swift` | GPL-3.0, Kağan Işıldak, [github.com/kaganisildak/macOS-7-Ultimate-SP1](https://github.com/kaganisildak/macOS-7-Ultimate-SP1) |
 | Making another app's window key through the window server (`make_key_window`), after AltTab's makeKeyWindow | `Sources/SkyLightBridge/SkyLightBridge.c` | GPL-3.0, lwouis and contributors, [github.com/lwouis/alt-tab-macos](https://github.com/lwouis/alt-tab-macos) |
 | DriveSynth from Platter (the virtual drive's sound engine) | `Sources/DriveSynth/` | MIT, © 2026 Jason O'Connell, [github.com/hurtz/platter](https://github.com/hurtz/platter) — full text in `Sources/DriveSynth/LICENSE` |
+| Atari ST system fonts 8 × 8 and 8 × 16, GEM's arrow and hourglass mouse forms (Atari TOS 4.04) | `Sources/Desktop/GEM/GEMFont.swift`, `Sources/Desktop/GEM/GEMCursors.swift` (from EmuTOS `bios/fnt_st_8x8.c`, `bios/fnt_st_8x16.c`, `aes/mform.rsc`) | GPL-2.0-or-later, The EmuTOS development team, [github.com/emutos/emutos](https://github.com/emutos/emutos) |
 | Px437 IBM VGA 9x16 (text-mode crash screens) | `Resources/Fonts/` | CC BY-SA 4.0, VileR, [int10h.org](https://int10h.org/oldschool-pc-fonts/) |
-| PxPlus IBM VGA 8x16 (Notepad, Windows 95 to 2000) | `Resources/Widgets/Notepad/fonts/` | CC BY-SA 4.0, VileR, [int10h.org](https://int10h.org/oldschool-pc-fonts/) |
+| PxPlus IBM VGA 8x16 (Notepad, Windows 95 to 2000; the widgets' titles and menus under Atari TOS) | `Resources/Widgets/Notepad/fonts/` | CC BY-SA 4.0, VileR, [int10h.org](https://int10h.org/oldschool-pc-fonts/) |
 | ChiKareGo2 (Chicago 12 as a bitmap face: the Platinum menus and the Application menu of Mac OS 9 (authentic), the Applications widget's list) | `Resources/Fonts/ChiKareGo2.ttf`, `Resources/Widgets/AppFolder/ChiKareGo2.woff2` | CC BY, Giles Booth, [BitFontMaker2 gallery #3780](https://www.pentacom.jp/pentacom/bitfontmaker2/gallery/?id=3780) |
 | Pixel Operator (desktop icon labels of Mac OS 9 (authentic)) | `Resources/Fonts/PixelOperator.ttf` | CC0 1.0, Jayvee Enaguas, [fontlibrary.org](https://fontlibrary.org/en/font/pixel-operator) — full text in `PixelOperator-LICENSE.txt` |
 | Retrosmart cursor set (Windows 3.1, 95, Me pointers) | `Resources/Cursors/Retrosmart`, `Resources/Cursors/Windows95` | GPL v3 |
@@ -38,6 +39,7 @@ to support the project; it does not change the licence of anything in this repos
 | Stratagus / Wargus / War1gus (the Warcraft engine) | `vendor/peonpad`, `vendor/war1gus` (submodules) | GPL v2 |
 | Pac-Man clone (BeOS demo) | `vendor/pacman` | GPL v2, see its README |
 | clippy.js agent format (animation tables, sprite sheets and sounds unpacked from the Microsoft Agent files) | `Resources/Agents/`, downloads at a fixed commit | MIT, © 2012 Fireplace, Inc, [github.com/clippyjs/clippy.js](https://github.com/clippyjs/clippy.js). The player in `Sources/Desktop/Companion/` is RetroMac's own; the characters are Microsoft's, as listed below |
+| Blur Busters CRT Beam Simulator, as adapted in ShaderBeam (the CRT Beam Simulator preset, ported to Metal) | `Sources/Presets/BeamSimShader.swift` | MIT, © 2024 Mark Rejhon (Blur Busters) & Timothy Lottes, [blurbusters.com/crt](https://blurbusters.com/crt); ShaderBeam adaptation MIT, © 2025-2026 mausimus, [github.com/mausimus/ShaderBeam](https://github.com/mausimus/ShaderBeam) — full texts below |
 | Shader presets | `Sources/Shaders/`, listed in About ▸ Shader Credits | Per preset: GPL-2.0 (zfast-crt, crt-geom, crt-royale-lite, crt-gdv-mini-ultra, retro-crisis, crt-easymode), MIT (crt-lottes, crt-hyllian-glow), CC BY-NC-SA 3.0 (newpixie-crt), Apache-2.0/MIT (NLO VHS SP, parameters only), and RetroMac's own |
 
 Game engines are not bundled: the Game Library downloads GZDoom, Raze, vkQuake and Yamagi
@@ -46,6 +48,60 @@ the episodes their publishers released to be copied (Freedoom under its BSD-styl
 id Software, Raven and 3D Realms shareware episodes under their shareware terms). Emulators
 (ares, Dolphin, DuckStation, PCSX2, Stella) are likewise fetched from their projects, never
 shipped. Commercial game data always comes from the user's own copy.
+
+### CRT Beam Simulator licences
+
+The Blur Busters CRT Beam Simulator:
+
+```
+MIT License
+
+Copyright 2024 Mark Rejhon (@BlurBusters) & Timothy Lottes (@NOTimothyLottes)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+ShaderBeam, whose adaptation the preset follows:
+
+```
+MIT License
+
+Copyright (c) 2025-2026 mausimus
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ## Artwork that belongs to the companies being recreated
 

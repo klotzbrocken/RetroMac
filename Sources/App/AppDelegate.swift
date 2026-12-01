@@ -1378,6 +1378,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 item.isEnabled = !captureMissing
                 if preset.id == currentPresetName { item.state = .on }
                 if locked { item.image = lockIcon }
+                if preset.id == BeamSim.presetID, let blocker = beamSimBlocker {
+                    item.isEnabled = false
+                    if #available(macOS 14.4, *) { item.subtitle = blocker } else { item.toolTip = blocker }
+                }
                 catMenu.addItem(item)
             }
             catItem.submenu = catMenu
@@ -2080,11 +2084,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         rebuildMenu()
     }
 
-    /// Whether the given preset is a "Lite" overlay (no screen recording needed)
-    private static let litePresetIDs: Set<String> = [
-        "crt-lite", "lcd-lite", "lcd-retro-lite", "lcd-sharp-lite", "lcd-broken-lite",
-        "bw-lite", "amber-lite", "green-lite", "vhs-lite", "scanlines-lite", "grain-lite"
-    ]
+    /// Whether the given preset is a "Lite" overlay (no screen recording needed): the registry's
+    /// Lite group, so a preset filed there cannot be forgotten here (LCD MacBook was).
+    static let litePresetIDs: Set<String> = Set(
+        PresetRegistry.categorizedPresets.first { $0.0 == .lite }?.1.map(\.id) ?? [])
 
     static func isLitePreset(_ presetID: String?) -> Bool {
         guard let id = presetID else { return false }
@@ -2094,11 +2097,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Wallpaper-only mode renders through the full Metal shader (it never captures the screen,
     /// so the "Lite / no-recording" distinction is moot). Map Lite ids to a full-shader
     /// equivalent so picking e.g. "VHS Lite" still gives an animated VHS wallpaper.
-    private static let liteToFullPreset: [String: String] = [
+    /// Water Damage and LCD MacBook map to themselves: they composite over their input, so the
+    /// wallpaper keeps the same stain and gloss.
+    static let liteToFullPreset: [String: String] = [
         "crt-lite": "zfast-crt", "lcd-lite": "lcd-grid", "lcd-retro-lite": "zfast-lcd",
         "lcd-sharp-lite": "lcd3x", "lcd-broken-lite": "zfast-lcd", "bw-lite": "bw-film",
         "amber-lite": "amber-monitor", "green-lite": "green-phosphor", "vhs-lite": "vhs", "scanlines-lite": "zfast-crt",
-        "grain-lite": "cinema-film"
+        "grain-lite": "cinema-film", "lcd-macbook": "lcd-macbook", "water-damage": "water-damage"
     ]
 
     /// The Lite look closest to a full preset, for when Screen Recording is missing.
@@ -2108,7 +2113,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private static func fullPreset(for presetID: String) -> String {
-        isLitePreset(presetID) ? (liteToFullPreset[presetID] ?? "zfast-crt") : presetID
+        // The beam simulator only matters for motion, and the wallpaper does not move.
+        if presetID == BeamSim.presetID { return liteToFullPreset[BeamSim.fallbackPreset] ?? "zfast-crt" }
+        return isLitePreset(presetID) ? (liteToFullPreset[presetID] ?? "zfast-crt") : presetID
+    }
+
+    /// Why the CRT Beam Simulator cannot be picked right now, or nil when it can.
+    private var beamSimBlocker: String? {
+        if isWallpaperOnlyScope { return L("Whole screen only") }
+        return BeamSim.isAvailableOnTarget ? nil : L("Needs a 120 Hz display")
     }
 
     /// Whether the desktop effect should render on the wallpaper only (vs the whole screen).
@@ -2292,6 +2305,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func startOverlay(mode: CaptureMode, presetOverride: String? = nil, parentWindow: NSWindow? = nil) {
+        if presetOverride == nil, currentPresetName == BeamSim.presetID, !BeamSim.isAvailableOnTarget {
+            currentPresetName = BeamSim.fallbackPreset
+        }
         // Redirect to Lite overlay if that's the selected preset
         let effectivePreset = presetOverride ?? currentPresetName ?? ""
 
@@ -2732,6 +2748,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applyPreset(_ presetID: String) {
+        // Themes and per-app rules can name the beam simulator on a 60 Hz screen.
+        let presetID = presetID == BeamSim.presetID && !BeamSim.isAvailableOnTarget ? BeamSim.fallbackPreset : presetID
         currentPresetName = presetID
 
         // Wallpaper scope: switch the shader in place, never restart.

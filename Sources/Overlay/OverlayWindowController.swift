@@ -31,6 +31,9 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
     private var trackedWindowID: CGWindowID = 0
     private var didReceiveFirstFrame = false
     private var spaceObserver: NSObjectProtocol?   // re-assert overlay onto a new (fullscreen) Space
+    private var screenObserver: NSObjectProtocol?  // the beam simulator follows the panels' refresh
+    /// Per view: last draw time and a smoothed draw interval, for the beam simulator's rate check.
+    private var beamClock: [ObjectIdentifier: (last: CFTimeInterval, interval: Double)] = [:]
 
     private var viewTextures: [ObjectIdentifier: MTLTexture] = [:]
     private var viewDirtyFlags: [ObjectIdentifier: Bool] = [:]
@@ -188,6 +191,8 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
     /// 60 Hz one at twice the rate it could ever show.
     @MainActor
     private func effectiveFPS(for screen: NSScreen?) -> Int {
+        // The beam simulator scans 60 Hz tube refreshes: it wants exactly one picture per refresh.
+        if isBeamSim { return BeamSim.crtHz }
         let settings = AppSettings.shared
         guard isDesktopScope, !settings.targetFPSUserSet else { return settings.targetFPS }
         // The display's own rate: this mode carries the dock's magnification, and every frame it
@@ -202,6 +207,35 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
     var isDesktopScope: Bool {
         if case .desktopScope = captureMode { return true }
         return false
+    }
+
+    private var isBeamSim: Bool { renderer?.presetName == BeamSim.presetID }
+
+    /// The beam simulator draws at the panel's own refresh and captures at the tube's 60 Hz;
+    /// every other preset draws at the capture rate, as before.
+    @MainActor
+    private func applyFrameRates() {
+        let beam = isBeamSim
+        for (view, window) in zip(metalViews, windows) {
+            view.preferredFramesPerSecond = beam ? (window.screen?.maximumFramesPerSecond ?? 60) : effectiveFPS(for: window.screen)
+        }
+        beamClock.removeAll()
+        // shortcut: one rate for every stream; only the desktop scope rates screens apart, and it never runs the beam.
+        for manager in captureManagers { manager.setFrameRate(fps: effectiveFPS(for: nil)) }
+    }
+
+    /// Panel refreshes per tube refresh for this draw, or 1 while the view is not actually
+    /// drawing at its panel's rate (`BeamSim.framesPerHz`).
+    private func beamFramesPerHz(for view: MTKView) -> Double {
+        let id = ObjectIdentifier(view)
+        let now = CACurrentMediaTime()
+        let refresh = view.preferredFramesPerSecond
+        var clock = beamClock[id] ?? (now, 1.0 / Double(max(refresh, 1)))
+        let dt = now - clock.last
+        if dt > 0, dt < 0.25 { clock.interval += (dt - clock.interval) * 0.05 }   // a pause is not a rate
+        clock.last = now
+        beamClock[id] = clock
+        return BeamSim.framesPerHz(refresh: refresh, measuredRate: 1.0 / clock.interval)
     }
 
 
@@ -278,6 +312,8 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
 
         await MainActor.run {
             for window in self.windows { window.orderFrontRegardless() }
+            // After ordering in, so each window knows its screen and that screen's refresh.
+            if self.isBeamSim { self.applyFrameRates() }
 
             // Full-screen overlay sometimes "falls off" when a window enters its own
             // native fullscreen Space. Re-assert the overlay to the front whenever the
@@ -292,6 +328,23 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
                     // Entering fullscreen can drop us briefly; assert again once it settles.
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
                         self?.windows.forEach { $0.orderFrontRegardless() }
+                    }
+                }
+            }
+
+            // A panel can drop to 60 Hz while the beam runs (another display, a lower refresh in
+            // Displays settings): it then hands over to CRT Lite instead of blinking at 30 Hz.
+            if self.screenObserver == nil {
+                self.screenObserver = NotificationCenter.default.addObserver(
+                    forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+                ) { [weak self] _ in
+                    Task { @MainActor in
+                        guard let self, self.isBeamSim else { return }
+                        if BeamSim.isAvailableOnTarget {
+                            self.applyFrameRates()
+                        } else {
+                            (NSApp.delegate as? AppDelegate)?.applyPreset(BeamSim.fallbackPreset)
+                        }
                     }
                 }
             }
@@ -510,6 +563,10 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
                 NSWorkspace.shared.notificationCenter.removeObserver(obs)
                 self.spaceObserver = nil
             }
+            if let obs = self.screenObserver {
+                NotificationCenter.default.removeObserver(obs)
+                self.screenObserver = nil
+            }
             for manager in self.captureManagers { manager.stop() }
             self.captureManagers.removeAll()
             for view in self.metalViews { view.isPaused = true }
@@ -534,8 +591,10 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
     }
 
     func switchPreset(_ name: String) {
+        let wasBeam = isBeamSim
         do {
             try renderer.loadShader(named: name)
+            if isBeamSim != wasBeam { Task { @MainActor in self.applyFrameRates() } }
         } catch {
             print("[Overlay] Switch failed: \(error)")
             // Show error to user for custom shaders (compile errors etc.)
@@ -566,7 +625,8 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
         // The desktop scope covers the wallpaper, so it draws opaque: anything left transparent
         // would show the untouched wallpaper straight through the shaded copy of it.
         renderer.render(sourceTexture: texture, to: drawable, viewportSize: view.drawableSize,
-                        opaque: isDesktopScope, output: view)
+                        opaque: isDesktopScope, output: view,
+                        framesPerHz: isBeamSim ? beamFramesPerHz(for: view) : 1)
     }
 
     // MARK: - Child Window Attachment (for TV overlay)

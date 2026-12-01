@@ -4,20 +4,9 @@ import SwiftUI
 struct LiteShaderPicker: View {
     @Binding var selection: String
 
-    /// All available Lite shader options
-    private static let liteShaders: [(name: String, id: String)] = [
-        ("CRT Lite", "crt-lite"),
-        ("LCD Lite", "lcd-lite"),
-        ("LCD Retro Lite", "lcd-retro-lite"),
-        ("LCD Sharp Lite", "lcd-sharp-lite"),
-        ("LCD Broken Lite", "lcd-broken-lite"),
-        ("B&W Lite", "bw-lite"),
-        ("Amber Lite", "amber-lite"),
-        ("Green Lite", "green-lite"),
-        ("VHS Lite", "vhs-lite"),
-        ("Scanlines Lite", "scanlines-lite"),
-        ("Film Scratches Lite", "grain-lite"),
-    ]
+    /// The registry's Lite group, so this menu cannot fall behind it.
+    static let liteShaders: [(name: String, id: String)] =
+        (PresetRegistry.categorizedPresets.first { $0.0 == .lite }?.1 ?? []).map { ($0.displayName, $0.id) }
 
     var body: some View {
         Picker("Lite shader", selection: $selection) {

@@ -455,6 +455,8 @@ private struct CustomPresetsSection: View {
                     DisclosureGroup("\(L(category.rawValue))  (\(presets.count))") {
                         VStack(alignment: .leading, spacing: 6) {
                             ForEach(presets, id: \.id) { p in
+                                // Same 120 Hz test as the frame-rate picker, for the target screen.
+                                let blocked = p.id == BeamSim.presetID && !BeamSim.isAvailableOnTarget
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(p.displayName)
                                         .font(.system(size: 12, weight: .medium))
@@ -462,7 +464,13 @@ private struct CustomPresetsSection: View {
                                     Text(L(p.description))
                                         .font(.rmSecondary)
                                         .foregroundColor(.rmTextSecondary)
+                                    if blocked {
+                                        Text(L("Needs a 120 Hz display"))
+                                            .font(.rmSecondary)
+                                            .foregroundColor(.rmTextSecondary)
+                                    }
                                 }
+                                .opacity(blocked ? 0.5 : 1)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             }
                         }

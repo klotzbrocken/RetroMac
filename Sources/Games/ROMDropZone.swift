@@ -254,17 +254,9 @@ struct ROMLibrarySection: View {
                 Text("Default (\(rom.system.defaultPresetID))").tag("")
                 Divider()
                 // Lite — no screen recording needed
-                Text("⚡ CRT Lite").tag("crt-lite")
-                Text("⚡ LCD Lite").tag("lcd-lite")
-                Text("⚡ LCD Retro Lite").tag("lcd-retro-lite")
-                Text("⚡ LCD Sharp Lite").tag("lcd-sharp-lite")
-                Text("⚡ LCD Broken Lite").tag("lcd-broken-lite")
-                Text("⚡ B&W Lite").tag("bw-lite")
-                Text("⚡ Amber Lite").tag("amber-lite")
-                Text("⚡ Green Lite").tag("green-lite")
-                Text("⚡ Scanlines Lite").tag("scanlines-lite")
-                Text("⚡ VHS Lite").tag("vhs-lite")
-                Text("⚡ Film Scratches Lite").tag("grain-lite")
+                ForEach(LiteShaderPicker.liteShaders, id: \.id) { shader in
+                    Text("⚡ \(shader.name)").tag(shader.id)
+                }
                 Divider()
                 // Full shaders (screen recording)
                 Text("CRT Royale").tag("crt-royale-lite")

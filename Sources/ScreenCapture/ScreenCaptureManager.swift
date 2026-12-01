@@ -40,8 +40,20 @@ final class ScreenCaptureManager: NSObject, SCStreamOutput, SCStreamDelegate {
         CVMetalTextureCacheCreate(nil, nil, device, nil, &textureCache)
     }
 
+    /// The configuration the running stream was last given, so a rate change can reuse it.
+    private var activeConfig: SCStreamConfiguration?
+
+    /// Before a start, the next start reads it; a running stream takes it in place (the beam
+    /// simulator switching to and from its 60 Hz capture).
     func setFrameRate(fps: Int) {
+        let changed = fps != targetFPS
         targetFPS = fps
+        guard changed, let stream, let config = activeConfig else { return }
+        config.minimumFrameInterval = CMTime(value: 1, timescale: CMTimeScale(fps))
+        config.queueDepth = fps > 30 ? 5 : 3
+        stream.updateConfiguration(config) { error in
+            if let error { print("[Capture] Frame rate change failed: \(error.localizedDescription)") }
+        }
     }
 
     func start(excludingWindowIDs: [CGWindowID]) async throws {
@@ -382,6 +394,7 @@ final class ScreenCaptureManager: NSObject, SCStreamOutput, SCStreamDelegate {
         config.queueDepth = targetFPS > 30 ? 5 : 3
         config.pixelFormat = kCVPixelFormatType_32BGRA
         config.showsCursor = false
+        activeConfig = config
         stream.updateConfiguration(config) { error in
             if let error = error {
                 print("[Capture] Resize failed: \(error.localizedDescription)")
@@ -447,6 +460,7 @@ final class ScreenCaptureManager: NSObject, SCStreamOutput, SCStreamDelegate {
         try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: .global(qos: .userInteractive))
         try await stream.startCapture()
         self.stream = stream
+        activeConfig = config
         print("[Capture] Started.")
     }
 

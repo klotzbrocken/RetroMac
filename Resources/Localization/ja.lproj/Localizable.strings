@@ -1725,3 +1725,13 @@
 "Choose the applications to install on the desktop" = "デスクトップにインストールするアプリケーションを選択";
 "Choose an application, or a folder of applications, to add to APPS" = "APPSに追加するアプリケーション、またはアプリケーションのフォルダを選択";
 "Choose the applications for %@" = "%@のアプリケーションを選択";
+
+/* ---- new-shaders ---- */
+/* New shaders (3.2) */
+"Liquid between the LCD layers — milky stain, dried rim, droplets and colour streaks along one side" = "液晶の層の間に入り込んだ水。片側に乳白色のしみ、乾いた縁、水滴、色の筋が現れます";
+"RetroMac's own take on Mattias' Shadertoy CRT look — curved glass, soft RGB blur, crawling scanlines, grain" = "MattiasのShadertoy CRTの見た目をRetroMacが独自に再現。湾曲したガラス、柔らかなRGBのにじみ、ゆっくり動く走査線、粒子感";
+"Cracked panel — zones of dead and coloured columns, a pink stripe, broken rows, a corner crack" = "割れたパネル。表示しない列や色の付いた列、ピンクの帯、壊れた行、角のひび";
+"Failing tube — weak red gun, misconvergence with a ghost image, a line across the glass" = "故障したブラウン管。弱った赤の電子銃、二重像を伴うコンバージェンスのずれ、画面を横切る線";
+"Needs a 120 Hz display" = "120 Hzのディスプレイが必要です";
+"Whole screen only" = "画面全体のみ";
+"Blur Busters’ rolling CRT scan with phosphor fade — sharper motion on 120 Hz displays, flickers like a tube" = "Blur BustersによるCRTの走査と蛍光体の残光を再現。120 Hzのディスプレイで動きがくっきりし、ブラウン管のようにちらつきます";

@@ -94,6 +94,7 @@ enum BuiltinShaders {
         "ntsc": ntscShader,
         "nlo-vhs-sp": nloVhsSpShader,
         "crt-easymode": crtEasymodeShader,
+        "crt-beam-sim": BeamSimShader.source,   // needs the frame ring RetroRenderer binds for it
         "pal": palShader,
         // The era shaders: one look per epoch, meant to be left switched on all day.
         //
@@ -163,7 +164,433 @@ enum BuiltinShaders {
         "joel-gdv-ntsc": joelGdvNtscShader,
         "retro-crisis-composite": retroCrisisCompositeShader,
         "retro-crisis-rgb": retroCrisisRGBShader,
+        // Damage and a CRT look of our own (Christmas Edition).
+        "crt-mattias-style": crtMattiasStyleShader,
+        "water-damage": waterDamageShader,
+        "lcd-broken": lcdBrokenShader,
+        "crt-damage": crtDamageShader,
     ]
+
+    // MARK: - CRT Mattias — RetroMac's own take on Mattias' Shadertoy CRT look
+    //
+    // Written from a list of what the look does, not from its code: the Shadertoy original
+    // (lsB3DV) carries CC BY-NC-SA, which a paid GPL app cannot take. One pass, eleven taps.
+
+    private static let crtMattiasStyleShader = """
+    float cm_hash(float2 p) {
+        uint2 q = uint2(int2(p));
+        uint h = q.x * 1597334677u ^ q.y * 3812015801u;
+        h = (h ^ (h >> 16)) * 0x7feb352du;
+        h ^= h >> 15;
+        return float(h) * (1.0 / 4294967295.0);
+    }
+
+    fragment float4 fragment_main(
+        VertexOut in [[stage_in]],
+        constant Uniforms& uniforms [[buffer(0)]],
+        texture2d<float> source [[texture(0)]],
+        sampler s [[sampler(0)]]
+    ) {
+        float2 uv = in.texCoord;
+        float2 outSize = uniforms.outputSize.xy;
+        float intensity = uniforms.intensity;
+        float time = float(uniforms.frameCount) / 60.0;
+        float3 original = source.sample(s, uv).rgb;
+
+        // Mild barrel: each axis bends with the square of the other, a touch of overscan.
+        float2 c = (uv * 2.0 - 1.0) * 0.985;
+        float2 cw = c * (1.0 + float2(0.045, 0.065) * c.yx * c.yx);
+        float2 uc = cw * 0.5 + 0.5;
+        float edge = max(abs(cw.x), abs(cw.y));
+        float inside = 1.0 - smoothstep(0.996, 1.0, edge);
+
+        // One "tube line" in output pixels: ~360 lines on any screen.
+        float lineH = max(3.0, outSize.y / 360.0);
+        float2 stp = lineH / outSize;
+
+        // Channel-separated soft blur: each gun two bilinear taps half a line apart, offset
+        // from the others so edges carry a faint red/blue fringe.
+        float2 bx = float2(stp.x * 0.5, 0.0);
+        float2 oR = float2( 0.35,  0.08) * stp;
+        float2 oB = float2(-0.35, -0.08) * stp;
+        float r = 0.5 * (source.sample(s, uc + oR - bx).r + source.sample(s, uc + oR + bx).r);
+        float g = 0.5 * (source.sample(s, uc - bx).g + source.sample(s, uc + bx).g);
+        float b = 0.5 * (source.sample(s, uc + oB - bx).b + source.sample(s, uc + oB + bx).b);
+        float3 color = float3(r, g, b);
+
+        // Halation: a wide, faint glow from four far taps.
+        float2 hs = stp * 2.5;
+        float3 halo = source.sample(s, uc + float2( hs.x,  hs.y)).rgb
+                    + source.sample(s, uc + float2(-hs.x,  hs.y)).rgb
+                    + source.sample(s, uc + float2( hs.x, -hs.y)).rgb
+                    + source.sample(s, uc + float2(-hs.x, -hs.y)).rgb;
+        color += halo * 0.25 * 0.10;
+
+        // Contrast: half-strength S-curve, a little more saturation.
+        color = clamp(color, 0.0, 1.0);
+        color = mix(color, color * color * (3.0 - 2.0 * color), 0.55);
+        float luma = dot(color, float3(0.299, 0.587, 0.114));
+        color = mix(float3(luma), color, 1.12);
+
+        // Scanlines on the curved glass, drifting slowly downward.
+        float phase = uc.y * outSize.y / lineH - time * 0.75;
+        color *= 0.74 + 0.26 * (0.5 + 0.5 * cos(6.2831853 * phase));
+
+        // Every other column a little darker.
+        float maskW = max(1.0, floor(lineH / 3.0));
+        color *= (fmod(floor(in.position.x / maskW), 2.0) < 1.0) ? 1.0 : 0.84;
+
+        // Lift what the scanlines and mask took, then darken toward the rim of the glass.
+        color *= 1.16;
+        color *= 1.0 - 0.42 * smoothstep(0.3, 2.0, dot(cw, cw));
+
+        // Fine grain, new every frame.
+        color += (cm_hash(in.position.xy + float2(float(uniforms.frameCount % 977u) * 13.0, 0.0)) - 0.5) * 0.045;
+
+        color = clamp(color, 0.0, 1.0) * inside;
+        color = mix(original, color, intensity);
+        color = applyVignette(color, uv, uniforms.vignetteIntensity);
+        return float4(color, sampleSourceAlpha(source, s, in.texCoord));
+    }
+    """
+
+    // MARK: - Water Damage — liquid between the LCD layers (Lite, never reads the screen)
+    //
+    // Everything is drawn in pixels measured against the screen HEIGHT, so the stain keeps its
+    // shape on any aspect ratio, and from fixed seeds, so it is the same stain every frame and
+    // every launch. The damage lives in the right 35 % of the picture; outside that the shader
+    // returns its input untouched, which is what lets the desktop stay workable.
+
+    private static let waterDamageShader = """
+    uint wd_u(uint x) {
+        x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16;
+        return x;
+    }
+    float wd_h(float2 p) {
+        int2 i = int2(floor(p));
+        return float(wd_u(uint(i.x) * 1597334677u ^ wd_u(uint(i.y) + 0x9e3779b9u))) * (1.0 / 4294967295.0);
+    }
+    float wd_noise(float2 p) {
+        float2 i = floor(p), f = fract(p);
+        float2 u = f * f * (3.0 - 2.0 * f);
+        return mix(mix(wd_h(i), wd_h(i + float2(1, 0)), u.x),
+                   mix(wd_h(i + float2(0, 1)), wd_h(i + float2(1, 1)), u.x), u.y);
+    }
+    float wd_fbm(float2 p, int octaves) {
+        float v = 0.0, a = 0.5, norm = 0.0;
+        for (int o = 0; o < octaves; o++) { v += a * wd_noise(p); norm += a; p = p * 2.03 + 7.13; a *= 0.5; }
+        return v / norm;
+    }
+    float3 wd_rainbow(float t) {
+        return 0.5 + 0.5 * cos(6.2831853 * (t + float3(0.0, 0.33, 0.67)));
+    }
+    // Hard-edged droplets from a cell grid, `cells` per screen height, denser toward the edge.
+    float wd_drops(float2 q, float cells, float aspect, float zoneW, float2 wobble, float pxCell, float seed) {
+        float2 g = q * cells;
+        float2 gi = floor(g);
+        float best = 0.0;
+        for (int j = -1; j <= 1; j++) {
+            for (int i = -1; i <= 1; i++) {
+                float2 cell = gi + float2(i, j);
+                float tc = clamp((aspect - (cell.x + 0.5) / cells) / zoneW, 0.0, 1.0);
+                if (wd_h(cell + seed + 77.1) >= 0.7 * (1.0 - tc)) continue;
+                float2 center = cell + 0.2 + 0.6 * float2(wd_h(cell + seed), wd_h(cell + seed + 31.7));
+                float rad = 0.12 + 0.30 * wd_h(cell + seed + 5.3);
+                float d = length(g + wobble - center);
+                best = max(best, 1.0 - smoothstep(rad - pxCell, rad + pxCell, d));
+            }
+        }
+        return best;
+    }
+
+    fragment float4 fragment_main(
+        VertexOut in [[stage_in]],
+        constant Uniforms& uniforms [[buffer(0)]],
+        texture2d<float> source [[texture(0)]],
+        sampler s [[sampler(0)]]
+    ) {
+        float4 src = source.sample(s, in.texCoord);
+        float2 outSize = uniforms.outputSize.xy;
+        float k = clamp(uniforms.intensity, 0.0, 1.0);
+        float H = outSize.y;
+        float aspect = outSize.x / H;
+        float2 q = in.position.xy / H;          // screen-height units, y down
+        float zoneW = 0.35 * aspect;
+        float d = aspect - q.x;                 // distance from the right edge
+        if (d >= zoneW || k <= 0.0) return src;
+        float t = d / zoneW;                    // 0 at the edge, 1 where the zone ends
+
+        // Overlay layers, accumulated premultiplied.
+        float3 P = float3(0.0);
+        float A = 0.0;
+
+        // Stain: noise plus a ramp from the edge, cut at a threshold. Never reaches t > 0.8.
+        float n = wd_fbm(q * 4.5 + float2(17.3, 41.9), 5);
+        // Front (0.5) averages 62 % of the way in; the last term keeps it off the zone's edge.
+        float field = (1.0 - t) + (n - 0.5) * 0.9 + 0.12 - 0.5 * smoothstep(0.85, 1.0, t);
+        float aa = max(fwidth(field), 1e-4);
+        float stain = smoothstep(0.5 - aa, 0.5 + aa, field);
+        float mottle = stain > 0.0 ? wd_fbm(q * 9.0 + float2(3.1, 8.7), 3) : 0.0;
+        float aStain = stain * (0.22 + 0.26 * mottle) * k;
+        P = float3(0.70) * aStain + P * (1.0 - aStain); A = aStain + A * (1.0 - aStain);
+
+        // Dried rim just inside the front, plus a fainter older tide mark further in.
+        float rim = stain * (1.0 - smoothstep(0.5 + aa, 0.5 + aa + 0.035, field));
+        float tide = smoothstep(0.035, 0.0, abs(field - 0.66)) * stain;
+        float aRim = (rim * 0.5 + tide * 0.16) * k;
+        P = float3(0.33, 0.33, 0.35) * aRim + P * (1.0 - aRim); A = aRim + A * (1.0 - aRim);
+
+        // Interference sheen: Newton's rings, bent by the noise, inside the stain.
+        float rings = length(q - float2(aspect + 0.05, 0.62)) * 70.0 + n * 9.0;
+        float aSheen = stain * 0.05 * k * (0.6 + 0.4 * mottle);
+        P = wd_rainbow(rings * 0.25) * aSheen + P * (1.0 - aSheen); A = aSheen + A * (1.0 - aSheen);
+
+        // A zone of fine vertical colour streaks hanging down through the wet area.
+        float colW = max(1.0, round(H / 720.0));
+        float colI = floor(in.position.x / colW);
+        float hc = wd_h(float2(colI, 3.0));
+        float top = 0.30 + 0.35 * wd_h(float2(colI, 4.0));
+        float bot = 0.80 + 0.15 * wd_h(float2(colI, 5.0));
+        float streakX = smoothstep(0.18, 0.26, t) * (1.0 - smoothstep(0.46, 0.56, t));
+        float streakY = smoothstep(top, top + 0.06, q.y) * (1.0 - smoothstep(bot - 0.08, bot, q.y));
+        float wet = smoothstep(0.36, 0.52, field);
+        float aStreak = step(0.45, hc) * streakX * streakY * wet * (0.10 + 0.14 * hc) * k;
+        P = wd_rainbow(t * 3.0 + hc * 0.15) * aStreak + P * (1.0 - aStreak); A = aStreak + A * (1.0 - aStreak);
+
+        // Droplets: two sizes, dark grey, hard edges.
+        // Warping the lookup, not the distance, gives the ragged blob outlines of the photos.
+        float aDrop = 0.0;
+        if (field >= 0.44) {                               // cut hard: drops have no soft edge
+            float2 warp = float2(wd_noise(q * 160.0), wd_noise(q * 160.0 + 19.0)) - 0.5;
+            float drops = max(wd_drops(q, 34.0, aspect, zoneW, warp * 0.5, 34.0 / H, 1.0),
+                              wd_drops(q, 90.0, aspect, zoneW, warp * 0.7, 90.0 / H, 9.0));
+            aDrop = drops * 0.55 * k;
+        }
+        P = float3(0.45, 0.46, 0.47) * aDrop + P * (1.0 - aDrop); A = aDrop + A * (1.0 - aDrop);
+
+        // Backlight bloom where the liquid reaches the edge: bright, with a ragged border.
+        // (Past d = 0.09 the field cannot reach the threshold, so the noise is skipped there.)
+        float aBloom = 0.0;
+        if (d < 0.09) {
+            float n2 = wd_fbm(q * 5.0 + float2(51.0, 7.0), 4);
+            float bloomField = n2 * 0.55 + (1.0 - d / 0.10) * 0.8;
+            aBloom = smoothstep(0.71, 0.73, bloomField)
+                   * exp(-((q.y - 0.6) / 0.25) * ((q.y - 0.6) / 0.25)) * 0.45 * k;
+        }
+        P = float3(1.0) * aBloom + P * (1.0 - aBloom); A = aBloom + A * (1.0 - aBloom);
+
+        // Composite over whatever is below: the screen (a real source) or nothing (Lite).
+        float outA = A + src.a * (1.0 - A);
+        if (outA <= 0.0) return float4(0.0);
+        float3 outPremul = P + src.rgb * src.a * (1.0 - A);
+        return float4(outPremul / outA, outA);
+    }
+    """
+
+    // MARK: - Broken LCD — zones of failed columns, broken rows, a crack (reads the screen)
+    //
+    // Columns are counted in SOURCE pixels, so every broken line is one panel column wide and
+    // a repeated column carries the real picture of its neighbour. Seeds are fixed: the damage
+    // sits in the same place every frame; only a few columns flicker now and then.
+
+    private static let lcdBrokenShader = """
+    uint lb_u(uint x) {
+        x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16;
+        return x;
+    }
+    float lb_h(uint x) { return float(lb_u(x)) * (1.0 / 4294967295.0); }
+
+    float lb_seg(float2 p, float2 a, float2 b) {
+        float2 pa = p - a, ba = b - a;
+        float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+        return length(pa - ba * h);
+    }
+
+    // One broken column: returns the new colour. `col` in source pixels.
+    float3 lb_column(float col, float y, float3 c, float W,
+                     texture2d<float> source, sampler s, uint seed, float flick) {
+        uint ci = uint(col);
+        // Some runs of 6 columns share one state, so wider bars appear among the hairlines.
+        uint band = ci / 6u;
+        uint key = lb_h(band * 7u + seed) < 0.25 ? band * 131u + 17u : ci;
+        float h = lb_h(key * 3u + seed);
+        uint ch = lb_u(key * 5u + seed) % 3u;
+        if (flick > 0.5) return lb_h(ci + seed) < 0.5 ? float3(0.0) : float3(1.0);
+        if (h < 0.17) return float3(0.02);
+        if (h < 0.28) return float3(0.96);
+        if (h < 0.52) { c[ch] = 1.0; return c; }                    // one channel stuck on
+        if (h < 0.70) { c[ch] = 0.0; return c; }                    // one channel dead
+        if (h < 0.92) {                                             // repeats a neighbour
+            float off = 2.0 + floor(lb_h(key * 11u + seed) * 38.0);
+            float sx = (max(col - off, 0.0) + 0.5) / W;
+            return source.sample(s, float2(sx, y)).rgb;
+        }
+        return c * float3(0.75, 0.35, 0.95);                        // purple cast
+    }
+
+    fragment float4 fragment_main(
+        VertexOut in [[stage_in]],
+        constant Uniforms& uniforms [[buffer(0)]],
+        texture2d<float> source [[texture(0)]],
+        sampler s [[sampler(0)]]
+    ) {
+        float2 uv = in.texCoord;
+        float2 srcSize = uniforms.sourceSize.xy;
+        float intensity = uniforms.intensity;
+        uint tick = uniforms.frameCount / 10u;           // six flicker chances a second
+        float3 original = source.sample(s, uv).rgb;
+        float3 color = original;
+
+        float W = srcSize.x, Hs = srcSize.y;
+        float2 sp = floor(uv * srcSize);
+        float col = sp.x;
+        float xn = (col + 0.5) / W;
+        float unit = max(1.0, Hs / 1080.0);              // 1080p pixel in source pixels
+
+        // Zone 1 (left): sparse pale lines around a wide pink stripe.
+        float z1 = (xn - 0.085) / 0.075;
+        if (z1 >= 0.0 && z1 < 1.0) {
+            float env = pow(sin(3.14159 * z1), 0.6);
+            uint ci = uint(col);
+            if (lb_h(ci * 13u + 101u) < 0.5 * env) {
+                float flick = (lb_h(ci * 29u + tick * 7919u) > 0.996) ? 1.0 : 0.0;
+                color = lb_column(col, uv.y, color, W, source, s, 101u, flick);
+            }
+            float sx = (xn - 0.114) / 0.024;              // the pink stripe
+            if (sx >= 0.0 && sx < 1.0) {
+                float3 pink = float3(1.0, 0.76, 0.93);
+                float h = lb_h(ci * 17u + 5u);
+                color = h > 0.85 ? float3(1.0, 0.95, 0.98) : mix(original, pink, 0.94 - 0.1 * h);
+            }
+        }
+
+        // Zone 2 (middle): a dense block of coloured, black, white and repeated columns.
+        float z2 = (xn - 0.52) / 0.095;
+        if (z2 >= 0.0 && z2 < 1.0) {
+            float env = pow(sin(3.14159 * z2), 0.35);
+            uint ci = uint(col);
+            if (lb_h(ci * 13u + 202u) < 0.85 * env) {
+                float flick = (lb_h(ci * 29u + tick * 7919u + 3u) > 0.996) ? 1.0 : 0.0;
+                color = lb_column(col, uv.y, color, W, source, s, 202u, flick);
+            }
+        }
+
+        // Broken rows along the bottom: shifted, tinted and dark lines across the width.
+        float band = 0.028 * Hs;
+        float fromBottom = Hs - sp.y;
+        if (fromBottom <= band) {
+            uint ri = uint(sp.y) / uint(max(1.0, unit));
+            float h = lb_h(ri * 37u + 9u);
+            float shift = (floor(lb_h(ri * 41u + 2u) * 120.0) - 60.0) * unit;
+            float3 moved = source.sample(s, float2((clamp(col + shift, 0.0, W - 1.0) + 0.5) / W, uv.y)).rgb;
+            if (h < 0.30)      color = moved * float3(0.35, 0.55, 0.65);
+            else if (h < 0.50) color = float3(0.03, 0.03, 0.06);
+            else if (h < 0.70) color = moved * float3(0.6, 0.3, 0.9);
+            else if (h < 0.80) color = float3(0.1, 0.55, 0.6);
+            else               color = moved;
+        }
+
+        // Corner crack, bottom left: three jagged hairlines running in from the corner, with a
+        // pale glint beside them, and a small black blot where the crystal leaked.
+        float2 p = (uv * srcSize) / unit;                 // 1080p pixels
+        float2 o = float2(4.0, Hs / unit - 6.0);
+        float2 po = p - o;
+        if (dot(po, po) < 230.0 * 230.0) {
+            float dc = 1e4;
+            for (uint r = 0u; r < 3u; r++) {
+                float a = -0.25 - 0.55 * float(r) + 0.2 * lb_h(r + 900u);
+                float2 a0 = o;
+                for (uint k = 0u; k < 6u; k++) {
+                    float ang = a + (lb_h(r * 8u + k + 910u) - 0.5) * 0.7;
+                    float len = (14.0 + 26.0 * lb_h(r * 8u + k + 950u)) * (1.0 - 0.12 * float(k));
+                    float2 a1 = a0 + len * float2(cos(ang), sin(ang));
+                    dc = min(dc, lb_seg(p, a0, a1));
+                    a0 = a1;
+                }
+            }
+            float2 bo = po - float2(16.0, -9.0);
+            float ang0 = atan2(bo.y, bo.x);
+            float blot = length(bo * float2(0.8, 1.2)) - (6.0 + 2.0 * sin(ang0 * 3.0 + 1.3) + 1.2 * sin(ang0 * 7.0));
+            color = mix(color, min(color + 0.35, 1.0), (1.0 - smoothstep(0.8, 2.6, abs(dc - 1.6))) * 0.6);
+            color = mix(color, float3(0.02), 1.0 - smoothstep(0.25, 0.9, min(dc, blot)));
+        }
+
+        // About fourteen dead, dark and stuck pixels (1080p-sized) scattered over the panel.
+        uint2 blk = uint2(sp / unit);
+        uint bh = lb_u(blk.x * 73856093u ^ blk.y * 19349663u ^ 501u);
+        if (float(bh) * (1.0 / 4294967295.0) < 14.0 / (1920.0 * 1080.0)) {
+            uint kind = (bh >> 3) % 4u;
+            color = kind == 0u ? float3(0.0) : kind == 1u ? float3(1.0)
+                  : kind == 2u ? float3(0.0, 1.0, 0.0) : color * 0.3;
+        }
+
+        color = mix(original, color, intensity);
+        color = applyVignette(color, uv, uniforms.vignetteIntensity);
+        return float4(color, sampleSourceAlpha(source, s, in.texCoord));
+    }
+    """
+
+    // MARK: - CRT Damage — a failing tube (reads the screen)
+
+    private static let crtDamageShader = """
+    fragment float4 fragment_main(
+        VertexOut in [[stage_in]],
+        constant Uniforms& uniforms [[buffer(0)]],
+        texture2d<float> source [[texture(0)]],
+        sampler s [[sampler(0)]]
+    ) {
+        float2 uv = in.texCoord;
+        float2 outSize = uniforms.outputSize.xy;
+        float intensity = uniforms.intensity;
+        float time = float(uniforms.frameCount) / 60.0;
+        float3 original = source.sample(s, uv).rgb;
+
+        // Slight barrel with a thin black border; mains hum sways the raster a fraction.
+        float2 c = uv * 2.0 - 1.0;
+        float r2 = dot(c, c);
+        float2 cd = c * (1.0 + 0.025 * r2) / 1.025;           // edges stay, corners round off
+        cd.x += 0.0007 * sin(uv.y * 9.0 - time * 6.2831853 * 0.8);
+        float2 ud = cd * 0.5 + 0.5;
+        float inside = 1.0 - smoothstep(0.994, 1.0, max(abs(cd.x), abs(cd.y)));
+
+        // A "line" is a 1080p row, whatever the screen.
+        float2 lu = float2(outSize.y / outSize.x, 1.0) / 1080.0;
+
+        // Misconvergence: red and blue land beside green, more so toward the edges.
+        float2 oR = lu * (float2( 2.4, -1.0) + cd * float2(2.0, 1.2));
+        float2 oB = lu * (float2(-2.0,  1.3) - cd * float2(1.4, 0.9));
+        float3 color = float3(source.sample(s, ud + oR).r,
+                              source.sample(s, ud).g,
+                              source.sample(s, ud + oB).b);
+
+        // Vertical ghost: the picture again, 2.6 lines lower, at 30 %.
+        float3 ghost = source.sample(s, ud - float2(0.0, 2.6) * lu).rgb;
+        color = mix(color, ghost, 0.3);
+
+        // The red gun is nearly gone, which leaves the picture cyan.
+        color *= float3(0.22, 1.03, 1.0);
+
+        // A thin dark line across the glass, lighter along its upper side.
+        float aspect = outSize.x / outSize.y;
+        float2 q = float2(uv.x * aspect, uv.y);
+        float2 A = float2(0.0, 0.88), B = float2(aspect, 0.56);
+        float2 dir = normalize(B - A);
+        float sd = (dir.x * (q.y - A.y) - dir.y * (q.x - A.x)) * 1080.0;   // 1080p px, + below
+        float along = dot(q - A, dir) / length(B - A);
+        float fade = smoothstep(0.10, 0.30, along);
+        color = mix(color, color * 0.3, (1.0 - smoothstep(0.6, 1.4, abs(sd))) * 0.85 * fade);
+        color += 0.18 * exp(-((sd + 2.2) / 0.9) * ((sd + 2.2) / 0.9)) * fade;
+
+        // Brighter toward the corners, a slow hum band rolling up the picture.
+        color *= 1.0 + 0.22 * smoothstep(0.4, 1.8, r2);
+        color *= 1.0 + 0.035 * sin(6.2831853 * (uv.y + time * 0.2));
+
+        color = clamp(color, 0.0, 1.0) * inside;
+        color = mix(original, color, intensity);
+        color = applyVignette(color, uv, uniforms.vignetteIntensity);
+        return float4(color, sampleSourceAlpha(source, s, in.texCoord));
+    }
+    """
 
     // MARK: - zfast CRT — scanlines + chromatic aberration, NO barrel distortion
 

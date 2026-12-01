@@ -76,6 +76,7 @@ struct AboutTab: View {
         ("retro-crisis", "Retro Crisis (inspired) — Guest.r, crt-guest-advanced-ntsc", "GPL-2.0"),
         ("NLO VHS SP", "NTSC comb-demod + parameters from an ntsc-rs stock preset (valadaptive) — reference only", "MIT / Apache-2.0"),
         ("crt-easymode", "EasyMode CRT (inspired) — Duimon / RetroArch slang-shaders", "GPL-2.0"),
+        ("CRT Beam Simulator", "Blur Busters CRT Beam Simulator — Mark Rejhon & Timothy Lottes; ShaderBeam adaptation by mausimus", "MIT"),
     ]
 
     var body: some View {
