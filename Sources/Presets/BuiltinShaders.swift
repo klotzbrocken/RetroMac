@@ -256,10 +256,12 @@ enum BuiltinShaders {
 
     // MARK: - Water Damage — liquid between the LCD layers (Lite, never reads the screen)
     //
-    // Everything is drawn in pixels measured against the screen HEIGHT, so the stain keeps its
-    // shape on any aspect ratio, and from fixed seeds, so it is the same stain every frame and
-    // every launch. The damage lives in the right 35 % of the picture; outside that the shader
-    // returns its input untouched, which is what lets the desktop stay workable.
+    // After photos of wet MacBook panels: the liquid creeps in from the bottom-right corner in
+    // smooth overlapping lobes, each a slightly different shade, with a thin darker tide line at
+    // its front and a bright pool of displaced backlight near the edge; a few small blots with
+    // faint colour fringes sit along one front. Everything is measured against the screen HEIGHT
+    // and seeded, so it is the same stain on every launch and aspect. The damage lives in the
+    // right 35 % of the picture; outside that the shader returns its input untouched.
 
     private static let waterDamageShader = """
     uint wd_u(uint x) {
@@ -281,26 +283,26 @@ enum BuiltinShaders {
         for (int o = 0; o < octaves; o++) { v += a * wd_noise(p); norm += a; p = p * 2.03 + 7.13; a *= 0.5; }
         return v / norm;
     }
-    float3 wd_rainbow(float t) {
-        return 0.5 + 0.5 * cos(6.2831853 * (t + float3(0.0, 0.33, 0.67)));
-    }
-    // Hard-edged droplets from a cell grid, `cells` per screen height, denser toward the edge.
-    float wd_drops(float2 q, float cells, float aspect, float zoneW, float2 wobble, float pxCell, float seed) {
+    // Small ragged blots from a cell grid, `cells` per screen height.
+    float wd_blots(float2 q, float cells, float2 wobble, float pxCell) {
         float2 g = q * cells;
         float2 gi = floor(g);
         float best = 0.0;
         for (int j = -1; j <= 1; j++) {
             for (int i = -1; i <= 1; i++) {
                 float2 cell = gi + float2(i, j);
-                float tc = clamp((aspect - (cell.x + 0.5) / cells) / zoneW, 0.0, 1.0);
-                if (wd_h(cell + seed + 77.1) >= 0.7 * (1.0 - tc)) continue;
-                float2 center = cell + 0.2 + 0.6 * float2(wd_h(cell + seed), wd_h(cell + seed + 31.7));
-                float rad = 0.12 + 0.30 * wd_h(cell + seed + 5.3);
-                float d = length(g + wobble - center);
+                if (wd_h(cell + 77.1) >= 0.45) continue;
+                float2 center = cell + 0.2 + 0.6 * float2(wd_h(cell), wd_h(cell + 31.7));
+                float rad = 0.10 + 0.22 * wd_h(cell + 5.3);
+                float d = length((g + wobble - center) * float2(1.0, 0.8));
                 best = max(best, 1.0 - smoothstep(rad - pxCell, rad + pxCell, d));
             }
         }
         return best;
+    }
+    // Premultiplied "over".
+    void wd_over(thread float3& P, thread float& A, float3 c, float a) {
+        P = c * a + P * (1.0 - a); A = a + A * (1.0 - a);
     }
 
     fragment float4 fragment_main(
@@ -316,70 +318,56 @@ enum BuiltinShaders {
         float aspect = outSize.x / H;
         float2 q = in.position.xy / H;          // screen-height units, y down
         float zoneW = 0.35 * aspect;
-        float d = aspect - q.x;                 // distance from the right edge
-        if (d >= zoneW || k <= 0.0) return src;
-        float t = d / zoneW;                    // 0 at the edge, 1 where the zone ends
+        float u = (aspect - q.x) / zoneW;       // 0 at the right edge, 1 where the zone ends
+        if (u >= 1.0 || k <= 0.0) return src;
+        float v = 1.0 - q.y;                    // 0 at the bottom
 
-        // Overlay layers, accumulated premultiplied.
+        // Each lobe is its own rounded shape around the bottom-right corner: a radial ramp bent by
+        // its own broad noise, frayed a little at the front. Lobes overlap rather than nest, as
+        // in the photos. The largest reach plus the most the noise can add stays under 0.85, and
+        // r >= u, so no front gets past u = 0.85 and nothing leaks over the zone's edge.
+        float fine = wd_fbm(q * 30.0 + float2(3.1, 8.7), 3);
+        float r = length(float2(u, (v + 0.15) * 0.6));
         float3 P = float3(0.0);
         float A = 0.0;
-
-        // Stain: noise plus a ramp from the edge, cut at a threshold. Never reaches t > 0.8.
-        float n = wd_fbm(q * 4.5 + float2(17.3, 41.9), 5);
-        // Front (0.5) averages 62 % of the way in; the last term keeps it off the zone's edge.
-        float field = (1.0 - t) + (n - 0.5) * 0.9 + 0.12 - 0.5 * smoothstep(0.85, 1.0, t);
-        float aa = max(fwidth(field), 1e-4);
-        float stain = smoothstep(0.5 - aa, 0.5 + aa, field);
-        float mottle = stain > 0.0 ? wd_fbm(q * 9.0 + float2(3.1, 8.7), 3) : 0.0;
-        // Liquid scatters the backlight away: the stain darkens and greys what is below it,
-        // it never lightens it (a light tint washed dark desktops out to fog).
-        float aStain = stain * (0.16 + 0.20 * mottle) * k;
-        P = float3(0.13, 0.15, 0.19) * aStain + P * (1.0 - aStain); A = aStain + A * (1.0 - aStain);
-
-        // Dried rim just inside the front, plus a fainter older tide mark further in.
-        float rim = stain * (1.0 - smoothstep(0.5 + aa, 0.5 + aa + 0.035, field));
-        float tide = smoothstep(0.035, 0.0, abs(field - 0.66)) * stain;
-        float aRim = (rim * 0.42 + tide * 0.14) * k;
-        P = float3(0.06, 0.06, 0.07) * aRim + P * (1.0 - aRim); A = aRim + A * (1.0 - aRim);
-
-        // Interference sheen: Newton's rings, bent by the noise, inside the stain.
-        float rings = length(q - float2(aspect + 0.05, 0.62)) * 120.0 + n * 9.0;
-        float aSheen = stain * 0.03 * k * (0.6 + 0.4 * mottle);
-        P = wd_rainbow(rings * 0.25) * aSheen + P * (1.0 - aSheen); A = aSheen + A * (1.0 - aSheen);
-
-        // A zone of fine vertical colour streaks hanging down through the wet area.
-        float colW = max(1.0, round(H / 720.0));
-        float colI = floor(in.position.x / colW);
-        float hc = wd_h(float2(colI, 3.0));
-        float top = 0.30 + 0.35 * wd_h(float2(colI, 4.0));
-        float bot = 0.80 + 0.15 * wd_h(float2(colI, 5.0));
-        float streakX = smoothstep(0.18, 0.26, t) * (1.0 - smoothstep(0.46, 0.56, t));
-        float streakY = smoothstep(top, top + 0.06, q.y) * (1.0 - smoothstep(bot - 0.08, bot, q.y));
-        float wet = smoothstep(0.36, 0.52, field);
-        float aStreak = step(0.45, hc) * streakX * streakY * wet * (0.10 + 0.14 * hc) * k;
-        P = wd_rainbow(t * 3.0 + hc * 0.15) * aStreak + P * (1.0 - aStreak); A = aStreak + A * (1.0 - aStreak);
-
-        // Droplets: two sizes, dark grey, hard edges.
-        // Warping the lookup, not the distance, gives the ragged blob outlines of the photos.
-        float aDrop = 0.0;
-        if (field >= 0.44) {                               // cut hard: drops have no soft edge
-            float2 warp = float2(wd_noise(q * 160.0), wd_noise(q * 160.0 + 19.0)) - 0.5;
-            float drops = max(wd_drops(q, 34.0, aspect, zoneW, warp * 0.5, 34.0 / H, 1.0),
-                              wd_drops(q, 90.0, aspect, zoneW, warp * 0.7, 90.0 / H, 9.0));
-            aDrop = drops * 0.46 * k;
+        const float reach[4] = { 0.58, 0.47, 0.36, 0.24 };      // how far each lobe gets in
+        const float3 shade[4] = { float3(0.56, 0.57, 0.59), float3(0.98, 0.98, 0.99),
+                                  float3(0.60, 0.61, 0.63), float3(1.0) };
+        const float alpha[4] = { 0.26, 0.18, 0.22, 0.26 };
+        float inner = 0.0;
+        for (int i = 0; i < 4; i++) {
+            float n = wd_fbm(q * 1.6 + float2(17.3 + 9.1 * float(i), 41.9 - 5.7 * float(i)), 4);
+            float f = reach[i] - r + (n - 0.5) * 0.48 + (fine - 0.5) * 0.035;
+            float aa = max(fwidth(f), 1e-4) * 1.5;
+            float inside = smoothstep(-aa, aa, f);
+            if (inside <= 0.0) continue;
+            // Deeper just behind the front, thinning toward the middle, like a fold in the film.
+            float depth = 1.0 - smoothstep(0.0, 0.16, f);
+            wd_over(P, A, shade[i], inside * alpha[i] * (0.55 + 0.45 * depth) * k);
+            // The tide line: a soft darker line on the front, fading in and out along it.
+            float line = 1.0 - smoothstep(0.0, aa * 2.8, abs(f - aa * 0.7));
+            float along = smoothstep(0.35, 0.65, wd_noise(q * 9.0 + float(i) * 13.0));
+            wd_over(P, A, float3(0.40, 0.41, 0.43), line * (0.06 + 0.12 * along) * k);
+            if (i == 3) inner = f;
         }
-        P = float3(0.12, 0.13, 0.15) * aDrop + P * (1.0 - aDrop); A = aDrop + A * (1.0 - aDrop);
 
-        // Backlight bloom where the liquid reaches the edge: bright, with a ragged border.
-        // (Past d = 0.09 the field cannot reach the threshold, so the noise is skipped there.)
-        float aBloom = 0.0;
-        if (d < 0.09) {
-            float n2 = wd_fbm(q * 5.0 + float2(51.0, 7.0), 4);
-            float bloomField = n2 * 0.55 + (1.0 - d / 0.10) * 0.8;
-            aBloom = smoothstep(0.71, 0.73, bloomField)
-                   * exp(-((q.y - 0.6) / 0.25) * ((q.y - 0.6) / 0.25)) * 0.35 * k;
+        // Displaced backlight: a bright soft pool inside the corner lobe.
+        float pool = smoothstep(0.0, 0.18, inner) * (1.0 - smoothstep(0.0, 0.45, v));
+        wd_over(P, A, float3(1.0), pool * 0.50 * k);
+
+        // A few clusters of small blots low on the panel, with pink and green fringes.
+        float cluster = smoothstep(0.55, 0.75, wd_fbm(q * 4.0 + float2(5.0, 2.0), 3))
+                      * (1.0 - smoothstep(0.25, 0.5, v)) * (1.0 - smoothstep(0.45, 0.7, u));
+        if (cluster > 0.0) {
+            float2 warp = (float2(wd_noise(q * 150.0), wd_noise(q * 150.0 + 19.0)) - 0.5) * 0.6;
+            float px = 1.0 / H;
+            float b  = wd_blots(q, 70.0, warp, 70.0 * px);
+            float bR = wd_blots(q + float2(1.5, 0.5) * px, 70.0, warp, 70.0 * px);
+            float bG = wd_blots(q - float2(1.5, 0.5) * px, 70.0, warp, 70.0 * px);
+            wd_over(P, A, float3(1.0, 0.55, 0.80), max(bR - b, 0.0) * 0.30 * cluster * k);
+            wd_over(P, A, float3(0.45, 0.95, 0.55), max(bG - b, 0.0) * 0.30 * cluster * k);
+            wd_over(P, A, float3(0.42, 0.43, 0.45), b * 0.30 * cluster * k);
         }
-        P = float3(1.0) * aBloom + P * (1.0 - aBloom); A = aBloom + A * (1.0 - aBloom);
 
         // Composite over whatever is below: the screen (a real source) or nothing (Lite).
         float outA = A + src.a * (1.0 - A);

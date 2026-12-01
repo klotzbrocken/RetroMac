@@ -101,7 +101,7 @@ enum PresetRegistry {
         ]),
         (.broken, [
             PresetInfo(id: "lcd-broken-lite", displayName: "LCD Broken Lite", description: "Damaged LCD — dead pixels, stuck lines, pressure marks"),
-            PresetInfo(id: "water-damage", displayName: "Water Damage", description: "Liquid between the LCD layers — dark stain, dried rim, droplets and colour streaks along one side"),
+            PresetInfo(id: "water-damage", displayName: "Water Damage", description: "Liquid between the LCD layers — overlapping lobes from one corner, tide lines, a pool of backlight, a few blots"),
             PresetInfo(id: "lcd-broken", displayName: "Broken LCD", description: "Cracked panel — zones of dead and coloured columns, a pink stripe, stuck pixels"),
             PresetInfo(id: "crt-damage", displayName: "CRT Damage", description: "Failing tube — weak red gun, misconvergence with a ghost image, a line across the glass"),
         ]),
