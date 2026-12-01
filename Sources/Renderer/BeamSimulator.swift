@@ -6,14 +6,16 @@ import Metal
 /// three tube refreshes' pictures. The timing follows ShaderBeam's `CRTBeamSimulatorShader.h`.
 enum BeamSim {
     static let presetID = "crt-beam-sim"
-    /// The simulated tube's refresh rate, and the rate its picture is captured at.
-    static let crtHz = 60
+    /// The simulated tube's refresh rate, and the rate its picture is captured at: an NTSC-rate
+    /// tube from 120 Hz panels up, a PAL-rate one at 50 Hz on 100–119 Hz panels, so a 100 Hz
+    /// monitor scans two refreshes per tube picture as well.
+    static func crtHz(forRefresh fps: Int) -> Int { fps >= 120 ? 60 : 50 }
     /// What runs instead where the simulator cannot.
     static let fallbackPreset = "crt-lite"
 
     /// A rolling scan needs at least two panel refreshes per tube refresh: at 60 Hz there is one,
     /// and the "scan" would be the whole picture blinking at 30 Hz.
-    static func isAvailable(maximumFramesPerSecond fps: Int) -> Bool { fps >= 2 * crtHz }
+    static func isAvailable(maximumFramesPerSecond fps: Int) -> Bool { fps >= 2 * crtHz(forRefresh: fps) }
 
     /// Whether the screen the effect would run on can carry it: the chosen display, or any screen
     /// when the effect covers all of them (a 60 Hz one among them shows its picture unchanged).
@@ -30,7 +32,7 @@ enum BeamSim {
     /// flash at 30 Hz.
     static func framesPerHz(refresh: Int, measuredRate: Double) -> Double {
         guard isAvailable(maximumFramesPerSecond: refresh), measuredRate >= 0.75 * Double(refresh) else { return 1 }
-        return Double(refresh) / Double(crtHz)
+        return Double(refresh) / Double(crtHz(forRefresh: refresh))
     }
 
     /// ShaderBeam's LCD anti-retention: with an even whole number of refreshes per Hz every pixel

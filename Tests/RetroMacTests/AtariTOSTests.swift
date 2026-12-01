@@ -11,6 +11,7 @@ final class AtariTOSTests: XCTestCase {
         let theme = try ThemeBundle(url: bundle, isBuiltIn: true)
         let c = theme.config
         XCTAssertEqual(c.id, "com.retromac.atari.tos404")
+        XCTAssertEqual(ThemeManager.category(of: theme), "Unix, Amiga & Atari", "listed with the other non-Apple, non-Windows desktops")
         XCTAssertEqual(c.chrome?.style, "gem")
         XCTAssertEqual(RetroFrameTheme.legacyKeyFromName(c.name), "gem", "an imported copy without chrome.style keeps GEM")
         XCTAssertNotNil(SwitcherCapability.matrix[c.id ?? ""])

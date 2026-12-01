@@ -191,8 +191,8 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
     /// 60 Hz one at twice the rate it could ever show.
     @MainActor
     private func effectiveFPS(for screen: NSScreen?) -> Int {
-        // The beam simulator scans 60 Hz tube refreshes: it wants exactly one picture per refresh.
-        if isBeamSim { return BeamSim.crtHz }
+        // The beam simulator scans 60 or 50 Hz tube refreshes: it wants exactly one picture per refresh.
+        if isBeamSim { return BeamSim.crtHz(forRefresh: screen?.maximumFramesPerSecond ?? 120) }
         let settings = AppSettings.shared
         guard isDesktopScope, !settings.targetFPSUserSet else { return settings.targetFPS }
         // The display's own rate: this mode carries the dock's magnification, and every frame it

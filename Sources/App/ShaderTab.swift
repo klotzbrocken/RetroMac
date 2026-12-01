@@ -465,7 +465,7 @@ private struct CustomPresetsSection: View {
                                         .font(.rmSecondary)
                                         .foregroundColor(.rmTextSecondary)
                                     if blocked {
-                                        Text(L("Needs a 120 Hz display"))
+                                        Text(L("Needs a 100 Hz display"))
                                             .font(.rmSecondary)
                                             .foregroundColor(.rmTextSecondary)
                                     }

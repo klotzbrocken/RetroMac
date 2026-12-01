@@ -13,7 +13,8 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   misconvergence with a ghost image, a line across the glass), all three drawn after photos of real
   defects; CRT Mattias, RetroMac's own take on Mattias' Shadertoy CRT look; and the CRT Beam
   Simulator, Blur Busters' rolling scan with phosphor fade by way of ShaderBeam, for sharper motion
-  on 120 Hz displays (greyed out on 60 Hz screens, where it falls back to CRT Lite).
+  on fast displays: a 60 Hz tube from 120 Hz up, a 50 Hz one on 100 Hz monitors (greyed out on
+  60 Hz screens, where it falls back to CRT Lite). The four broken screens have their own group.
 - **Atari TOS 4.04: a full desktop keeps SYSTEM, APPS and TRASH** and puts volumes behind More…,
   which is also in the File menu; a pinned program on an ejected disk stays, dimmed and not reachable,
   until the disk returns; every other screen gets the GEM desktop with its own APPS icon, and APPS
@@ -106,6 +107,9 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### Fixed
 
+- **Water Damage** is drawn once and again only when the screen, its scale or the strength changes,
+  instead of 30 times a second.
+- **Atari TOS 4.04** is listed with Unix and Amiga; the group is now called Unix, Amiga & Atari.
 - **Rhapsody DR2's apple** opens the Mac's Apple menu (About This Mac, System Settings, Sleep,
   Restart, Shut Down) instead of doing nothing.
 - **Rhapsody DR2's menu bar stays** when another program is in front and shows that program's own

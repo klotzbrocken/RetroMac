@@ -105,7 +105,9 @@ final class NewShaderTests: XCTestCase {
     /// hand is the wallpaper fallback, and every Lite preset needs one or the wallpaper silently
     /// shows zfast CRT instead.
     func testLiteListsAgree() {
-        let registry = Set(PresetRegistry.categorizedPresets.first { $0.0 == .lite }?.1.map(\.id) ?? [])
+        let registry = PresetRegistry.liteIDs
+        XCTAssertEqual(Set(PresetRegistry.categorizedPresets.first { $0.0 == .broken }?.1.map(\.id) ?? []),
+                       ["lcd-broken-lite", "water-damage", "lcd-broken", "crt-damage"], "the broken screens have their own group")
         XCTAssertTrue(registry.contains("water-damage"))
         XCTAssertTrue(registry.contains("lcd-macbook"))
         XCTAssertEqual(AppDelegate.litePresetIDs, registry)

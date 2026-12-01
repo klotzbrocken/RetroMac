@@ -25,6 +25,7 @@ enum PresetRegistry {
         case crt = "CRT"
         case video = "Video"
         case retro = "Retro"
+        case broken = "Broken Screens"
         case webcam = "Webcam Looks"
         case specialThx = "Special Thx"
     }
@@ -36,8 +37,6 @@ enum PresetRegistry {
             PresetInfo(id: "lcd-retro-lite", displayName: "LCD Retro Lite", description: "Chunky early-2000s TN panel pixel grid"),
             PresetInfo(id: "lcd-macbook", displayName: "LCD MacBook", description: "Glossy early-2000s Apple laptop TFT — sharp subpixels + screen gloss"),
             PresetInfo(id: "lcd-sharp-lite", displayName: "LCD Sharp Lite", description: "Fine IPS-style pixel grid, clean and precise"),
-            PresetInfo(id: "lcd-broken-lite", displayName: "LCD Broken Lite", description: "Damaged LCD — dead pixels, stuck lines, pressure marks"),
-            PresetInfo(id: "water-damage", displayName: "Water Damage", description: "Liquid between the LCD layers — milky stain, dried rim, droplets and colour streaks along one side"),
             PresetInfo(id: "bw-lite", displayName: "B&W Lite", description: "Grayscale + film grain — uses macOS Accessibility"),
             PresetInfo(id: "amber-lite", displayName: "Amber Lite", description: "Amber phosphor monitor — uses macOS Accessibility"),
             PresetInfo(id: "green-lite", displayName: "Green Lite", description: "Green phosphor terminal — uses macOS Accessibility"),
@@ -72,7 +71,7 @@ enum PresetRegistry {
             PresetInfo(id: "mini-ultra-trinitron", displayName: "Mini Ultra Trinitron", description: "Ultra-fine Trinitron stripes"),
             PresetInfo(id: "bo-mx8000", displayName: "B&O MX8000", description: "Hi-end consumer, warm European"),
             PresetInfo(id: "crt-beam-sim", displayName: "CRT Beam Simulator",
-                       description: "Blur Busters\u{2019} rolling CRT scan with phosphor fade \u{2014} sharper motion on 120 Hz displays, flickers like a tube"),
+                       description: "Blur Busters\u{2019} rolling CRT scan with phosphor fade \u{2014} sharper motion on 100 Hz and faster displays, flickers like a tube"),
         ]),
                 (.video, [
             PresetInfo(id: "ntsc", displayName: "NTSC", description: "Composite video artifacts"),
@@ -99,6 +98,10 @@ enum PresetRegistry {
             PresetInfo(id: "mac-classic", displayName: "Macintosh Classic", description: "Warm white phosphor, subtle scanlines"),
             PresetInfo(id: "apple-ii", displayName: "Apple II", description: "Green phosphor, NTSC color bleed"),
             PresetInfo(id: "aqua", displayName: "Mac OS X Aqua", description: "Glossy bloom, Cinema Display"),
+        ]),
+        (.broken, [
+            PresetInfo(id: "lcd-broken-lite", displayName: "LCD Broken Lite", description: "Damaged LCD — dead pixels, stuck lines, pressure marks"),
+            PresetInfo(id: "water-damage", displayName: "Water Damage", description: "Liquid between the LCD layers — milky stain, dried rim, droplets and colour streaks along one side"),
             PresetInfo(id: "lcd-broken", displayName: "Broken LCD", description: "Cracked panel — zones of dead and coloured columns, a pink stripe, broken rows, a corner crack"),
             PresetInfo(id: "crt-damage", displayName: "CRT Damage", description: "Failing tube — weak red gun, misconvergence with a ghost image, a line across the glass"),
         ]),
@@ -114,6 +117,11 @@ enum PresetRegistry {
     ]
 
     static let builtinPresets: [PresetInfo] = categorizedPresets.flatMap { $0.1 }
+
+    /// The overlays that need no screen recording: the Lite group, and the two broken screens
+    /// that are drawn as an overlay although they are listed with the other broken screens.
+    static let liteIDs: Set<String> = Set((categorizedPresets.first { $0.0 == .lite }?.1 ?? []).map(\.id))
+        .union(["lcd-broken-lite", "water-damage"])
 
     static var availablePresets: [PresetInfo] {
         builtinPresets + customPresets()

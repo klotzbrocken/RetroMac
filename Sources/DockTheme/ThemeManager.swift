@@ -283,7 +283,7 @@ final class ThemeManager {
     /// Apple-OS family themes — shown as "Mac OS …".
     /// The groups theme lists show, in this order: the menu's Themes submenu and the Setup
     /// Assistant.
-    static let categories = ["Apple", "Windows", "Unix & Amiga", "Other"]
+    static let categories = ["Apple", "Windows", "Unix, Amiga & Atari", "Other"]
 
     static func category(of theme: ThemeBundle) -> String {
         // The manifest's own family first: an Apple theme is under Apple whatever it is called
@@ -291,14 +291,14 @@ final class ThemeManager {
         switch theme.config.family?.id {
         case "apple": return "Apple"
         case "microsoft", "windows": return "Windows"
-        case "be", "ibm", "sgi", "amiga", "sun", "qnx", "next", "kde": return "Unix & Amiga"
+        case "be", "ibm", "sgi", "amiga", "sun", "qnx", "next", "kde", "atari": return "Unix, Amiga & Atari"
         case .some: return "Other"
         case nil: break
         }
         let n = theme.name.lowercased()
-        // Check Unix & Amiga first so "BeOS Classic" isn't caught by the Apple "classic" rule.
+        // Check Unix, Amiga & Atari first so "BeOS Classic" isn't caught by the Apple "classic" rule.
         if n.contains("beos") || n.contains("os/2") || n.contains("warp") || n.contains("sgi")
-            || n.contains("irix") || n.contains("amiga") || n.contains("workbench") { return "Unix & Amiga" }
+            || n.contains("irix") || n.contains("amiga") || n.contains("workbench") || n.contains("atari") { return "Unix, Amiga & Atari" }
         if n.contains("mac os") || n.contains("aqua") || n.contains("snow leopard")
             || n.contains("mountain lion") || n.contains("mavericks") || n.contains("platinum") || n.contains("classic") { return "Apple" }
         if n.contains("windows") { return "Windows" }

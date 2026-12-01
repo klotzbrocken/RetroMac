@@ -9,7 +9,9 @@ final class BeamSimTests: XCTestCase {
 
     func testOnlyOfferedFrom120Hz() {
         XCTAssertFalse(BeamSim.isAvailable(maximumFramesPerSecond: 60))
-        XCTAssertFalse(BeamSim.isAvailable(maximumFramesPerSecond: 100))
+        XCTAssertTrue(BeamSim.isAvailable(maximumFramesPerSecond: 100), "a 100 Hz monitor scans a 50 Hz tube")
+        XCTAssertFalse(BeamSim.isAvailable(maximumFramesPerSecond: 90))
+        XCTAssertEqual(BeamSim.framesPerHz(refresh: 100, measuredRate: 100), 2)
         XCTAssertTrue(BeamSim.isAvailable(maximumFramesPerSecond: 120))
         XCTAssertTrue(BeamSim.isAvailable(maximumFramesPerSecond: 144))
     }

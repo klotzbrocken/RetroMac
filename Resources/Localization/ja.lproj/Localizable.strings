@@ -1698,7 +1698,7 @@
 "no image files" = "画像ファイルがありません";
 
 /* ---- Theme categories, setup assistant ---- */
-"Unix & Amiga" = "UnixとAmiga";
+"Unix, Amiga & Atari" = "Unix、Amiga、Atari";
 "%@  (%lld)" = "%@（%lld）";
 
 /* ---- Window switcher (Settings › Shortcuts) ---- */
@@ -1732,6 +1732,7 @@
 "RetroMac's own take on Mattias' Shadertoy CRT look — curved glass, soft RGB blur, crawling scanlines, grain" = "MattiasのShadertoy CRTの見た目をRetroMacが独自に再現。湾曲したガラス、柔らかなRGBのにじみ、ゆっくり動く走査線、粒子感";
 "Cracked panel — zones of dead and coloured columns, a pink stripe, broken rows, a corner crack" = "割れたパネル。表示しない列や色の付いた列、ピンクの帯、壊れた行、角のひび";
 "Failing tube — weak red gun, misconvergence with a ghost image, a line across the glass" = "故障したブラウン管。弱った赤の電子銃、二重像を伴うコンバージェンスのずれ、画面を横切る線";
-"Needs a 120 Hz display" = "120 Hzのディスプレイが必要です";
+"Needs a 100 Hz display" = "100 Hz以上のディスプレイが必要です";
 "Whole screen only" = "画面全体のみ";
-"Blur Busters’ rolling CRT scan with phosphor fade — sharper motion on 120 Hz displays, flickers like a tube" = "Blur BustersによるCRTの走査と蛍光体の残光を再現。120 Hzのディスプレイで動きがくっきりし、ブラウン管のようにちらつきます";
+"Blur Busters’ rolling CRT scan with phosphor fade — sharper motion on 100 Hz and faster displays, flickers like a tube" = "Blur BustersによるCRTの走査と蛍光体の残光を再現。100 Hz以上のディスプレイで動きがくっきりし、ブラウン管のようにちらつきます";
+"Broken Screens" = "壊れた画面";

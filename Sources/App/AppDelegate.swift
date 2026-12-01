@@ -2086,8 +2086,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Whether the given preset is a "Lite" overlay (no screen recording needed): the registry's
     /// Lite group, so a preset filed there cannot be forgotten here (LCD MacBook was).
-    static let litePresetIDs: Set<String> = Set(
-        PresetRegistry.categorizedPresets.first { $0.0 == .lite }?.1.map(\.id) ?? [])
+    static let litePresetIDs: Set<String> = PresetRegistry.liteIDs
 
     static func isLitePreset(_ presetID: String?) -> Bool {
         guard let id = presetID else { return false }
@@ -2121,7 +2120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Why the CRT Beam Simulator cannot be picked right now, or nil when it can.
     private var beamSimBlocker: String? {
         if isWallpaperOnlyScope { return L("Whole screen only") }
-        return BeamSim.isAvailableOnTarget ? nil : L("Needs a 120 Hz display")
+        return BeamSim.isAvailableOnTarget ? nil : L("Needs a 100 Hz display")
     }
 
     /// Whether the desktop effect should render on the wallpaper only (vs the whole screen).

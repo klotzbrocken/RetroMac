@@ -4,9 +4,9 @@ import SwiftUI
 struct LiteShaderPicker: View {
     @Binding var selection: String
 
-    /// The registry's Lite group, so this menu cannot fall behind it.
+    /// The registry's Lite overlays, so this menu cannot fall behind it.
     static let liteShaders: [(name: String, id: String)] =
-        (PresetRegistry.categorizedPresets.first { $0.0 == .lite }?.1 ?? []).map { ($0.displayName, $0.id) }
+        PresetRegistry.builtinPresets.filter { PresetRegistry.liteIDs.contains($0.id) }.map { ($0.displayName, $0.id) }
 
     var body: some View {
         Picker("Lite shader", selection: $selection) {
