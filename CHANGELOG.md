@@ -92,6 +92,9 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### Fixed
 
+- **Winding a stream in the theme player** is smooth: dragging the track runs one seek at a time to
+  the newest place, landing on a nearby keyframe, the time and the thumb show where it is going
+  instead of jumping back, and clicks on Rewind or Forward add up.
 - **Streams stuttered in the theme player**, not in the normal window: the player was drawn anew four
   times a second on the thread that also draws the picture, QuickTime 5 for over 100 ms a time. It
   is drawn again only when what it shows changes, the time once a second, and the parts that never

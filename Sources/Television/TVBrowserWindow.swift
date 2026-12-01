@@ -51,6 +51,8 @@ final class TVBrowserWindow: NSObject {
     private var reframing = false
     private var videoSize: NSSize?
     private var stateTimer: Timer?
+    private var seekTarget: Double?       // where the newest seek goes, until it has landed
+    private var seeking = false
     private var themeObserver: NSObjectProtocol?
     private var keyMonitor: Any?
     private var webStatus = ""
@@ -225,7 +227,8 @@ final class TVBrowserWindow: NSObject {
         if let p = player {
             st.playing = p.timeControlStatus != .paused
             st.volume = p.volume; st.muted = p.isMuted
-            st.time = p.currentTime().seconds.isFinite ? p.currentTime().seconds : 0
+            // While a seek runs the player still reports the old place: show where it is going.
+            st.time = seekTarget ?? (p.currentTime().seconds.isFinite ? p.currentTime().seconds : 0)
             if let item = p.currentItem {
                 let ranges = item.seekableTimeRanges.map(\.timeRangeValue)
                 if let last = ranges.last, last.duration.seconds.isFinite, last.duration.seconds > 1 {
@@ -711,7 +714,7 @@ final class TVBrowserWindow: NSObject {
         aspectRatioLocked = false
 
         player?.pause()
-        player = nil
+        player = nil; seekTarget = nil
         playerView = nil
         webView?.navigationDelegate = nil
         webView = nil
@@ -891,15 +894,33 @@ extension TVBrowserWindow: StreamPlayerControls {
         if let r = p.currentItem?.seekableTimeRanges.first?.timeRangeValue, r.duration.seconds > 1 { p.seek(to: r.start) }
         pushState()
     }
+    /// Dragging the track asks for a new place many times a second. Only one seek runs at a time;
+    /// while it does, the newest target waits and goes next (each seek into a stream fetches and
+    /// decodes from a keyframe, and a queue of exact seeks left the picture stuck and jumping).
+    /// Half a second either way lands on a nearby keyframe instead of decoding up to the frame.
     func seek(to seconds: Double) {
         guard let p = player, let r = p.currentItem?.seekableTimeRanges.last?.timeRangeValue else { return }
-        let t = max(r.start.seconds, min(seconds, r.end.seconds))
-        p.seek(to: CMTime(seconds: t, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+        seekTarget = max(r.start.seconds, min(seconds, r.end.seconds))
+        chaseSeek(p)
         pushState()
     }
+    private func chaseSeek(_ p: AVPlayer) {
+        guard !seeking, let t = seekTarget else { return }
+        seeking = true
+        let tolerance = CMTime(seconds: 0.5, preferredTimescale: 600)
+        p.seek(to: CMTime(seconds: t, preferredTimescale: 600), toleranceBefore: tolerance, toleranceAfter: tolerance) { [weak self] _ in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.seeking = false
+                guard self.player === p else { self.seekTarget = nil; return }
+                if self.seekTarget == t { self.seekTarget = nil; self.pushState() } else { self.chaseSeek(p) }
+            }
+        }
+    }
+    /// Clicks add up: three clicks on Forward are thirty seconds, even while the first seek runs.
     func step(_ seconds: Double) {
         guard let p = player, let r = p.currentItem?.seekableTimeRanges.last?.timeRangeValue, r.duration.seconds > 1 else { return }
-        seek(to: p.currentTime().seconds + seconds)
+        seek(to: (seekTarget ?? p.currentTime().seconds) + seconds)
     }
     func setVolume(_ v: Float) { player?.volume = v; player?.isMuted = false; pushState() }
     func toggleMute() { player?.isMuted.toggle(); pushState() }
