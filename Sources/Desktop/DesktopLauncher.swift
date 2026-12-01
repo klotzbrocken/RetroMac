@@ -69,7 +69,8 @@ enum DesktopLauncher {
             else { AppFolderController.shared.show() }
 
         case "tvfolder":
-            AppFolderController.tv.show()
+            // Where Programs opens in the Explorer, the TV does too, its channels as files.
+            if ExplorerController.isEnabled { ExplorerController.show(TVFolder.sync()) } else { AppFolderController.tv.show() }
 
         case "zipdrive":
             // The Iomega Zip of the Retro Crashes: opening it is what kills the cartridge.

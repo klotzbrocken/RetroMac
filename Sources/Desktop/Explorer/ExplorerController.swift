@@ -296,6 +296,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         let isPackage = (try? u.resourceValues(forKeys: [.isPackageKey]))?.isPackage == true
         if isDir.boolValue && !isPackage { go(u); return }
         if let d = dialog, !d.save { finish(u); return }    // the Open dialog's double-click
+        if let id = TVFolder.bookmarkID(of: u) { NotificationCenter.default.post(name: .init("openTVBookmark"), object: id); return }
         if dialog == nil { NSWorkspace.shared.open(u) }
     }
 
@@ -454,6 +455,7 @@ enum ExplorerListing {
 
     /// Which of the page's own drawn icons a file gets.
     static func kind(_ type: UTType?, ext: String) -> String {
+        if ext.lowercased() == "asx" { return "video" }   // a TV channel (TVFolder)
         guard let t = type else { return "doc" }
         if t.conforms(to: .plainText) || t.conforms(to: .sourceCode) { return "text" }
         if t.conforms(to: .font) { return "font" }

@@ -91,6 +91,8 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 ### Fixed
 
 - **Mac OS X 10.0: Word, Excel and PowerPoint** wear their Office 2001 icons.
+- **The TV icon on the Windows desktops** (95 to 7) opens an Explorer window like Programs does, each
+  channel a file in it; a double-click plays it in the theme's player.
 - **Windows XP's taskbar** is 36 points tall like Longhorn's, with 24-point icons; at 44 points its
   green Start button stood out far larger than Longhorn's, Vista's and 7's.
 - **Windows Sidebar after standby.** The Sidebar of Vista and Longhorn could be gone after the Mac woke up; it now loads itself again and comes back in place.
