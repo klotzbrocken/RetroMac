@@ -92,6 +92,11 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### Fixed
 
+- **Rhapsody DR2's apple** opens the Mac's Apple menu (About This Mac, System Settings, Sleep,
+  Restart, Shut Down) instead of doing nothing.
+- **Rhapsody DR2's menu bar stays** when another program is in front and shows that program's own
+  menus in Rhapsody's grey, each opening the program's real menu beneath its title, drawn in navy
+  while it is open.
 - **Winding a stream in the theme player** is smooth: dragging the track runs one seek at a time to
   the newest place, landing on a nearby keyframe, the time and the thumb show where it is going
   instead of jumping back, and clicks on Rewind or Forward add up.
