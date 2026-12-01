@@ -32,11 +32,11 @@ enum RetroFrameTheme {
         return out
     }
 
-    /// The chrome a widget page draws. The pages have none for CDE or Photon: they draw their
-    /// Windows 98 furniture and `CDEWidgetChrome` / `PhotonWidgetChrome` / `KDEWidgetChrome` repaint it. None for GEM yet either.
-    static func widgetKey() -> String {
-        if key() == "gem" { return "macos6" }   // TOS: GEM's white windows in black lines are closest to System 6's
-        return ["cde", "photon", "kde"].contains(key()) ? "win98" : key()
+    /// The chrome a widget page draws. The pages have none for CDE, Photon, KDE or GEM: they draw
+    /// their Windows 98 furniture and `CDEWidgetChrome` / `PhotonWidgetChrome` / `KDEWidgetChrome` /
+    /// `GEMWidgetChrome` repaint it.
+    static func widgetKey(_ key: String = key()) -> String {
+        ["cde", "photon", "kde", "gem"].contains(key) ? "win98" : key
     }
 
     static func key() -> String {

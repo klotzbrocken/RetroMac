@@ -136,17 +136,18 @@ struct Win98Scheme {
     /// JS that recolours a themed widget's Windows 98 chrome to the active scheme, by injecting a
     /// small `#w98scheme` override `<style>` (no per-widget HTML edits, and self-clearing for the
     /// default scheme). Every widget controller runs this right after `setTheme`.
-    static func widgetOverrideJS() -> String {
+    static func widgetOverrideJS(key: String = RetroFrameTheme.key()) -> String {
         // IMPORTANT: wrap in an IIFE. WKWebView `evaluateJavaScript` runs each script in the page's
         // shared global scope, so a bare top-level `var st`/`var e` collides with the widget page's
         // own globals ("SyntaxError: Can't create duplicate variable"), which silently aborted the
         // whole injection — the reason Windows 95 title bars kept showing the static gradient.
         let remove = "(function(){var e=document.getElementById('w98scheme'); if(e) e.remove();})();"
-        if RetroFrameTheme.key() == "cde" { return CDEWidgetChrome.js }   // Solaris: dtwm over the Win98 furniture
-        if RetroFrameTheme.key() == "photon" { return PhotonWidgetChrome.js }   // QNX: Photon over the Win98 furniture
-        if RetroFrameTheme.key() == "kde" { return KDEWidgetChrome.js }         // KDE 1.0: kwm over the Win98 furniture
-        if RetroFrameTheme.key() == "macos9" && PlatinumBar.isCopland { return CoplandWidgetChrome.js }   // D11E4's parts over Platinum
-        guard RetroFrameTheme.key() == "win98" else { return remove }
+        if key == "gem" { return GEMWidgetChrome.js }   // Atari TOS: GEM's gadgets over the Win98 furniture
+        if key == "cde" { return CDEWidgetChrome.js }   // Solaris: dtwm over the Win98 furniture
+        if key == "photon" { return PhotonWidgetChrome.js }   // QNX: Photon over the Win98 furniture
+        if key == "kde" { return KDEWidgetChrome.js }         // KDE 1.0: kwm over the Win98 furniture
+        if key == "macos9" && PlatinumBar.isCopland { return CoplandWidgetChrome.js }   // D11E4's parts over Platinum
+        guard key == "win98" else { return remove }
         // Win98 Plus! scheme (Windows 98 only), else the active theme's own palette (e.g. Windows Me).
         let c: DockThemeConfig.ChromeColors?
         if isWin98Active { c = byID[AppSettings.shared.win98Scheme]?.colors }

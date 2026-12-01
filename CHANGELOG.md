@@ -7,6 +7,13 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### New
 
+- **Atari TOS 4.04: a full desktop keeps SYSTEM, APPS and TRASH** and puts volumes behind More…,
+  which is also in the File menu; a pinned program on an ejected disk stays, dimmed and not reachable,
+  until the disk returns; every other screen gets the GEM desktop with its own APPS icon, and APPS
+  opens on the screen it was called from.
+- **Atari TOS 4.04: the widgets wear GEM's window gadgets** instead of System 6's; the Options menu
+  gains Desktop Configuration (window borders, title bars, moving windows, free memory) and Set Video
+  (the theme's scale); GEM's own surfaces show EmuTOS's arrow, and an hourglass while APPS first loads.
 - **Japanese.** Settings › General › Language switches RetroMac between English and 日本語 and
   offers a restart; on a Mac set to Japanese RetroMac starts in Japanese by itself. All of
   RetroMac's own interface is translated: every Settings tab, the menu-bar menu, the messages, the

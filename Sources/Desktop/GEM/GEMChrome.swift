@@ -300,6 +300,18 @@ class GEMView: NSView {
     }
     /// A size in units as the frame size in points.
     static func points(_ s: NSSize) -> NSSize { NSSize(width: s.width * GEMChrome.scale, height: s.height * GEMChrome.scale) }
+
+    /// GEM's arrow over its own surfaces; the busy form while the surface really keeps the user waiting.
+    var busy = false {
+        didSet {
+            guard busy != oldValue, let window else { return }
+            window.invalidateCursorRects(for: self)
+            if window.isKeyWindow, bounds.contains(convert(window.mouseLocationOutsideOfEventStream, from: nil)) {
+                GEMCursors.cursor(busy ? GEMCursors.busy : GEMCursors.arrow).set()
+            }
+        }
+    }
+    override func resetCursorRects() { addCursorRect(visibleRect, cursor: GEMCursors.cursor(busy ? GEMCursors.busy : GEMCursors.arrow)) }
 }
 
 /// GEM's window bar over other apps' windows (TitleBarOverlayController's `.gem`): the APPS

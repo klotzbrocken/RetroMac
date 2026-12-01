@@ -11,6 +11,8 @@ final class GEMDesktopController {
     static let shared = GEMDesktopController()
     private var bar: NSPanel?
     private var desk: NSPanel?
+    /// The other screens' desktops, each with an APPS icon of its own (P2a); the bar stays on the main one.
+    private var extraDesks: [NSPanel] = []
     private var observers: [NSObjectProtocol] = []
     private var workspaceObservers: [NSObjectProtocol] = []
     private var clickMonitor: Any?
@@ -35,6 +37,7 @@ final class GEMDesktopController {
         GEMAppsWindowController.shared.close()
         bar?.orderOut(nil); desk?.orderOut(nil)
         bar = nil; desk = nil
+        extraDesks.forEach { $0.orderOut(nil) }; extraDesks = []
     }
 
     var barView: GEMMenuBarView? { bar?.contentView as? GEMMenuBarView }
@@ -58,14 +61,7 @@ final class GEMDesktopController {
             b.contentView = GEMMenuBarView(frame: .zero)
             bar = b
 
-            let d = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-            // Under the application windows, not at desktop level, where Sonoma takes a click as "show the desktop".
-            d.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.normalWindow)) - 4)
-            d.isOpaque = false; d.backgroundColor = .clear; d.hasShadow = false; d.hidesOnDeactivate = false
-            d.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
-            d.title = "Desktop"
-            d.contentView = GEMDesktopView(frame: .zero)
-            desk = d
+            desk = Self.makeDesk()
 
             let nc = NotificationCenter.default, ws = NSWorkspace.shared.notificationCenter
             observers = [
@@ -128,6 +124,17 @@ final class GEMDesktopController {
         max(GEMChrome.barHeight * GEMChrome.scale, screen.frame.maxY - screen.visibleFrame.maxY)
     }
 
+    private static func makeDesk() -> NSPanel {
+        let d = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        // Under the application windows, not at desktop level, where Sonoma takes a click as "show the desktop".
+        d.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.normalWindow)) - 4)
+        d.isOpaque = false; d.backgroundColor = .clear; d.hasShadow = false; d.hidesOnDeactivate = false
+        d.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+        d.title = "Desktop"
+        d.contentView = GEMDesktopView(frame: .zero)
+        return d
+    }
+
     private func layout() {
         guard let screen = NSScreen.screens.first else { return }
         let h = Self.barHeight(on: screen)
@@ -135,6 +142,19 @@ final class GEMDesktopController {
         desk?.setFrame(screen.frame, display: false)
         deskView?.top = (h / GEMChrome.scale).rounded(.up)
         deskView?.reload()
+        // A desktop for each other screen, built again whenever screens come, go or change.
+        extraDesks.forEach { $0.orderOut(nil) }
+        extraDesks = desk == nil ? [] : NSScreen.screens.dropFirst().map { s in
+            let d = Self.makeDesk()
+            d.setFrame(s.frame, display: false)
+            if let v = d.contentView as? GEMDesktopView {
+                v.displayID = s.displayUUID ?? "\(s.frame)"
+                v.top = ((s.frame.maxY - s.visibleFrame.maxY) / GEMChrome.scale).rounded(.up)   // under the Mac's menu bar there
+                v.reload()
+            }
+            d.orderFrontRegardless()
+            return d
+        }
         GEMAppsWindowController.shared.keepOnScreen()
     }
 
@@ -183,7 +203,7 @@ final class GEMDesktopController {
     }
 
     /// The desktop's colour and pattern changed: the desktop and the strip under the bar repaint.
-    func styleChanged() { deskView?.needsDisplay = true; barView?.needsDisplay = true }
+    func styleChanged() { deskView?.needsDisplay = true; barView?.needsDisplay = true; extraDesks.forEach { $0.contentView?.needsDisplay = true } }
 
     // MARK: Actions the menus share
 
@@ -352,6 +372,8 @@ enum GEMMenus {
             return [.action("Open", dimmed: none) { c.openSelection() },
                     .action("Show Info...", dimmed: none) { c.showInfo() },
                     .separator(),
+                    // The icons without room on the desktop, by keyboard too (P1).
+                    .action("More...", dimmed: c.deskView?.overflow.isEmpty ?? true) { c.deskView?.showOverflow() },
                     .action("Locate Application...") { c.locateApplication() },
                     .separator(),
                     .action("Close Window", dimmed: !apps.isVisible) { apps.close() }]
@@ -373,7 +395,10 @@ enum GEMMenus {
             return [.action("Install Application...") { c.installApplication() },
                     .action("Remove Desktop Icon", dimmed: !pinned) { c.deskView?.unpinSelected() },
                     .separator(),
-                    .action("Save Desktop") { c.deskView?.save() }]
+                    .action("Desktop Configuration...") { GEMDialog.desktopConfiguration() },
+                    .action("Save Desktop") { c.deskView?.save() },
+                    .separator(),
+                    .action("Set Video...") { GEMDialog.setVideo() }]
         }
     }
 }
@@ -449,12 +474,16 @@ final class GEMDesktopView: GEMView {
     enum Kind: Equatable { case boot(URL), apps, trash, volume(URL), app(URL), more }
     struct Item {
         let id: String; let name: String; let kind: Kind; let letter: Character?
+        /// A pin whose disk is away: drawn dimmed, not startable (P2b).
+        var missing = false
         var isApp: Bool { if case .app = kind { return true }; return false }
         var appURL: URL? { if case .app(let u) = kind { return u }; return nil }
     }
 
     /// The bar's height in units; the first row starts a little under it.
     var top: CGFloat = GEMChrome.barHeight
+    /// Another screen's desktop, by its display UUID: APPS alone, its place kept per display (P2a).
+    var displayID: String?
     static let margin: CGFloat = 4
     private(set) var items: [Item] = []
     private var cells: [String: (c: Int, r: Int)] = [:]
@@ -485,21 +514,27 @@ final class GEMDesktopView: GEMView {
     var columnW: CGFloat { (bounds.width / CGFloat(columns)).rounded(.down) }
     var rows: Int { max(2, Int((bounds.height - top - 2 * Self.margin) / GEMChrome.cellH)) }
 
-    /// SYSTEM (C) and APPS (D), then the mounted volumes, TRASH, and the apps the user pinned.
+    /// SYSTEM (C) and APPS (D), then the mounted volumes, TRASH, and the apps the user pinned; on
+    /// another screen's desktop (`displayID` set) APPS alone.
     func reload() {
         custom = DesktopStore.load(theme: themeKey)
-        var list = [Item(id: "boot", name: "SYSTEM", kind: .boot(URL(fileURLWithPath: "/")), letter: "C"),
-                    Item(id: "apps", name: "APPS", kind: .apps, letter: "D")]
-        let letters = Array("EFGHIJKLMNOPQRSTUVWXYZ")
-        for (n, v) in DesktopIconsController.mountedVolumes().enumerated() {
-            list.append(Item(id: "vol:" + v.path, name: v.lastPathComponent, kind: .volume(v), letter: n < letters.count ? letters[n] : nil))
+        var list = [Item(id: "apps", name: "APPS", kind: .apps, letter: "D")]
+        if displayID == nil {
+            list.insert(Item(id: "boot", name: "SYSTEM", kind: .boot(URL(fileURLWithPath: "/")), letter: "C"), at: 0)
+            let letters = Array("EFGHIJKLMNOPQRSTUVWXYZ")
+            for (n, v) in DesktopIconsController.mountedVolumes().enumerated() {
+                list.append(Item(id: "vol:" + v.path, name: v.lastPathComponent, kind: .volume(v), letter: n < letters.count ? letters[n] : nil))
+            }
+            list.append(Item(id: "trash", name: "TRASH", kind: .trash, letter: nil))
+            for e in custom.added where e.type == "app" {
+                guard let path = e.path else { continue }
+                // A pin on a disk that is away stays, dimmed (P2b); one deleted from a disk that is here goes.
+                let away = !FileManager.default.fileExists(atPath: path)
+                guard !away || Self.onAbsentVolume(path) else { continue }
+                list.append(Item(id: "app:" + path, name: e.name, kind: .app(URL(fileURLWithPath: path)), letter: nil, missing: away))
+            }
         }
-        list.append(Item(id: "trash", name: "TRASH", kind: .trash, letter: nil))
-        for e in custom.added where e.type == "app" {
-            guard let path = e.path, FileManager.default.fileExists(atPath: path) else { continue }
-            list.append(Item(id: "app:" + path, name: e.name, kind: .app(URL(fileURLWithPath: path)), letter: nil))
-        }
-        let placed = Self.layout(list.map(\.id), saved: custom.positions, columns: columns, rows: rows)
+        let placed = Self.layout(list.map(\.id), saved: Self.positions(custom.positions, display: displayID), columns: columns, rows: rows)
         cells = placed.cells
         overflow = list.filter { placed.overflow.contains($0.id) }
         items = list.filter { cells[$0.id] != nil }
@@ -510,8 +545,9 @@ final class GEMDesktopView: GEMView {
 
     /// Where every icon goes: its saved cell if that is on screen and free; the drives down the
     /// left from the top, TRASH in the bottom left corner, pinned apps down the right edge. When
-    /// the cells run out the last pins give way to a More icon that lists them, and no icon ever
-    /// covers another; SYSTEM, APPS and TRASH always keep a cell.
+    /// the cells run out, the last pins, then the last volumes, give way to a More icon that lists
+    /// them (P1): no icon covers another, SYSTEM, APPS and TRASH always keep a cell, and every
+    /// volume stays reachable, on the desktop or through More.
     static func layout(_ ids: [String], saved: [String: [CGFloat]], columns: Int, rows: Int) -> (cells: [String: (c: Int, r: Int)], overflow: [String]) {
         var out: [String: (c: Int, r: Int)] = [:]
         var taken = Set<Int>()
@@ -536,25 +572,51 @@ final class GEMDesktopView: GEMView {
             if let f = free(fromRight: isPin(id)) { place(id, f.0, f.1) } else { homeless.append(id) }
         }
         var overflow = homeless.filter(isPin)
-        /// The last pin placed gives its cell up.
-        func evictPin() -> (c: Int, r: Int)? {
-            guard let pin = ids.last(where: { isPin($0) && out[$0] != nil }), let cell = out[pin] else { return nil }
-            out[pin] = nil; overflow.append(pin)
+        let essential: Set<String> = ["boot", "apps", "trash"]
+        /// The last pin placed gives its cell up; with `volumes`, the last volume when no pin is left.
+        func evict(volumes: Bool) -> (c: Int, r: Int)? {
+            guard let id = ids.last(where: { isPin($0) && out[$0] != nil })
+                    ?? (volumes ? ids.last(where: { $0.hasPrefix("vol:") && out[$0] != nil }) : nil),
+                  let cell = out[id] else { return nil }
+            out[id] = nil; overflow.append(id)
             return cell
         }
         for id in homeless where !isPin(id) {
-            if let cell = evictPin() { out[id] = cell } else { overflow.append(id) }
+            if let cell = evict(volumes: essential.contains(id)) { out[id] = cell } else { overflow.append(id) }
         }
         if !overflow.isEmpty {
-            if let f = free(fromRight: true) { place("more", f.0, f.1) } else if let cell = evictPin() { out["more"] = cell }
+            if let f = free(fromRight: true) { place("more", f.0, f.1) } else if let cell = evict(volumes: true) { out["more"] = cell }
         }
         let order = Dictionary(uniqueKeysWithValues: ids.enumerated().map { ($1, $0) })
         return (out, overflow.sorted { order[$0, default: 0] < order[$1, default: 0] })
     }
 
     func save() {
-        custom.positions = cells.filter { $0.key != "more" }.mapValues { [CGFloat($0.c), CGFloat($0.r)] }
+        custom = DesktopStore.load(theme: themeKey)   // the other screens' desktops keep their places in it too
+        custom.positions = Self.storing(cells, in: custom.positions, display: displayID)
         DesktopStore.save(custom, theme: themeKey)
+    }
+
+    /// A pin's path on a disk that is not mounted: /Volumes/<name>/… with no /Volumes/<name>.
+    static func onAbsentVolume(_ path: String) -> Bool {
+        let parts = path.split(separator: "/")
+        guard parts.count > 2, parts[0] == "Volumes" else { return false }
+        return !FileManager.default.fileExists(atPath: "/Volumes/" + parts[1])
+    }
+
+    /// The saved places of one screen's desktop: the main one's under the icon's id, another
+    /// screen's APPS under "apps@<display UUID>".
+    static func positions(_ stored: [String: [CGFloat]], display: String?) -> [String: [CGFloat]] {
+        guard let display else { return stored.filter { !$0.key.hasPrefix("apps@") } }
+        return Dictionary(uniqueKeysWithValues: stored.compactMap { k, v in k.hasSuffix("@" + display) ? (String(k.dropLast(display.count + 1)), v) : nil })
+    }
+
+    /// The cells written over the stored places; an icon without a cell now (a pin in More or on
+    /// a disk that is away, a volume ejected, another screen's APPS) keeps the place it had.
+    static func storing(_ cells: [String: (c: Int, r: Int)], in stored: [String: [CGFloat]], display: String?) -> [String: [CGFloat]] {
+        var out = stored
+        for (id, cell) in cells where id != "more" { out[display.map { id + "@" + $0 } ?? id] = [CGFloat(cell.c), CGFloat(cell.r)] }
+        return out
     }
 
     func pin(_ urls: [URL], near cell: (c: Int, r: Int)?) {
@@ -585,9 +647,9 @@ final class GEMDesktopView: GEMView {
     func open(_ item: Item) {
         switch item.kind {
         case .boot(let u), .volume(let u): NSWorkspace.shared.open(u)
-        case .apps: GEMAppsWindowController.shared.show()
+        case .apps: GEMAppsWindowController.shared.show(on: window?.screen)
         case .trash: NSWorkspace.shared.open(CDEActions.trash)
-        case .app(let u): GEMApps.open(GEMApp(url: u, name: item.name, bundleID: Bundle(url: u)?.bundleIdentifier, category: ""))
+        case .app(let u): GEMApps.open(GEMApp(url: u, name: item.name, bundleID: Bundle(url: u)?.bundleIdentifier, category: "", missing: item.missing))
         case .more: showOverflow()
         }
     }
@@ -648,7 +710,7 @@ final class GEMDesktopView: GEMView {
             guard let l = layout(for: item.id), l.frame.intersects(dirtyRect) else { continue }
             let sel = selection.contains(item.id) || dropTarget == item.id
             GEMChrome.drawIcon(picture(item, selected: sel), letter: item.letter, layout: l, selected: sel,
-                               running: item.appURL.map(GEMRunning.shared.isRunning) ?? false)
+                               running: !item.missing && (item.appURL.map(GEMRunning.shared.isRunning) ?? false), dimmed: item.missing)
         }
         // The outlines GEM drags across the desktop, and the rubber band.
         if let off = dragOffset {
@@ -719,6 +781,7 @@ final class GEMDesktopView: GEMView {
     }
     override func draggingEntered(_ info: NSDraggingInfo) -> NSDragOperation { draggingUpdated(info) }
     override func draggingUpdated(_ info: NSDraggingInfo) -> NSDragOperation {
+        guard displayID == nil else { return [] }   // pins live on the main screen's desktop
         let p = convert(info.draggingLocation, from: nil)
         if let t = hit(p), t.kind == .trash {
             // APPS lists the installed apps, it holds no files of its own: an app dragged out of
@@ -735,7 +798,7 @@ final class GEMDesktopView: GEMView {
         let p = convert(info.draggingLocation, from: nil)
         let urls = fileURLs(info)
         dropTarget = nil
-        guard !urls.isEmpty else { return false }
+        guard !urls.isEmpty, displayID == nil else { return false }
         if let t = hit(p), t.kind == .trash {
             guard !(info.draggingSource is GEMAppsView) else { return false }
             // Into the Mac's own trash, where it can be put back from; TOS asked first, so does this.
@@ -760,8 +823,8 @@ final class GEMDesktopView: GEMView {
     override func accessibilityChildren() -> [Any]? {
         axParts = items.compactMap { item in
             guard let l = layout(for: item.id) else { return nil }
-            var name = item.kind == .apps ? "APPS, all applications" : item.kind == .more ? "More, \(overflow.count) more applications" : item.name
-            if let u = item.appURL, GEMRunning.shared.isRunning(u) { name += ", running" }
+            var name = item.kind == .apps ? "APPS, all applications" : item.kind == .more ? "More, \(overflow.count) more icons" : item.name
+            if item.missing { name += ", not reachable" } else if let u = item.appURL, GEMRunning.shared.isRunning(u) { name += ", running" }
             return AccessibleHotspot.make(in: self, label: name, rect: l.frame) { [weak self] in self?.open(item) }
         }
         return axParts

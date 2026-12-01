@@ -85,6 +85,11 @@ Stand 30. November 2026. Seit 3.1.1 liegen 28 Commits lokal, nichts davon ist ge
 - [ ] Leute-Kachel aus 4074 nicht übernommen
 - [ ] Rand, Startmenü-Trennlinien und Tray-Farben ohne Referenzbild, nur rechnerisch korrigiert
 
+## Atari TOS 4.04
+
+- [ ] Bootsequenz (braucht eine identifizierte Falcon030/TOS-4.04-Aufzeichnung mit Hardwarekonfiguration)
+- [ ] Wartebiene: EmuTOS hat statt der Biene eine Sanduhr, die jetzt auf GEMs Flächen steht. Die Biene bräuchte eine frei verwendbare Vorlage, kein ROM.
+
 ## Am Bildschirm zu prüfen
 
 - [ ] XP-Taskleiste auf 36 pt: Startknopf, Tray, Task-Buttons

@@ -65,7 +65,9 @@ final class GEMDialog {
             if let free = v?.volumeAvailableCapacityForImportantUsage { lines.append(.text("\(fmt.string(fromByteCount: free)) free")) }
         case .apps: lines.append(.text("Every application on this Mac"))
         case .trash: lines.append(.text("The Mac's Trash"))
-        case .app(let u): lines.append(.text("in \(u.deletingLastPathComponent().path)"))
+        case .app(let u):
+            lines.append(.text("in \(u.deletingLastPathComponent().path)"))
+            if item.missing { lines.append(.text("Not reachable: its disk is not connected.")) }
         case .more: lines.append(.text("Applications without room"))
         }
         show(lines, buttons: ["OK"])

@@ -91,6 +91,45 @@ final class AtariTOSTests: XCTestCase {
         XCTAssertTrue(GEMDesktopView.layout(ids, saved: [:], columns: 4, rows: 4).overflow.isEmpty)
     }
 
+    /// Five objects on four cells without a pin to give way: a volume goes behind More, so
+    /// SYSTEM, APPS and TRASH keep their cells and both volumes stay reachable (P1).
+    func testFullDesktopWithoutPinsKeepsEveryVolumeReachable() {
+        let ids = ["boot", "apps", "vol:/Volumes/A", "vol:/Volumes/B", "trash"]
+        let l = GEMDesktopView.layout(ids, saved: [:], columns: 2, rows: 2)
+        for id in ["boot", "apps", "trash", "more"] { XCTAssertNotNil(l.cells[id], id) }
+        XCTAssertEqual(l.cells.count, 4)
+        let used = l.cells.values.map { $0.c * 100 + $0.r }
+        XCTAssertEqual(Set(used).count, used.count, "one icon per cell")
+        for id in ids { XCTAssertTrue(l.cells[id] != nil || l.overflow.contains(id), "\(id) reachable") }
+        XCTAssertEqual(l.overflow, ["vol:/Volumes/A", "vol:/Volumes/B"])
+        // Saved cells of the volumes do not push SYSTEM or APPS off the desktop.
+        let saved = GEMDesktopView.layout(ids, saved: ["vol:/Volumes/A": [0, 0], "vol:/Volumes/B": [1, 0]], columns: 2, rows: 2)
+        for id in ["boot", "apps", "trash", "more"] { XCTAssertNotNil(saved.cells[id], id) }
+    }
+
+    /// A pin on an ejected disk stays, and its place with it; one deleted from a disk that is here goes (P2b).
+    func testPinOnAnAbsentDiskKeepsItsPlace() {
+        XCTAssertTrue(GEMDesktopView.onAbsentVolume("/Volumes/NotHere-\(UUID().uuidString)/Tool.app"))
+        XCTAssertFalse(GEMDesktopView.onAbsentVolume("/Applications/Gone-\(UUID().uuidString).app"))
+        XCTAssertFalse(GEMDesktopView.onAbsentVolume("/Volumes"))
+        let stored: [String: [CGFloat]] = ["app:/Volumes/X/Tool.app": [7, 2], "boot": [0, 0]]
+        let after = GEMDesktopView.storing(["boot": (0, 1), "more": (9, 9)], in: stored, display: nil)
+        XCTAssertEqual(after["app:/Volumes/X/Tool.app"], [7, 2], "kept while its disk is away")
+        XCTAssertEqual(after["boot"], [0, 1]); XCTAssertNil(after["more"])
+    }
+
+    /// Each other screen keeps its own APPS place by display UUID; the main desktop's stay apart (P2a).
+    func testEachScreenKeepsItsAppsPlace() {
+        var stored: [String: [CGFloat]] = ["apps": [0, 1]]
+        stored = GEMDesktopView.storing(["apps": (3, 2)], in: stored, display: "UUID-B")
+        XCTAssertEqual(GEMDesktopView.positions(stored, display: nil), ["apps": [0, 1]])
+        XCTAssertEqual(GEMDesktopView.positions(stored, display: "UUID-B"), ["apps": [3, 2]])
+        XCTAssertEqual(GEMDesktopView.positions(stored, display: "UUID-C"), [:])
+        let l = GEMDesktopView.layout(["apps"], saved: GEMDesktopView.positions(stored, display: "UUID-B"), columns: 8, rows: 6)
+        XCTAssertTrue(l.cells["apps"]! == (3, 2)); XCTAssertTrue(l.overflow.isEmpty)
+        XCTAssertTrue(GEMDesktopView.layout(["apps"], saved: [:], columns: 8, rows: 6).cells["apps"]! == (0, 0), "a new screen: top left")
+    }
+
     /// Apps in vendor folders however they nest (to the scan's depth), none inside a package, a
     /// link and an installed copy once; a located folder joins; namesakes say where they are.
     func testAppsScanFindsEachAppOnce() throws {

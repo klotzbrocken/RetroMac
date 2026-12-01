@@ -227,9 +227,10 @@ final class GEMAppsWindowController {
         return NSRect(x: f.minX + 184, y: f.maxY - 104 - h, width: w, height: h)
     }
 
-    func show() {
+    /// `screen`: the screen whose APPS icon was opened; the window comes over to it (P2a).
+    func show(on screen: NSScreen? = nil) {
         if window == nil {
-            let screen = NSScreen.screens.first ?? NSScreen.main!
+            let screen = screen ?? NSScreen.screens.first ?? NSScreen.main!
             let f = Self.defaultFrame(on: screen)
             let w = GEMWindow(contentRect: f, styleMask: [.borderless, .resizable], backing: .buffered, defer: false)
             w.isReleasedWhenClosed = false
@@ -240,6 +241,7 @@ final class GEMAppsWindowController {
             w.setFrameAutosaveName("GEMAppsWindow")   // the user's place and size, kept per screen layout
             window = w
         }
+        if let screen, let w = window, w.screen != screen { w.setFrame(Self.defaultFrame(on: screen), display: false) }
         keepOnScreen()
         view?.rescale()   // the desktop resolution may have changed while it was closed
         NSApp.activate(ignoringOtherApps: true)
@@ -294,10 +296,12 @@ final class GEMAppsView: GEMView {
     /// The catalogue from the last scan shows at once; the scan runs behind it (P3).
     func rescan() {
         let located = GEMApps.located, remembered = GEMApps.remembered
+        if all.isEmpty { busy = true }   // the busy form only while the window has nothing to show yet
         DispatchQueue.global(qos: .userInitiated).async {
             let found = GEMApps.catalogue(located: located, remembered: remembered)
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
+                self.busy = false
                 GEMApps.remembered = found.remember
                 guard found.apps != self.all else { return }
                 self.all = found.apps
