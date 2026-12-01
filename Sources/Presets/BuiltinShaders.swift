@@ -331,18 +331,20 @@ enum BuiltinShaders {
         float aa = max(fwidth(field), 1e-4);
         float stain = smoothstep(0.5 - aa, 0.5 + aa, field);
         float mottle = stain > 0.0 ? wd_fbm(q * 9.0 + float2(3.1, 8.7), 3) : 0.0;
-        float aStain = stain * (0.22 + 0.26 * mottle) * k;
-        P = float3(0.70) * aStain + P * (1.0 - aStain); A = aStain + A * (1.0 - aStain);
+        // Liquid scatters the backlight away: the stain darkens and greys what is below it,
+        // it never lightens it (a light tint washed dark desktops out to fog).
+        float aStain = stain * (0.16 + 0.20 * mottle) * k;
+        P = float3(0.13, 0.15, 0.19) * aStain + P * (1.0 - aStain); A = aStain + A * (1.0 - aStain);
 
         // Dried rim just inside the front, plus a fainter older tide mark further in.
         float rim = stain * (1.0 - smoothstep(0.5 + aa, 0.5 + aa + 0.035, field));
         float tide = smoothstep(0.035, 0.0, abs(field - 0.66)) * stain;
-        float aRim = (rim * 0.5 + tide * 0.16) * k;
-        P = float3(0.33, 0.33, 0.35) * aRim + P * (1.0 - aRim); A = aRim + A * (1.0 - aRim);
+        float aRim = (rim * 0.42 + tide * 0.14) * k;
+        P = float3(0.06, 0.06, 0.07) * aRim + P * (1.0 - aRim); A = aRim + A * (1.0 - aRim);
 
         // Interference sheen: Newton's rings, bent by the noise, inside the stain.
-        float rings = length(q - float2(aspect + 0.05, 0.62)) * 70.0 + n * 9.0;
-        float aSheen = stain * 0.05 * k * (0.6 + 0.4 * mottle);
+        float rings = length(q - float2(aspect + 0.05, 0.62)) * 120.0 + n * 9.0;
+        float aSheen = stain * 0.03 * k * (0.6 + 0.4 * mottle);
         P = wd_rainbow(rings * 0.25) * aSheen + P * (1.0 - aSheen); A = aSheen + A * (1.0 - aSheen);
 
         // A zone of fine vertical colour streaks hanging down through the wet area.
@@ -364,9 +366,9 @@ enum BuiltinShaders {
             float2 warp = float2(wd_noise(q * 160.0), wd_noise(q * 160.0 + 19.0)) - 0.5;
             float drops = max(wd_drops(q, 34.0, aspect, zoneW, warp * 0.5, 34.0 / H, 1.0),
                               wd_drops(q, 90.0, aspect, zoneW, warp * 0.7, 90.0 / H, 9.0));
-            aDrop = drops * 0.55 * k;
+            aDrop = drops * 0.46 * k;
         }
-        P = float3(0.45, 0.46, 0.47) * aDrop + P * (1.0 - aDrop); A = aDrop + A * (1.0 - aDrop);
+        P = float3(0.12, 0.13, 0.15) * aDrop + P * (1.0 - aDrop); A = aDrop + A * (1.0 - aDrop);
 
         // Backlight bloom where the liquid reaches the edge: bright, with a ragged border.
         // (Past d = 0.09 the field cannot reach the threshold, so the noise is skipped there.)
@@ -375,7 +377,7 @@ enum BuiltinShaders {
             float n2 = wd_fbm(q * 5.0 + float2(51.0, 7.0), 4);
             float bloomField = n2 * 0.55 + (1.0 - d / 0.10) * 0.8;
             aBloom = smoothstep(0.71, 0.73, bloomField)
-                   * exp(-((q.y - 0.6) / 0.25) * ((q.y - 0.6) / 0.25)) * 0.45 * k;
+                   * exp(-((q.y - 0.6) / 0.25) * ((q.y - 0.6) / 0.25)) * 0.35 * k;
         }
         P = float3(1.0) * aBloom + P * (1.0 - aBloom); A = aBloom + A * (1.0 - aBloom);
 
@@ -387,7 +389,7 @@ enum BuiltinShaders {
     }
     """
 
-    // MARK: - Broken LCD — zones of failed columns, broken rows, a crack (reads the screen)
+    // MARK: - Broken LCD — zones of failed columns (reads the screen)
     //
     // Columns are counted in SOURCE pixels, so every broken line is one panel column wide and
     // a repeated column carries the real picture of its neighbour. Seeds are fixed: the damage
@@ -399,12 +401,6 @@ enum BuiltinShaders {
         return x;
     }
     float lb_h(uint x) { return float(lb_u(x)) * (1.0 / 4294967295.0); }
-
-    float lb_seg(float2 p, float2 a, float2 b) {
-        float2 pa = p - a, ba = b - a;
-        float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
-        return length(pa - ba * h);
-    }
 
     // One broken column: returns the new colour. `col` in source pixels.
     float3 lb_column(float col, float y, float3 c, float W,
@@ -452,7 +448,7 @@ enum BuiltinShaders {
         if (z1 >= 0.0 && z1 < 1.0) {
             float env = pow(sin(3.14159 * z1), 0.6);
             uint ci = uint(col);
-            if (lb_h(ci * 13u + 101u) < 0.5 * env) {
+            if (lb_h(ci * 13u + 101u) < 0.35 * env) {
                 float flick = (lb_h(ci * 29u + tick * 7919u) > 0.996) ? 1.0 : 0.0;
                 color = lb_column(col, uv.y, color, W, source, s, 101u, flick);
             }
@@ -465,54 +461,14 @@ enum BuiltinShaders {
         }
 
         // Zone 2 (middle): a dense block of coloured, black, white and repeated columns.
-        float z2 = (xn - 0.52) / 0.095;
+        float z2 = (xn - 0.53) / 0.06;
         if (z2 >= 0.0 && z2 < 1.0) {
             float env = pow(sin(3.14159 * z2), 0.35);
             uint ci = uint(col);
-            if (lb_h(ci * 13u + 202u) < 0.85 * env) {
+            if (lb_h(ci * 13u + 202u) < 0.6 * env) {
                 float flick = (lb_h(ci * 29u + tick * 7919u + 3u) > 0.996) ? 1.0 : 0.0;
                 color = lb_column(col, uv.y, color, W, source, s, 202u, flick);
             }
-        }
-
-        // Broken rows along the bottom: shifted, tinted and dark lines across the width.
-        float band = 0.028 * Hs;
-        float fromBottom = Hs - sp.y;
-        if (fromBottom <= band) {
-            uint ri = uint(sp.y) / uint(max(1.0, unit));
-            float h = lb_h(ri * 37u + 9u);
-            float shift = (floor(lb_h(ri * 41u + 2u) * 120.0) - 60.0) * unit;
-            float3 moved = source.sample(s, float2((clamp(col + shift, 0.0, W - 1.0) + 0.5) / W, uv.y)).rgb;
-            if (h < 0.30)      color = moved * float3(0.35, 0.55, 0.65);
-            else if (h < 0.50) color = float3(0.03, 0.03, 0.06);
-            else if (h < 0.70) color = moved * float3(0.6, 0.3, 0.9);
-            else if (h < 0.80) color = float3(0.1, 0.55, 0.6);
-            else               color = moved;
-        }
-
-        // Corner crack, bottom left: three jagged hairlines running in from the corner, with a
-        // pale glint beside them, and a small black blot where the crystal leaked.
-        float2 p = (uv * srcSize) / unit;                 // 1080p pixels
-        float2 o = float2(4.0, Hs / unit - 6.0);
-        float2 po = p - o;
-        if (dot(po, po) < 230.0 * 230.0) {
-            float dc = 1e4;
-            for (uint r = 0u; r < 3u; r++) {
-                float a = -0.25 - 0.55 * float(r) + 0.2 * lb_h(r + 900u);
-                float2 a0 = o;
-                for (uint k = 0u; k < 6u; k++) {
-                    float ang = a + (lb_h(r * 8u + k + 910u) - 0.5) * 0.7;
-                    float len = (14.0 + 26.0 * lb_h(r * 8u + k + 950u)) * (1.0 - 0.12 * float(k));
-                    float2 a1 = a0 + len * float2(cos(ang), sin(ang));
-                    dc = min(dc, lb_seg(p, a0, a1));
-                    a0 = a1;
-                }
-            }
-            float2 bo = po - float2(16.0, -9.0);
-            float ang0 = atan2(bo.y, bo.x);
-            float blot = length(bo * float2(0.8, 1.2)) - (6.0 + 2.0 * sin(ang0 * 3.0 + 1.3) + 1.2 * sin(ang0 * 7.0));
-            color = mix(color, min(color + 0.35, 1.0), (1.0 - smoothstep(0.8, 2.6, abs(dc - 1.6))) * 0.6);
-            color = mix(color, float3(0.02), 1.0 - smoothstep(0.25, 0.9, min(dc, blot)));
         }
 
         // About fourteen dead, dark and stuck pixels (1080p-sized) scattered over the panel.

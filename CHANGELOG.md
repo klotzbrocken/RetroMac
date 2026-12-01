@@ -7,9 +7,9 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### New
 
-- **Five new Premium shaders.** Water Damage (liquid between the LCD layers: a milky stain with a
+- **Five new Premium shaders.** Water Damage (liquid between the LCD layers: a dark stain with a
   dried rim, droplets and colour streaks along one side, as a Lite overlay), Broken LCD (zones of
-  dead and coloured columns, a pink stripe, broken rows, a corner crack), CRT Damage (a weak red gun,
+  dead and coloured columns, a pink stripe, stuck pixels), CRT Damage (a weak red gun,
   misconvergence with a ghost image, a line across the glass), all three drawn after photos of real
   defects; CRT Mattias, RetroMac's own take on Mattias' Shadertoy CRT look; and the CRT Beam
   Simulator, Blur Busters' rolling scan with phosphor fade by way of ShaderBeam, for sharper motion
@@ -135,6 +135,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 - **Longhorn's Explorer** wears Slate instead of XP's blue: the graphite title bar and frame, the plum
   band of 4051's Explorer behind the menus, toolbar and address, a white task pane with dark grey
   links and the cream selection, measured off a 4051 screenshot.
+- **Longhorn's Sidebar clock** has the light blue second hand of the later builds instead of a red one.
 - **Longhorn's Start button flag** is sharp: the 13-pixel flag of 4051's button, which was blown up
   three times into a blur, is drawn at screen resolution in its measured colours, lighter on hover
   and darker pressed.

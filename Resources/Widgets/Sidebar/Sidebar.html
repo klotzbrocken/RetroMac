@@ -113,7 +113,7 @@
   var skin = '';
   var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   // Drawn at the screen's resolution after the HD picture of Longhorn's clock: a silver rim, a pale
-  // face with a sheen across it, twelve strokes, thin black hands and a red second hand.
+  // face with a sheen across it, twelve strokes, thin black hands and a light blue second hand, as in build 4074.
   function drawLonghornClock(){
     var x = ck, c = 65, R = 58, now = new Date();
     x.clearRect(0, 0, 130, 130);
@@ -137,8 +137,8 @@
     function hand(a, len, tail, w, col){ x.beginPath(); x.moveTo(c - Math.sin(a) * tail, c + Math.cos(a) * tail); x.lineTo(c + Math.sin(a) * len, c - Math.cos(a) * len);
       x.lineWidth = w; x.lineCap = 'butt'; x.strokeStyle = col; x.stroke(); }
     var s = now.getSeconds(), m = now.getMinutes() + s / 60, h = now.getHours() % 12 + m / 60;
-    hand(h * Math.PI / 6, 28, 6, 2.2, '#111'); hand(m * Math.PI / 30, 42, 8, 1.6, '#111'); hand(s * Math.PI / 30, 46, 10, 1, '#c8102e');
-    x.beginPath(); x.arc(c, c, 2.4, 0, 7); x.fillStyle = '#c8102e'; x.fill();
+    hand(h * Math.PI / 6, 28, 6, 2.2, '#111'); hand(m * Math.PI / 30, 42, 8, 1.6, '#111'); hand(s * Math.PI / 30, 46, 10, 1, '#3c9be0');
+    x.beginPath(); x.arc(c, c, 2.4, 0, 7); x.fillStyle = '#3c9be0'; x.fill();
     var hh = now.getHours() % 12 || 12, mm = ('0' + now.getMinutes()).slice(-2);
     document.getElementById('clocktime').textContent = hh + ':' + mm + ' ' + (now.getHours() < 12 ? 'AM' : 'PM') + ', ' + months[now.getMonth()] + ' ' + now.getDate();
   }
