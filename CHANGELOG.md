@@ -107,6 +107,9 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### Fixed
 
+- **Atari TOS 4.04: GEM's menu bar stays** when another program is in front: Desk, then that
+  program's own menus in GEM's font where the real titles are; a click opens the real menu, its title
+  inverted while open. Without Accessibility or on a full-screen Space the Mac's bar takes over.
 - **Water Damage** is drawn once and again only when the screen, its scale or the strength changes,
   instead of 30 times a second.
 - **Atari TOS 4.04** is listed with Unix and Amiga; the group is now called Unix, Amiga & Atari.

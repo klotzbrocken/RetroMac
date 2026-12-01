@@ -5,8 +5,9 @@ import AppKit
 /// left, TRASH in the bottom left corner, the apps the user pinned down the right, on the blue
 /// desktop. APPS is the RetroMac catalogue of every Mac app; folders and disks open in the Finder.
 ///
-/// The bar covers the Mac's menu bar while the desktop, APPS or a GEM dialog has the focus: an app
-/// in front, a Finder window included, gets its own menus back.
+/// The bar covers the Mac's menu bar. While the desktop, APPS or a GEM dialog has the focus it
+/// carries GEM's menus; with another app in front, a Finder window included, it keeps Desk and
+/// shows that app's own menu titles in GEM's font where the real ones are (`RealMenuMirror`).
 final class GEMDesktopController {
     static let shared = GEMDesktopController()
     private var bar: NSPanel?
@@ -15,7 +16,8 @@ final class GEMDesktopController {
     private var extraDesks: [NSPanel] = []
     private var observers: [NSObjectProtocol] = []
     private var workspaceObservers: [NSObjectProtocol] = []
-    private var clickMonitor: Any?
+    /// The front app's real menus, read and pressed through Accessibility.
+    private let mirror = RealMenuMirror("gem")
     private var trashTimer: Timer?
     private(set) var trashFull = false
 
@@ -30,7 +32,7 @@ final class GEMDesktopController {
         observers.forEach(NotificationCenter.default.removeObserver); observers = []
         workspaceObservers.forEach(NSWorkspace.shared.notificationCenter.removeObserver); workspaceObservers = []
         DistributedNotificationCenter.default().removeObserver(self)
-        if let m = clickMonitor { NSEvent.removeMonitor(m); clickMonitor = nil }
+        mirror.stop()
         trashTimer?.invalidate(); trashTimer = nil
         GEMRunning.shared.stop()
         if PlatinumMenuController.shared.isOpen { PlatinumMenuController.shared.dismissAll() }
@@ -70,16 +72,12 @@ final class GEMDesktopController {
                 nc.addObserver(forName: .dockAppsChanged, object: nil, queue: .main) { [weak self] _ in
                     GEMApps.clearIcons(); self?.deskView?.needsDisplay = true; GEMAppsWindowController.shared.view?.needsDisplay = true
                 },
-                // One of RetroMac's own windows coming to the front (a Read Me, a widget) is a window too.
-                nc.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { [weak self] _ in self?.followFront() },
                 nc.addObserver(forName: GEMRunning.changed, object: nil, queue: .main) { [weak self] note in
                     let paths = note.object as? Set<String> ?? []
                     self?.deskView?.runningChanged(paths); GEMAppsWindowController.shared.view?.runningChanged(paths)
                 },
             ]
-            workspaceObservers = [
-                ws.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in self?.followFront() },
-            ] + [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification, NSWorkspace.didRenameVolumeNotification].map {
+            workspaceObservers = [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification, NSWorkspace.didRenameVolumeNotification].map {
                 ws.addObserver(forName: $0, object: nil, queue: .main) { [weak self] _ in
                     self?.deskView?.reload()
                     if GEMAppsWindowController.shared.isVisible { GEMAppsWindowController.shared.view?.rescan() }
@@ -88,10 +86,9 @@ final class GEMDesktopController {
             DistributedNotificationCenter.default().addObserver(self, selector: #selector(trashChanged),
                                                                 name: NSNotification.Name("com.apple.finder.trashdirectory.changed"), object: nil)
             trashTimer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in self?.refreshTrash() }
-            // A click into another app's window gives that app its menus back.
-            clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown]) { [weak self] _ in
-                DispatchQueue.main.async { self?.followFront() }
-            }
+            // Another app coming to the front, or one of RetroMac's own windows (a Read Me, a widget), changes the bar.
+            mirror.openChanged = { [weak self] slot in self?.barView?.realOpen = slot }
+            mirror.start { [weak self] in self?.followFront() }
             GEMRunning.shared.start()
         }
         layout()
@@ -115,7 +112,7 @@ final class GEMDesktopController {
     /// The Desk title on screen: where a minimised window goes, the running programs being listed there.
     var deskTitleScreenRect: NSRect? {
         guard let v = barView, let w = v.window, w.isVisible else { return nil }
-        return w.convertToScreen(v.convert(GEMMenuBarView.titleRect(0), to: nil))
+        return w.convertToScreen(v.convert(v.rect(0), to: nil))
     }
 
     /// The bar's height in points: the Atari's 19 units, or the Mac menu bar's when that is
@@ -158,36 +155,33 @@ final class GEMDesktopController {
         GEMAppsWindowController.shared.keepOnScreen()
     }
 
-    /// The bar is up while the desktop has the focus: APPS or a GEM dialog in front, the Finder
-    /// or RetroMac with no window of theirs in front, or right after a click on the desktop. A
-    /// window active in front, any app's, takes the bar away and the Mac's menu bar is back (P2).
+    /// GEM's menus while the desktop has the focus: APPS or a GEM dialog in front, the Finder or
+    /// RetroMac with no window of theirs in front, or right after a click on the desktop. Any
+    /// other app in front keeps the bar with Desk and that app's own titles; RetroMac's other
+    /// windows, a full-screen Space, or no Accessibility give the Mac's menu bar back (P2).
     func followFront() {
-        let front = NSWorkspace.shared.frontmostApplication
-        guard let front else { setBar(true); return }
-        if front.processIdentifier == getpid() {
-            let key = NSApp.keyWindow
-            setBar(key == nil || key is GEMWindow || key is GEMDialogPanel || key === desk || key === bar)
-            return
+        guard bar != nil else { return }
+        let key = NSApp.keyWindow
+        mirror.follow(ownDesktopKey: key == nil || key is GEMWindow || key is GEMDialogPanel || key === desk || key === bar) { [weak self] shown in
+            switch shown {
+            case .desktop: self?.desktopClicked()
+            case .menus(let menus): self?.barView?.appMenus = menus; self?.setBar(true)
+            case .macBar: self?.setBar(false)
+            }
         }
-        if front.bundleIdentifier == "com.apple.finder" { setBar(!Self.windowInFront(of: front.processIdentifier)); return }
-        setBar(false)
     }
 
-    /// Whether the frontmost ordinary window on screen belongs to `pid`.
-    static func windowInFront(of pid: pid_t) -> Bool {
-        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
-        let top = list.first {
-            ($0[kCGWindowLayer as String] as? Int) == 0 && (($0[kCGWindowAlpha as String] as? Double) ?? 1) > 0
-                && (($0[kCGWindowBounds as String] as? [String: Double])?["Height"] ?? 0) > 40
-        }
-        return (top?[kCGWindowOwnerPID as String] as? Int).map { pid_t($0) == pid } ?? false
-    }
+    func desktopClicked() { barView?.appMenus = nil; setBar(true) }
 
-    func desktopClicked() { setBar(true) }
+    /// A click on one of the front app's titles: its real menu opens under GEM's bar.
+    func press(_ menu: RealMenu) {
+        guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return }
+        mirror.press(pid: pid, slot: menu.slot, element: menu.element)
+    }
 
     private func setBar(_ up: Bool) {
         guard let bar else { return }
-        if up { bar.orderFrontRegardless() } else {
+        if up { bar.orderFrontRegardless(); barView?.needsDisplay = true } else {
             if PlatinumMenuController.shared.isOpen { PlatinumMenuController.shared.dismissAll() }
             bar.orderOut(nil)
         }
@@ -405,6 +399,10 @@ enum GEMMenus {
 
 final class GEMMenuBarView: GEMView {
     private(set) var openTitle: Int? { didSet { needsDisplay = true } }
+    /// The front app's real menus, drawn after Desk in place of File, View and Options; nil while the desktop is in front.
+    var appMenus: [RealMenu]? { didSet { needsDisplay = true } }
+    /// The real menu bar slot whose menu is open, drawn inverted.
+    var realOpen: Int? { didSet { if realOpen != oldValue { needsDisplay = true } } }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     /// Each title a space either side, from 16 in: " Desk " covers 16 … 63 in `_2.png`.
@@ -413,7 +411,20 @@ final class GEMMenuBarView: GEMView {
         for t in GEMMenus.titles.prefix(i) { x += GEMChrome.textWidth(" \(t) ") }
         return NSRect(x: x, y: 0, width: GEMChrome.textWidth(" \(GEMMenus.titles[i]) "), height: GEMChrome.barHeight - 1)
     }
-    func titleIndex(at p: NSPoint) -> Int? { GEMMenus.titles.indices.first { Self.titleRect($0).contains(p) } }
+
+    /// Over another app, in units at `scale` points each: Desk in the Apple menu's place, from the
+    /// left edge up to the app's first title (never wider than on the desktop), then each of the
+    /// app's titles exactly where the real one is, so its menu drops under it. The real places win.
+    static func appRects(_ menus: [RealMenu], scale: CGFloat) -> [NSRect] {
+        let h = GEMChrome.barHeight - 1
+        let titles = menus.map { NSRect(x: $0.frame.minX / scale, y: 0, width: $0.frame.width / scale, height: h) }
+        let desk = NSRect(x: 0, y: 0, width: max(0, min(titles.first?.minX ?? .infinity, titleRect(0).maxX)), height: h)
+        return [desk] + titles
+    }
+
+    var titles: [String] { appMenus.map { [GEMMenus.titles[0]] + $0.map(\.title) } ?? GEMMenus.titles }
+    func rect(_ i: Int) -> NSRect { appMenus.map { Self.appRects($0, scale: GEMChrome.scale)[i] } ?? Self.titleRect(i) }
+    func titleIndex(at p: NSPoint) -> Int? { titles.indices.first { rect($0).contains(p) } }
     /// The black rule: the bar's last row, however tall the Mac's menu bar made it.
     private var rule: CGFloat { max(GEMChrome.barHeight, bounds.height) - 1 }
 
@@ -422,6 +433,24 @@ final class GEMMenuBarView: GEMView {
         NSColor.white.setFill(); NSRect(x: 0, y: 0, width: bounds.width, height: rule).fill()
         NSColor.black.setFill(); NSRect(x: 0, y: rule, width: bounds.width, height: 1).fill()
         let textY = ((rule - GEMChrome.rowH) / 2).rounded(.down)
+        if let appMenus {
+            // The 8 × 16 font at one point a pixel, the half resolution's size, so a title fits the real one's width.
+            let s = GEMChrome.scale, f = 1 / s
+            for (i, r) in Self.appRects(appMenus, scale: s).enumerated() {
+                let t = titles[i]
+                let open = i == 0 ? openTitle == 0 : realOpen == appMenus[i - 1].slot
+                if open { NSColor.black.setFill(); NSRect(x: r.minX + 1, y: 1, width: r.width - 2, height: rule - 1).fill() }
+                let w = GEMChrome.textWidth(t) * f
+                let x = ((w <= r.width ? r.minX + (r.width - w) / 2 : r.minX) * s).rounded() / s
+                let y = ((rule - GEMChrome.rowH * f) / 2 * s).rounded(.down) / s
+                NSGraphicsContext.saveGraphicsState()
+                NSRect(x: r.minX, y: 0, width: r.width, height: rule).clip()   // a long title does not run into the next
+                let m = NSAffineTransform(); m.translateX(by: x, yBy: y); m.scale(by: f); m.concat()
+                GEMChrome.text(t, at: .zero, color: open ? .white : .black)
+                NSGraphicsContext.restoreGraphicsState()
+            }
+            return
+        }
         for (i, t) in GEMMenus.titles.enumerated() {
             let r = Self.titleRect(i)
             let open = openTitle == i
@@ -437,8 +466,9 @@ final class GEMMenuBarView: GEMView {
     }
 
     /// GEM opens a menu as the pointer reaches its title, and moves to the next title with it.
+    /// Another app's titles open on a click only, as their menus are the Mac's.
     override func mouseMoved(with event: NSEvent) {
-        if let i = titleIndex(at: convert(event.locationInWindow, from: nil)) { open(i) }
+        if let i = titleIndex(at: convert(event.locationInWindow, from: nil)), appMenus == nil || i == 0 { open(i) }
     }
     override func mouseDown(with event: NSEvent) {
         if let i = titleIndex(at: convert(event.locationInWindow, from: nil)) { open(i) } else { PlatinumMenuController.shared.dismissAll() }
@@ -447,22 +477,28 @@ final class GEMMenuBarView: GEMView {
     func open(_ i: Int) {
         guard openTitle != i, let window else { return }
         let menus = PlatinumMenuController.shared
-        let r = Self.titleRect(i)
+        if let appMenus, i > 0 {
+            if menus.isOpen { menus.dismissAll() }
+            GEMDesktopController.shared.press(appMenus[i - 1])
+            return
+        }
+        let r = rect(i)
         // The pulldown's top line lies on the bar's rule, its left edge one unit left of the title.
         let anchor = window.convertToScreen(convert(NSRect(x: r.minX - 1, y: 0, width: r.width, height: rule + 1), to: nil))
         menus.ignoreClickWindow = window
-        menus.show(GEMMenus.items(GEMMenus.titles[i]), below: anchor.offsetBy(dx: 0, dy: GEMChrome.scale), look: .gem)
+        menus.show(GEMMenus.items(titles[i]), below: anchor.offsetBy(dx: 0, dy: GEMChrome.scale), look: .gem)
         openTitle = i
         menus.onDismiss = { [weak self] in self?.openTitle = nil }
     }
 
-    /// VoiceOver: the four titles, each opening its menu.
+    /// VoiceOver: the titles, each opening its menu.
     private var axParts: [AccessibleHotspot] = []
     override func isAccessibilityElement() -> Bool { true }
     override func accessibilityRole() -> NSAccessibility.Role? { .menuBar }
     override func accessibilityChildren() -> [Any]? {
-        axParts = GEMMenus.titles.indices.map { i in
-            AccessibleHotspot.make(in: self, label: GEMMenus.titles[i], rect: Self.titleRect(i), role: .menuBarItem) { [weak self] in self?.open(i) }
+        let titles = titles
+        axParts = titles.indices.map { i in
+            AccessibleHotspot.make(in: self, label: titles[i], rect: rect(i), role: .menuBarItem) { [weak self] in self?.open(i) }
         }
         return axParts
     }

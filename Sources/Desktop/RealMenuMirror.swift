@@ -1,0 +1,202 @@
+import AppKit
+import ApplicationServices
+import SkyLightBridge
+
+/// A theme's own menu bar over the Mac's, kept up while another app is in front: that app's real
+/// menu titles are read through Accessibility (on a queue of their own, never blocking the main
+/// thread), the theme draws them in its style where the real ones sit, and a click presses the
+/// real title so the app's own menu drops beneath. While that menu is open its title is reported
+/// open; when it closes the bar follows the front app again. Without Accessibility, for an app
+/// without menus or on a full-screen Space the bar steps aside for the Mac's. Used by Rhapsody's
+/// menu bar and GEM's.
+final class RealMenuMirror {
+    /// What the bar shows for the app in front.
+    enum Shown { case desktop, menus([RealMenu]), macBar }
+    /// Who has the focus, before any menus are read.
+    enum Front: Equatable { case desktop, macBar, app(pid_t) }
+
+    /// The real title whose menu is open, by its slot (nil once it has closed).
+    var openChanged: (Int?) -> Void = { _ in }
+
+    /// Reads of the front app's menu bar and the poll of an open menu.
+    private let axQueue: DispatchQueue
+    /// AXPress on a menu title answers only once its menu has closed, so it waits apart from the reads.
+    private let pressQueue: DispatchQueue
+    private var pollTimer: Timer?
+    private var polling = false
+    private var refresh: () -> Void = {}
+    private var observers: [NSObjectProtocol] = []
+    private var workspaceObservers: [NSObjectProtocol] = []
+    private var clickMonitor: Any?
+
+    init(_ name: String) {
+        axQueue = DispatchQueue(label: "com.retromac.\(name).ax", qos: .userInitiated)
+        pressQueue = DispatchQueue(label: "com.retromac.\(name).axpress", qos: .userInitiated)
+    }
+
+    /// Calls `refresh` whenever the front app may have changed: activation, launch, quit, a Space
+    /// change, one of RetroMac's windows becoming key, a click into another app, a real menu closing.
+    func start(_ refresh: @escaping () -> Void) {
+        self.refresh = refresh
+        guard observers.isEmpty else { return }
+        let nc = NotificationCenter.default, ws = NSWorkspace.shared.notificationCenter
+        observers = [nc.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { [weak self] _ in self?.refresh() }]
+        workspaceObservers = [NSWorkspace.didActivateApplicationNotification, NSWorkspace.didLaunchApplicationNotification,
+                              NSWorkspace.didTerminateApplicationNotification, NSWorkspace.activeSpaceDidChangeNotification].map {
+            ws.addObserver(forName: $0, object: nil, queue: .main) { [weak self] _ in self?.refresh() }
+        }
+        // A click into another app's window gives the bar that app's menus.
+        clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown]) { [weak self] _ in
+            DispatchQueue.main.async { self?.refresh() }
+        }
+    }
+
+    func stop() {
+        observers.forEach(NotificationCenter.default.removeObserver); observers = []
+        workspaceObservers.forEach(NSWorkspace.shared.notificationCenter.removeObserver); workspaceObservers = []
+        if let m = clickMonitor { NSEvent.removeMonitor(m); clickMonitor = nil }
+        pollTimer?.invalidate(); pollTimer = nil
+        refresh = {}
+    }
+
+    // MARK: - Who is in front
+
+    /// The desktop has the focus with no app in front, with RetroMac in front and one of the theme's
+    /// desktop windows key (`ownDesktopKey`), or with the Finder in front and none of its windows;
+    /// RetroMac's other windows and a full-screen Space get the Mac's bar; any other app its menus.
+    static func classify(front: pid_t?, own: pid_t, ownDesktopKey: Bool, isFinder: Bool,
+                         finderWindowInFront: @autoclosure () -> Bool, fullScreen: @autoclosure () -> Bool) -> Front {
+        guard let front else { return .desktop }
+        if front == own { return ownDesktopKey ? .desktop : .macBar }
+        if isFinder, !finderWindowInFront() { return .desktop }
+        if fullScreen() { return .macBar }
+        return .app(front)
+    }
+
+    /// What the bar should show now; `apply` runs at once for the desktop and the Mac's bar, and
+    /// once the menus are read for an app (dropped if another app came to the front meanwhile).
+    func follow(ownDesktopKey: Bool, apply: @escaping (Shown) -> Void) {
+        let front = NSWorkspace.shared.frontmostApplication
+        let kind = Self.classify(front: front?.processIdentifier, own: getpid(), ownDesktopKey: ownDesktopKey,
+                                 isFinder: front?.bundleIdentifier == "com.apple.finder",
+                                 finderWindowInFront: Self.windowInFront(of: front?.processIdentifier ?? 0),
+                                 fullScreen: NSScreen.screens.first?.displayUUID.map { skb_display_shows_fullscreen_space($0 as CFString) } ?? false)
+        switch kind {
+        case .desktop: apply(.desktop)
+        case .macBar: apply(.macBar)
+        case .app(let pid):
+            let width = NSScreen.screens.first?.frame.width ?? 0
+            axQueue.async {
+                let menus = Self.readMenus(pid: pid, barWidth: width)
+                DispatchQueue.main.async {
+                    guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return }
+                    apply(menus.isEmpty ? .macBar : .menus(menus))   // no menus, or no Accessibility: the Mac's own bar
+                }
+            }
+        }
+    }
+
+    /// Whether the frontmost ordinary window on screen belongs to `pid`.
+    static func windowInFront(of pid: pid_t) -> Bool {
+        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        let top = list.first {
+            ($0[kCGWindowLayer as String] as? Int) == 0 && (($0[kCGWindowAlpha as String] as? Double) ?? 1) > 0
+                && (($0[kCGWindowBounds as String] as? [String: Double])?["Height"] ?? 0) > 40
+        }
+        return (top?[kCGWindowOwnerPID as String] as? Int).map { pid_t($0) == pid } ?? false
+    }
+
+    // MARK: - The real menus
+
+    /// The front app's menu titles (`AXMenuBar`'s children) with where they sit on the bar.
+    private static func readMenus(pid: pid_t, barWidth: CGFloat) -> [RealMenu] {
+        guard AXIsProcessTrusted(), let items = menuBarItems(pid: pid) else { return [] }
+        let raw = items.enumerated().map { slot, item -> RealMenu in
+            var t: CFTypeRef?, p: CFTypeRef?, s: CFTypeRef?
+            var pos = CGPoint(x: -1, y: -1), size = CGSize.zero
+            AXUIElementCopyAttributeValue(item, kAXTitleAttribute as CFString, &t)
+            if AXUIElementCopyAttributeValue(item, kAXPositionAttribute as CFString, &p) == .success, let p { AXValueGetValue(p as! AXValue, .cgPoint, &pos) }
+            if AXUIElementCopyAttributeValue(item, kAXSizeAttribute as CFString, &s) == .success, let s { AXValueGetValue(s as! AXValue, .cgSize, &size) }
+            return RealMenu(slot: slot, title: t as? String ?? "", frame: CGRect(origin: pos, size: size), element: item)
+        }
+        return RealMenu.onBar(raw, barWidth: barWidth)
+    }
+
+    private static func menuBarItems(pid: pid_t) -> [AXUIElement]? {
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.5)   // a busy app must not hold the queue for AX's six seconds
+        var mb: CFTypeRef?, ch: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app, kAXMenuBarAttribute as CFString, &mb) == .success, let mb,
+              CFGetTypeID(mb) == AXUIElementGetTypeID(),
+              AXUIElementCopyAttributeValue(mb as! AXUIElement, kAXChildrenAttribute as CFString, &ch) == .success,
+              let items = ch as? [AXUIElement], !items.isEmpty else { return nil }
+        return items
+    }
+
+    /// Presses the real title at `slot` of `pid`'s menu bar (`element` when already read): its menu opens under the bar.
+    func press(pid: pid_t, slot: Int, element: AXUIElement?) {
+        openChanged(slot)
+        pressQueue.async { [weak self] in
+            guard let items = Self.menuBarItems(pid: pid), slot < items.count else {
+                DispatchQueue.main.async { self?.openChanged(nil) }; return
+            }
+            let item = element ?? items[slot]
+            DispatchQueue.main.async { self?.pollOpenMenu(pid: pid, items: items, since: Date()) }
+            AXUIElementSetMessagingTimeout(item, 0.25)   // the press is delivered; its answer only comes when the menu closes
+            AXUIElementPerformAction(item, kAXPressAction as CFString)
+        }
+    }
+
+    /// While the real menu is open its title is reported open; the user may slide along to the
+    /// next title, so the open one is read each tenth of a second (AXSelected), and when the menu
+    /// has closed the bar follows the front app again, as an app may change its titles from its menus.
+    private func pollOpenMenu(pid: pid_t, items: [AXUIElement], since: Date) {
+        pollTimer?.invalidate()
+        polling = false
+        pollTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] timer in
+            guard let self, !self.polling else { return }
+            self.polling = true
+            self.axQueue.async {
+                let slot = items.firstIndex { item in
+                    var v: CFTypeRef?
+                    return AXUIElementCopyAttributeValue(item, kAXSelectedAttribute as CFString, &v) == .success && (v as? Bool) == true
+                }
+                let menuUp = Self.menuWindowUp(pid: pid)
+                DispatchQueue.main.async {
+                    self.polling = false
+                    guard self.pollTimer === timer else { return }
+                    if let slot { self.openChanged(slot); return }
+                    // A menu takes a moment to come up; and should AX not say which title is open, its window does.
+                    if menuUp || Date().timeIntervalSince(since) < 0.6 { return }
+                    timer.invalidate(); self.pollTimer = nil
+                    self.openChanged(nil)
+                    self.refresh()
+                }
+            }
+        }
+    }
+
+    /// Whether the app has a menu open: one of its windows at the pop-up menu level is on screen.
+    private static func menuWindowUp(pid: pid_t) -> Bool {
+        let level = Int(CGWindowLevelForKey(.popUpMenuWindow))
+        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        return list.contains { $0[kCGWindowLayer as String] as? Int == level && ($0[kCGWindowOwnerPID as String] as? Int).map(pid_t.init) == pid }
+    }
+}
+
+/// One title of the front app's real menu bar: its place among `AXMenuBar`'s children (0 is the
+/// Apple menu), its title and its frame in Accessibility's coordinates (top-left of the main display,
+/// which is where the bar lies, so x on the screen is x on the bar).
+struct RealMenu {
+    let slot: Int
+    let title: String
+    let frame: CGRect
+    var element: AXUIElement? = nil
+
+    /// The titles a bar draws: not the Apple menu (the theme keeps that place), none without a
+    /// title, and only those in the main display's menu bar.
+    static func onBar(_ items: [RealMenu], barWidth: CGFloat) -> [RealMenu] {
+        items.filter { $0.slot > 0 && !$0.title.isEmpty && $0.frame.width > 0 && abs($0.frame.minY) < 1
+            && $0.frame.minX >= 0 && $0.frame.maxX <= barWidth }
+    }
+}

@@ -1,6 +1,5 @@
 import AppKit
 import ApplicationServices
-import SkyLightBridge
 
 /// Rhapsody DR2's menu bar (desktop-16x10-*.png): the coloured apple, the menus and the front
 /// program's icon and name at the right end, over the Mac's menu bar. While the desktop is in
@@ -13,14 +12,8 @@ final class RhapsodyMenuBarController {
     static let shared = RhapsodyMenuBarController()
     private var bar: NSPanel?
     private var observers: [NSObjectProtocol] = []
-    private var workspaceObservers: [NSObjectProtocol] = []
-    private var clickMonitor: Any?
-    /// Reads of the front app's menu bar and the poll of an open menu.
-    private let axQueue = DispatchQueue(label: "com.retromac.rhapsody.ax", qos: .userInitiated)
-    /// AXPress on a menu title answers only once its menu has closed, so it waits apart from the reads.
-    private let pressQueue = DispatchQueue(label: "com.retromac.rhapsody.axpress", qos: .userInitiated)
-    private var pollTimer: Timer?
-    private var polling = false
+    /// The front app's real menus, read and pressed through Accessibility.
+    private let mirror = RealMenuMirror("rhapsody")
 
     func update() {
         guard AppSettings.shared.dockEnabled, !AppSettings.shared.dockOnly, RetroFrameTheme.isRhapsody else { hide(); return }
@@ -29,9 +22,7 @@ final class RhapsodyMenuBarController {
 
     func hide() {
         observers.forEach(NotificationCenter.default.removeObserver); observers = []
-        workspaceObservers.forEach(NSWorkspace.shared.notificationCenter.removeObserver); workspaceObservers = []
-        if let m = clickMonitor { NSEvent.removeMonitor(m); clickMonitor = nil }
-        pollTimer?.invalidate(); pollTimer = nil
+        mirror.stop()
         if bar?.isVisible == true, PlatinumMenuController.shared.isOpen { PlatinumMenuController.shared.dismissAll() }
         bar?.orderOut(nil); bar = nil
     }
@@ -48,19 +39,11 @@ final class RhapsodyMenuBarController {
             b.title = "Menu Bar"   // what VoiceOver calls it
             b.contentView = RhapsodyMenuBarView(frame: .zero)
             bar = b
-            let nc = NotificationCenter.default, ws = NSWorkspace.shared.notificationCenter
             observers = [
-                nc.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in self?.layout() },
-                nc.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { [weak self] _ in self?.followFront() },
+                NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in self?.layout() },
             ]
-            workspaceObservers = [NSWorkspace.didActivateApplicationNotification, NSWorkspace.didLaunchApplicationNotification,
-                                  NSWorkspace.didTerminateApplicationNotification, NSWorkspace.activeSpaceDidChangeNotification].map {
-                ws.addObserver(forName: $0, object: nil, queue: .main) { [weak self] _ in self?.followFront() }
-            }
-            // A click into another app's window gives the bar that app's menus.
-            clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown]) { [weak self] _ in
-                DispatchQueue.main.async { self?.followFront() }
-            }
+            mirror.openChanged = { [weak self] slot in self?.barView?.realOpen = slot }
+            mirror.start { [weak self] in self?.followFront() }
         }
         layout()
         followFront()
@@ -78,23 +61,12 @@ final class RhapsodyMenuBarController {
     /// Space get the Mac's bar.
     func followFront() {
         guard bar != nil else { return }
-        let front = NSWorkspace.shared.frontmostApplication
-        guard let front else { showWorkspace(); return }
-        if front.processIdentifier == getpid() {
-            let key = NSApp.keyWindow
-            if key == nil || key === AppFolderController.shared.window || key === bar { showWorkspace() } else { setBar(false) }
-            return
-        }
-        if front.bundleIdentifier == "com.apple.finder", !GEMDesktopController.windowInFront(of: front.processIdentifier) { showWorkspace(); return }
-        if let uuid = NSScreen.screens.first?.displayUUID, skb_display_shows_fullscreen_space(uuid as CFString) { setBar(false); return }
-        let pid = front.processIdentifier, width = NSScreen.screens.first?.frame.width ?? 0
-        axQueue.async { [weak self] in
-            let menus = Self.readMenus(pid: pid, barWidth: width)
-            DispatchQueue.main.async {
-                guard let self, NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return }
-                if menus.isEmpty { self.setBar(false); return }   // no menus, or no Accessibility: the Mac's own bar
-                self.barView?.appMenus = menus
-                self.setBar(true)
+        let key = NSApp.keyWindow
+        mirror.follow(ownDesktopKey: key == nil || key === AppFolderController.shared.window || key === bar) { [weak self] shown in
+            switch shown {
+            case .desktop: self?.showWorkspace()
+            case .menus(let menus): self?.barView?.appMenus = menus; self?.setBar(true)
+            case .macBar: self?.setBar(false)
             }
         }
     }
@@ -105,31 +77,6 @@ final class RhapsodyMenuBarController {
 
     // MARK: - The real menus
 
-    /// The front app's menu titles (`AXMenuBar`'s children) with where they sit on the bar.
-    private static func readMenus(pid: pid_t, barWidth: CGFloat) -> [RhapsodyRealMenu] {
-        guard AXIsProcessTrusted(), let items = menuBarItems(pid: pid) else { return [] }
-        let raw = items.enumerated().map { slot, item -> RhapsodyRealMenu in
-            var t: CFTypeRef?, p: CFTypeRef?, s: CFTypeRef?
-            var pos = CGPoint(x: -1, y: -1), size = CGSize.zero
-            AXUIElementCopyAttributeValue(item, kAXTitleAttribute as CFString, &t)
-            if AXUIElementCopyAttributeValue(item, kAXPositionAttribute as CFString, &p) == .success, let p { AXValueGetValue(p as! AXValue, .cgPoint, &pos) }
-            if AXUIElementCopyAttributeValue(item, kAXSizeAttribute as CFString, &s) == .success, let s { AXValueGetValue(s as! AXValue, .cgSize, &size) }
-            return RhapsodyRealMenu(slot: slot, title: t as? String ?? "", frame: CGRect(origin: pos, size: size), element: item)
-        }
-        return RhapsodyRealMenu.onBar(raw, barWidth: barWidth)
-    }
-
-    private static func menuBarItems(pid: pid_t) -> [AXUIElement]? {
-        let app = AXUIElementCreateApplication(pid)
-        AXUIElementSetMessagingTimeout(app, 0.5)   // a busy app must not hold the queue for AX's six seconds
-        var mb: CFTypeRef?, ch: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(app, kAXMenuBarAttribute as CFString, &mb) == .success, let mb,
-              CFGetTypeID(mb) == AXUIElementGetTypeID(),
-              AXUIElementCopyAttributeValue(mb as! AXUIElement, kAXChildrenAttribute as CFString, &ch) == .success,
-              let items = ch as? [AXUIElement], !items.isEmpty else { return nil }
-        return items
-    }
-
     /// A click on the apple: the real Apple menu, the first title of the front app's menu bar. RetroMac
     /// has no menu bar of its own (it is an agent), so while it is in front the Finder's serves.
     func pressApple() {
@@ -137,62 +84,13 @@ final class RhapsodyMenuBarController {
         var app = NSWorkspace.shared.frontmostApplication
         if app == nil || app?.processIdentifier == getpid() { app = NSWorkspace.shared.runningApplications.first { $0.bundleIdentifier == "com.apple.finder" } }
         guard let pid = app?.processIdentifier else { return }
-        press(pid: pid, slot: 0, element: nil)
+        mirror.press(pid: pid, slot: 0, element: nil)
     }
 
     /// A click on one of the front app's titles: its real menu opens under ours.
-    func press(_ menu: RhapsodyRealMenu) {
+    func press(_ menu: RealMenu) {
         guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return }
-        press(pid: pid, slot: menu.slot, element: menu.element)
-    }
-
-    private func press(pid: pid_t, slot: Int, element: AXUIElement?) {
-        barView?.realOpen = slot
-        pressQueue.async { [weak self] in
-            guard let items = Self.menuBarItems(pid: pid), slot < items.count else {
-                DispatchQueue.main.async { self?.barView?.realOpen = nil }; return
-            }
-            let item = element ?? items[slot]
-            DispatchQueue.main.async { self?.pollOpenMenu(pid: pid, items: items, since: Date()) }
-            AXUIElementSetMessagingTimeout(item, 0.25)   // the press is delivered; its answer only comes when the menu closes
-            AXUIElementPerformAction(item, kAXPressAction as CFString)
-        }
-    }
-
-    /// While the real menu is open its title is drawn selected; the user may slide along to the
-    /// next title, so the open one is read each tenth of a second (AXSelected), and when the menu
-    /// has closed the titles are read again, as an app may change them from its menus.
-    private func pollOpenMenu(pid: pid_t, items: [AXUIElement], since: Date) {
-        pollTimer?.invalidate()
-        polling = false
-        pollTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] timer in
-            guard let self, !self.polling else { return }
-            self.polling = true
-            self.axQueue.async {
-                let slot = items.firstIndex { item in
-                    var v: CFTypeRef?
-                    return AXUIElementCopyAttributeValue(item, kAXSelectedAttribute as CFString, &v) == .success && (v as? Bool) == true
-                }
-                let menuUp = Self.menuWindowUp(pid: pid)
-                DispatchQueue.main.async {
-                    self.polling = false
-                    guard self.pollTimer === timer else { return }
-                    if let slot { self.barView?.realOpen = slot; return }
-                    // A menu takes a moment to come up; and should AX not say which title is open, its window does.
-                    if menuUp || Date().timeIntervalSince(since) < 0.6 { return }
-                    timer.invalidate(); self.pollTimer = nil
-                    self.barView?.realOpen = nil
-                    self.followFront()
-                }
-            }
-        }
-    }
-
-    /// Whether the app has a menu open: one of its windows at the pop-up menu level is on screen.
-    private static func menuWindowUp(pid: pid_t) -> Bool {
-        let level = Int(CGWindowLevelForKey(.popUpMenuWindow))
-        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
-        return list.contains { $0[kCGWindowLayer as String] as? Int == level && ($0[kCGWindowOwnerPID as String] as? Int).map(pid_t.init) == pid }
+        mirror.press(pid: pid, slot: menu.slot, element: menu.element)
     }
 
     private func setBar(_ up: Bool) {
@@ -204,22 +102,8 @@ final class RhapsodyMenuBarController {
     }
 }
 
-/// One title of the front app's real menu bar: its place among `AXMenuBar`'s children (0 is the
-/// Apple menu), its title and its frame in Accessibility's coordinates (top-left of the main display,
-/// which is where the bar lies, so x on the screen is x on the bar).
-struct RhapsodyRealMenu {
-    let slot: Int
-    let title: String
-    let frame: CGRect
-    var element: AXUIElement? = nil
-
-    /// The titles the bar draws: not the Apple menu (the apple stays ours), none without a title,
-    /// and only those in the main display's menu bar.
-    static func onBar(_ items: [RhapsodyRealMenu], barWidth: CGFloat) -> [RhapsodyRealMenu] {
-        items.filter { $0.slot > 0 && !$0.title.isEmpty && $0.frame.width > 0 && abs($0.frame.minY) < 1
-            && $0.frame.minX >= 0 && $0.frame.maxX <= barWidth }
-    }
-}
+/// Rhapsody's name for the shared `RealMenu`.
+typealias RhapsodyRealMenu = RealMenu
 
 /// The Workspace Manager's menus. File and Edit act on what is selected, View offers the one view
 /// there is, Window the theme's own windows, Help the theme's Read Me. Tools and Services carry
@@ -266,7 +150,7 @@ final class RhapsodyMenuBarView: NSView {
     private(set) var openTitle: Int? { didSet { needsDisplay = true } }
     static let appMenu = -1, apple = -2
     /// The front app's real menus, drawn in place of the Workspace's; nil while the desktop is in front.
-    var appMenus: [RhapsodyRealMenu]? { didSet { needsDisplay = true } }
+    var appMenus: [RealMenu]? { didSet { needsDisplay = true } }
     /// The real menu bar slot whose menu is open (0 the Apple menu), drawn selected.
     var realOpen: Int? { didSet { if realOpen != oldValue { needsDisplay = true } } }
     override var isFlipped: Bool { true }
