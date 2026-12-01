@@ -131,6 +131,58 @@ final class AtariTOSTests: XCTestCase {
         XCTAssertTrue(GEMDesktopView.layout(["apps"], saved: [:], columns: 8, rows: 6).cells["apps"]! == (0, 0), "a new screen: top left")
     }
 
+    /// The screens make one desktop: a click on one screen's desk clears the others' selection,
+    /// and the File menu acts on the desk that holds one.
+    func testSelectionIsOnOneScreenAtATime() {
+        let main = GEMDesktopView(frame: NSRect(x: 0, y: 0, width: 640, height: 400))
+        let second = GEMDesktopView(frame: NSRect(x: 0, y: 0, width: 640, height: 400))
+        second.displayID = "UUID-B"
+        XCTAssertNil(GEMDesktopController.selectedDesk(in: [main, second]))
+        main.selection = ["apps"]
+        XCTAssertTrue(GEMDesktopController.selectedDesk(in: [main, second]) === main)
+        GEMDesktopController.deselect([main, second], except: second)
+        second.selection = ["app:/Applications/A.app"]
+        XCTAssertTrue(main.selection.isEmpty, "selecting on the second screen deselects the main one")
+        XCTAssertTrue(GEMDesktopController.selectedDesk(in: [main, second]) === second)
+        GEMDesktopController.deselect([main, second], except: main)
+        XCTAssertNil(GEMDesktopController.selectedDesk(in: [main, second]), "a click on the main desk's background clears it")
+    }
+
+    /// An app dropped on another screen's desk is pinned there by display UUID, with its place;
+    /// it survives saving, shows dimmed while its disk is away, and goes from that screen alone.
+    func testPinsLiveOnTheirScreen() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("gempins-\(UUID().uuidString)")
+        defer { try? fm.removeItem(at: root) }
+        let tool = root.appendingPathComponent("Tool.app"), away = URL(fileURLWithPath: "/Volumes/NotHere-\(UUID().uuidString)/Away.app")
+        try fm.createDirectory(at: tool, withIntermediateDirectories: true)
+        var custom = DesktopStore.ThemeCustom()
+        GEMDesktopView.pinning([tool, away, root.appendingPathComponent("notes.txt")], display: "UUID-B", at: (3, 2), in: &custom)
+        GEMDesktopView.pinning([tool], display: "UUID-B", at: nil, in: &custom)
+        GEMDesktopView.pinning([tool], display: nil, at: nil, in: &custom)
+        XCTAssertEqual(custom.added.count, 3, "once per screen, documents not pinned")
+
+        let reloaded = try JSONDecoder().decode(DesktopStore.ThemeCustom.self, from: JSONEncoder().encode(custom))
+        let onB = GEMDesktopView.pins(reloaded.added, display: "UUID-B")
+        XCTAssertEqual(onB.map(\.id), ["app:" + tool.path, "app:" + away.path])
+        XCTAssertEqual(onB.map(\.missing), [false, true], "not reachable while its disk is away")
+        XCTAssertEqual(GEMDesktopView.pins(reloaded.added, display: nil).map(\.id), ["app:" + tool.path])
+        XCTAssertTrue(GEMDesktopView.pins(reloaded.added, display: "UUID-C").isEmpty)
+
+        let placesB = GEMDesktopView.positions(reloaded.positions, display: "UUID-B")
+        XCTAssertEqual(placesB["app:" + tool.path], [3, 2])
+        let l = GEMDesktopView.layout(["apps"] + onB.map(\.id), saved: placesB, columns: 8, rows: 6)
+        XCTAssertTrue(l.cells["app:" + tool.path]! == (3, 2)); XCTAssertTrue(l.cells["apps"]! == (0, 0))
+        let main = GEMDesktopView.layout(["apps", "app:" + tool.path], saved: GEMDesktopView.positions(reloaded.positions, display: nil), columns: 8, rows: 6)
+        XCTAssertTrue(main.cells["app:" + tool.path]! == (7, 0), "the main desk's pin of the same app keeps its own place")
+
+        var removed = reloaded
+        GEMDesktopView.unpinning([tool.path], display: "UUID-B", in: &removed)
+        XCTAssertEqual(GEMDesktopView.pins(removed.added, display: "UUID-B").map(\.id), ["app:" + away.path])
+        XCTAssertEqual(GEMDesktopView.pins(removed.added, display: nil).map(\.id), ["app:" + tool.path], "the main screen's pin stays")
+        XCTAssertNil(removed.positions["app:\(tool.path)@UUID-B"])
+    }
+
     /// Apps in vendor folders however they nest (to the scan's depth), none inside a package, a
     /// link and an installed copy once; a located folder joins; namesakes say where they are.
     func testAppsScanFindsEachAppOnce() throws {

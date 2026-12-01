@@ -218,6 +218,7 @@ struct DockThemeConfig: Codable {
         var gridX: Int? = nil        // Column position (0-based, from right)
         var gridY: Int? = nil        // Row position (0-based, from top)
         var anchor: String? = nil    // "middle": rows counted from the screen's vertical middle (Rhapsody's launchers)
+        var display: String? = nil   // A pin on another screen's desktop, by its display UUID (Atari TOS); nil: the main screen
     }
 
     struct DockStyle: Codable {

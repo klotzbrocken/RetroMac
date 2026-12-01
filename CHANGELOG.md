@@ -107,6 +107,9 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### Fixed
 
+- **Atari TOS 4.04 on further screens:** File › Open, Show Info and Remove Desktop Icon act on the
+  icons selected there, one selection spans all screens, and programs dropped from the Finder or APPS
+  onto another screen's desk are pinned there, their place kept per display.
 - **Atari TOS 4.04: GEM's menu bar stays** when another program is in front: Desk, then that
   program's own menus in GEM's font where the real titles are; a click opens the real menu, its title
   inverted while open. Without Accessibility or on a full-screen Space the Mac's bar takes over.

@@ -201,16 +201,30 @@ final class GEMDesktopController {
 
     // MARK: Actions the menus share
 
+    /// Every screen's desktop, the main one first.
+    private var desks: [GEMDesktopView] { ([desk].compactMap { $0 } + extraDesks).compactMap { $0.contentView as? GEMDesktopView } }
+
+    /// The desktop whose selected icons the File and Options menus act on. The screens make one
+    /// desktop, so at most one of them holds a selection.
+    var selectedDesk: GEMDesktopView? { Self.selectedDesk(in: desks) }
+    static func selectedDesk(in desks: [GEMDesktopView]) -> GEMDesktopView? { desks.first { !$0.selection.isEmpty } }
+
+    /// A click on one screen's desktop clears the selection on the others, as on one desktop.
+    func deskClicked(_ view: GEMDesktopView) { Self.deselect(desks, except: view) }
+    static func deselect(_ desks: [GEMDesktopView], except view: GEMDesktopView) {
+        for d in desks where d !== view && !d.selection.isEmpty { d.selection = [] }
+    }
+
     /// The item a File command acts on: the APPS window's selection when it is in front, else the desktop's.
     func selectedURLsAndItems() -> (apps: [GEMApp], desk: [GEMDesktopView.Item]) {
         if let w = GEMAppsWindowController.shared.view, w.window?.isKeyWindow == true, let app = w.selectedApp { return ([app], []) }
-        return ([], deskView?.selectedItems ?? [])
+        return ([], selectedDesk?.selectedItems ?? [])
     }
 
     func openSelection() {
         let s = selectedURLsAndItems()
         s.apps.forEach(GEMApps.open)
-        s.desk.forEach { deskView?.open($0) }
+        s.desk.forEach { selectedDesk?.open($0) }
     }
 
     func showInfo() {
@@ -387,7 +401,7 @@ enum GEMMenus {
         default:
             let pinned = sel.desk.contains { if case .app = $0.kind { return true }; return false }
             return [.action("Install Application...") { c.installApplication() },
-                    .action("Remove Desktop Icon", dimmed: !pinned) { c.deskView?.unpinSelected() },
+                    .action("Remove Desktop Icon", dimmed: !pinned) { c.selectedDesk?.unpinSelected() },
                     .separator(),
                     .action("Desktop Configuration...") { GEMDialog.desktopConfiguration() },
                     .action("Save Desktop") { c.deskView?.save() },
@@ -518,14 +532,15 @@ final class GEMDesktopView: GEMView {
 
     /// The bar's height in units; the first row starts a little under it.
     var top: CGFloat = GEMChrome.barHeight
-    /// Another screen's desktop, by its display UUID: APPS alone, its place kept per display (P2a).
+    /// Another screen's desktop, by its display UUID: APPS and the apps pinned there, their places kept per display (P2a).
     var displayID: String?
     static let margin: CGFloat = 4
     private(set) var items: [Item] = []
     private var cells: [String: (c: Int, r: Int)] = [:]
     /// Pins that found no cell: the More icon offers them.
     private(set) var overflow: [Item] = []
-    private var selection: Set<String> = [] { didSet { needsDisplay = true } }
+    /// The selected icons' ids; `GEMDesktopController` keeps them on one screen's desktop at a time.
+    var selection: Set<String> = [] { didSet { needsDisplay = true } }
     private var custom = DesktopStore.ThemeCustom()
     private var themeKey: String { ThemeManager.shared.activeTheme?.config.settingsKey ?? "gem" }
     private var images: [String: NSImage] = [:]
@@ -551,7 +566,7 @@ final class GEMDesktopView: GEMView {
     var rows: Int { max(2, Int((bounds.height - top - 2 * Self.margin) / GEMChrome.cellH)) }
 
     /// SYSTEM (C) and APPS (D), then the mounted volumes, TRASH, and the apps the user pinned; on
-    /// another screen's desktop (`displayID` set) APPS alone.
+    /// another screen's desktop (`displayID` set) APPS and the apps pinned on that screen.
     func reload() {
         custom = DesktopStore.load(theme: themeKey)
         var list = [Item(id: "apps", name: "APPS", kind: .apps, letter: "D")]
@@ -562,14 +577,8 @@ final class GEMDesktopView: GEMView {
                 list.append(Item(id: "vol:" + v.path, name: v.lastPathComponent, kind: .volume(v), letter: n < letters.count ? letters[n] : nil))
             }
             list.append(Item(id: "trash", name: "TRASH", kind: .trash, letter: nil))
-            for e in custom.added where e.type == "app" {
-                guard let path = e.path else { continue }
-                // A pin on a disk that is away stays, dimmed (P2b); one deleted from a disk that is here goes.
-                let away = !FileManager.default.fileExists(atPath: path)
-                guard !away || Self.onAbsentVolume(path) else { continue }
-                list.append(Item(id: "app:" + path, name: e.name, kind: .app(URL(fileURLWithPath: path)), letter: nil, missing: away))
-            }
         }
+        list += Self.pins(custom.added, display: displayID)
         let placed = Self.layout(list.map(\.id), saved: Self.positions(custom.positions, display: displayID), columns: columns, rows: rows)
         cells = placed.cells
         overflow = list.filter { placed.overflow.contains($0.id) }
@@ -627,6 +636,39 @@ final class GEMDesktopView: GEMView {
         return (out, overflow.sorted { order[$0, default: 0] < order[$1, default: 0] })
     }
 
+    /// The apps pinned on one screen's desktop. A pin on a disk that is away stays, dimmed (P2b);
+    /// one deleted from a disk that is here goes.
+    static func pins(_ added: [DockThemeConfig.DesktopIconEntry], display: String?) -> [Item] {
+        added.compactMap { e in
+            guard e.type == "app", e.display == display, let path = e.path else { return nil }
+            let away = !FileManager.default.fileExists(atPath: path)
+            guard !away || onAbsentVolume(path) else { return nil }
+            return Item(id: "app:" + path, name: e.name, kind: .app(URL(fileURLWithPath: path)), letter: nil, missing: away)
+        }
+    }
+
+    /// The apps among `urls` pinned on one screen's desktop, each once there, at `cell` when one is given.
+    static func pinning(_ urls: [URL], display: String?, at cell: (c: Int, r: Int)?, in custom: inout DesktopStore.ThemeCustom) {
+        for url in urls where url.pathExtension == "app" {
+            let path = url.path
+            guard !custom.added.contains(where: { $0.path == path && $0.display == display }) else { continue }
+            let name = FileManager.default.displayName(atPath: path).replacingOccurrences(of: ".app", with: "")
+            var e = DockThemeConfig.DesktopIconEntry(name: name, icon: "", type: "app")
+            e.path = path; e.display = display
+            custom.added.append(e)
+            if let cell { custom.positions[key("app:" + path, display: display)] = [CGFloat(cell.c), CGFloat(cell.r)] }
+        }
+    }
+
+    /// Remove Desktop Icon on one screen's desktop: the pins and their places there go, the apps stay (D2).
+    static func unpinning(_ paths: Set<String>, display: String?, in custom: inout DesktopStore.ThemeCustom) {
+        custom.added.removeAll { $0.display == display && paths.contains($0.path ?? "") }
+        for p in paths { custom.positions[key("app:" + p, display: display)] = nil }
+    }
+
+    /// The stored key of an icon's place: its id on the main desktop, "<id>@<display UUID>" on another screen's.
+    static func key(_ id: String, display: String?) -> String { display.map { id + "@" + $0 } ?? id }
+
     func save() {
         custom = DesktopStore.load(theme: themeKey)   // the other screens' desktops keep their places in it too
         custom.positions = Self.storing(cells, in: custom.positions, display: displayID)
@@ -641,7 +683,7 @@ final class GEMDesktopView: GEMView {
     }
 
     /// The saved places of one screen's desktop: the main one's under the icon's id, another
-    /// screen's APPS under "apps@<display UUID>".
+    /// screen's under "<id>@<display UUID>". The main desktop's ids never match another's keys.
     static func positions(_ stored: [String: [CGFloat]], display: String?) -> [String: [CGFloat]] {
         guard let display else { return stored.filter { !$0.key.hasPrefix("apps@") } }
         return Dictionary(uniqueKeysWithValues: stored.compactMap { k, v in k.hasSuffix("@" + display) ? (String(k.dropLast(display.count + 1)), v) : nil })
@@ -651,20 +693,14 @@ final class GEMDesktopView: GEMView {
     /// a disk that is away, a volume ejected, another screen's APPS) keeps the place it had.
     static func storing(_ cells: [String: (c: Int, r: Int)], in stored: [String: [CGFloat]], display: String?) -> [String: [CGFloat]] {
         var out = stored
-        for (id, cell) in cells where id != "more" { out[display.map { id + "@" + $0 } ?? id] = [CGFloat(cell.c), CGFloat(cell.r)] }
+        for (id, cell) in cells where id != "more" { out[key(id, display: display)] = [CGFloat(cell.c), CGFloat(cell.r)] }
         return out
     }
 
     func pin(_ urls: [URL], near cell: (c: Int, r: Int)?) {
-        for url in urls where url.pathExtension == "app" {
-            let path = url.path
-            guard !custom.added.contains(where: { $0.path == path }) else { continue }
-            let name = FileManager.default.displayName(atPath: path).replacingOccurrences(of: ".app", with: "")
-            var e = DockThemeConfig.DesktopIconEntry(name: name, icon: "", type: "app")
-            e.path = path
-            custom.added.append(e)
-            if let cell, !cells.values.contains(where: { $0 == cell }) { custom.positions["app:" + path] = [CGFloat(cell.c), CGFloat(cell.r)] }
-        }
+        custom = DesktopStore.load(theme: themeKey)   // another screen's desktop may have pinned since
+        let free = cell.flatMap { c in cells.values.contains { $0 == c } ? nil : c }
+        Self.pinning(urls, display: displayID, at: free, in: &custom)
         DesktopStore.save(custom, theme: themeKey)
         reload()
     }
@@ -673,8 +709,8 @@ final class GEMDesktopView: GEMView {
     func unpinSelected() {
         let paths = Set(selectedItems.compactMap { $0.appURL?.path })
         guard !paths.isEmpty else { return }
-        custom.added.removeAll { paths.contains($0.path ?? "") }
-        for p in paths { custom.positions["app:" + p] = nil }
+        custom = DesktopStore.load(theme: themeKey)
+        Self.unpinning(paths, display: displayID, in: &custom)
         DesktopStore.save(custom, theme: themeKey)
         reload()
         save()
@@ -763,6 +799,7 @@ final class GEMDesktopView: GEMView {
 
     override func mouseDown(with event: NSEvent) {
         GEMDesktopController.shared.desktopClicked()
+        GEMDesktopController.shared.deskClicked(self)
         let p = convert(event.locationInWindow, from: nil)
         let shift = event.modifierFlags.contains(.shift)
         if let item = hit(p) {
@@ -817,7 +854,6 @@ final class GEMDesktopView: GEMView {
     }
     override func draggingEntered(_ info: NSDraggingInfo) -> NSDragOperation { draggingUpdated(info) }
     override func draggingUpdated(_ info: NSDraggingInfo) -> NSDragOperation {
-        guard displayID == nil else { return [] }   // pins live on the main screen's desktop
         let p = convert(info.draggingLocation, from: nil)
         if let t = hit(p), t.kind == .trash {
             // APPS lists the installed apps, it holds no files of its own: an app dragged out of
@@ -834,7 +870,7 @@ final class GEMDesktopView: GEMView {
         let p = convert(info.draggingLocation, from: nil)
         let urls = fileURLs(info)
         dropTarget = nil
-        guard !urls.isEmpty, displayID == nil else { return false }
+        guard !urls.isEmpty else { return false }
         if let t = hit(p), t.kind == .trash {
             guard !(info.draggingSource is GEMAppsView) else { return false }
             // Into the Mac's own trash, where it can be put back from; TOS asked first, so does this.
