@@ -169,6 +169,7 @@ enum BuiltinShaders {
         "water-damage": waterDamageShader,
         "lcd-broken": lcdBrokenShader,
         "crt-damage": crtDamageShader,
+        "crt-damage-broken": crtBrokenShader,
     ]
 
     // MARK: - CRT Mattias — RetroMac's own take on Mattias' Shadertoy CRT look
@@ -456,7 +457,10 @@ enum BuiltinShaders {
 
     // MARK: - CRT Damage — a failing tube (reads the screen)
 
-    private static let crtDamageShader = """
+    private static let crtDamageShader = "#define RED_GUN float3(0.22, 1.03, 1.0)\n" + crtDamageBody
+    /// The same failing tube with all three guns working: the damage without the cyan cast.
+    private static let crtBrokenShader = "#define RED_GUN float3(1.0)\n" + crtDamageBody
+    private static let crtDamageBody = """
     fragment float4 fragment_main(
         VertexOut in [[stage_in]],
         constant Uniforms& uniforms [[buffer(0)]],
@@ -491,8 +495,8 @@ enum BuiltinShaders {
         float3 ghost = source.sample(s, ud - float2(0.0, 2.6) * lu).rgb;
         color = mix(color, ghost, 0.3);
 
-        // The red gun is nearly gone, which leaves the picture cyan.
-        color *= float3(0.22, 1.03, 1.0);
+        // The red gun is nearly gone, which leaves the picture cyan (not in Broken CRT).
+        color *= RED_GUN;
 
         // A thin dark line across the glass, lighter along its upper side.
         float aspect = outSize.x / outSize.y;

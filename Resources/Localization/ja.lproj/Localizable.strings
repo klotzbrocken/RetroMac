@@ -1736,3 +1736,4 @@
 "Whole screen only" = "画面全体のみ";
 "Blur Busters’ rolling CRT scan with phosphor fade — sharper motion on 100 Hz and faster displays, flickers like a tube" = "Blur BustersによるCRTの走査と蛍光体の残光を再現。100 Hz以上のディスプレイで動きがくっきりし、ブラウン管のようにちらつきます";
 "Broken Screens" = "壊れた画面";
+"Failing tube without the colour cast — misconvergence with a ghost image, a line across the glass" = "色かぶりのない故障したブラウン管。色ずれとゴースト、ガラスを横切る線";

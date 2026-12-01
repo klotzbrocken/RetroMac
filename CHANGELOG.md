@@ -7,15 +7,15 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### New
 
-- **Five new Premium shaders.** Water Damage (liquid creeping into the panel at one corner: a
+- **Six new Premium shaders.** Water Damage (liquid creeping into the panel at one corner: a
   dim sheet, a capillary tongue along the bezel, a bright reservoir and drying deposits, as a Lite
   overlay drawn once), Broken LCD (zones of
   dead and coloured columns, a pink stripe, stuck pixels), CRT Damage (a weak red gun,
-  misconvergence with a ghost image, a line across the glass), all three drawn after photos of real
-  defects; CRT Mattias, RetroMac's own take on Mattias' Shadertoy CRT look; and the CRT Beam
+  misconvergence with a ghost image, a line across the glass) and Broken CRT (the same tube without
+  the cyan cast), drawn after photos of real defects; CRT Mattias, RetroMac's own take on Mattias' Shadertoy CRT look; and the CRT Beam
   Simulator, Blur Busters' rolling scan with phosphor fade by way of ShaderBeam, for sharper motion
   on fast displays: a 60 Hz tube from 120 Hz up, a 50 Hz one on 100 Hz monitors (greyed out on
-  60 Hz screens, where it falls back to CRT Lite). The four broken screens have their own group.
+  60 Hz screens, where it falls back to CRT Lite). The five broken screens have their own group.
 - **Atari TOS 4.04: a full desktop keeps SYSTEM, APPS and TRASH** and puts volumes behind More…,
   which is also in the File menu; a pinned program on an ejected disk stays, dimmed and not reachable,
   until the disk returns; every other screen gets the GEM desktop with its own APPS icon, and APPS

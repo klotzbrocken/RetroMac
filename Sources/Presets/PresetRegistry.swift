@@ -104,6 +104,7 @@ enum PresetRegistry {
             PresetInfo(id: "water-damage", displayName: "Water Damage", description: "Liquid creeping in at one corner — a dim sheet, a capillary tongue along the bezel, a bright reservoir, drying deposits"),
             PresetInfo(id: "lcd-broken", displayName: "Broken LCD", description: "Cracked panel — zones of dead and coloured columns, a pink stripe, stuck pixels"),
             PresetInfo(id: "crt-damage", displayName: "CRT Damage", description: "Failing tube — weak red gun, misconvergence with a ghost image, a line across the glass"),
+            PresetInfo(id: "crt-damage-broken", displayName: "Broken CRT", description: "Failing tube without the colour cast — misconvergence with a ghost image, a line across the glass"),
         ]),
                         (.webcam, [
             PresetInfo(id: "late-night-crt", displayName: "Late Night CRT", description: "Warm 90s late-night TV studio"),

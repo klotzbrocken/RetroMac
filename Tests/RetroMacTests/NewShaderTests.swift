@@ -7,7 +7,7 @@ import Metal
 /// stain stays on its side" are promises a user relies on to keep working through the effect.
 final class NewShaderTests: XCTestCase {
 
-    static let newIDs = ["crt-mattias-style", "water-damage", "lcd-broken", "crt-damage"]
+    static let newIDs = ["crt-mattias-style", "water-damage", "lcd-broken", "crt-damage", "crt-damage-broken"]
 
     private var device: MTLDevice!
     private var renderer: RetroRenderer!
@@ -93,6 +93,8 @@ final class NewShaderTests: XCTestCase {
         let i = (tex.height / 3 * tex.width + tex.width / 2) * 4
         XCTAssertLessThan(out[i], 110, "red should be mostly gone on white")
         XCTAssertGreaterThan(out[i + 1], 200, "green should survive")
+        let broken = try render("crt-damage-broken", tex, intensity: 1)
+        XCTAssertGreaterThan(broken[i], 200, "Broken CRT keeps the red: no cyan cast")
     }
 
     func testNewShadersArePremium() {
@@ -107,7 +109,7 @@ final class NewShaderTests: XCTestCase {
     func testLiteListsAgree() {
         let registry = PresetRegistry.liteIDs
         XCTAssertEqual(Set(PresetRegistry.categorizedPresets.first { $0.0 == .broken }?.1.map(\.id) ?? []),
-                       ["lcd-broken-lite", "water-damage", "lcd-broken", "crt-damage"], "the broken screens have their own group")
+                       ["lcd-broken-lite", "water-damage", "lcd-broken", "crt-damage", "crt-damage-broken"], "the broken screens have their own group")
         XCTAssertTrue(registry.contains("water-damage"))
         XCTAssertTrue(registry.contains("lcd-macbook"))
         XCTAssertEqual(AppDelegate.litePresetIDs, registry)
