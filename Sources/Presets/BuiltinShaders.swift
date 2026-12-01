@@ -314,6 +314,28 @@ enum BuiltinShaders {
         float light = 0.07*tongue + 0.19*reservoir;
         float scatter = 0.027*outer + 0.030*tongue + 0.052*reservoir;
 
+        // The corner, as in the photos: crisp darker lines on two fronts, a mottled darker band
+        // just above the reservoir with short colour streaks hanging from it, and ragged grey
+        // islands of every size inside the reservoir, densest along its front.
+        float edgeMask = 1.0 - smoothstep(0.54, 0.64, h);
+        float outerLine = (1.0 - smoothstep(0.6 * px, 2.0 * px, abs(outerDistance - 0.002))) * edgeMask;
+        float resLine = (1.0 - smoothstep(0.6 * px, 2.2 * px, abs(reservoirDistance - 0.003)))
+                      * (1.0 - smoothstep(0.30, 0.38, h));
+        float bandIn = smoothstep(-px, px, reservoirDistance + 0.045) * (1.0 - smoothstep(-px, px, reservoirDistance))
+                     * (1.0 - smoothstep(0.34, 0.42, h));
+        float blotch = grain(p * float2(48.0, 30.0)) * 0.6 + grain(p * 150.0) * 0.4;
+        float band = bandIn * (0.55 + 0.45 * step(0.5, blotch));
+        float isl = grain(p * float2(64.0, 46.0)) * 0.5 + grain(p * 170.0) * 0.32 + grain(p * 430.0) * 0.18;
+        float front = exp(-max(reservoirDistance, 0.0) / 0.035);
+        float islandsIn = step(0.66 - 0.10 * front, isl) * reservoir;
+        float col = floor(in.position.x / max(1.0, u.outputSize.y / 600.0));
+        float ch = ingressHash(float2(col, 7.0));
+        float len = 0.015 + 0.06 * ingressHash(float2(col, 8.0));
+        // From the top of the band down into the reservoir, `len` long.
+        float streak = step(0.86, ch) * step(-0.045, reservoirDistance) * step(reservoirDistance, len - 0.045)
+                     * (1.0 - smoothstep(0.30, 0.36, h));
+        float3 streakTint = ch > 0.95 ? float3(0.75, 1.0, 0.70) : ch > 0.905 ? float3(1.0, 0.62, 0.92) : float3(0.95, 0.55, 0.70);
+
         // Drawn as an overlay without reading the screen, so it can be drawn once: the light
         // loss is black laid over at that opacity (exactly the multiplication), the scattered
         // light and the pooled backlight are warm white laid over it. shortcut: the pooled
@@ -321,6 +343,9 @@ enum BuiltinShaders {
         float3 P = float3(0.0);
         float A = 0.0;
         ingressOver(P, A, float3(0.0), saturate(veil + residue * 0.32) * strength);
+        ingressOver(P, A, float3(0.0), saturate(band * 0.08 + outerLine * 0.16 + resLine * 0.20
+                                                + islandsIn * 0.26) * strength);
+        ingressOver(P, A, streakTint, streak * 0.20 * strength);
         ingressOver(P, A, float3(1.0, 0.98, 0.91), scatter * strength);
         ingressOver(P, A, float3(1.0, 0.96, 0.80), light * 0.5 * strength);
 
