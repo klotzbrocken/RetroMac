@@ -97,7 +97,8 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 - **Rhapsody DR2's menu bar stays** when another program is in front and shows that program's own
   menus in Rhapsody's grey, each opening the program's real menu beneath its title, drawn in navy
   while it is open.
-- **Longhorn's Read Me** is short: what build 4051 was, and how to use its Start menu and Sidebar.
+- **Longhorn's Read Me** is tighter: build 4051's story and name, how its Start menu and Sidebar work
+  in RetroMac, and two things worth knowing.
 - **Longhorn's Explorer** wears Slate instead of XP's blue: the graphite title bar and frame, the plum
   band of 4051's Explorer behind the menus, toolbar and address, a white task pane with dark grey
   links and the cream selection, measured off a 4051 screenshot.
