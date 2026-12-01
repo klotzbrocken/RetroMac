@@ -112,6 +112,29 @@
   body.theme-winxp .it.selected svg,body.theme-winxp .it.selected img{filter:brightness(.82) sepia(.4) hue-rotate(180deg);}
   body.theme-winxp .menu,body.theme-winxp #ctx{background:#fff;border:1px solid #aca899;box-shadow:2px 2px 3px rgba(0,0,0,.3);}
   body.theme-winxp .mi:hover:not(.dis){background:#316ac5;color:#fff;}
+  /* ===== Longhorn 4051: Slate over the XP look (body.slate, from RetroFrameTheme.widgetThemeJS) =====
+     Measured off 4051's Explorer (Lastenheft 17, 4051-5.jpg): the plum command band, dark at both ends,
+     the white left pane with dark grey text and a #C0C7BF rule, light column heads, the cream selection.
+     Menu highlights take the Slate Start menu's amber with black text, edges its graphite. */
+  body.slate.theme-winxp .frame,body.slate.theme-winxp .status{background:#F0F1F3;}
+  body.slate.theme-winxp .menubar,body.slate.theme-winxp #toolbar,body.slate.theme-winxp .addr{color:#fff;border-bottom:0;box-shadow:none;
+    background:linear-gradient(90deg,#260B2A,#4B2D4F 28%,#69476A 50%,#543557 64%,#3E1F41 82%,#1F071D);}
+  body.slate.theme-winxp .menubar .m.open,body.slate.theme-winxp .mi:hover:not(.dis){background:#EFB27B;color:#000;}
+  body.slate.theme-winxp .menu,body.slate.theme-winxp #ctx{border-color:#383E40;}
+  body.slate.theme-winxp .tbtn:hover:not(.dis){border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.16);}
+  body.slate.theme-winxp .sep{background:rgba(255,255,255,.3);}
+  body.slate.theme-winxp input,body.slate.theme-winxp select,body.slate.theme-winxp .main{border-color:#7F8486;}
+  body.slate.theme-winxp button{border-color:#383E40;background:linear-gradient(180deg,#FDFDFD,#ECEDED 45%,#D6D9DA);}
+  body.slate.theme-winxp .side{background:#fff;border-right:1px solid #C0C7BF;}
+  body.slate.theme-winxp .xpbox h3{color:#403C3D;background:none;border-bottom:1px solid #DED6C2;}
+  body.slate.theme-winxp .xpbox div{background:#fff;}
+  body.slate.theme-winxp .xpbox a{color:#403C3D;}
+  body.slate.theme-winxp .xpbox a:hover{color:#654263;}
+  body.slate.theme-winxp .status{border-top-color:#C0C7BF;}
+  body.slate.theme-winxp .status span{border-right-color:#C0C7BF;}
+  body.slate.theme-winxp .dhead span{background:linear-gradient(#EEF2FD,#F4F2F3);box-shadow:inset -1px 0 0 #DBE0DC,inset 0 -1px 0 #DBE0DC;}
+  body.slate.theme-winxp .it.selected .nm{background:#F7ECD0;color:#000;outline:1px solid #DED6CB;}
+  body.slate.theme-winxp .it.selected svg,body.slate.theme-winxp .it.selected img{filter:none;}
   /* ===== shared ===== */
   .frame{flex:1;display:flex;flex-direction:column;min-height:0;}
   .menubar .m{position:relative;padding:2px 7px;}

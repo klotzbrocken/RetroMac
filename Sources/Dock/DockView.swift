@@ -3194,6 +3194,9 @@ final class DockView: NSView {
                                     operation: .sourceOver, fraction: 1.0,
                                     respectFlipped: true,
                                     hints: [.interpolation: NSImageInterpolation.high.rawValue])
+                    if RetroFrameTheme.isLonghorn {
+                        Self.drawSlateFlag(in: btnRect, hover: startButtonHovered && !startButtonDown, pressed: startButtonDown)
+                    }
                 } else {
                     // Authentic XP Luna green start button: glossy, rounded pill, hover-lift.
                     var gTop = theme.dock.startButtonGradientTop.map { NSColor.fromHex($0) }
@@ -4798,6 +4801,45 @@ final class DockView: NSView {
     }
 
     // MARK: - Start Button
+
+    /// Longhorn's flag, drawn at screen resolution over start_slate.png (imageres 1156 with its flag
+    /// taken out): 1156's flag is 13 pixels, three times blown up it was a blur. Panes and colours are
+    /// measured off 1156 in its 74 × 23 pixels (y down): each pane a quad with its light stripe; hover
+    /// lightens it 18 % towards white and pressed darkens it to 75 %, as 1157 and 1158 do.
+    static func drawSlateFlag(in r: NSRect, hover: Bool, pressed: Bool) {
+        let sx = r.width / 74, sy = r.height / 23
+        func pt(_ x: CGFloat, _ y: CGFloat) -> NSPoint { NSPoint(x: r.minX + x * sx, y: r.maxY - y * sy) }
+        func tone(_ hex: String) -> NSColor {
+            let c = NSColor.fromHex(hex)
+            return pressed ? (c.shadow(withLevel: 0.25) ?? c) : hover ? (c.blended(withFraction: 0.18, of: .white) ?? c) : c
+        }
+        // corners TL, TR, BR, BL; colours left, stripe, right; where the stripe sits
+        let panes: [([(CGFloat, CGFloat)], [String], CGFloat)] = [
+            ([(32.0, 4.4), (37.2, 4.2), (37.0, 9.0), (31.3, 9.1)], ["FA8424", "FDAB4C", "D94E14"], 0.45),   // red
+            ([(38.1, 6.4), (43.1, 6.6), (42.6, 11.0), (37.7, 10.9)], ["6A9A0A", "A3FA0A", "7FB625"], 0.70), // green
+            ([(31.0, 10.3), (36.1, 10.4), (35.5, 15.0), (29.8, 15.0)], ["5C86FE", "A3BAFE", "3D56E1"], 0.55), // blue
+            ([(37.0, 12.4), (42.0, 12.5), (41.1, 16.8), (36.2, 16.7)], ["D9AB08", "FEE212", "D6BC12"], 0.60), // yellow
+        ]
+        let paths = panes.map { q, _, _ -> NSBezierPath in
+            let path = NSBezierPath()
+            path.move(to: pt(q[0].0, q[0].1))
+            for p in q.dropFirst() { path.line(to: pt(p.0, p.1)) }
+            path.close()
+            return path
+        }
+        // 1156's dark rim below and right of each pane: a solid fill casts it (a gradient's clip would cut it off)
+        NSGraphicsContext.saveGraphicsState()
+        let shadow = NSShadow()
+        shadow.shadowColor = NSColor.black.withAlphaComponent(0.55)
+        shadow.shadowOffset = NSSize(width: 0.4 * sx, height: -0.6 * sy)
+        shadow.shadowBlurRadius = 0.9 * sy
+        shadow.set()
+        for (path, pane) in zip(paths, panes) { tone(pane.1[1]).setFill(); path.fill() }
+        NSGraphicsContext.restoreGraphicsState()
+        for (path, pane) in zip(paths, panes) {
+            NSGradient(colors: pane.1.map(tone), atLocations: [0, pane.2, 1], colorSpace: .sRGB)?.draw(in: path, angle: 0)
+        }
+    }
 
     private func loadStartButtonIcon() {
         guard startButtonIcon == nil,

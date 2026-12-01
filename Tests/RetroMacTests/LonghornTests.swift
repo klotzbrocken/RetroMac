@@ -21,7 +21,7 @@ final class LonghornTests: XCTestCase {
             + ["documents", "recent", "photos", "music", "computer", "controlpanel", "printers", "hardware", "help", "search", "run", "logoff", "shutdown", "folder"].map { "lh_\($0).png" }
         for f in files { XCTAssertNotNil(theme.iconResource(f), f) }
         let sprite = try XCTUnwrap(theme.iconResource("start_slate.png").flatMap { NSImageRep(contentsOf: $0) })
-        XCTAssertEqual(sprite.pixelsHigh, 3 * 23, "imageres.dll 1156, the dark button with only the flag: normal, lighter, darker")
+        XCTAssertEqual(sprite.pixelsHigh, 3 * 23, "imageres.dll 1156 without its 13-pixel flag (DockView draws it at screen resolution): normal, lighter, darker")
         XCTAssertEqual(c.wallpapers?.count, 2)
     }
 

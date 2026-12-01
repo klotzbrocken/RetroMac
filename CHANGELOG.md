@@ -97,6 +97,13 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 - **Rhapsody DR2's menu bar stays** when another program is in front and shows that program's own
   menus in Rhapsody's grey, each opening the program's real menu beneath its title, drawn in navy
   while it is open.
+- **Longhorn's Read Me** is short: what build 4051 was, and how to use its Start menu and Sidebar.
+- **Longhorn's Explorer** wears Slate instead of XP's blue: the graphite title bar and frame, the plum
+  band of 4051's Explorer behind the menus, toolbar and address, a white task pane with dark grey
+  links and the cream selection, measured off a 4051 screenshot.
+- **Longhorn's Start button flag** is sharp: the 13-pixel flag of 4051's button, which was blown up
+  three times into a blur, is drawn at screen resolution in its measured colours, lighter on hover
+  and darker pressed.
 - **Winding a stream in the theme player** is smooth: dragging the track runs one seek at a time to
   the newest place, landing on a nearby keyframe, the time and the thumb show where it is going
   instead of jumping back, and clicks on Rewind or Forward add up.

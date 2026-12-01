@@ -165,7 +165,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     // MARK: - Page
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        webView.evaluateJavaScript("window.setTheme('\(RetroFrameTheme.widgetKey())')")
+        webView.evaluateJavaScript(RetroFrameTheme.widgetThemeJS(RetroFrameTheme.widgetKey()))   // setTheme, and Longhorn's Slate
         webView.evaluateJavaScript(Win98Scheme.widgetOverrideJS())   // the theme's title colours, as on its other windows
         if let d = dialog { send("window.setDialog", ["save": d.save, "name": d.name, "types": d.extensions]) }
         let mode = UserDefaults.standard.string(forKey: "explorerView") ?? "icons"
