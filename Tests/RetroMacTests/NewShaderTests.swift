@@ -108,7 +108,7 @@ final class NewShaderTests: XCTestCase {
         let registry = PresetRegistry.liteIDs
         XCTAssertEqual(Set(PresetRegistry.categorizedPresets.first { $0.0 == .broken }?.1.map(\.id) ?? []),
                        ["lcd-broken-lite", "water-damage", "lcd-broken", "crt-damage"], "the broken screens have their own group")
-        XCTAssertTrue(registry.contains("water-damage"))
+        XCTAssertFalse(registry.contains("water-damage"), "Water Damage multiplies the screen, so it needs the capture")
         XCTAssertTrue(registry.contains("lcd-macbook"))
         XCTAssertEqual(AppDelegate.litePresetIDs, registry)
         XCTAssertEqual(Set(LiteShaderPicker.liteShaders.map(\.id)), registry)

@@ -101,7 +101,7 @@ enum PresetRegistry {
         ]),
         (.broken, [
             PresetInfo(id: "lcd-broken-lite", displayName: "LCD Broken Lite", description: "Damaged LCD — dead pixels, stuck lines, pressure marks"),
-            PresetInfo(id: "water-damage", displayName: "Water Damage", description: "Liquid between the LCD layers — overlapping lobes from one corner, tide lines, a pool of backlight, a few blots"),
+            PresetInfo(id: "water-damage", displayName: "Water Damage", description: "Liquid creeping in at one corner — a dim sheet, a capillary tongue along the bezel, a bright reservoir, drying deposits"),
             PresetInfo(id: "lcd-broken", displayName: "Broken LCD", description: "Cracked panel — zones of dead and coloured columns, a pink stripe, stuck pixels"),
             PresetInfo(id: "crt-damage", displayName: "CRT Damage", description: "Failing tube — weak red gun, misconvergence with a ghost image, a line across the glass"),
         ]),
@@ -121,7 +121,7 @@ enum PresetRegistry {
     /// The overlays that need no screen recording: the Lite group, and the two broken screens
     /// that are drawn as an overlay although they are listed with the other broken screens.
     static let liteIDs: Set<String> = Set((categorizedPresets.first { $0.0 == .lite }?.1 ?? []).map(\.id))
-        .union(["lcd-broken-lite", "water-damage"])
+        .union(["lcd-broken-lite"])
 
     static var availablePresets: [PresetInfo] {
         builtinPresets + customPresets()

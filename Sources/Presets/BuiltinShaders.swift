@@ -254,126 +254,67 @@ enum BuiltinShaders {
     }
     """
 
-    // MARK: - Water Damage — liquid between the LCD layers (Lite, never reads the screen)
+    // MARK: - Water Damage — LCD ingress (reads the screen)
     //
-    // After photos of wet MacBook panels: the liquid creeps in from the bottom-right corner in
-    // smooth overlapping lobes, each a slightly different shade, with a thin darker tide line at
-    // its front and a bright pool of displaced backlight near the edge; a few small blots with
-    // faint colour fringes sit along one front. Everything is measured against the screen HEIGHT
-    // and seeded, so it is the same stain on every launch and aspect. The damage lives in the
-    // right 35 % of the picture; outside that the shader returns its input untouched.
+    // Maik's "Water Damage - LCD Ingress": liquid creeping in at the bottom-right corner as an
+    // outer low sheet, a steep capillary tongue along the bezel and a brighter reservoir at the
+    // bottom, with broken drying deposits along one front. The light loss is multiplicative,
+    // so dark UI keeps its contrast; only a faint scattered part lifts black. Left of 65 % of
+    // the width the input comes back untouched.
 
     private static let waterDamageShader = """
-    uint wd_u(uint x) {
-        x ^= x >> 16; x *= 0x7feb352du; x ^= x >> 15; x *= 0x846ca68bu; x ^= x >> 16;
-        return x;
+    float ingressHash(float2 cell) {
+        uint2 v = as_type<uint2>(int2(cell));
+        uint h = v.x * 1597334677u ^ v.y * 3812015801u;
+        h ^= h >> 16; h *= 2246822519u; h ^= h >> 13;
+        return float(h) / 4294967296.0;
     }
-    float wd_h(float2 p) {
-        int2 i = int2(floor(p));
-        return float(wd_u(uint(i.x) * 1597334677u ^ wd_u(uint(i.y) + 0x9e3779b9u))) * (1.0 / 4294967295.0);
-    }
-    float wd_noise(float2 p) {
-        float2 i = floor(p), f = fract(p);
-        float2 u = f * f * (3.0 - 2.0 * f);
-        return mix(mix(wd_h(i), wd_h(i + float2(1, 0)), u.x),
-                   mix(wd_h(i + float2(0, 1)), wd_h(i + float2(1, 1)), u.x), u.y);
-    }
-    float wd_fbm(float2 p, int octaves) {
-        float v = 0.0, a = 0.5, norm = 0.0;
-        for (int o = 0; o < octaves; o++) { v += a * wd_noise(p); norm += a; p = p * 2.03 + 7.13; a *= 0.5; }
-        return v / norm;
-    }
-    // Small ragged blots from a cell grid, `cells` per screen height.
-    float wd_blots(float2 q, float cells, float2 wobble, float pxCell) {
-        float2 g = q * cells;
-        float2 gi = floor(g);
-        float best = 0.0;
-        for (int j = -1; j <= 1; j++) {
-            for (int i = -1; i <= 1; i++) {
-                float2 cell = gi + float2(i, j);
-                if (wd_h(cell + 77.1) >= 0.45) continue;
-                float2 center = cell + 0.2 + 0.6 * float2(wd_h(cell), wd_h(cell + 31.7));
-                float rad = 0.10 + 0.22 * wd_h(cell + 5.3);
-                float d = length((g + wobble - center) * float2(1.0, 0.8));
-                best = max(best, 1.0 - smoothstep(rad - pxCell, rad + pxCell, d));
-            }
-        }
-        return best;
-    }
-    // Premultiplied "over".
-    void wd_over(thread float3& P, thread float& A, float3 c, float a) {
-        P = c * a + P * (1.0 - a); A = a + A * (1.0 - a);
+    float grain(float2 p) {
+        float2 cell = floor(p), t = smoothstep(0.0, 1.0, fract(p));
+        return mix(mix(ingressHash(cell), ingressHash(cell + float2(1,0)), t.x),
+                   mix(ingressHash(cell + float2(0,1)), ingressHash(cell + 1), t.x), t.y);
     }
 
-    fragment float4 fragment_main(
-        VertexOut in [[stage_in]],
-        constant Uniforms& uniforms [[buffer(0)]],
-        texture2d<float> source [[texture(0)]],
-        sampler s [[sampler(0)]]
-    ) {
+    fragment float4 fragment_main(VertexOut in [[stage_in]], constant Uniforms& u [[buffer(0)]],
+                                  texture2d<float> source [[texture(0)]], sampler s [[sampler(0)]]) {
         float4 src = source.sample(s, in.texCoord);
-        float2 outSize = uniforms.outputSize.xy;
-        float k = clamp(uniforms.intensity, 0.0, 1.0);
-        float H = outSize.y;
-        float aspect = outSize.x / H;
-        float2 q = in.position.xy / H;          // screen-height units, y down
-        float zoneW = 0.35 * aspect;
-        float u = (aspect - q.x) / zoneW;       // 0 at the right edge, 1 where the zone ends
-        if (u >= 1.0 || k <= 0.0) return src;
-        float v = 1.0 - q.y;                    // 0 at the bottom
+        float2 uv = in.position.xy / u.outputSize.xy;
+        float strength = saturate(u.intensity);
+        if (strength == 0 || uv.x <= 0.65) return src;
+        // Distance from the right and bottom edges, in units of panel height.
+        float2 p = (u.outputSize.xy - in.position.xy) / u.outputSize.y;
+        float x = p.x, h = p.y;
+        float space = min(1.0, 0.35 * u.outputSize.x / (0.53 * u.outputSize.y));
+        x /= space;
+        if (x > 0.53) return src;
+        float mottling = grain(p * 18.0 + 2.4);
+        float warp = (mottling - 0.5) * 0.014 + (grain(p * 71.0) - 0.5) * 0.004;
+        float px = 1.0 / (u.outputSize.y * space);
+        // Outer low-reaching sheet, steep capillary tongue along the bezel, and a brighter
+        // bottom reservoir. Each has a separate front and a different optical transition.
+        float outerDistance = 0.505 * pow(saturate(1.0 - h / 0.62), 0.62) - x + warp;
+        float outer = smoothstep(-0.006, 0.003, outerDistance) * (1.0 - smoothstep(0.54,0.64,h));
+        float tongueDistance = 0.023 + 0.21 * exp(-6.3*h) + 0.009*sin(10.0*h+1.0) - x + warp;
+        float tongue = smoothstep(-0.003-px,0.004+px,tongueDistance) * (1.0-smoothstep(0.83,0.98,h));
+        float reservoirDistance = 0.19 * pow(saturate(1.0 - h / 0.37), 1.7) - x + warp;
+        float reservoir = smoothstep(-0.006,0.008,reservoirDistance) * (1.0-smoothstep(0.30,0.38,h));
 
-        // Each lobe is its own rounded shape around the bottom-right corner: a radial ramp bent by
-        // its own broad noise, frayed a little at the front. Lobes overlap rather than nest, as
-        // in the photos. The largest reach plus the most the noise can add stays under 0.85, and
-        // r >= u, so no front gets past u = 0.85 and nothing leaks over the zone's edge.
-        float fine = wd_fbm(q * 30.0 + float2(3.1, 8.7), 3);
-        float r = length(float2(u, (v + 0.15) * 0.6));
-        float3 P = float3(0.0);
-        float A = 0.0;
-        const float reach[4] = { 0.58, 0.47, 0.36, 0.24 };      // how far each lobe gets in
-        const float3 shade[4] = { float3(0.56, 0.57, 0.59), float3(0.98, 0.98, 0.99),
-                                  float3(0.60, 0.61, 0.63), float3(1.0) };
-        const float alpha[4] = { 0.26, 0.18, 0.22, 0.26 };
-        float inner = 0.0;
-        for (int i = 0; i < 4; i++) {
-            float n = wd_fbm(q * 1.6 + float2(17.3 + 9.1 * float(i), 41.9 - 5.7 * float(i)), 4);
-            float f = reach[i] - r + (n - 0.5) * 0.48 + (fine - 0.5) * 0.035;
-            float aa = max(fwidth(f), 1e-4) * 1.5;
-            float inside = smoothstep(-aa, aa, f);
-            if (inside <= 0.0) continue;
-            // Deeper just behind the front, thinning toward the middle, like a fold in the film.
-            float depth = 1.0 - smoothstep(0.0, 0.16, f);
-            wd_over(P, A, shade[i], inside * alpha[i] * (0.55 + 0.45 * depth) * k);
-            // The tide line: a soft darker line on the front, fading in and out along it.
-            float line = 1.0 - smoothstep(0.0, aa * 2.8, abs(f - aa * 0.7));
-            float along = smoothstep(0.35, 0.65, wd_noise(q * 9.0 + float(i) * 13.0));
-            wd_over(P, A, float3(0.40, 0.41, 0.43), line * (0.06 + 0.12 * along) * k);
-            if (i == 3) inner = f;
-        }
-
-        // Displaced backlight: a bright soft pool inside the corner lobe.
-        float pool = smoothstep(0.0, 0.18, inner) * (1.0 - smoothstep(0.0, 0.45, v));
-        wd_over(P, A, float3(1.0), pool * 0.50 * k);
-
-        // A few clusters of small blots low on the panel, with pink and green fringes.
-        float cluster = smoothstep(0.55, 0.75, wd_fbm(q * 4.0 + float2(5.0, 2.0), 3))
-                      * (1.0 - smoothstep(0.25, 0.5, v)) * (1.0 - smoothstep(0.45, 0.7, u));
-        if (cluster > 0.0) {
-            float2 warp = (float2(wd_noise(q * 150.0), wd_noise(q * 150.0 + 19.0)) - 0.5) * 0.6;
-            float px = 1.0 / H;
-            float b  = wd_blots(q, 70.0, warp, 70.0 * px);
-            float bR = wd_blots(q + float2(1.5, 0.5) * px, 70.0, warp, 70.0 * px);
-            float bG = wd_blots(q - float2(1.5, 0.5) * px, 70.0, warp, 70.0 * px);
-            wd_over(P, A, float3(1.0, 0.55, 0.80), max(bR - b, 0.0) * 0.30 * cluster * k);
-            wd_over(P, A, float3(0.45, 0.95, 0.55), max(bG - b, 0.0) * 0.30 * cluster * k);
-            wd_over(P, A, float3(0.42, 0.43, 0.45), b * 0.30 * cluster * k);
-        }
-
-        // Composite over whatever is below: the screen (a real source) or nothing (Lite).
-        float outA = A + src.a * (1.0 - A);
-        if (outA <= 0.0) return float4(0.0);
-        float3 outPremul = P + src.rgb * src.a * (1.0 - A);
-        return float4(outPremul / outA, outA);
+        // Broken drying deposits grow along short portions of a front; no repeated dots.
+        float seam = exp(-abs(reservoirDistance + 0.018) / 0.017);
+        float islands = grain(p * float2(110,75)) * 0.53 + grain(p * 240.0) * 0.29
+                      + grain(p * 510.0) * 0.18;
+        float residue = smoothstep(0.46,0.64,islands) * smoothstep(0.28,0.60,mottling)
+                      * seam * (1.0-smoothstep(0.18,0.29,h));
+        float veil = outer * (0.065 + 0.045*mottling);
+        float shadow = outer * 0.125 * exp(-abs(tongueDistance-0.032)/0.07);
+        float light = 0.07*tongue + 0.19*reservoir;
+        float3 gain = 1.0 - veil - shadow - residue*0.32
+                    + light * float3(1.0,0.96,0.80);
+        // Only the faint scattered component lifts black; the illumination change is
+        // multiplicative, preserving sharp strokes and the contrast of dark UI.
+        float scatter = 0.027*outer + 0.030*tongue + 0.052*reservoir;
+        float3 wet = src.rgb * gain + scatter * float3(1.0,0.98,0.91);
+        return float4(mix(src.rgb, saturate(wet), strength), src.a);
     }
     """
 

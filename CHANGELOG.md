@@ -7,8 +7,8 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### New
 
-- **Five new Premium shaders.** Water Damage (liquid between the LCD layers: overlapping lobes
-  creeping in from one corner with tide lines, a pool of backlight and a few blots, as a Lite overlay), Broken LCD (zones of
+- **Five new Premium shaders.** Water Damage (liquid creeping into the panel at one corner: a
+  dim sheet, a capillary tongue along the bezel, a bright reservoir and drying deposits), Broken LCD (zones of
   dead and coloured columns, a pink stripe, stuck pixels), CRT Damage (a weak red gun,
   misconvergence with a ghost image, a line across the glass), all three drawn after photos of real
   defects; CRT Mattias, RetroMac's own take on Mattias' Shadertoy CRT look; and the CRT Beam
@@ -122,8 +122,6 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 - **Atari TOS 4.04: GEM's menu bar stays** when another program is in front: Desk, then that
   program's own menus in GEM's font where the real titles are; a click opens the real menu, its title
   inverted while open. Without Accessibility or on a full-screen Space the Mac's bar takes over.
-- **Water Damage** is drawn once and again only when the screen, its scale or the strength changes,
-  instead of 30 times a second.
 - **Atari TOS 4.04** is listed with Unix and Amiga; the group is now called Unix, Amiga & Atari.
 - **Rhapsody DR2's apple** opens the Mac's Apple menu (About This Mac, System Settings, Sleep,
   Restart, Shut Down) instead of doing nothing.

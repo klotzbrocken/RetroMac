@@ -1728,7 +1728,7 @@
 
 /* ---- new-shaders ---- */
 /* New shaders (3.2) */
-"Liquid between the LCD layers — overlapping lobes from one corner, tide lines, a pool of backlight, a few blots" = "液晶の層の間に入り込んだ水。角から重なり合って広がるしみ、水の跡、バックライトのたまり、小さな斑点";
+"Liquid creeping in at one corner — a dim sheet, a capillary tongue along the bezel, a bright reservoir, drying deposits" = "角から入り込んだ水。暗い膜、ベゼル沿いの毛細管の筋、明るいたまり、乾いた跡";
 "RetroMac's own take on Mattias' Shadertoy CRT look — curved glass, soft RGB blur, crawling scanlines, grain" = "MattiasのShadertoy CRTの見た目をRetroMacが独自に再現。湾曲したガラス、柔らかなRGBのにじみ、ゆっくり動く走査線、粒子感";
 "Cracked panel — zones of dead and coloured columns, a pink stripe, stuck pixels" = "割れたパネル。表示しない列や色の付いた列、ピンクの帯、固まった画素";
 "Failing tube — weak red gun, misconvergence with a ghost image, a line across the glass" = "故障したブラウン管。弱った赤の電子銃、二重像を伴うコンバージェンスのずれ、画面を横切る線";
