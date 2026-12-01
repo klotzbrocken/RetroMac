@@ -91,7 +91,8 @@ final class DesktopIconsController {
         }
         // Add a "Read Me" shortcut that opens the theme's About readme, for any theme that both
         // ships a readme.html AND shows a themed desktop (skips NeXT, whose desktop has no icons).
-        if !entries.isEmpty, let theme = ThemeManager.shared.activeTheme, ThemeReadmeController.activeThemeHasReadme() {
+        // Not on Rhapsody's: DR2's desktop had none (its Read Me is Help › Rhapsody Help).
+        if !entries.isEmpty, !RetroFrameTheme.isRhapsody, let theme = ThemeManager.shared.activeTheme, ThemeReadmeController.activeThemeHasReadme() {
             let col0Rows = entries.compactMap { ($0.gridX ?? 0) == 0 ? ($0.gridY ?? 0) : nil }
             var e = DockThemeConfig.DesktopIconEntry(name: "Read Me", icon: readmeIconName(for: theme), type: "readme")
             e.gridX = 0
@@ -279,7 +280,7 @@ final class DesktopIconsController {
         let screenFrame = screen.frame
 
         if window == nil {
-            let panel = NSPanel(
+            let panel = DesktopIconsPanel(
                 contentRect: screenFrame,
                 styleMask: [.borderless, .nonactivatingPanel],
                 backing: .buffered,
@@ -730,6 +731,13 @@ final class DesktopIconsController {
     @objc private func menuSnapGrid() { snapToGrid() }
 }
 
+/// The desktop's icon layer. Only Rhapsody's takes the keyboard, after a click on an icon, so the
+/// Workspace's ⌘O and ⌘W reach it; every other theme's never becomes key, as before.
+final class DesktopIconsPanel: NSPanel {
+    override var canBecomeKey: Bool { RetroFrameTheme.isRhapsody }
+    override func keyDown(with event: NSEvent) {}   // keys the Workspace does not take: no beep
+}
+
 // MARK: - Content View (handles click-on-empty to deselect + desktop context menu)
 
 private final class DesktopIconsContentView: NSView {
@@ -737,6 +745,7 @@ private final class DesktopIconsContentView: NSView {
 
     override func mouseDown(with event: NSEvent) {
         controller?.deselectAll()
+        RhapsodyMenuBarController.shared.desktopClicked()   // Rhapsody: the Workspace's menus, though the Finder's windows stay in front
         // This layer covers the real desktop and takes its click, so the Finder never came to
         // the front the way a click on the desktop brings it on the Mac.
         NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first?.activate()

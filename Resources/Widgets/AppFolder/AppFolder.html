@@ -159,6 +159,24 @@
   body.era-rhapsody-dr2 .be-item .lbl{font:12px "Helvetica Neue",Helvetica,sans-serif;letter-spacing:.3px;max-width:116px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   body.era-rhapsody-dr2 .be-item.sel .ic{background:#aaaaaa;}
   body.era-rhapsody-dr2 .be-item.sel .lbl{background:none;color:#000;}
+  /* The shelf: references dropped on it, one catalogue row high above the view, hidden until
+     View › Shelf (hidden in DR2's reference too). The browser (apps.png): columns of 15 px
+     Helvetica rows, the chosen row #CCCCFF, a folder's branch triangle 11 px in from the column's
+     right, and each column with its grey scroller, its knob #9999BB. */
+  .rh-shelf,.rh-browser{display:none;}
+  body.era-rhapsody-dr2.rh-shelf-on .rh-shelf{display:block;position:relative;flex:0 0 79px;height:79px;margin:2px 4px 0;
+    background:#fff;border:1px solid #000;overflow:hidden;}
+  body.era-rhapsody-dr2.rh-columns .be-grid{display:none;}
+  body.era-rhapsody-dr2.rh-columns .rh-browser{display:flex;position:absolute;inset:0;}
+  .rh-col{flex:0 0 auto;height:100%;overflow-y:scroll;box-sizing:border-box;border-right:1px solid #000;
+    font:12px "Helvetica Neue",Helvetica,sans-serif;letter-spacing:.3px;}
+  .rh-col::-webkit-scrollbar{width:15px;}
+  .rh-col::-webkit-scrollbar-track{background:#aaa;box-shadow:inset 1px 0 #555,inset 2px 0 #808080,inset -1px 0 #d5d5d5,inset -2px 0 #bfbfbf;}
+  .rh-col::-webkit-scrollbar-thumb{background:#9999bb;border:1px solid #000;box-shadow:inset 1px 1px #b3b3cc;}
+  .rh-row{position:relative;height:15px;line-height:15px;padding:0 16px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:default;}
+  .rh-row.sel{background:#ccccff;}
+  .rh-row.dir::after{content:"";position:absolute;right:4px;top:4px;width:7px;height:7px;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='7' shape-rendering='crispEdges'%3E%3Cpath d='M0 0L7 3.5L0 7z' fill='%23fff'/%3E%3Cpath d='M0 0h1v7H0z' fill='%23000'/%3E%3Cpath d='M1 0h1v1H1zM2 1h2v1H2zM4 2h2v1H4z' fill='%23555'/%3E%3Cpath d='M6 3h1v1H6zM4 4h2v1H4zM2 5h2v1H2zM1 6h1v1H1z' fill='%23aaa'/%3E%3C/svg%3E") no-repeat;}
 
   /* ===== Windows XP (Luna Blue) chrome — active only in theme-winxp ===== */
   .xp-title{display:none;}
@@ -638,6 +656,8 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
       <div class="m9-right"><span class="m9-ctl m9-zoom" id="m9zoom"></span><span class="m9-ctl m9-collapse" id="m9collapse"></span></div>
     </div>
     <div class="m9-info" id="m9info">0 items</div>
+    <!-- Rhapsody DR2's shelf (era-rhapsody-dr2 only) -->
+    <div class="rh-shelf" id="rhshelf" role="group" aria-label="Shelf"></div>
     <!-- Windows XP Luna title bar (shown only in theme-winxp) -->
     <div class="xp-title" id="xptitle">
       <span class="xp-sysicon"></span>
@@ -762,7 +782,7 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
           <a class="w98-link" data-open="__dial__">Dial-Up Networking</a>
         </div>
       </div>
-      <div class="be-content"><div class="be-grid" id="grid"></div></div>
+      <div class="be-content"><div class="be-grid" id="grid"></div><div class="rh-browser" id="rhbrowser"></div></div>
       <div class="vsb">
         <div class="sb-arrows"><div class="sb-btn" data-v="-1"></div><div class="sb-btn" data-v="1"></div></div>
         <div class="sb-trough" data-trough="v"><div class="sb-thumb" data-thumb="v"></div></div>
@@ -808,6 +828,7 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
   const post=o=>{ if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.appfolder) window.webkit.messageHandlers.appfolder.postMessage(o); };
 
   function buildGrid(){
+    if (rhCols && isRh()) { buildBrowser(); return; }
     let v=VIEW[viewMode];
     // Win95/98 icon view uses the smaller 32px Start-menu icon size → tighter cells.
     if (viewMode==='icon' && document.body.classList.contains('theme-win98')) v={CW:76,CH:78};
@@ -839,14 +860,10 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
       const cl=document.body.classList, themed=cl.contains('theme-cde')||cl.contains('theme-macos6')||cl.contains('theme-macos9')||cl.contains('theme-winxp')||cl.contains('theme-maiksfav')||cl.contains('theme-macosx')||cl.contains('theme-win98');
       const icHTML=(themed && it.img) ? `<img src="${it.img}">` : BEOS_ICONS.get(it.icon);
       el.innerHTML=`<div class="ic" aria-hidden="true">${icHTML}</div><div class="lbl">${esc(it.name)}</div>`;
-      // VoiceOver: a button named after the app that opens it (VO-Space), not an unnamed picture.
-      el.setAttribute('role','button'); el.setAttribute('aria-label', it.name); el.tabIndex = 0;
-      el.addEventListener('keydown', (e)=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); post({a:'open',id:it.id,path:it.path,name:it.name}); } });
-      el.addEventListener('click', (e)=>{ if(e.detail===0) post({a:'open',id:it.id,path:it.path,name:it.name}); });   // a click with no mouse behind it: VoiceOver's press
+      wireOpen(el,it);
       el.addEventListener('mousedown',(e)=>{
         e.preventDefault(); closeMenus();
-        grid.querySelectorAll('.be-item.sel').forEach(s=>s.classList.remove('sel')); el.classList.add('sel');
-        selected = it;
+        markSel(el,it);
         // Free-drag the icon within the folder (BeOS Tracker style); a click without
         // movement just selects, a double-click launches.
         const sx=e.clientX, sy=e.clientY, ox=parseFloat(el.style.left), oy=parseFloat(el.style.top);
@@ -857,10 +874,11 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
           el.style.left=Math.max(0,ox+(ev.clientX-sx))+'px';
           el.style.top=Math.max(0,oy+(ev.clientY-sy))+'px';
         };
-        const up=()=>{ el.style.zIndex=''; window.removeEventListener('mousemove',move); window.removeEventListener('mouseup',up); };
+        // Let go over Rhapsody's shelf: a reference goes there and the icon back to its place.
+        const up=ev=>{ el.style.zIndex=''; window.removeEventListener('mousemove',move); window.removeEventListener('mouseup',up);
+          if(dragging && shelfDrop(ev,it)) buildGrid(); };
         window.addEventListener('mousemove',move); window.addEventListener('mouseup',up);
       });
-      el.addEventListener('dblclick',()=>{ post({a:'open',id:it.id,path:it.path,name:it.name}); });
       grid.appendChild(el);
     });
     // Explorer says "object(s)"; the BeOS/Platinum shells say "items".
@@ -871,6 +889,94 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
     updateScroll();
   }
   window.setApps=function(list){ apps=Array.isArray(list)?list:[]; buildGrid(); };
+  // A double-click, Return or VoiceOver's press opens the app; the element is a button named after it.
+  function wireOpen(el,it){
+    const open=()=>post({a:'open',id:it.id,path:it.path,name:it.name});
+    el.setAttribute('role','button'); el.setAttribute('aria-label', it.name); el.tabIndex = 0;
+    el.addEventListener('keydown', (e)=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(); } });
+    el.addEventListener('click', (e)=>{ if(e.detail===0) open(); });   // a click with no mouse behind it: VoiceOver's press
+    el.addEventListener('dblclick', open);
+  }
+  function markSel(el,it){
+    document.querySelectorAll('.be-item.sel,.rh-row.app.sel').forEach(s=>s.classList.remove('sel'));
+    el.classList.add('sel'); selected = it;
+  }
+  // File › Open and ⌘O with this window in front: the selected app.
+  window.openSelected=function(){ if(selected) post({a:'open',id:selected.id,path:selected.path,name:selected.name}); };
+
+  /* ---------- Rhapsody DR2: the browser (View › Columns) and the shelf (View › Shelf) ---------- */
+  let rhCols=false, rhShelf=[], rhPlace=null;
+  const isRh=()=>document.body.classList.contains('era-rhapsody-dr2');
+  const shelfEl=document.getElementById('rhshelf'), browserEl=document.getElementById('rhbrowser');
+  const placeOf=p=>String(p).slice(0,String(p).lastIndexOf('/'))||'/';
+  const outside=(ev,r)=>ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom;
+  // The host keeps the view, whether the shelf shows and the paths on it.
+  window.setRhapsodyView=function(columns, shelfOn, shelf){
+    rhCols=!!columns; rhShelf=Array.isArray(shelf)?shelf:[];
+    document.body.classList.toggle('rh-columns', rhCols);
+    document.body.classList.toggle('rh-shelf-on', !!shelfOn);
+    st.x=st.y=0; buildShelf(); buildGrid();
+  };
+  // An app let go over the shown shelf: a reference to it lies there (once).
+  function shelfDrop(ev,it){
+    if(!document.body.classList.contains('rh-shelf-on') || outside(ev, shelfEl.getBoundingClientRect())) return false;
+    if(!rhShelf.includes(it.path)){ rhShelf.push(it.path); post({a:'shelfadd',path:it.path}); buildShelf(); }
+    return true;
+  }
+  function buildShelf(){
+    shelfEl.innerHTML='';
+    rhShelf.map(p=>apps.find(a=>a.path===p)).filter(Boolean).forEach((it,i)=>{
+      const el=document.createElement('div'); el.className='be-item';
+      el.style.left=(8+i*120)+'px'; el.style.top='0';
+      el.innerHTML=`<div class="ic" aria-hidden="true">${it.img?`<img src="${it.img}">`:BEOS_ICONS.get(it.icon)}</div><div class="lbl">${esc(it.name)}</div>`;
+      wireOpen(el,it);
+      el.addEventListener('mousedown',e=>{
+        e.preventDefault(); closeMenus(); markSel(el,it);
+        const sx=e.clientX, sy=e.clientY;
+        // Dragged off the shelf: the reference goes, the app stays where it is.
+        const up=ev=>{ window.removeEventListener('mouseup',up);
+          if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>=4 && outside(ev, shelfEl.getBoundingClientRect())){
+            rhShelf=rhShelf.filter(p=>p!==it.path); post({a:'shelfremove',path:it.path}); buildShelf(); } };
+        window.addEventListener('mouseup',up);
+      });
+      shelfEl.appendChild(el);
+    });
+  }
+  // The browser: the folders holding apps in the first column, the chosen folder's apps in the
+  // second, the third left empty as DR2's browser filled the window's width.
+  function buildBrowser(){
+    const places=[...new Set(apps.map(a=>placeOf(a.path)))].sort((a,b)=>a.localeCompare(b));
+    if(!places.includes(rhPlace)) rhPlace = (selected && places.includes(placeOf(selected.path))) ? placeOf(selected.path) : (places[0]||null);
+    const w=Math.max(150, Math.floor(content.clientWidth/3));
+    browserEl.innerHTML='';
+    const column=label=>{ const c=document.createElement('div'); c.className='rh-col'; c.style.width=w+'px';
+      c.setAttribute('role','list'); c.setAttribute('aria-label',label); browserEl.appendChild(c); return c; };
+    const folders=column('Folders'), inFolder=column(rhPlace||''); column('');
+    places.forEach(p=>{
+      const r=document.createElement('div'); r.className='rh-row dir'+(p===rhPlace?' sel':''); r.textContent=p;
+      r.setAttribute('role','button'); r.setAttribute('aria-label',p); r.tabIndex=0;
+      const go=()=>{ rhPlace=p; buildBrowser(); };
+      r.addEventListener('mousedown',e=>{ e.preventDefault(); closeMenus(); go(); });
+      r.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } });
+      r.addEventListener('click',e=>{ if(e.detail===0) go(); });
+      folders.appendChild(r);
+    });
+    apps.filter(a=>placeOf(a.path)===rhPlace).forEach(it=>{
+      const r=document.createElement('div'); r.className='rh-row app'+(selected&&selected.path===it.path?' sel':''); r.textContent=it.name;
+      wireOpen(r,it);
+      r.addEventListener('mousedown',e=>{
+        e.preventDefault(); closeMenus(); markSel(r,it);
+        const sx=e.clientX, sy=e.clientY;
+        const up=ev=>{ window.removeEventListener('mouseup',up); if(Math.hypot(ev.clientX-sx,ev.clientY-sy)>=4) shelfDrop(ev,it); };
+        window.addEventListener('mouseup',up);
+      });
+      inFolder.appendChild(r);
+    });
+    st.gridW=st.gridH=0;   // the columns scroll on their own; the window's scrollers rest
+    document.getElementById('count').textContent=apps.length+' items';
+    const m9=document.getElementById('m9info'); if(m9) m9.textContent=apps.length+' items'+(availSpace?', '+availSpace:'');
+    updateScroll();
+  }
   window.setDiskFree=function(s){ availSpace=s||''; const m9=document.getElementById('m9info'); if(m9) m9.textContent=apps.length+' items'+(availSpace?', '+availSpace:''); };
   // Host sets the chrome theme ('beos' default · 'macos9' = Platinum Finder window).
   window.setTheme=function(k){ var t=k||'beos'; document.body.className='theme-'+t+(t==='win7'?' theme-winxp':'')+(t==='snowleopard'?' theme-macosx':'')+(t==='system7'?' theme-macos6':''); buildGrid(); };
@@ -946,7 +1052,7 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
     const hTrough=ht.clientWidth, hThumbW=fixedThumb||Math.max(18,Math.min(1,v.w/st.gridW)*hTrough);
     hthumb.style.width=hThumbW+'px'; hthumb.style.left=(st.maxX?(st.x/st.maxX)*(hTrough-hThumbW):0)+'px';
   }
-  content.addEventListener('wheel',e=>{ e.preventDefault(); if(e.shiftKey){st.x+=e.deltaY;}else{st.y+=e.deltaY;st.x+=e.deltaX;} updateScroll(); },{passive:false});
+  content.addEventListener('wheel',e=>{ if(e.target.closest && e.target.closest('.rh-col')) return; e.preventDefault(); if(e.shiftKey){st.x+=e.deltaY;}else{st.y+=e.deltaY;st.x+=e.deltaX;} updateScroll(); },{passive:false});
   win.querySelectorAll('.sb-btn').forEach(btn=>{
     btn.addEventListener('mousedown',e=>{ e.stopPropagation();
       const dv=+(btn.dataset.v||0), dh=+(btn.dataset.h||0);

@@ -76,6 +76,10 @@ struct DockThemeConfig: Codable {
         var size: CGFloat? = nil
         var color: String? = nil
         var background: String? = nil
+        /// The lines' pitch in points, where the theme measured it (Rhapsody: a two-line name in
+        /// the room under the icon), and the points from the icon's square down to the plate.
+        var lineHeight: CGFloat? = nil
+        var gap: CGFloat? = nil
     }
     var desktopLabel: DesktopLabelStyle? = nil
     var programManager: ProgramManagerConfig? = nil

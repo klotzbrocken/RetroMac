@@ -274,11 +274,13 @@
  "appearance": "light",
  "accentColor": "graphite",
  "desktopIconSize": 48,
- "desktopCellHeight": 88,
+ "desktopCellHeight": 80,
  "desktopLabel": {
   "font": "Helvetica-Oblique",
   "size": 12,
   "color": "#000000",
-  "background": "#FFFFFF"
+  "background": "#FFFFFF",
+  "lineHeight": 13,
+  "gap": 2
  }
 }

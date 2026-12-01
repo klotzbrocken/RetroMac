@@ -407,6 +407,11 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
         case "copyto": if let p = path, let dest = d["dest"] as? String { transfer(p, to: dest, copy: true) }
         case "createlink": if let p = path { createLink(p, name: name) }
         case "iconown": pickOwnIcon(bundleID: d["id"] as? String)
+        // Rhapsody's shelf: only a package the catalogue listed goes on it; taking one off drops the reference alone.
+        case "shelfadd":
+            if let p = d["path"] as? String, rhapsodyPaths.contains(p), !Self.rhapsodyShelf.contains(p) { Self.rhapsodyShelf.append(p) }
+        case "shelfremove":
+            if let p = d["path"] as? String { Self.rhapsodyShelf.removeAll { $0 == p } }
         default: break
         }
     }
@@ -742,7 +747,7 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
     /// Rhapsody's Applications: every app GEM's scan finds (subfolders included, two copies of one
     /// app told apart by their folder or disk), by path, read off the main thread.
     private func loadRhapsodyCatalogue() {
-        DispatchQueue.global(qos: .userInitiated).async {
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let apps = GEMApps.scan(roots: GEMApps.roots).sorted { $0.label.localizedCaseInsensitiveCompare($1.label) == .orderedAscending }
             DispatchQueue.main.async { [weak self] in
                 // The pictures on the main thread: the theme's icon cache is not shared across threads.
@@ -755,8 +760,37 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
                       let data = try? JSONSerialization.data(withJSONObject: items), let json = String(data: data, encoding: .utf8) else { return }
                 self.rhapsodyPaths = Set(apps.map(\.url.path))
                 wv.evaluateJavaScript("window.setApps && window.setApps(\(json))")
+                self.pushRhapsodyView()
             }
         }
+    }
+
+    // MARK: - Rhapsody DR2: View › Icons / Columns, the shelf, File › Open
+
+    /// The catalogue's view (the browser's columns, else icons), whether the shelf shows (hidden at
+    /// first, as in DR2) and the apps dropped on it by path, kept across launches.
+    static var rhapsodyColumns: Bool {
+        get { UserDefaults.standard.bool(forKey: "rhapsodyCatalogueColumns") }
+        set { UserDefaults.standard.set(newValue, forKey: "rhapsodyCatalogueColumns") }
+    }
+    static var rhapsodyShelfShown: Bool {
+        get { UserDefaults.standard.bool(forKey: "rhapsodyShelfShown") }
+        set { UserDefaults.standard.set(newValue, forKey: "rhapsodyShelfShown") }
+    }
+    static var rhapsodyShelf: [String] {
+        get { UserDefaults.standard.stringArray(forKey: "rhapsodyShelf") ?? [] }
+        set { UserDefaults.standard.set(newValue, forKey: "rhapsodyShelf") }
+    }
+
+    func setRhapsodyColumns(_ on: Bool) { Self.rhapsodyColumns = on; pushRhapsodyView() }
+    func toggleRhapsodyShelf() { Self.rhapsodyShelfShown.toggle(); pushRhapsodyView() }
+    /// Opens the app selected in the window (File › Open, ⌘O).
+    func openSelection() { webView?.evaluateJavaScript("window.openSelected && window.openSelected()") }
+
+    private func pushRhapsodyView() {
+        guard kind == .apps, RetroFrameTheme.isRhapsody, let wv = webView,
+              let data = try? JSONSerialization.data(withJSONObject: Self.rhapsodyShelf), let shelf = String(data: data, encoding: .utf8) else { return }
+        wv.evaluateJavaScript("window.setRhapsodyView && window.setRhapsodyView(\(Self.rhapsodyColumns), \(Self.rhapsodyShelfShown), \(shelf))")
     }
 
     private static var appSearchDirs: [String] {

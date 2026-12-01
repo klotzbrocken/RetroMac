@@ -22,6 +22,9 @@ final class DesktopIconView: NSView {
 
     /// The theme's label plate colour, drawn behind the text (nil: shadowed white text).
     private let labelPlate: NSColor?
+    /// The theme's measured line pitch and icon-to-plate distance (`DesktopLabelStyle`).
+    private let labelLineHeight: CGFloat?
+    private let labelGap: CGFloat?
 
     init(entry: DockThemeConfig.DesktopIconEntry, image: NSImage, fullImage: NSImage?,
          iconSize: CGFloat, isPixelated: Bool, labelStyle: DockThemeConfig.DesktopLabelStyle? = nil) {
@@ -31,6 +34,8 @@ final class DesktopIconView: NSView {
         self.emptyImage = image
         self.fullImage = fullImage
         self.labelPlate = labelStyle?.background.map { NSColor.fromHex($0) }
+        self.labelLineHeight = labelStyle?.lineHeight
+        self.labelGap = labelStyle?.gap
 
         // Image view
         imageView = NSImageView()
@@ -59,6 +64,13 @@ final class DesktopIconView: NSView {
             // behind the text (drawn in `draw`) is what keeps it readable.
             if let name = style.font, let f = RetroFonts.named(name, size: style.size ?? 16) { label.font = f }
             label.textColor = style.color.map { NSColor.fromHex($0) } ?? .black
+            if let pitch = style.lineHeight {
+                let para = NSMutableParagraphStyle()
+                para.alignment = .center; para.lineBreakMode = .byWordWrapping
+                para.minimumLineHeight = pitch; para.maximumLineHeight = pitch
+                label.attributedStringValue = NSAttributedString(string: entry.name, attributes: [
+                    .font: label.font as Any, .foregroundColor: label.textColor as Any, .paragraphStyle: para])
+            }
         } else {
             // Drop shadow on label text for readability on desktop
             let shadow = NSShadow()
@@ -90,12 +102,13 @@ final class DesktopIconView: NSView {
             imageView.frame = NSRect(x: imgX - 9 * k, y: imgY + iconSize + 2 * k - h * k, width: CGFloat(px) * k, height: h * k)
         }
 
-        // Room for the two lines the name may wrap to, in whatever font the theme gives it.
-        let labelH = max(30, 2 * lineHeight + 4)
+        // Room for the two lines the name may wrap to, in whatever font the theme gives it;
+        // exactly the two-line plate where the theme measured its lines.
+        let labelH = labelLineHeight.map { 2 * $0 + 2 } ?? max(30, 2 * lineHeight + 4)
         // Label hugs the icon; the remaining cell space below becomes spacing to the
         // NEXT row (instead of a growing icon→label gap). A plate needs a little more air
-        // than shadowed text, or it touches the icon.
-        let gap: CGFloat = labelPlate == nil ? 4 : 9
+        // than shadowed text, or it touches the icon. (`gap` counts from the cell's 2 pt top margin.)
+        let gap: CGFloat = labelGap.map { $0 + 2 } ?? (labelPlate == nil ? 4 : 9)
         let labelY = max(0, bounds.height - iconSize - gap - labelH)
         label.frame = NSRect(x: -8, y: labelY, width: w + 16, height: labelH)
     }
@@ -103,6 +116,7 @@ final class DesktopIconView: NSView {
     /// One line of the label as its own cell lays it out (a pixel font's metrics say less
     /// than it draws).
     private var lineHeight: CGFloat {
+        if let labelLineHeight { return labelLineHeight }
         guard let cell = label.cell else { return 16 }
         return ceil(cell.cellSize(forBounds: NSRect(x: 0, y: 0, width: 10_000, height: 10_000)).height)
     }
@@ -198,7 +212,7 @@ final class DesktopIconView: NSView {
         }
 
         isSelected = true
-        RhapsodyMenuBarController.shared.desktopClicked()   // a click on the desktop gives the Workspace its menus
+        RhapsodyMenuBarController.shared.desktopClicked(in: window)   // a click on the desktop gives the Workspace its menus and the keyboard
         needsDisplay = true
         didDrag = false
         if let parent = superview {

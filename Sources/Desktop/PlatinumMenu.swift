@@ -94,6 +94,8 @@ final class PlatinumMenuController {
     /// A window whose clicks must not dismiss (the button that opens the menu toggles it itself).
     weak var ignoreClickWindow: NSWindow?
     var isOpen: Bool { !panels.isEmpty }
+    /// Where the open menus lie on screen, the root first.
+    var openFrames: [NSRect] { panels.map(\.frame) }
     /// Called once when the menus close, however they close (the Amiga screen bar puts its
     /// title back then).
     var onDismiss: (() -> Void)?
@@ -220,7 +222,7 @@ final class PlatinumMenuPanel: NSPanel {
     var contentSize: NSSize = .zero
 }
 
-private final class PlatinumMenuView: NSView {
+final class PlatinumMenuView: NSView {
     private let items: [PlatinumMenuItem]
     private let level: Int
     private weak var controller: PlatinumMenuController?
@@ -374,6 +376,11 @@ private final class PlatinumMenuView: NSView {
             let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: colour]
             let ts = it.title.size(withAttributes: attrs)
             it.title.draw(at: NSPoint(x: x, y: (r.midY - ts.height / 2).rounded()), withAttributes: attrs)
+            // The key equivalent at the row's right end, as Rhapsody's "Hide Workspace Manager ⌘H".
+            if let key = it.shortcut {
+                let ks = key.size(withAttributes: attrs)
+                key.draw(at: NSPoint(x: r.maxX - 10 - ks.width, y: (r.midY - ks.height / 2).rounded()), withAttributes: attrs)
+            }
             if it.isSubmenu {
                 let ax = r.maxX - 12, ay = r.midY
                 let p = NSBezierPath()

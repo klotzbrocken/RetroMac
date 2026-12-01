@@ -57,8 +57,52 @@ final class RhapsodyTests: XCTestCase {
         for (a, b) in zip(rects, rects.dropFirst()) { XCTAssertEqual(a.maxX, b.minX, accuracy: 0.5) }
         XCTAssertLessThan(rects.last!.maxX, v.appMenuRect.minX, "the application menu stays at the right end")
         XCTAssertTrue(RhapsodyMenus.items("Edit").allSatisfy { $0.dimmed || $0.title.isEmpty })
-        XCTAssertEqual(RhapsodyMenus.items("View").map(\.title), ["Icons"])
+        XCTAssertEqual(RhapsodyMenus.items("View").map(\.title), ["Icons", "Columns", "", "Shelf"])
         XCTAssertEqual(RhapsodyMenus.items("Tools").map(\.title), ["Processes"])
         XCTAssertEqual(RhapsodyMenus.items("Services").map(\.dimmed), [true])
+    }
+
+    /// ⌘O and ⌘W: shown at the right of File's rows, and the keys run those rows.
+    func testKeyEquivalents() {
+        let file = RhapsodyMenus.items("File")
+        XCTAssertEqual(file.first { $0.title == "Open" }?.shortcut, "⌘O")
+        XCTAssertEqual(file.first { $0.title == "Close Window" }?.shortcut, "⌘W")
+        XCTAssertEqual(RhapsodyMenus.row(forKey: "o")?.title, "Open")
+        XCTAssertEqual(RhapsodyMenus.row(forKey: "w")?.title, "Close Window")
+        XCTAssertNil(RhapsodyMenus.row(forKey: "q"), "no key the menus do not show")
+    }
+
+    /// A click on the desktop holds the Workspace's bar while the app then in front, RetroMac or the
+    /// Finder (with its windows still up) is in front; another app coming forward ends it.
+    func testDesktopClickHoldsTheWorkspace() {
+        func holds(_ held: pid_t?, _ front: pid_t?, finder: Bool = false) -> Bool {
+            RhapsodyMenuBarController.holdsWorkspace(heldFor: held, front: front, own: 1, frontIsFinder: finder)
+        }
+        XCTAssertFalse(holds(nil, 7), "no desktop click: the front app decides")
+        XCTAssertTrue(holds(7, 7))
+        XCTAssertTrue(holds(7, 9, finder: true), "the click on the free desktop brought the Finder forward")
+        XCTAssertTrue(holds(7, 1))
+        XCTAssertTrue(holds(7, nil))
+        XCTAssertFalse(holds(7, 9), "another app came to the front")
+    }
+
+    /// A Workspace menu let go clear of the bar and 16 pt clear of the menu tears off; on the bar or near the menu it does not.
+    func testTearOffNeedsToLeaveTheMenu() {
+        let bar = NSRect(x: 0, y: 876, width: 1470, height: 24), menu = NSRect(x: 40, y: 780, width: 160, height: 96)
+        XCTAssertTrue(RhapsodyMenus.tearsOff(at: NSPoint(x: 120, y: 700), menu: menu, bar: bar))
+        XCTAssertTrue(RhapsodyMenus.tearsOff(at: NSPoint(x: 260, y: 820), menu: menu, bar: bar))
+        XCTAssertFalse(RhapsodyMenus.tearsOff(at: NSPoint(x: 120, y: 770), menu: menu, bar: bar), "just below the menu")
+        XCTAssertFalse(RhapsodyMenus.tearsOff(at: NSPoint(x: 60, y: 880), menu: menu, bar: bar), "back on the bar")
+        XCTAssertFalse(RhapsodyMenus.tearsOff(at: NSPoint(x: 90, y: 800), menu: menu, bar: bar), "over the menu")
+    }
+
+    /// Rows about 80 pt apart (DR2's are 75) with room for a two-line name: the plate's two 13 pt
+    /// lines under the 48 pt icon and its 2 pt top margin fit the cell.
+    func testRowPitchFitsTwoLineNames() throws {
+        let c = try ThemeBundle(url: bundle, isBuiltIn: true).config
+        let cell = try XCTUnwrap(c.desktopCellHeight), label = try XCTUnwrap(c.desktopLabel)
+        XCTAssertEqual(cell, 80)
+        let twoLines = 2 + 48 + (label.gap ?? 0) + 2 * (label.lineHeight ?? 99) + 2
+        XCTAssertLessThanOrEqual(twoLines, cell)
     }
 }

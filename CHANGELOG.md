@@ -107,6 +107,10 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### Fixed
 
+- **Rhapsody DR2:** ⌘O and ⌘W in the Workspace menus, shown as in DR2; Workspace menus tear off;
+  Applications gains a column view and the shelf (View menu); desktop rows sit 80 pt apart; no Read Me
+  icon on the desktop; a click on the desktop brings the Workspace menus back even with Finder windows
+  open.
 - **Theme players:** holding Rewind or Forward scans, a click still steps ten seconds; QuickTime X's
   controller can be dragged round the film; QuickTime 4 and 5 centre a narrow film in the metal; the
   Windows 95 Media Player shows its menu shortcuts and its Start and End Selection marks work with

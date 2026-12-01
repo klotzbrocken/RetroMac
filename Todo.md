@@ -67,16 +67,16 @@ Stand 30. November 2026. Seit 3.1.1 liegen 49 Commits lokal, nichts davon ist ge
 
 ## Rhapsody DR2 (Lastenheft 18)
 
-- [ ] Shelf und Spaltenansicht im Applications-Fenster
-- [ ] DR2-Zeiger (Pfeil, Texteingabe, Ziehen, Warten) mit Hotspots
-- [ ] Abgerissenes Menü
+- [x] Shelf und Spaltenansicht im Applications-Fenster
+- [ ] DR2-Zeiger (Pfeil, Texteingabe, Ziehen, Warten) mit Hotspots: keine Vorlage im Asset-Ordner, nur der Pfeil in apps.png ohne Hotspot
+- [x] Abgerissenes Menü
 - [ ] Startphase (erst mit belegter x86-Aufnahme)
-- [ ] Tastenkürzel ⌘O / ⌘W in der Workspace-Menüleiste verdrahten und anzeigen
-- [ ] Klick auf den freien Schreibtisch bei offenen Finder-Fenstern holt die Workspace-Leiste nicht zurück
+- [x] Tastenkürzel ⌘O / ⌘W in der Workspace-Menüleiste verdrahten und anzeigen
+- [x] Klick auf den freien Schreibtisch bei offenen Finder-Fenstern holt die Workspace-Leiste nicht zurück
 - [ ] Vorschaubild im Theme-Wähler ist noch die 16:10-Vorlage, kein echter Screenshot
-- [ ] Automatisches „Read Me“-Symbol in der rechten Spalte (gab es in DR2 nicht)
+- [x] Automatisches „Read Me“-Symbol in der rechten Spalte (gab es in DR2 nicht)
 - [ ] Etiketten in Helvetica Oblique, Originalschrift nicht belegt
-- [ ] Zeilenabstand 88 statt etwa 80 pt (sonst passen zweizeilige Namen nicht)
+- [x] Zeilenabstand 80 pt (DR2: 75), zweizeilige Namen mit 13-pt-Zeilen
 
 ## Longhorn 4051
 

@@ -14,6 +14,15 @@ final class RhapsodyMenuBarController {
     private var observers: [NSObjectProtocol] = []
     /// The front app's real menus, read and pressed through Accessibility.
     private let mirror = RealMenuMirror("rhapsody")
+    /// ⌘O and ⌘W while the Workspace has the keyboard; a click into another app.
+    private var keyMonitor: Any?
+    private var clickMonitor: Any?
+    /// The app in front when the desktop was last clicked: until a click goes into another app's
+    /// window or another app comes to the front, the Workspace keeps the bar. The Finder, brought
+    /// forward by that click, keeps its windows on screen and would otherwise take the bar with them.
+    private var heldFor: pid_t?
+    /// Workspace menus torn off the bar, open until closed.
+    private var tornOff: [RhapsodyTornOffMenu] = []
 
     func update() {
         guard AppSettings.shared.dockEnabled, !AppSettings.shared.dockOnly, RetroFrameTheme.isRhapsody else { hide(); return }
@@ -23,6 +32,9 @@ final class RhapsodyMenuBarController {
     func hide() {
         observers.forEach(NotificationCenter.default.removeObserver); observers = []
         mirror.stop()
+        [keyMonitor, clickMonitor].compactMap { $0 }.forEach(NSEvent.removeMonitor); keyMonitor = nil; clickMonitor = nil
+        heldFor = nil
+        tornOff.forEach { $0.orderOut(nil) }; tornOff = []
         if bar?.isVisible == true, PlatinumMenuController.shared.isOpen { PlatinumMenuController.shared.dismissAll() }
         bar?.orderOut(nil); bar = nil
     }
@@ -44,6 +56,8 @@ final class RhapsodyMenuBarController {
             ]
             mirror.openChanged = { [weak self] slot in self?.barView?.realOpen = slot }
             mirror.start { [weak self] in self?.followFront() }
+            keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in self?.keyEquivalent(e) == true ? nil : e }
+            clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in self?.heldFor = nil }
         }
         layout()
         followFront()
@@ -61,19 +75,68 @@ final class RhapsodyMenuBarController {
     /// Space get the Mac's bar.
     func followFront() {
         guard bar != nil else { return }
+        if workspaceHeld() { return showWorkspace() }
         let key = NSApp.keyWindow
         mirror.follow(ownDesktopKey: key == nil || key === AppFolderController.shared.window || key === bar) { [weak self] shown in
             switch shown {
             case .desktop: self?.showWorkspace()
-            case .menus(let menus): self?.barView?.appMenus = menus; self?.setBar(true)
+            case .menus(let menus): if self?.workspaceHeld() == false { self?.barView?.appMenus = menus; self?.setBar(true) }
             case .macBar: self?.setBar(false)
             }
         }
     }
 
-    private func showWorkspace() { barView?.appMenus = nil; setBar(true) }
+    private func showWorkspace() {
+        barView?.appMenus = nil; setBar(true)
+        tornOff.forEach { $0.reload() }   // what the selection allows may have changed
+    }
 
-    func desktopClicked() { if bar != nil { showWorkspace() } }
+    /// A click on the desktop (`window`: the icon layer, when an icon was clicked) gives the
+    /// Workspace the bar, and with an icon the keyboard: ⌘O opens it, ⌘W closes Applications.
+    func desktopClicked(in window: NSWindow? = nil) {
+        guard bar != nil else { return }
+        heldFor = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? getpid()
+        window?.makeKey()
+        showWorkspace()
+    }
+
+    private func workspaceHeld() -> Bool {
+        let front = NSWorkspace.shared.frontmostApplication
+        if !Self.holdsWorkspace(heldFor: heldFor, front: front?.processIdentifier, own: getpid(),
+                                frontIsFinder: front?.bundleIdentifier == "com.apple.finder") { heldFor = nil }
+        return heldFor != nil
+    }
+
+    /// Whether a desktop click still holds the bar: the app in front is the one that was then,
+    /// RetroMac, or the Finder (which the click on the free desktop brings forward).
+    static func holdsWorkspace(heldFor: pid_t?, front: pid_t?, own: pid_t, frontIsFinder: Bool) -> Bool {
+        guard let heldFor else { return false }
+        guard let front else { return true }
+        return front == heldFor || front == own || frontIsFinder
+    }
+
+    /// The Workspace's key equivalents, while one of its windows (the icons, Applications) has the
+    /// keyboard: the menu row that shows the key runs, as a click on it would.
+    private func keyEquivalent(_ e: NSEvent) -> Bool {
+        guard e.modifierFlags.intersection([.command, .option, .control, .shift]) == .command,
+              let key = NSApp.keyWindow, key === AppFolderController.shared.window || key is DesktopIconsPanel,
+              let c = e.charactersIgnoringModifiers, let row = RhapsodyMenus.row(forKey: c) else { return false }
+        if !row.dimmed, case .action(let run) = row.kind { run() }
+        return true
+    }
+
+    /// The Workspace menu `title` torn off the bar, its top left at `point` (screen coordinates).
+    func tearOff(_ title: String, at point: NSPoint) {
+        let menu = RhapsodyTornOffMenu(title: title)
+        menu.onClose = { [weak self, weak menu] in self?.tornOff.removeAll { $0 === menu } }
+        menu.setFrameTopLeftPoint(point)
+        if let vf = (NSScreen.screens.first { $0.frame.contains(point) } ?? NSScreen.main)?.visibleFrame {   // all of it on that screen
+            menu.setFrameOrigin(NSPoint(x: min(max(menu.frame.minX, vf.minX), vf.maxX - menu.frame.width),
+                                        y: min(max(menu.frame.minY, vf.minY), vf.maxY - menu.frame.height)))
+        }
+        menu.orderFrontRegardless()
+        tornOff.append(menu)
+    }
 
     // MARK: - The real menus
 
@@ -105,8 +168,8 @@ final class RhapsodyMenuBarController {
 /// Rhapsody's name for the shared `RealMenu`.
 typealias RhapsodyRealMenu = RealMenu
 
-/// The Workspace Manager's menus. File and Edit act on what is selected, View offers the one view
-/// there is, Window the theme's own windows, Help the theme's Read Me. Tools and Services carry
+/// The Workspace Manager's menus. File and Edit act on what is selected (⌘O, ⌘W), View sets
+/// Applications' icons or browser columns and its shelf, Window the theme's own windows, Help the theme's Read Me. Tools and Services carry
 /// only what DR2's screenshots show elsewhere (Show Processes); no other title is made up.
 enum RhapsodyMenus {
     static let titles = ["File", "Edit", "View", "Tools", "Window", "Services", "Help"]
@@ -115,17 +178,26 @@ enum RhapsodyMenus {
         let icons = DesktopIconsController.shared
         let catalogue = AppFolderController.shared
         let selected = icons.selectedEntry
+        // With Applications in front, Open opens what is selected there.
+        let catalogueKey = catalogue.window?.isKeyWindow == true
         switch title {
         case "File":
-            return [.action("Open", dimmed: selected == nil) { if let e = selected { DesktopLauncher.launch(e) } },
+            return [.action("Open", dimmed: selected == nil && !catalogueKey, shortcut: "⌘O") {
+                        // Asked again when chosen: a torn-off File menu keeps its rows a while.
+                        if catalogue.window?.isKeyWindow == true { catalogue.openSelection() } else { icons.openSelected() } },
                     .action("Open Applications") { catalogue.show() },
                     .separator(),
-                    .action("Close Window", dimmed: !catalogue.isVisible) { catalogue.close() }]
+                    .action("Close Window", dimmed: !catalogue.isVisible, shortcut: "⌘W") { catalogue.close() }]
         case "Edit":
             return ["Undo", "Cut", "Copy", "Paste"].map { PlatinumMenuItem.action($0, dimmed: true) {} }
                 + [.separator(), .action("Select All", dimmed: true) {}]
         case "View":
-            return [.action("Icons", ticked: true) {}]
+            // Applications' two views and its shelf; nothing to set while it is closed.
+            let columns = AppFolderController.rhapsodyColumns, open = catalogue.isVisible
+            return [.action("Icons", ticked: !columns, dimmed: !open) { catalogue.setRhapsodyColumns(false) },
+                    .action("Columns", ticked: columns, dimmed: !open) { catalogue.setRhapsodyColumns(true) },
+                    .separator(),
+                    .action("Shelf", ticked: AppFolderController.rhapsodyShelfShown, dimmed: !open) { catalogue.toggleRhapsodyShelf() }]
         case "Tools":
             return [.action("Processes") { RhapsodyMenus.showProcesses() }]
         case "Window":
@@ -137,6 +209,18 @@ enum RhapsodyMenus {
         default:
             return [.action("Rhapsody Help") { ThemeReadmeController.shared.showForActiveTheme() }]
         }
+    }
+
+    /// The row whose key equivalent is ⌘`key`, in any of the Workspace's menus.
+    static func row(forKey key: String) -> PlatinumMenuItem? {
+        let shortcut = "⌘" + key.uppercased()
+        return titles.lazy.flatMap { items($0) }.first { $0.shortcut == shortcut }
+    }
+
+    /// A Workspace menu dragged off and let go clear of the bar and of the menu (16 pt round it)
+    /// is torn off; let go on the bar or near the menu it stays a menu.
+    static func tearsOff(at p: NSPoint, menu: NSRect, bar: NSRect) -> Bool {
+        !bar.contains(p) && !menu.insetBy(dx: -16, dy: -16).contains(p)
     }
 
     /// DR2's process list, on the Mac: Activity Monitor.
@@ -241,6 +325,25 @@ final class RhapsodyMenuBarView: NSView {
         open(i)
     }
 
+    /// Press and drag: along the bar the menus follow, over a menu its rows light up.
+    override func mouseDragged(with event: NSEvent) {
+        guard let open = openTitle, isOwn(open) else { return }
+        if let i = titleIndex(at: convert(event.locationInWindow, from: nil)), isOwn(i), i != open { return self.open(i) }
+        PlatinumMenuController.shared.track(screenPoint: NSEvent.mouseLocation)
+    }
+
+    /// Let go over a row: it is chosen. Let go clear of the bar and of a Workspace menu: the menu is
+    /// torn off and stays where it was let go until its close box is clicked.
+    override func mouseUp(with event: NSEvent) {
+        guard let i = openTitle, isOwn(i) else { return }
+        let menus = PlatinumMenuController.shared, p = NSEvent.mouseLocation
+        if menus.release(screenPoint: p) { return }
+        guard i >= 0, let menu = menus.openFrames.first, let bar = window?.frame,
+              RhapsodyMenus.tearsOff(at: p, menu: menu, bar: bar) else { return }
+        menus.dismissAll()
+        RhapsodyMenuBarController.shared.tearOff(RhapsodyMenus.titles[i], at: p)
+    }
+
     func open(_ i: Int) {
         guard openTitle != i, let window else { return }
         let menus = PlatinumMenuController.shared
@@ -271,5 +374,106 @@ final class RhapsodyMenuBarView: NSView {
             self?.open(Self.appMenu)
         }]
         return axParts
+    }
+}
+
+/// A Workspace menu torn off the bar (apps.png, FileManager's): DR2's navy title strip with a close
+/// box and the menu's name in white over the menu's rows, floating until its close box is clicked,
+/// through app switches. The rows are read again when the pointer comes over it and after each
+/// click, so they say what the Workspace can do now.
+final class RhapsodyTornOffMenu: NSPanel {
+    let menuTitle: String
+    var onClose: () -> Void = {}
+    private let strip: RhapsodyTornOffTitle
+    private var rows: PlatinumMenuView?
+    /// Measured off apps.png: 21 px from the strip's top line to its bottom line, which the rows' top line covers.
+    static let stripHeight: CGFloat = 20
+
+    init(title: String) {
+        menuTitle = title
+        strip = RhapsodyTornOffTitle(frame: .zero)
+        super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        level = .floating
+        isOpaque = false; backgroundColor = .clear; hasShadow = false; hidesOnDeactivate = false
+        collectionBehavior = [.canJoinAllSpaces, .ignoresCycle]
+        self.title = title   // what VoiceOver calls it
+        contentView = NSView()
+        strip.title = title
+        strip.onClose = { [weak self] in self?.orderOut(nil); self?.onClose() }
+        contentView?.addSubview(strip)
+        reload()
+    }
+
+    /// The rows as last drawn: titles, dimming and ticks.
+    private var drawn = ""
+
+    func reload() {
+        let items = RhapsodyMenus.items(menuTitle)
+        let now = items.map { "\($0.title)|\($0.dimmed)|\($0.ticked)" }.joined(separator: "\n")
+        guard now != drawn || rows == nil else { return }
+        drawn = now
+        let top = frame.maxY
+        rows?.removeFromSuperview()
+        let v = PlatinumMenuView(items: items, level: 0, controller: .shared)
+        let size = v.intrinsicSize
+        let width = max(size.width, strip.minWidth)
+        v.frame = NSRect(x: 0, y: 0, width: width, height: size.height)
+        strip.frame = NSRect(x: 0, y: size.height - 1, width: width - 1, height: Self.stripHeight + 1)   // its bottom line on the rows' top line
+        contentView?.addSubview(v, positioned: .below, relativeTo: strip)
+        rows = v
+        let wasPlaced = frame.height > 0
+        setContentSize(NSSize(width: width, height: size.height - 1 + Self.stripHeight + 1))
+        if wasPlaced { setFrameTopLeftPoint(NSPoint(x: frame.minX, y: top)) }
+    }
+
+    override func sendEvent(_ event: NSEvent) {
+        super.sendEvent(event)
+        if event.type == .leftMouseDown || event.type == .mouseEntered { DispatchQueue.main.async { [weak self] in self?.reload() } }
+        if event.type == .mouseExited { rows?.setHovered(-1) }   // no row stays lit once the pointer has gone
+    }
+}
+
+/// The torn-off menu's title strip: black lines top and bottom, a #55558E line under the top one
+/// and #000039 over the bottom one, navy between; the close box 6 px in, the name in white after it.
+final class RhapsodyTornOffTitle: NSView {
+    var title = ""
+    var onClose: () -> Void = {}
+    override var isFlipped: Bool { true }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    private var font: NSFont { PlatinumMenuController.font }
+    var minWidth: CGFloat { 22 + ceil(title.size(withAttributes: [.font: font]).width) + 12 }
+    private var closeRect: NSRect { NSRect(x: 6, y: 6, width: 11, height: 11) }
+
+    private static func rgb(_ v: Int) -> NSColor {
+        NSColor(srgbRed: CGFloat(v >> 16 & 255) / 255, green: CGFloat(v >> 8 & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: 1)
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let b = bounds
+        Self.rgb(0x000055).setFill(); b.fill()
+        NSColor.black.setFill()
+        NSRect(x: 0, y: 0, width: b.width, height: 1).fill(); NSRect(x: 0, y: b.maxY - 1, width: b.width, height: 1).fill()
+        NSRect(x: 0, y: 0, width: 1, height: b.height).fill(); NSRect(x: b.maxX - 1, y: 0, width: 1, height: b.height).fill()
+        Self.rgb(0x55558E).setFill(); NSRect(x: 1, y: 1, width: b.width - 2, height: 1).fill()
+        Self.rgb(0x000039).setFill(); NSRect(x: 1, y: b.maxY - 2, width: b.width - 2, height: 1).fill()
+        // The close box, sunk: dark along the top and left, #9999BB along the bottom and right.
+        let c = closeRect
+        Self.rgb(0x000011).setFill(); NSRect(x: c.minX, y: c.minY, width: c.width, height: 1).fill(); NSRect(x: c.minX, y: c.minY, width: 1, height: c.height).fill()
+        Self.rgb(0x9999BB).setFill(); NSRect(x: c.minX, y: c.maxY - 1, width: c.width, height: 1).fill(); NSRect(x: c.maxX - 1, y: c.minY, width: 1, height: c.height).fill()
+        Self.rgb(0x383873).setFill(); c.insetBy(dx: 2, dy: 2).fill()
+        let textH = font.ascender - font.descender
+        title.draw(at: NSPoint(x: 22, y: ((b.height - textH) / 2).rounded()), withAttributes: [.font: font, .foregroundColor: NSColor.white])
+    }
+
+    /// The close box closes; the rest of the strip moves the menu.
+    override func mouseDown(with event: NSEvent) {
+        if closeRect.insetBy(dx: -2, dy: -2).contains(convert(event.locationInWindow, from: nil)) { onClose() } else { window?.performDrag(with: event) }
+    }
+
+    override func isAccessibilityElement() -> Bool { true }
+    override func accessibilityRole() -> NSAccessibility.Role? { .group }
+    override func accessibilityLabel() -> String? { title }
+    override func accessibilityChildren() -> [Any]? {
+        [AccessibleHotspot.make(in: self, label: "Close \(title)", rect: closeRect) { [weak self] in self?.onClose() }]
     }
 }
