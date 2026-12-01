@@ -14,6 +14,7 @@ final class StreamPlayerTests: XCTestCase {
         XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.apple.aqua-cheetah") == QuickTime5Skin.self)
         XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.microsoft.windowsme") == WMP7Skin.self)
         XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.apple.snow-leopard") == QuickTimeXSkin.self)
+        XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.apple.tiger") == QuickTime7Skin.self)
         for id in ["com.retromac.apple.mountainlion", "com.retromac.microsoft.longhorn4051", nil] {
             XCTAssertNil(StreamPlayerSkinView.type(forThemeID: id), "\(id ?? "no theme") keeps the normal window")
         }
@@ -73,6 +74,20 @@ final class StreamPlayerTests: XCTestCase {
         skin.state.isWeb = true
         skin.layout()
         XCTAssertEqual(skin.media.frame.minY, 22, "a web page starts under the bar")
+    }
+
+    func testQuickTime7FramesTheFilmWithTitleBarAndController() {
+        let skin = QuickTime7Skin(media: NSView())
+        // Drawn from memory, not a capture: a 22-point title bar above the film, 60 points of controller below, no side frame.
+        XCTAssertEqual(skin.frameSize(forMedia: NSSize(width: 640, height: 360)), NSSize(width: 640, height: 442))
+        skin.frame = NSRect(x: 0, y: 0, width: 640, height: 442)
+        skin.layout()
+        XCTAssertEqual(skin.media.frame, NSRect(x: 0, y: 22, width: 640, height: 360))
+        XCTAssertLessThanOrEqual(skin.minimumSize.width, 320)
+        XCTAssertGreaterThan(skin.minimumSize.height, 82, "some film stays between bar and controller")
+        skin.state.isWeb = true
+        skin.layout()
+        XCTAssertEqual(skin.media.frame, NSRect(x: 0, y: 22, width: 640, height: 442 - 22 - 16), "a web page keeps only the bar and the grip strip")
     }
 
     func testStreamsOpenTheThemePlayerUnlessChosenOtherwise() {

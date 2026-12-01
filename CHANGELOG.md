@@ -39,7 +39,9 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   rounded, the dark title bar over its top and the floating controller over its bottom with
   volume, rewind, play, fast forward, the share button for the channels and full screen, the
   elapsed time, the timeline and the time left (or "Live Broadcast"); both fade away when the
-  pointer leaves or rests while the stream plays. A stream's context menu switches one window between the
+  pointer leaves or rests while the stream plays. Tiger has QuickTime Player 7 on its smooth grey
+  metal: the timeline with its playhead and the time, the volume slider, the three glossy transport
+  buttons and the size grip. A stream's context menu switches one window between the
   two without the sound or the picture starting again, and a theme change re-dresses an open
   window. Space plays and pauses, the arrows wind and set the volume, Escape leaves full screen.
   The TV tube and its downloadable bezels are gone: the TV entry in the menu, the Start menu's and
