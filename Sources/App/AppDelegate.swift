@@ -2096,12 +2096,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Wallpaper-only mode renders through the full Metal shader (it never captures the screen,
     /// so the "Lite / no-recording" distinction is moot). Map Lite ids to a full-shader
     /// equivalent so picking e.g. "VHS Lite" still gives an animated VHS wallpaper.
-    /// LCD MacBook maps to itself: it composites over its input, so the wallpaper keeps the gloss.
+    /// Water Damage and LCD MacBook map to themselves: they composite over their input, so the
+    /// wallpaper keeps the same stain and gloss.
     static let liteToFullPreset: [String: String] = [
         "crt-lite": "zfast-crt", "lcd-lite": "lcd-grid", "lcd-retro-lite": "zfast-lcd",
         "lcd-sharp-lite": "lcd3x", "lcd-broken-lite": "zfast-lcd", "bw-lite": "bw-film",
         "amber-lite": "amber-monitor", "green-lite": "green-phosphor", "vhs-lite": "vhs", "scanlines-lite": "zfast-crt",
-        "grain-lite": "cinema-film", "lcd-macbook": "lcd-macbook"
+        "grain-lite": "cinema-film", "lcd-macbook": "lcd-macbook", "water-damage": "water-damage"
     ]
 
     /// The Lite look closest to a full preset, for when Screen Recording is missing.

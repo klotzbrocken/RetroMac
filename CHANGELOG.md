@@ -8,7 +8,8 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 ### New
 
 - **Five new Premium shaders.** Water Damage (liquid creeping into the panel at one corner: a
-  dim sheet, a capillary tongue along the bezel, a bright reservoir and drying deposits), Broken LCD (zones of
+  dim sheet, a capillary tongue along the bezel, a bright reservoir and drying deposits, as a Lite
+  overlay drawn once), Broken LCD (zones of
   dead and coloured columns, a pink stripe, stuck pixels), CRT Damage (a weak red gun,
   misconvergence with a ghost image, a line across the glass), all three drawn after photos of real
   defects; CRT Mattias, RetroMac's own take on Mattias' Shadertoy CRT look; and the CRT Beam

@@ -121,7 +121,7 @@ enum PresetRegistry {
     /// The overlays that need no screen recording: the Lite group, and the two broken screens
     /// that are drawn as an overlay although they are listed with the other broken screens.
     static let liteIDs: Set<String> = Set((categorizedPresets.first { $0.0 == .lite }?.1 ?? []).map(\.id))
-        .union(["lcd-broken-lite"])
+        .union(["lcd-broken-lite", "water-damage"])
 
     static var availablePresets: [PresetInfo] {
         builtinPresets + customPresets()

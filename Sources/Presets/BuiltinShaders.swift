@@ -254,13 +254,12 @@ enum BuiltinShaders {
     }
     """
 
-    // MARK: - Water Damage — LCD ingress (reads the screen)
+    // MARK: - Water Damage — LCD ingress (Lite, never reads the screen)
     //
     // Maik's "Water Damage - LCD Ingress": liquid creeping in at the bottom-right corner as an
     // outer low sheet, a steep capillary tongue along the bezel and a brighter reservoir at the
-    // bottom, with broken drying deposits along one front. The light loss is multiplicative,
-    // so dark UI keeps its contrast; only a faint scattered part lifts black. Left of 65 % of
-    // the width the input comes back untouched.
+    // bottom, with broken drying deposits along one front. It does not move, so the Lite
+    // overlay draws it once. Left of 65 % of the width the input comes back untouched.
 
     private static let waterDamageShader = """
     float ingressHash(float2 cell) {
@@ -273,6 +272,11 @@ enum BuiltinShaders {
         float2 cell = floor(p), t = smoothstep(0.0, 1.0, fract(p));
         return mix(mix(ingressHash(cell), ingressHash(cell + float2(1,0)), t.x),
                    mix(ingressHash(cell + float2(0,1)), ingressHash(cell + 1), t.x), t.y);
+    }
+
+    // Premultiplied "over".
+    void ingressOver(thread float3& P, thread float& A, float3 c, float a) {
+        P = c * a + P * (1.0 - a); A = a + A * (1.0 - a);
     }
 
     fragment float4 fragment_main(VertexOut in [[stage_in]], constant Uniforms& u [[buffer(0)]],
@@ -303,18 +307,28 @@ enum BuiltinShaders {
         float seam = exp(-abs(reservoirDistance + 0.018) / 0.017);
         float islands = grain(p * float2(110,75)) * 0.53 + grain(p * 240.0) * 0.29
                       + grain(p * 510.0) * 0.18;
-        float residue = smoothstep(0.46,0.64,islands) * smoothstep(0.28,0.60,mottling)
+        float residue = smoothstep(0.54,0.57,islands) * smoothstep(0.28,0.60,mottling)
                       * seam * (1.0-smoothstep(0.18,0.29,h));
-        float veil = outer * (0.065 + 0.045*mottling);
-        float shadow = outer * 0.125 * exp(-abs(tongueDistance-0.032)/0.07);
+        // An even veil: no blurred shadow along the tongue, no mottled clouds in the sheet.
+        float veil = outer * 0.085;
         float light = 0.07*tongue + 0.19*reservoir;
-        float3 gain = 1.0 - veil - shadow - residue*0.32
-                    + light * float3(1.0,0.96,0.80);
-        // Only the faint scattered component lifts black; the illumination change is
-        // multiplicative, preserving sharp strokes and the contrast of dark UI.
         float scatter = 0.027*outer + 0.030*tongue + 0.052*reservoir;
-        float3 wet = src.rgb * gain + scatter * float3(1.0,0.98,0.91);
-        return float4(mix(src.rgb, saturate(wet), strength), src.a);
+
+        // Drawn as an overlay without reading the screen, so it can be drawn once: the light
+        // loss is black laid over at that opacity (exactly the multiplication), the scattered
+        // light and the pooled backlight are warm white laid over it. shortcut: the pooled
+        // light lifts black slightly where a multiplication would not; exact only with capture.
+        float3 P = float3(0.0);
+        float A = 0.0;
+        ingressOver(P, A, float3(0.0), saturate(veil + residue * 0.32) * strength);
+        ingressOver(P, A, float3(1.0, 0.98, 0.91), scatter * strength);
+        ingressOver(P, A, float3(1.0, 0.96, 0.80), light * 0.5 * strength);
+
+        // Composite over whatever is below: the screen (a real source) or nothing (Lite).
+        float outA = A + src.a * (1.0 - A);
+        if (outA <= 0.0) return float4(0.0);
+        float3 outPremul = P + src.rgb * src.a * (1.0 - A);
+        return float4(outPremul / outA, outA);
     }
     """
 

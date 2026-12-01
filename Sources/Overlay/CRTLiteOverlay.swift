@@ -32,9 +32,20 @@ final class CRTLiteOverlay: NSObject, MTKViewDelegate {
     /// Forwarded shader intensity (0…1)
     var intensity: Float {
         get { renderer?.intensity ?? 1.0 }
-        set { renderer?.intensity = newValue }
+        set { renderer?.intensity = newValue; redrawIfStill() }
     }
 
+    /// Damage that never moves (Water Damage) is drawn once, and again only when the size, the
+    /// scale or the strength changes, instead of 30 times a second.
+    static let stillPresets: Set<String> = ["water-damage"]
+    private var isStill: Bool { Self.stillPresets.contains(shaderName) }
+    private func redrawIfStill() { if isStill { metalViews.forEach { $0.needsDisplay = true } } }
+    /// Runs the views: continuously, or on demand for a still preset.
+    private func run(_ view: MTKView) {
+        view.enableSetNeedsDisplay = isStill
+        view.isPaused = isStill
+        if isStill { view.needsDisplay = true }
+    }
 
     /// Forwarded vignette intensity (0…1)
     var vignetteIntensity: Float {
@@ -146,7 +157,7 @@ final class CRTLiteOverlay: NSObject, MTKViewDelegate {
             let placeholderFrame = NSRect(x: 0, y: 0, width: 1, height: 1)
             createWindow(frame: placeholderFrame, level: 26)
             isActive = true
-            for view in metalViews { view.isPaused = false }
+            metalViews.forEach(run)
             startTracking(bundleID: bundleID)
         }
     }
@@ -237,7 +248,7 @@ final class CRTLiteOverlay: NSObject, MTKViewDelegate {
     }
 
     private func showWindows() {
-        for view in metalViews { view.isPaused = false }
+        metalViews.forEach(run)
         for window in windows { window.orderFrontRegardless() }
     }
 
@@ -284,7 +295,7 @@ final class CRTLiteOverlay: NSObject, MTKViewDelegate {
 
     // MARK: - MTKViewDelegate
 
-    func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
+    func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) { if isStill { view.needsDisplay = true } }
 
     func draw(in view: MTKView) {
         guard isActive,
