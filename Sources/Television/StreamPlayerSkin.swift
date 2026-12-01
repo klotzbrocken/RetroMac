@@ -28,6 +28,9 @@ protocol StreamPlayerControls: AnyObject {
     func stop()
     func seek(to seconds: Double)
     func step(_ seconds: Double)
+    /// Rewind (-1) or Forward (+1) held down: winds until `endScan`. Only where the stream can be sought.
+    func beginScan(direction: Int)
+    func endScan()
     func setVolume(_ v: Float)
     func toggleMute()
     func toggleFullscreen()
@@ -36,6 +39,14 @@ protocol StreamPlayerControls: AnyObject {
     func retry()
     /// The window's own menu (channels, shader, window mode), for a player's menu bar.
     func channelMenu() -> NSMenu
+}
+
+/// Holding Rewind or Forward (Lastenheft Stream-Player: the players scanned while a button was held).
+enum StreamScan {
+    /// A press shorter than this is a click: one ten-second step.
+    static let holdDelay: TimeInterval = 0.3
+    /// How fast a held button winds: twice normal speed, four times after two seconds.
+    static func rate(scanningFor t: TimeInterval) -> Double { t < 2 ? 2 : 4 }
 }
 
 /// A theme's media player drawn around the stream (Lastenheft Stream-Player, sections 1–6). It
@@ -72,6 +83,47 @@ class StreamPlayerSkinView: NSView {
     var minimumSize: NSSize { NSSize(width: 320, height: 240) }
     /// The window frame around a picture of `media` points.
     func frameSize(forMedia size: NSSize) -> NSSize { size }
+
+    /// A film of shape `aspect` as large as fits in `well`, centred, on whole points; the well itself
+    /// while the shape is unknown.
+    static func centred(_ aspect: NSSize?, in well: NSRect) -> NSRect {
+        guard let a = aspect, a.width > 0, a.height > 0, well.width > 0, well.height > 0 else { return well }
+        let k = min(well.width / a.width, well.height / a.height)
+        let w = (a.width * k).rounded(), h = (a.height * k).rounded()
+        return NSRect(x: well.minX + ((well.width - w) / 2).rounded(), y: well.minY + ((well.height - h) / 2).rounded(), width: w, height: h)
+    }
+
+    // MARK: Hold to scan
+
+    private var holdTimer: Timer?
+    private var scanning = false
+
+    /// Rewind (-1) or Forward (+1) went down: held past `StreamScan.holdDelay` it winds until let go.
+    func pressScan(_ direction: Int) {
+        endScan()
+        let t = Timer(timeInterval: StreamScan.holdDelay, repeats: false) { [weak self] _ in
+            guard let self else { return }
+            self.scanning = true
+            self.controls?.beginScan(direction: direction)
+        }
+        RunLoop.main.add(t, forMode: .common)
+        holdTimer = t
+    }
+
+    /// The button was let go or the mouse left it. True when it had been winding, so the click
+    /// does not step ten seconds as well.
+    @discardableResult func endScan() -> Bool {
+        holdTimer?.invalidate(); holdTimer = nil
+        guard scanning else { return false }
+        scanning = false
+        controls?.endScan()
+        return true
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window == nil { endScan() }
+    }
 
     /// Theme → player. Every other theme keeps the normal window (F5).
     static func type(forThemeID id: String?) -> StreamPlayerSkinView.Type? {

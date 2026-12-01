@@ -10,6 +10,9 @@ final class StreamPlayerQT5Tests: XCTestCase {
         func stop() {}
         func seek(to seconds: Double) { seeks.append(seconds) }
         func step(_ seconds: Double) { steps.append(seconds) }
+        var scans: [Int] = [], scanEnds = 0
+        func beginScan(direction: Int) { scans.append(direction) }
+        func endScan() { scanEnds += 1 }
         func setVolume(_ v: Float) { volumes.append(v) }
         func toggleMute() {}
         func toggleFullscreen() {}
@@ -113,5 +116,34 @@ final class StreamPlayerQT5Tests: XCTestCase {
         s.mouseDown(with: mouse(.leftMouseDown, 254.5, 196.5))
         s.mouseUp(with: mouse(.leftMouseUp, 254.5, 196.5))
         XCTAssertEqual(c.seeks.last, 15, "go to the end")
+    }
+
+    /// A click on Rewind steps ten seconds; held past the delay it scans until let go, and no step follows.
+    func testHoldingRewindScansAndAClickSteps() {
+        let s = skin(), c = FakeControls()
+        s.controls = c
+        s.mouseDown(with: mouse(.leftMouseDown, 134.5, 199.5))
+        s.mouseUp(with: mouse(.leftMouseUp, 134.5, 199.5))
+        XCTAssertEqual(c.steps, [-10]); XCTAssertEqual(c.scans, [])
+        s.mouseDown(with: mouse(.leftMouseDown, 134.5, 199.5))
+        RunLoop.main.run(until: Date().addingTimeInterval(StreamScan.holdDelay + 0.15))
+        XCTAssertEqual(c.scans, [-1], "held: it winds back")
+        s.mouseUp(with: mouse(.leftMouseUp, 134.5, 199.5))
+        XCTAssertEqual(c.scanEnds, 1); XCTAssertEqual(c.steps, [-10], "letting go ends the scan without a step")
+        // Leaving the button while held ends the scan as well.
+        s.mouseDown(with: mouse(.leftMouseDown, 218.5, 199.5))
+        RunLoop.main.run(until: Date().addingTimeInterval(StreamScan.holdDelay + 0.15))
+        XCTAssertEqual(c.scans, [-1, 1])
+        s.mouseDragged(with: mouse(.leftMouseDragged, 218.5, 120))
+        XCTAssertEqual(c.scanEnds, 2)
+        s.mouseUp(with: mouse(.leftMouseUp, 218.5, 120))
+        XCTAssertEqual(c.scanEnds, 2); XCTAssertEqual(c.steps, [-10])
+        // A live stream has nothing to wind.
+        let live = skin(range: nil)
+        live.controls = c
+        live.mouseDown(with: mouse(.leftMouseDown, 134.5, 199.5))
+        RunLoop.main.run(until: Date().addingTimeInterval(StreamScan.holdDelay + 0.15))
+        live.mouseUp(with: mouse(.leftMouseUp, 134.5, 199.5))
+        XCTAssertEqual(c.scans, [-1, 1])
     }
 }

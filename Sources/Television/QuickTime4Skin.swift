@@ -36,13 +36,7 @@ final class QuickTime4Skin: StreamPlayerSkinView {
         state.isWeb ? NSRect(x: 10, y: 24, width: max(0, bounds.width - 20), height: max(0, bounds.height - 52))
                     : NSRect(x: 10, y: 24, width: max(0, bounds.width - 20), height: max(0, bounds.height - 127))
     }
-    override var mediaRect: NSRect {
-        let well = wellRect
-        guard !state.isWeb, let a = window?.contentAspectRatio, a.width > 0, a.height > 0, well.width > 0, well.height > 0 else { return well }
-        let k = min(well.width / a.width, well.height / a.height)
-        let w = (a.width * k).rounded(), h = (a.height * k).rounded()
-        return NSRect(x: well.minX + ((well.width - w) / 2).rounded(), y: well.minY + ((well.height - h) / 2).rounded(), width: w, height: h)
-    }
+    override var mediaRect: NSRect { state.isWeb ? wellRect : Self.centred(window?.contentAspectRatio, in: wellRect) }
     /// QuickTime's controller is never narrower than the case in the captures.
     override var minimumSize: NSSize { NSSize(width: 340, height: 127 + 60) }
     override func frameSize(forMedia size: NSSize) -> NSSize { NSSize(width: size.width + 20, height: size.height + 127) }

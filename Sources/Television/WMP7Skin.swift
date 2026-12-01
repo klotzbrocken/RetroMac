@@ -14,7 +14,7 @@ import AppKit
 /// the right-hand controls follow the right edge, the seek bar and the status line stretch.
 final class WMP7Skin: StreamPlayerSkinView {
     private enum Part: Hashable {
-        case minimize, maximize, close, menu(Int), play, stop, prev, rewind, forward, next, mute, volume, thumb, fullScreen, playlist
+        case minimize, maximize, close, menu(Int), play, stop, prev, rewind, forward, next, mute, volume, thumb, fullScreen, playlist, playlistOrb, shuffle
     }
     private var pressed: Part?
     private var hover: Part?
@@ -71,6 +71,8 @@ final class WMP7Skin: StreamPlayerSkinView {
         case .thumb: return thumbRect
         case .fullScreen: return NSRect(x: 624 + dx, y: 473 + b, width: 32, height: 28)
         case .playlist: return NSRect(x: 459 + dx, y: 48, width: 175, height: 22)
+        case .playlistOrb: return NSRect(x: 400 + dx, y: 48, width: 25, height: 24)
+        case .shuffle: return NSRect(x: 429 + dx, y: 48, width: 25, height: 24)
         }
     }
 
@@ -352,8 +354,9 @@ final class WMP7Skin: StreamPlayerSkinView {
         }
     }
 
-    /// Above the playlist: the equaliser, playlist and shuffle spheres (shown, not wired: their panes
-    /// are out of scope) and the playlist chooser, which here lists the channels.
+    /// Above the playlist: the equaliser, playlist and shuffle spheres and the playlist chooser, which
+    /// here lists the channels. The playlist sphere opens that list too and shuffle tunes to a channel
+    /// at random; the equaliser has nothing to show, as RetroMac has none.
     private func drawTopControls() {
         draw(Self.sphereBits, x: 372 + dx, y: 46)
         let combo = rect(.playlist)
@@ -541,7 +544,7 @@ final class WMP7Skin: StreamPlayerSkinView {
     override func mouseExited(with event: NSEvent) { if hot != nil { hot = nil; needsDisplay = true } }
 
     private func part(at p: NSPoint) -> Part? {
-        var parts: [Part] = [.minimize, .maximize, .close, .stop, .prev, .rewind, .forward, .next, .mute, .volume, .fullScreen, .playlist]
+        var parts: [Part] = [.minimize, .maximize, .close, .stop, .prev, .rewind, .forward, .next, .mute, .volume, .fullScreen, .playlist, .playlistOrb, .shuffle]
         parts += Self.menuTitles.indices.map { Part.menu($0) }
         if seekable { parts.insert(.thumb, at: 0) }
         // The round buttons answer only inside their circles.
@@ -559,8 +562,10 @@ final class WMP7Skin: StreamPlayerSkinView {
             return
         }
         if case .menu(let i) = hit { openMenu(i); return }
-        if hit == .playlist { openChannels(); return }
+        if hit == .playlist || hit == .playlistOrb { openChannels(); return }
+        if hit == .shuffle { shuffle(); return }
         pressed = hit; hover = hit
+        if hit == .rewind || hit == .forward { pressScan(hit == .rewind ? -1 : 1) }
         if hit == .thumb { dragging = true }
         if hit == .volume { dragging = true; setVolume(atX: p.x) }
         needsDisplay = true
@@ -572,12 +577,12 @@ final class WMP7Skin: StreamPlayerSkinView {
         guard let pr = pressed else { return }
         let inside = pr == .play ? hypot(p.x - playCenter.x, p.y - playCenter.y) <= 28 : rect(pr).contains(p)
         let h: Part? = inside ? pr : nil
-        if h != hover { hover = h; needsDisplay = true }
+        if h != hover { hover = h; needsDisplay = true; if h == nil { endScan() } }
     }
 
     override func mouseUp(with event: NSEvent) {
         defer { pressed = nil; hover = nil; dragging = false; needsDisplay = true }
-        guard let pr = pressed, hover == pr, !dragging else { return }
+        guard !endScan(), let pr = pressed, hover == pr, !dragging else { return }
         perform(pr)
     }
 
@@ -594,7 +599,8 @@ final class WMP7Skin: StreamPlayerSkinView {
         case .rewind: c?.step(-10)
         case .forward: c?.step(10)
         case .mute: c?.toggleMute()
-        case .playlist: openChannels()
+        case .playlist, .playlistOrb: openChannels()
+        case .shuffle: shuffle()
         default: break
         }
     }
@@ -615,6 +621,13 @@ final class WMP7Skin: StreamPlayerSkinView {
         let r = rect(.playlist)
         c.channelMenu().popUp(positioning: nil, at: NSPoint(x: r.minX, y: r.maxY), in: self)
         needsDisplay = true
+    }
+
+    /// Shuffle over the channels, the stream's playlist: a channel other than this one, at random.
+    private func shuffle() {
+        guard let menu = controls?.channelMenu() else { return }
+        let others = menu.items.indices.filter { menu.items[$0].state != .on }
+        if let i = others.randomElement() { menu.performActionForItem(at: i) }
     }
 
     /// WMP 7's menus, cut down to what a stream can do; Tools and About stay greyed.
@@ -661,6 +674,7 @@ final class WMP7Skin: StreamPlayerSkinView {
         let names: [(Part, String)] = [(.play, state.playing ? "Pause" : "Play"), (.stop, "Stop"),
                                        (.prev, "Previous"), (.rewind, "Rewind"), (.forward, "Fast Forward"), (.next, "Next"),
                                        (.mute, "Mute, \(on(state.muted))"), (.fullScreen, "Full Screen"), (.playlist, "Channels"),
+                                       (.playlistOrb, "Playlist"), (.shuffle, "Shuffle"),
                                        (.minimize, "Minimize"), (.maximize, "Maximize"), (.close, "Close")]
         axParts = names.filter { enabled($0.0) }.map { p, label in
             AccessibleHotspot.make(in: self, label: label, rect: rect(p), role: .button) { [weak self] in self?.perform(p) }

@@ -97,4 +97,95 @@ final class StreamPlayerTests: XCTestCase {
             .deletingLastPathComponent().appendingPathComponent("Sources/App/Settings.swift"), encoding: .utf8)
         XCTAssertTrue(src.contains(#"defaults.string(forKey: "tvWindowMode") ?? "theme""#))
     }
+
+    func testHeldButtonsWindFasterTheLongerTheyAreHeld() {
+        XCTAssertEqual(StreamScan.rate(scanningFor: 0), 2)
+        XCTAssertEqual(StreamScan.rate(scanningFor: 1.9), 2)
+        XCTAssertEqual(StreamScan.rate(scanningFor: 2), 4)
+        XCTAssertLessThan(StreamScan.holdDelay, 0.5, "a quick click is still a click")
+    }
+
+    func testAFilmIsCentredInItsWellKeepingItsShape() {
+        let well = NSRect(x: 10, y: 24, width: 320, height: 240)
+        XCTAssertEqual(StreamPlayerSkinView.centred(nil, in: well), well, "shape unknown: the whole well")
+        XCTAssertEqual(StreamPlayerSkinView.centred(.zero, in: well), well)
+        XCTAssertEqual(StreamPlayerSkinView.centred(NSSize(width: 4, height: 3), in: well), well)
+        XCTAssertEqual(StreamPlayerSkinView.centred(NSSize(width: 16, height: 9), in: well), NSRect(x: 10, y: 54, width: 320, height: 180))
+        XCTAssertEqual(StreamPlayerSkinView.centred(NSSize(width: 9, height: 16), in: well), NSRect(x: 103, y: 24, width: 135, height: 240))
+    }
+
+    func testQuickTimeXControllerStaysOnTheFilm() {
+        let area = NSRect(x: 0, y: 22, width: 640, height: 338)
+        let hud = NSRect(x: 140, y: 290, width: 360, height: 52)
+        XCTAssertEqual(QuickTimeXSkin.clamp(hud, in: area), hud)
+        XCTAssertEqual(QuickTimeXSkin.clamp(hud.offsetBy(dx: -500, dy: -400), in: area), NSRect(x: 0, y: 22, width: 360, height: 52))
+        XCTAssertEqual(QuickTimeXSkin.clamp(hud.offsetBy(dx: 500, dy: 400), in: area), NSRect(x: 280, y: 308, width: 360, height: 52))
+    }
+
+    private final class Recorder: StreamPlayerControls {
+        var steps: [Double] = []
+        func togglePlay() {}
+        func stop() {}
+        func seek(to seconds: Double) {}
+        func step(_ seconds: Double) { steps.append(seconds) }
+        func beginScan(direction: Int) {}
+        func endScan() {}
+        func setVolume(_ v: Float) {}
+        func toggleMute() {}
+        func toggleFullscreen() {}
+        func closePlayer() {}
+        func minimizePlayer() {}
+        func retry() {}
+        func channelMenu() -> NSMenu { NSMenu() }
+    }
+
+    /// Dragging the controller by its background moves it, its buttons with it; a resize that would
+    /// leave it off the film puts it home.
+    func testQuickTimeXControllerCanBeDragged() throws {
+        let skin = QuickTimeXSkin(media: NSView()), c = Recorder()
+        skin.controls = c
+        skin.frame = NSRect(x: 0, y: 0, width: 640, height: 360)
+        skin.layout()
+        var st = StreamPlayerState(); st.range = 0...100; st.time = 50
+        skin.state = st
+        let overlay = try XCTUnwrap(skin.subviews.last)
+        func ev(_ t: NSEvent.EventType, _ x: CGFloat, _ y: CGFloat) -> NSEvent {
+            NSEvent.mouseEvent(with: t, location: NSPoint(x: x, y: skin.bounds.height - y), modifierFlags: [], timestamp: 0,
+                               windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+        }
+        func click(_ x: CGFloat, _ y: CGFloat) { overlay.mouseDown(with: ev(.leftMouseDown, x, y)); overlay.mouseUp(with: ev(.leftMouseUp, x, y)) }
+        // Home: 360 wide, centred, 18 above the bottom; Rewind 36 left of its middle on the first row.
+        click(320 - 36, 290 + 19)
+        XCTAssertEqual(c.steps, [-10])
+        // Grab the background right of Fast Forward and pull it 200 up and 100 left.
+        overlay.mouseDown(with: ev(.leftMouseDown, 400, 300))
+        overlay.mouseDragged(with: ev(.leftMouseDragged, 300, 100))
+        overlay.mouseUp(with: ev(.leftMouseUp, 300, 100))
+        click(320 - 36, 290 + 19)
+        XCTAssertEqual(c.steps, [-10], "Rewind has gone with it")
+        click(220 - 36, 90 + 19)
+        XCTAssertEqual(c.steps, [-10, -10])
+        // Far up it stops under the title bar.
+        overlay.mouseDown(with: ev(.leftMouseDown, 395, 140))
+        overlay.mouseDragged(with: ev(.leftMouseDragged, 395, -400))
+        overlay.mouseUp(with: ev(.leftMouseUp, 395, -400))
+        click(220 - 36, 22 + 19)
+        XCTAssertEqual(c.steps, [-10, -10, -10])
+        // Shrinking the window so it would hang off the film puts it home.
+        skin.frame.size = NSSize(width: 400, height: 360)
+        skin.layout()
+        overlay.mouseDown(with: ev(.leftMouseDown, 200 - 36, 290 + 19)); overlay.mouseUp(with: ev(.leftMouseUp, 200 - 36, 290 + 19))
+        XCTAssertEqual(c.steps, [-10, -10, -10, -10])
+    }
+
+    func testWin95MarksAreThePreviousAndNextMarkStops() {
+        let r = 0.0...100.0
+        XCTAssertEqual(Win95MediaPlayerSkin.markJump(from: 50, marks: [], range: r, forward: false), 0)
+        XCTAssertEqual(Win95MediaPlayerSkin.markJump(from: 50, marks: [], range: r, forward: true), 100)
+        XCTAssertEqual(Win95MediaPlayerSkin.markJump(from: 50, marks: [20, 70], range: r, forward: false), 20)
+        XCTAssertEqual(Win95MediaPlayerSkin.markJump(from: 50, marks: [20, 70], range: r, forward: true), 70)
+        XCTAssertEqual(Win95MediaPlayerSkin.markJump(from: 70.3, marks: [20, 70], range: r, forward: true), 100, "standing on a mark goes on past it")
+        XCTAssertEqual(Win95MediaPlayerSkin.markJump(from: 20.2, marks: [20, 70], range: r, forward: false), 0)
+        XCTAssertEqual(Win95MediaPlayerSkin.markJump(from: 50, marks: [-5, 70], range: 10...100, forward: false), 10, "a mark the live window left behind is gone")
+    }
 }

@@ -53,6 +53,9 @@ final class TVBrowserWindow: NSObject {
     private var stateTimer: Timer?
     private var seekTarget: Double?       // where the newest seek goes, until it has landed
     private var seeking = false
+    /// Rewind or Forward held in the theme player: the direction, since when, whether it plays at a
+    /// fast rate or seeks step by step, whether it played before, and the place the steps have reached.
+    private var scan: (direction: Double, since: Date, byRate: Bool, wasPlaying: Bool, at: Double, timer: Timer)?
     private var themeObserver: NSObjectProtocol?
     private var keyMonitor: Any?
     private var webStatus = ""
@@ -158,7 +161,6 @@ final class TVBrowserWindow: NSObject {
                 accessory.layoutAttribute = .right
                 win.addTitlebarAccessoryViewController(accessory)
             }
-            if let v = videoSize { win.contentAspectRatio = v }
             applyBeOSChrome(win, title: title)
             applyMac9Chrome(win, title: title)
             applyWinXPChrome(win, title: title)
@@ -172,6 +174,8 @@ final class TVBrowserWindow: NSObject {
                 cv.addGestureRecognizer(dbl)
             }
         }
+        // The normal window keeps the film's shape; QuickTime 4 and 5 centre a film narrower than their well.
+        if let v = videoSize { win.contentAspectRatio = v }
         (playerView)?.controlsStyle = skin == nil ? .floating : .none   // the player's own buttons only in the normal window
         win.isReleasedWhenClosed = false
         win.backgroundColor = skin == nil ? .black : .clear
@@ -683,7 +687,9 @@ final class TVBrowserWindow: NSObject {
     /// player is sized round it.
     private func videoSizeKnown(_ size: NSSize) {
         videoSize = size
-        guard let win = window, savedFrame == nil else { return }
+        guard let win = window else { return }
+        win.contentAspectRatio = size
+        guard savedFrame == nil else { return }
         if let skin {
             let box = skin.mediaRect.size
             let target = skin.frameSize(forMedia: fit(size, in: box))
@@ -691,8 +697,7 @@ final class TVBrowserWindow: NSObject {
             f.size = NSSize(width: max(target.width, skin.minimumSize.width), height: max(target.height, skin.minimumSize.height))
             f.origin.y = top - f.height
             win.setFrame(f, display: true)
-        } else {
-            win.contentAspectRatio = size
+            skin.needsLayout = true; skin.needsDisplay = true   // the film's shape is known even if the size stayed
         }
     }
 
@@ -713,6 +718,7 @@ final class TVBrowserWindow: NSObject {
         presentationSizeObserver = nil
         aspectRatioLocked = false
 
+        scan?.timer.invalidate(); scan = nil
         player?.pause()
         player = nil; seekTarget = nil
         playerView = nil
@@ -921,6 +927,38 @@ extension TVBrowserWindow: StreamPlayerControls {
     func step(_ seconds: Double) {
         guard let p = player, let r = p.currentItem?.seekableTimeRanges.last?.timeRangeValue, r.duration.seconds > 1 else { return }
         seek(to: (seekTarget ?? p.currentTime().seconds) + seconds)
+    }
+    /// Forward plays at twice and then four times the speed where the stream allows it, else (and
+    /// backwards, which most HLS streams cannot play) it seeks along in steps through the chase-seek,
+    /// paused meanwhile. Live streams with nothing to seek do not wind.
+    func beginScan(direction: Int) {
+        endScan()
+        guard let p = player, let item = p.currentItem, let r = item.seekableTimeRanges.last?.timeRangeValue, r.duration.seconds > 1 else { return }
+        let d: Double = direction < 0 ? -1 : 1
+        let byRate = d > 0 ? item.canPlayFastForward : item.canPlayFastReverse
+        let wasPlaying = p.timeControlStatus != .paused
+        if !byRate { p.pause() }
+        let tick = 0.2
+        let timer = Timer(timeInterval: tick, repeats: true) { [weak self] _ in
+            guard let self, let s = self.scan, let p = self.player else { return }
+            let rate = StreamScan.rate(scanningFor: Date().timeIntervalSince(s.since))
+            if s.byRate {
+                if p.rate != Float(s.direction * rate) { p.rate = Float(s.direction * rate) }
+            } else {
+                self.seek(to: s.at + s.direction * rate * tick)
+                self.scan?.at = self.seekTarget ?? s.at   // held at the span's edge, not past it
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        scan = (d, Date(), byRate, wasPlaying, seekTarget ?? p.currentTime().seconds, timer)
+        timer.fire()
+    }
+    func endScan() {
+        guard let s = scan else { return }
+        s.timer.invalidate(); scan = nil
+        guard let p = player else { return }
+        if s.wasPlaying { p.play() } else { p.pause() }
+        pushState()
     }
     func setVolume(_ v: Float) { player?.volume = v; player?.isMuted = false; pushState() }
     func toggleMute() { player?.isMuted.toggle(); pushState() }

@@ -10,6 +10,8 @@ final class StreamPlayerQT4Tests: XCTestCase {
         func stop() {}
         func seek(to seconds: Double) { seeks.append(seconds) }
         func step(_ seconds: Double) {}
+        func beginScan(direction: Int) {}
+        func endScan() {}
         func setVolume(_ v: Float) { volumes.append(v) }
         func toggleMute() {}
         func toggleFullscreen() {}

@@ -13,6 +13,8 @@ final class Win95MediaPlayerSkin: StreamPlayerSkinView {
     private var pressed: Part?
     private var hover: Part?
     private var dragging = false
+    /// The selection Start Selection and End Selection mark, in the stream's seconds.
+    private var markFrom: Double?, markTo: Double?
 
     private static let menuTitles = ["File", "Edit", "Device", "Scale", "Help"]
     private static let menuX: [CGFloat] = [10, 38, 68, 114, 153]
@@ -63,11 +65,11 @@ final class Win95MediaPlayerSkin: StreamPlayerSkinView {
         }
     }
 
-    /// Greyed: no Eject or marks for a stream; nothing to wind without a seekable span.
+    /// Greyed: no Eject for a stream; nothing to wind or mark without a seekable span.
     private func enabled(_ p: Part) -> Bool {
         switch p {
-        case .eject, .markIn, .markOut: return false
-        case .start, .rewind, .forward, .end, .back, .ahead, .thumb: return seekable
+        case .eject: return false
+        case .start, .rewind, .forward, .end, .markIn, .markOut, .back, .ahead, .thumb: return seekable
         case .play, .stop: return !state.isWeb
         default: return true
         }
@@ -131,6 +133,14 @@ final class Win95MediaPlayerSkin: StreamPlayerSkinView {
         let t = trackRect, face = Self.face, shade = Self.shadow
         fill(t, .white)
         bevel(t, tl: shade, br: .white, innerTL: .black, innerBR: face)
+        // The marked selection lies in the channel in the highlight colour, as the 95 trackbar drew it.
+        if markFrom != nil || markTo != nil, let r = state.range, r.upperBound > r.lowerBound {
+            func x(_ v: Double) -> CGFloat {
+                (tickSpan.from + CGFloat(max(0, min(1, (v - r.lowerBound) / (r.upperBound - r.lowerBound)))) * (tickSpan.to - tickSpan.from)).rounded()
+            }
+            let a = x(markFrom ?? r.lowerBound), b = x(markTo ?? r.upperBound)
+            fill(NSRect(x: a, y: t.minY + 3, width: max(1, b - a), height: t.height - 6), Self.navy)
+        }
         // Seven ticks over the span, a label under each.
         let (a, b) = tickSpan, span = state.range ?? 0...1
         for k in 0...6 {
@@ -235,6 +245,7 @@ final class Win95MediaPlayerSkin: StreamPlayerSkinView {
         guard enabled(hit) else { return }
         if case .menu(let i) = hit { openMenu(i); return }
         pressed = hit; hover = hit
+        if hit == .rewind || hit == .forward { pressScan(hit == .rewind ? -1 : 1) }
         if hit == .thumb { dragging = true }
         needsDisplay = true
     }
@@ -244,12 +255,12 @@ final class Win95MediaPlayerSkin: StreamPlayerSkinView {
         if dragging { seek(toX: p.x); return }
         guard let pr = pressed else { return }
         let h: Part? = rect(pr).contains(p) ? pr : nil
-        if h != hover { hover = h; needsDisplay = true }
+        if h != hover { hover = h; needsDisplay = true; if h == nil { endScan() } }
     }
 
     override func mouseUp(with event: NSEvent) {
         defer { pressed = nil; hover = nil; dragging = false; needsDisplay = true }
-        guard let pr = pressed, hover == pr, !dragging else { return }
+        guard !endScan(), let pr = pressed, hover == pr, !dragging else { return }
         perform(pr)
     }
 
@@ -262,12 +273,27 @@ final class Win95MediaPlayerSkin: StreamPlayerSkinView {
         case .maximize: c?.toggleFullscreen()
         case .play: c?.togglePlay()
         case .stop: c?.stop()
-        case .start: if let r { c?.seek(to: r.lowerBound) }
-        case .end: if let r { c?.seek(to: r.upperBound) }
+        // MPLAYER's Previous Mark and Next Mark: the selection's edges, else the start and the end.
+        case .start, .end:
+            if let r { c?.seek(to: Self.markJump(from: state.time, marks: [markFrom, markTo].compactMap { $0 }, range: r, forward: pr == .end)) }
+        case .markIn:
+            markFrom = state.time
+            if let t = markTo, t < state.time { markTo = nil }
+            needsDisplay = true
+        case .markOut:
+            markTo = state.time
+            if let f = markFrom, f > state.time { markFrom = nil }
+            needsDisplay = true
         case .rewind, .back: c?.step(-10)
         case .forward, .ahead: c?.step(10)
         default: break
         }
+    }
+
+    /// The nearest mark more than a second before (`forward`: after) `t` within the span, else its start (end).
+    static func markJump(from t: Double, marks: [Double], range: ClosedRange<Double>, forward: Bool) -> Double {
+        let m = marks.filter(range.contains)
+        return forward ? m.filter { $0 > t + 1 }.min() ?? range.upperBound : m.filter { $0 < t - 1 }.max() ?? range.lowerBound
     }
 
     private func seek(toX x: CGFloat) {
@@ -281,9 +307,12 @@ final class Win95MediaPlayerSkin: StreamPlayerSkinView {
     private func openMenu(_ i: Int) {
         guard let c = controls else { return }
         let menu = NSMenu()
-        func item(_ t: String, _ key: String = "", enabled: Bool = true, _ run: @escaping () -> Void) {
+        // The shortcuts show beside their entries as in MPLAYER: its own (Copy Object, Ctrl+C) and the
+        // keys the player window answers to (Space, the arrows), in the Mac menu's notation.
+        func item(_ t: String, _ key: String = "", _ mods: NSEvent.ModifierFlags = .command, enabled: Bool = true, _ run: @escaping () -> Void) {
             let a = MenuAction(run)
             let it = NSMenuItem(title: t, action: #selector(MenuAction.run(_:)), keyEquivalent: key)
+            it.keyEquivalentModifierMask = mods
             it.target = a; it.representedObject = a; it.isEnabled = enabled
             menu.addItem(it)
         }
@@ -293,13 +322,13 @@ final class Win95MediaPlayerSkin: StreamPlayerSkinView {
             let ch = NSMenuItem(title: "Channel", action: nil, keyEquivalent: ""); ch.submenu = c.channelMenu(); menu.addItem(ch)
             menu.addItem(.separator())
             item("Exit", "w") { c.closePlayer() }
-        case "Edit": item("Copy Object", enabled: false) {}
+        case "Edit": item("Copy Object", "c", .control, enabled: false) {}
         case "Device":
-            item(state.playing ? "Pause" : "Play", " ") { c.togglePlay() }
+            item(state.playing ? "Pause" : "Play", " ", []) { c.togglePlay() }
             item("Stop") { c.stop() }
             menu.addItem(.separator())
-            item("Volume Up") { c.setVolume(min(1, self.state.volume + 0.1)) }
-            item("Volume Down") { c.setVolume(max(0, self.state.volume - 0.1)) }
+            item("Volume Up", String(UnicodeScalar(NSUpArrowFunctionKey)!), []) { c.setVolume(min(1, self.state.volume + 0.1)) }
+            item("Volume Down", String(UnicodeScalar(NSDownArrowFunctionKey)!), []) { c.setVolume(max(0, self.state.volume - 0.1)) }
             item(state.muted ? "Unmute" : "Mute") { c.toggleMute() }
             menu.addItem(.separator())
             item("Full Screen", "f") { c.toggleFullscreen() }
@@ -320,7 +349,7 @@ final class Win95MediaPlayerSkin: StreamPlayerSkinView {
     override func accessibilityLabel() -> String? { "Media Player, \(state.title)" }
     override func accessibilityChildren() -> [Any]? {
         let names: [(Part, String)] = [(.play, state.playing ? "Pause" : "Play"), (.stop, "Stop"), (.rewind, "Rewind"), (.forward, "Fast Forward"),
-                                       (.start, "Start"), (.end, "End"), (.maximize, "Full Screen"), (.close, "Close")]
+                                       (.start, "Previous Mark"), (.end, "Next Mark"), (.markIn, "Start Selection"), (.markOut, "End Selection"), (.maximize, "Full Screen"), (.close, "Close")]
         axParts = names.filter { enabled($0.0) }.map { p, label in
             AccessibleHotspot.make(in: self, label: label, rect: rect(p), role: .button) { [weak self] in self?.perform(p) }
         }

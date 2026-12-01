@@ -316,6 +316,7 @@ final class WMP64Skin: StreamPlayerSkinView {
         }
         if case .menu(let i) = hit { openMenu(i); return }
         pressed = hit; hover = hit
+        if hit == .rewind || hit == .forward { pressScan(hit == .rewind ? -1 : 1) }
         if hit == .thumb { dragging = true }
         if hit == .volume { dragging = true; setVolume(atX: p.x) }
         needsDisplay = true
@@ -326,12 +327,12 @@ final class WMP64Skin: StreamPlayerSkinView {
         if dragging { if pressed == .volume { setVolume(atX: p.x) } else { seek(toX: p.x) }; return }
         guard let pr = pressed else { return }
         let h: Part? = rect(pr).contains(p) ? pr : nil
-        if h != hover { hover = h; needsDisplay = true }
+        if h != hover { hover = h; needsDisplay = true; if h == nil { endScan() } }
     }
 
     override func mouseUp(with event: NSEvent) {
         defer { pressed = nil; hover = nil; dragging = false; needsDisplay = true }
-        guard let pr = pressed, hover == pr, !dragging else { return }
+        guard !endScan(), let pr = pressed, hover == pr, !dragging else { return }
         perform(pr)
     }
 

@@ -77,6 +77,12 @@ final class QuickTimeXSkin: StreamPlayerSkinView {
     }
     var controlsVisible: Bool { shown }
 
+    /// The dragged controller, `r`, moved as little as it takes to lie inside `area` (to its top left when larger).
+    static func clamp(_ r: NSRect, in area: NSRect) -> NSRect {
+        NSRect(x: max(area.minX, min(r.minX, area.maxX - r.width)), y: max(area.minY, min(r.minY, area.maxY - r.height)),
+               width: r.width, height: r.height)
+    }
+
     // MARK: Accessibility
 
     override func isAccessibilityElement() -> Bool { true }
@@ -95,7 +101,7 @@ private final class QTXOverlay: NSView {
     private var hover: Part?
     private var gripStart: (mouse: NSPoint, frame: NSRect)?
     var pointer: NSPoint? { didSet { if lightsHot(pointer) != lightsHot(oldValue) { needsDisplay = true } } }
-    var busy: Bool { pressed != nil }
+    var busy: Bool { pressed != nil || hudDrag != nil }
     var pointerOnControls: Bool { pointer.map { hud.contains($0) || $0.y < Self.barH } ?? false }
 
     override var isFlipped: Bool { true }
@@ -106,10 +112,23 @@ private final class QTXOverlay: NSView {
 
     // MARK: Geometry (flipped, points)
 
-    /// The controller: 360 wide (less in a narrow window), 52 high, 18 above the bottom edge.
-    var hud: NSRect {
+    /// The controller's home: 360 wide (less in a narrow window), 52 high, 18 above the bottom edge.
+    private var homeHUD: NSRect {
         let w = min(360, bounds.width - 24)
         return NSRect(x: ((bounds.width - w) / 2).rounded(), y: bounds.height - 18 - 52, width: w, height: 52)
+    }
+    /// QuickTime X let the controller be dragged round the film by its background: how far it has
+    /// been moved from home, kept while the window stays open.
+    private var hudOffset = CGSize.zero
+    private var hudDrag: (start: NSPoint, offset: CGSize)?
+    /// The film under the title bar, where the controller may go.
+    private var hudArea: NSRect { NSRect(x: 0, y: Self.barH, width: bounds.width, height: max(0, bounds.height - Self.barH)) }
+    var hud: NSRect { homeHUD.offsetBy(dx: hudOffset.width, dy: hudOffset.height) }
+
+    /// A resize that would leave the moved controller off the film puts it back home.
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        if !hudArea.contains(hud) { hudOffset = .zero }
     }
     private var row1: CGFloat { hud.minY + 19 }
     private var row2: CGFloat { hud.minY + 39 }
@@ -336,13 +355,14 @@ private final class QTXOverlay: NSView {
         // Hidden controls are not there to press: the first click only brings them back.
         if skin?.controlsVisible == true, let hit = parts.first(where: { rect($0).contains(p) && enabled($0) }) {
             pressed = hit; hover = hit
+            if hit == .rewind || hit == .forward { skin?.pressScan(hit == .rewind ? -1 : 1) }
             if hit == .volume { setVolume(atX: p.x) }
             if hit == .track { seek(toX: p.x) }
             needsDisplay = true
             return
         }
         if event.clickCount == 2 && !state.isWeb { skin?.controls?.toggleFullscreen(); return }
-        // shortcut: the controller stays put; QuickTime X let it be dragged round the film, add if asked.
+        if skin?.controlsVisible == true, !state.isWeb, hud.contains(p) { hudDrag = (p, hudOffset); return }
         window?.performDrag(with: event)   // the film moves the window, as QuickTime X's did
     }
 
@@ -360,14 +380,19 @@ private final class QTXOverlay: NSView {
         case .track?: seek(toX: p.x)
         case let pr?:
             let h: Part? = rect(pr).contains(p) ? pr : nil
-            if h != hover { hover = h; needsDisplay = true }
-        case nil: break
+            if h != hover { hover = h; needsDisplay = true; if h == nil { skin?.endScan() } }
+        case nil:
+            guard let d = hudDrag else { return }
+            let home = homeHUD
+            let to = QuickTimeXSkin.clamp(home.offsetBy(dx: (d.offset.width + p.x - d.start.x).rounded(), dy: (d.offset.height + p.y - d.start.y).rounded()), in: hudArea)
+            hudOffset = CGSize(width: to.minX - home.minX, height: to.minY - home.minY)
+            needsDisplay = true
         }
     }
 
     override func mouseUp(with event: NSEvent) {
-        defer { pressed = nil; hover = nil; gripStart = nil; needsDisplay = true }
-        guard let pr = pressed, hover == pr, ![.volume, .track, .grip].contains(pr) else { return }
+        defer { pressed = nil; hover = nil; gripStart = nil; hudDrag = nil; needsDisplay = true }
+        guard !(skin?.endScan() ?? false), let pr = pressed, hover == pr, ![.volume, .track, .grip].contains(pr) else { return }
         perform(pr)
     }
 
@@ -378,7 +403,7 @@ private final class QTXOverlay: NSView {
         case .minimize: c.minimizePlayer()
         case .zoom, .fullscreen: c.toggleFullscreen()
         case .play: c.togglePlay()
-        // shortcut: the arrows step ten seconds a click, QuickTime X scanned faster with each click; add if asked.
+        // A click steps ten seconds; held, the arrows scan (pressScan). QuickTime X's own sped up with each click.
         case .rewind: c.step(-10)
         case .forward: c.step(10)
         case .share:

@@ -276,6 +276,7 @@ final class QuickTime7Skin: StreamPlayerSkinView {
             return
         }
         pressed = hit; hover = hit
+        if hit == .rewind || hit == .forward { pressScan(hit == .rewind ? -1 : 1) }
         switch hit {
         case .volume: setVolume(atX: p.x)
         case .track: seek(toX: p.x)
@@ -298,14 +299,14 @@ final class QuickTime7Skin: StreamPlayerSkinView {
         case .track?: seek(toX: p.x)
         case let pr?:
             let h: Part? = contains(pr, p) ? pr : nil
-            if h != hover { hover = h; needsDisplay = true }
+            if h != hover { hover = h; needsDisplay = true; if h == nil { endScan() } }
         case nil: break
         }
     }
 
     override func mouseUp(with event: NSEvent) {
         defer { pressed = nil; hover = nil; gripStart = nil; needsDisplay = true }
-        guard let pr = pressed, hover == pr, ![.volume, .track, .grip].contains(pr) else { return }
+        guard !endScan(), let pr = pressed, hover == pr, ![.volume, .track, .grip].contains(pr) else { return }
         perform(pr)
     }
 
@@ -315,7 +316,7 @@ final class QuickTime7Skin: StreamPlayerSkinView {
         case .minimize: controls?.minimizePlayer()
         case .zoom: controls?.toggleFullscreen()
         case .play: controls?.togglePlay()
-        // shortcut: the arrows step ten seconds a click, QuickTime 7 scanned while held; add hold-to-scan if asked.
+        // A click steps ten seconds; held, the arrows scan (pressScan).
         case .rewind: controls?.step(-10)
         case .forward: controls?.step(10)
         default: break

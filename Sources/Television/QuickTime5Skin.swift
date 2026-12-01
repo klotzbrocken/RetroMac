@@ -37,13 +37,7 @@ final class QuickTime5Skin: StreamPlayerSkinView {
         state.isWeb ? NSRect(x: 9, y: 24, width: max(0, bounds.width - 18), height: max(0, bounds.height - 46))
                     : NSRect(x: 9, y: 24, width: max(0, bounds.width - 18), height: max(0, bounds.height - 113))
     }
-    override var mediaRect: NSRect {
-        let well = wellRect
-        guard !state.isWeb, let a = window?.contentAspectRatio, a.width > 0, a.height > 0, well.width > 0, well.height > 0 else { return well }
-        let k = min(well.width / a.width, well.height / a.height)
-        let w = (a.width * k).rounded(), h = (a.height * k).rounded()
-        return NSRect(x: well.minX + ((well.width - w) / 2).rounded(), y: well.minY + ((well.height - h) / 2).rounded(), width: w, height: h)
-    }
+    override var mediaRect: NSRect { state.isWeb ? wellRect : Self.centred(window?.contentAspectRatio, in: wellRect) }
     /// The controller is never narrower than the capture's case.
     override var minimumSize: NSSize { NSSize(width: 352, height: 113 + 60) }
     override func frameSize(forMedia size: NSSize) -> NSSize { NSSize(width: size.width + 18, height: size.height + 113) }
@@ -629,6 +623,7 @@ final class QuickTime5Skin: StreamPlayerSkinView {
             return
         }
         pressed = hit; hover = hit
+        if hit == .rewind || hit == .forward { pressScan(hit == .rewind ? -1 : 1) }
         switch hit {
         case .volume: setVolume(atX: p.x)
         case .track: seek(toX: p.x)
@@ -651,14 +646,14 @@ final class QuickTime5Skin: StreamPlayerSkinView {
         case .track?: seek(toX: p.x)
         case let pr?:
             let h: Part? = contains(pr, p) ? pr : nil
-            if h != hover { hover = h; needsDisplay = true }
+            if h != hover { hover = h; needsDisplay = true; if h == nil { endScan() } }
         case nil: break
         }
     }
 
     override func mouseUp(with event: NSEvent) {
         defer { pressed = nil; hover = nil; gripStart = nil; needsDisplay = true }
-        guard let pr = pressed, hover == pr, ![.volume, .track, .grip].contains(pr) else { return }
+        guard !endScan(), let pr = pressed, hover == pr, ![.volume, .track, .grip].contains(pr) else { return }
         perform(pr)
     }
 
@@ -668,7 +663,7 @@ final class QuickTime5Skin: StreamPlayerSkinView {
         case .minimize: controls?.minimizePlayer()
         case .zoom: controls?.toggleFullscreen()
         case .play: controls?.togglePlay()
-        // shortcut: the arrows step ten seconds a click, QuickTime scanned while held; add hold-to-scan if asked.
+        // A click steps ten seconds; held, the arrows scan (pressScan).
         case .rewind: controls?.step(-10)
         case .forward: controls?.step(10)
         case .start: if let r = state.range { controls?.seek(to: r.lowerBound) }

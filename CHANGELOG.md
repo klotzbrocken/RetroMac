@@ -107,6 +107,11 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### Fixed
 
+- **Theme players:** holding Rewind or Forward scans, a click still steps ten seconds; QuickTime X's
+  controller can be dragged round the film; QuickTime 4 and 5 centre a narrow film in the metal; the
+  Windows 95 Media Player shows its menu shortcuts and its Start and End Selection marks work with
+  Previous and Next Mark; Windows Media 7's playlist and shuffle spheres open the channels or pick one
+  at random.
 - **Atari TOS 4.04 on further screens:** File › Open, Show Info and Remove Desktop Icon act on the
   icons selected there, one selection spans all screens, and programs dropped from the Finder or APPS
   onto another screen's desk are pinned there, their place kept per display.
