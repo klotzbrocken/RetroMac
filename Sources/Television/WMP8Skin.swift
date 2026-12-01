@@ -100,8 +100,8 @@ final class WMP8Skin: StreamPlayerSkinView {
 
     override func draw(_ dirtyRect: NSRect) {
         drawFrame()
-        drawDeck()
-        drawBlue()
+        // Deck and blue body in one image, as the blue's light falls onto the deck's silver.
+        drawCached("wmp8") { self.drawDeck(); self.drawBlue() }
         drawScreen()
         drawPlaylist()
         drawTaskList()

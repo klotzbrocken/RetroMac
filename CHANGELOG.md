@@ -92,6 +92,10 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### Fixed
 
+- **Streams stuttered in the theme player**, not in the normal window: the player was drawn anew four
+  times a second on the thread that also draws the picture, QuickTime 5 for over 100 ms a time. It
+  is drawn again only when what it shows changes, the time once a second, and the parts that never
+  change are kept: QuickTime 5's glass, Windows Media 7's and 8's bodies.
 - **Windows jumped back up** after being dragged down a little in the Mac OS X themes: keeping them
   clear of the Dock counted the room above it kept for magnified icons, so a window dropped well
   above the shelf was pushed up. Now only the shelf itself counts.

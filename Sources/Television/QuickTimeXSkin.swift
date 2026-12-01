@@ -23,7 +23,7 @@ final class QuickTimeXSkin: StreamPlayerSkinView {
     }
     required init?(coder: NSCoder) { fatalError() }
 
-    override var state: StreamPlayerState { didSet { if state != oldValue { overlay.needsDisplay = true; if keepShown { show(true) } } } }
+    override var state: StreamPlayerState { didSet { if state.shown != oldValue.shown { overlay.needsDisplay = true; if keepShown { show(true) } } } }
     override var isFront: Bool { didSet { overlay.needsDisplay = true } }
 
     /// A web page keeps its top clear of the bar; a film runs under it.

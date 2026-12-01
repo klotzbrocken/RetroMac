@@ -128,6 +128,27 @@ final class WMP7Skin: StreamPlayerSkinView {
     private func drawSkin() {
         let W = bounds.width, H = bounds.height, b = dy, R = dx
         let skin = NSRect(x: 4, y: 42, width: W - 8, height: H - 46)
+        drawCached("wmp7") { self.drawBody(skin) }
+        drawScreen()
+        drawTaskbar()
+        drawTopControls()
+        drawTransport()
+        // The resize grip in the dark bottom-right corner: three white diagonals, grey at their sides.
+        for k in [29, 23, 17] as [CGFloat] {
+            var y = H - 6
+            while W + H - k - y + 1 <= W - 5 {
+                let x = W + H - k - y
+                fill(NSRect(x: x - 1, y: y, width: 4, height: 1), Self.rgb(0xDEDEDE))
+                fill(NSRect(x: x, y: y, width: 2, height: 1), .white)
+                y -= 1
+            }
+        }
+    }
+
+    /// The chassis, the metal, the logo corner and the rims: everything of the skin that does not
+    /// change while the window keeps its size.
+    private func drawBody(_ skin: NSRect) {
+        let W = bounds.width, H = bounds.height, b = dy, R = dx
         NSGraphicsContext.saveGraphicsState()
         skin.clip()
         fill(skin, Self.chassis)
@@ -203,20 +224,6 @@ final class WMP7Skin: StreamPlayerSkinView {
         ramp([0x313839, 0x5A5D62, 0x313839], x: 180, y: 437 + b, length: 476 + R, vertical: true)
         ramp([0x5A5D62, 0x73757B, 0x8B898B], x: 4, y: 393, length: 95, vertical: true)
         NSGraphicsContext.restoreGraphicsState()
-        drawScreen()
-        drawTaskbar()
-        drawTopControls()
-        drawTransport()
-        // The resize grip in the dark bottom-right corner: three white diagonals, grey at their sides.
-        for k in [29, 23, 17] as [CGFloat] {
-            var y = H - 6
-            while W + H - k - y + 1 <= W - 5 {
-                let x = W + H - k - y
-                fill(NSRect(x: x - 1, y: y, width: 4, height: 1), Self.rgb(0xDEDEDE))
-                fill(NSRect(x: x, y: y, width: 2, height: 1), .white)
-                y -= 1
-            }
-        }
     }
 
     private func clip(_ p: CGPath) {

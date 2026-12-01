@@ -101,6 +101,9 @@ final class QuickTime5Skin: StreamPlayerSkinView {
     // MARK: Drawing
 
     private var cache: (key: String, pixels: [UInt8])?
+    /// The case with the glass on it: the buttons take tens of milliseconds to light, so they
+    /// are drawn again only when one of them changes, not when the time moves on.
+    private var glassCache: (key: String, pixels: [UInt8])?
 
     override func draw(_ dirtyRect: NSRect) {
         let w = W, h = H
@@ -109,7 +112,13 @@ final class QuickTime5Skin: StreamPlayerSkinView {
         let key = "\(w)x\(h) \(m) \(state.isWeb) \(isFront)"
         if cache?.key != key { cache = (key, Self.renderCase(w: w, h: h, picture: m, web: state.isWeb, front: isFront)) }
         var c = Canvas(w: w, h: h, px: cache!.pixels)
-        if !state.isWeb { drawController(&c) }
+        if !state.isWeb {
+            let parts: [Part] = [.start, .end, .rewind, .forward, .play, .tv]
+            let glassKey = key + parts.map { "\(look($0))" }.joined(separator: ",") + " \(state.playing) \(knobX)"
+            if glassCache?.key != glassKey { drawGlass(&c); glassCache = (glassKey, c.px) }
+            c = Canvas(w: w, h: h, px: glassCache!.pixels)
+            drawTrack(&c)
+        }
         if let img = c.image {
             ctx.saveGState()
             ctx.interpolationQuality = .none
@@ -187,7 +196,12 @@ final class QuickTime5Skin: StreamPlayerSkinView {
 
     // MARK: The controller's moving parts
 
-    private func drawController(_ c: inout Canvas) {
+    private func look(_ p: Part) -> Look {
+        if !isFront || !enabled(p) { return .faded }
+        return pressed == p && hover == p ? .held : .normal
+    }
+
+    private func drawTrack(_ c: inout Canvas) {
         let b = self.b
         if seekable {
             // The track: a 4A frame with the LCD's pale shade inside its top and left.
@@ -204,10 +218,10 @@ final class QuickTime5Skin: StreamPlayerSkinView {
             for (x, y) in thumb { for s in 1...2 where x + s <= W - 10 && c.rgb(x + s, y + 1) == Self.paper.rgb { c.set(x + s, y + 1, Self.lcdShade) } }
             for (x, y) in thumb { c.set(x, y, Self.thumbInk) }
         }
-        let look: (Part) -> Look = { p in
-            if !self.isFront || !self.enabled(p) { return .faded }
-            return self.pressed == p && self.hover == p ? .held : .normal
-        }
+    }
+
+    private func drawGlass(_ c: inout Canvas) {
+        let b = self.b
         Self.glass(&c, circle(.start)!, look(.start), glyph: Self.startGlyph, ring: 0x8C)
         Self.glass(&c, circle(.end)!, look(.end), glyph: Self.mirror(Self.startGlyph), ring: 0x8C)
         Self.glass(&c, circle(.rewind)!, look(.rewind), glyph: Self.rewindGlyph, ring: 0x8C)

@@ -12,6 +12,14 @@ struct StreamPlayerState: Equatable {
     var volume: Float = 1
     var muted = false
     var isWeb = false                     // a web page: its own controls, the player draws only the frame
+
+    /// What a player can show: times to the second.
+    var shown: StreamPlayerState {
+        var s = self
+        s.time = time.rounded(.down)
+        s.range = range.map { $0.lowerBound.rounded(.down)...$0.upperBound.rounded(.down) }
+        return s
+    }
 }
 
 /// The window behind a theme player: the one playback session the player drives.
@@ -35,7 +43,15 @@ protocol StreamPlayerControls: AnyObject {
 /// never rebuilt, so switching between the normal window and the player keeps the session.
 class StreamPlayerSkinView: NSView {
     weak var controls: StreamPlayerControls?
-    var state = StreamPlayerState() { didSet { if state != oldValue { needsDisplay = true; needsLayout = true } } }
+    /// The window pushes the state four times a second; the player is drawn again only when
+    /// something it shows changed (the time in whole seconds), as every redraw runs on the main
+    /// thread the CRT shader draws the picture on.
+    var state = StreamPlayerState() {
+        didSet {
+            if state.shown != oldValue.shown { needsDisplay = true }
+            if state.isWeb != oldValue.isWeb { needsLayout = true }
+        }
+    }
     var isFront = true { didSet { if isFront != oldValue { needsDisplay = true } } }
     let media: NSView
 
@@ -79,6 +95,18 @@ class StreamPlayerSkinView: NSView {
     static let navy = NSColor(srgbRed: 0, green: 0, blue: 0x80 / 255.0, alpha: 1)
 
     func fill(_ r: NSRect, _ c: NSColor) { c.setFill(); r.fill() }
+
+    /// Chrome that changes only with the window's size, drawn once into an image and laid down
+    /// from it after: Windows Media 7's and 8's bodies are some 15 ms of stroked paths each, too
+    /// much to draw again every second on the thread the picture is drawn on.
+    private var chromeCache: (key: String, image: NSImage)?
+    func drawCached(_ key: String, _ body: @escaping () -> Void) {
+        let key = "\(key) \(bounds.size)"
+        if chromeCache?.key != key {
+            chromeCache = (key, NSImage(size: bounds.size, flipped: true) { _ in body(); return true })
+        }
+        chromeCache!.image.draw(in: bounds, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+    }
 
     /// A Windows 95 bevel: `outer` top-left and bottom-right, then `inner` the same way, one pixel in.
     func bevel(_ r: NSRect, tl: NSColor, br: NSColor, innerTL: NSColor? = nil, innerBR: NSColor? = nil) {
