@@ -4,7 +4,8 @@ import AppKit
 /// its lines centred, the buttons below with the default one in a three-point line. Return takes
 /// the default, Esc Cancel where there is one, else the last button.
 final class GEMDialog {
-    enum Line { case text(String), rule, logo, gap }
+    /// `input`: an editable 8.3 name after its label, as in TOS's New Folder dialog.
+    enum Line { case text(String), rule, logo, gap, input(String) }
 
     private static var open: [NSPanel] = []
 
@@ -38,6 +39,18 @@ final class GEMDialog {
         NSApp.activate(ignoringOtherApps: true)
         p.makeKeyAndOrderFront(nil)
         p.makeFirstResponder(view)
+    }
+
+    /// TOS's New Folder dialog: a name typed into "________.___", upper case as GEMDOS kept it;
+    /// nil when cancelled or left empty.
+    static func askFolderName(completion: @escaping (String?) -> Void) {
+        let view = GEMDialogView(lines: [.text("NEW FOLDER"), .gap, .input("Name: ")], buttons: ["OK", "Cancel"])
+        present(view, size: view.preferredSize, title: "New Folder") { close in
+            view.finish = { choice in
+                close(choice)
+                completion(choice == 0 && !view.typed.isEmpty ? view.typed : nil)
+            }
+        }
     }
 
     /// Desktop Info, as TOS 4.04 put it up (`_2.png`).
@@ -87,6 +100,8 @@ final class GEMDialogView: GEMView {
     let buttons: [String]
     var finish: ((Int) -> Void)?
     private var pressed: Int?
+    /// What was typed into an `input` line.
+    private(set) var typed = ""
 
     init(lines: [GEMDialog.Line], buttons: [String]) {
         self.lines = lines; self.buttons = buttons
@@ -96,7 +111,7 @@ final class GEMDialogView: GEMView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     private static func height(_ l: GEMDialog.Line) -> CGFloat {
-        switch l { case .text: return GEMChrome.rowH; case .rule: return 8; case .logo: return 30; case .gap: return 16 }
+        switch l { case .text, .input: return GEMChrome.rowH; case .rule: return 8; case .logo: return 30; case .gap: return 16 }
     }
     private var buttonSize: NSSize {
         NSSize(width: max(74, CGFloat(buttons.map(\.count).max() ?? 0) * GEMChrome.charW + 26), height: 26)
@@ -128,6 +143,9 @@ final class GEMDialogView: GEMView {
                 }
             case .logo: GEMChrome.bitmap(GEMChrome.fuji, at: NSPoint(x: (bounds.midX - 14).rounded(), y: y), color: .black)
             case .gap: break
+            case .input(let label):
+                let field = label + Self.template(typed)
+                GEMChrome.text(field, at: NSPoint(x: (bounds.midX - GEMChrome.textWidth(field) / 2).rounded(), y: y))
             }
             y += Self.height(l)
         }
@@ -149,8 +167,28 @@ final class GEMDialogView: GEMView {
         switch event.keyCode {
         case 36, 76: finish?(0)
         case 53: finish?(buttons.firstIndex(of: "Cancel") ?? buttons.count - 1)
-        default: super.keyDown(with: event)
+        case 51 where hasInput: typed = String(typed.dropLast()); needsDisplay = true
+        default:
+            guard hasInput, let c = event.characters?.uppercased().first, Self.accepts(c, after: typed) else { super.keyDown(with: event); return }
+            typed.append(c); needsDisplay = true
         }
+    }
+
+    private var hasInput: Bool { lines.contains { if case .input = $0 { return true }; return false } }
+
+    /// GEMDOS's characters, eight before the dot and three after.
+    static func accepts(_ c: Character, after s: String) -> Bool {
+        let parts = s.split(separator: ".", omittingEmptySubsequences: false)
+        if c == "." { return !s.isEmpty && parts.count == 1 }
+        guard "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-!#$%&'()@^{}~".contains(c) else { return false }
+        return parts.count == 1 ? s.count < 8 : (parts.last?.count ?? 0) < 3
+    }
+
+    /// The typed name in TOS's "________.___" form.
+    static func template(_ s: String) -> String {
+        let parts = s.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
+        let base = parts.first ?? "", ext = parts.count > 1 ? parts[1] : ""
+        return base.padding(toLength: 8, withPad: "_", startingAt: 0) + "." + ext.padding(toLength: 3, withPad: "_", startingAt: 0)
     }
 
     private var axParts: [AccessibleHotspot] = []

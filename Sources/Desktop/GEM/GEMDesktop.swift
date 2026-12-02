@@ -379,6 +379,8 @@ enum GEMMenus {
         case "File":
             return [.action("Open", dimmed: none) { c.openSelection() },
                     .action("Show Info...", dimmed: none) { c.showInfo() },
+                    // Into the folder drive A's window shows, the only window here that holds files.
+                    .action("New Folder...", dimmed: !GEMFolderWindowController.shared.isVisible) { GEMFolderWindowController.shared.view?.newFolder() },
                     .separator(),
                     // The icons without room on the desktop, by keyboard too (P1).
                     .action("More...", dimmed: c.deskView?.overflow.isEmpty ?? true) { c.deskView?.showOverflow() },

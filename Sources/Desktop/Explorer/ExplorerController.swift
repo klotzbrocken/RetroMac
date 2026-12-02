@@ -248,8 +248,8 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         case "accept": accept(b["name"] as? String ?? "", selected: path)
         case "newFolder":
             guard let c = current else { return }
-            if FloppyLibrary.isOnFloppy(c) {
-                msgBox("Error", "Unable to create the folder.\n\nRetroMac's floppy disks take single files only.")
+            if FloppyLibrary.isOnFloppy(c), FloppyDrive.shared.check(newFolder: "New Folder", in: c) != .ok {
+                msgBox("Error", "Unable to create \u{201C}New Folder\u{201D}.\n\nThe directory or file cannot be created.")
                 return
             }
             ops.newFolder(in: c, base: "New Folder") { [weak self] o in self?.pendingSelect = o.results.map(\.path); self?.render() }
@@ -258,7 +258,12 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
             switch RenameRules.check(original: u.lastPathComponent, typed: b["name"] as? String ?? "", isFolder: FileOperations.isPlainFolder(u)) {
             case .unchanged: render()
             case .invalid(let why): alert(why); render()
-            case .accept(let name): ops.rename(u, to: name) { [weak self] o in self?.pendingSelect = o.results.map(\.path) }
+            case .accept(let name):
+                // On the floppy a longer name can take directory entries the disk no longer has.
+                if FloppyLibrary.isOnFloppy(u), FloppyDrive.shared.check(rename: u, to: name) != .ok {
+                    msgBox("Error Renaming File", "Cannot rename \(u.lastPathComponent): The directory or file cannot be created."); render(); return
+                }
+                ops.rename(u, to: name) { [weak self] o in self?.pendingSelect = o.results.map(\.path) }
             case .confirmExtensionChange:
                 let ask = NSAlert()
                 ask.messageText = "Rename"
@@ -309,17 +314,19 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     private func transfer(_ urls: [URL], to: URL, copy: Bool) {
         let done: (OperationOutcome) -> Void = { [weak self] o in self?.pendingSelect = o.results.map(\.path) }
         if FloppyLibrary.isOnFloppy(to) {
-            switch FloppyDrive.shared.check(urls) {
-            case .ok: FloppyDrive.shared.write(urls, done: done)
+            // Within the disk a drag moves, as on any drive; onto it from elsewhere it copies.
+            let move = !copy && urls.allSatisfy(FloppyLibrary.isOnFloppy)
+            switch FloppyDrive.shared.check(urls, into: to, moving: move) {
+            case .ok: FloppyDrive.shared.write(urls, into: to, move: move, done: done)
             // Windows' own wording (Microsoft KB 188128, 188074); a file bigger than a whole disk gets the first.
             case .notEnoughSpace(let n):
-                let size = (try? urls.first { $0.lastPathComponent == n }?.resourceValues(forKeys: [.fileSizeKey]))??.fileSize ?? 0
-                msgBox("Error Copying File", Int64(size) > FAT12.capacity
+                let size = urls.first { $0.lastPathComponent == n }.flatMap(FAT12.node).map(FAT12.clusters) ?? 0
+                msgBox("Error Copying File", size > FAT12.clusters
                        ? "The file being copied is too large for the destination drive. If possible, insert a higher-capacity disk."
                        : "Cannot create or replace \(n): There is not enough free disk space.")
             // What a full root directory said (224 entries, long names taking more; KB Q120138).
             case .directoryFull(let n): msgBox("Error Copying File", "Cannot copy \(n): The directory or file cannot be created.")
-            case .unsupported(let n): msgBox("Error Copying File", "Cannot copy \(n): RetroMac's floppy disks take single files only.")
+            case .unsupported(let n): msgBox("Error Copying File", "Cannot copy \(n): RetroMac's floppy disks can't hold links or packages.")
             }
             return
         }

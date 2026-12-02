@@ -18,8 +18,10 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   60 Hz screens, where it falls back to CRT Lite). The five broken screens have their own group.
 - **A floppy drive.** On Windows 95, 98, Me, NT 4.0 and 2000 and on Atari TOS, Insert Disk… in
   the RetroMac menu opens a box of labelled disks: take a new one, label it, put it in the drive and
-  copy files onto it. A disk holds what a formatted 1.44 MB disk held, counted cluster by cluster as
-  FAT12 did (224 root entries, long names included); a selection that doesn't fit is refused whole.
+  copy files and folders onto it. A disk holds what a formatted 1.44 MB disk held, counted cluster by
+  cluster as FAT12 did (224 root entries, long names included, every folder's own entries in
+  clusters of its own); a selection that doesn't fit is refused whole, a move within the disk needs
+  no extra room. Folders open in place, made with New Folder in the Explorer or TOS's File menu.
   Eject puts the disk back in the box with its files, and Pass on a Copy… saves them as a ZIP.
   Windows opens it as A: in My Computer, TOS as drive A in a GEM window with scroll bars, full and
   size box; an empty drive and a full disk answer in each system's own words, and the drive makes

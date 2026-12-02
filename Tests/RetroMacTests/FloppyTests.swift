@@ -2,7 +2,7 @@ import XCTest
 @testable import RetroMac
 
 final class FloppyTests: XCTestCase {
-    private func e(_ name: String, _ size: Int64) -> FAT12.Entry { FAT12.Entry(name: name, size: size) }
+    private func e(_ name: String, _ size: Int64) -> FAT12.Node { .file(name, size) }
 
     func testGeometry() {
         XCTAssertEqual(FAT12.capacity, 1_457_664)
@@ -115,5 +115,95 @@ final class FloppyTests: XCTestCase {
         XCTAssertLessThan(view.vThumb.height, view.vTrack.height)
         XCTAssertEqual(view.vThumb.minY, view.vTrack.minY, "starts at the top")
         XCTAssertEqual(view.info, "0 bytes used in 40 items.")
+    }
+
+    /// A folder is a file of entries itself: one root entry, and at least one cluster of its own
+    /// for ".", ".." and one entry per name; what is inside never touches the root's 224.
+    func testFoldersTakeClustersNotRootEntries() {
+        XCTAssertEqual(FAT12.usage([.folder("DOCS", [])]), FAT12.Usage(clusters: 1, entries: 2))
+        let fifteen = (0..<15).map { e("F\($0).TXT", 0) }
+        XCTAssertEqual(FAT12.clusters(.folder("DOCS", fifteen)), 2)            // 17 entries × 32 bytes = 544
+        let many = (0..<500).map { e("F\($0).TXT", 0) }
+        let root = (0..<222).map { e(String(format: "R%03d.TXT", $0), 0) }
+        XCTAssertEqual(FAT12.check(existing: root, adding: [.folder("MANY", many)]), .ok)   // 224th root entry
+        XCTAssertEqual(FAT12.check(existing: root + [e("X.TXT", 0)], adding: [.folder("MANY", many)]), .directoryFull(name: "MANY"))
+    }
+
+    func testCopyIntoAFolderOnTheDisk() {
+        let tree: [FAT12.Node] = [.folder("DOCS", [e("A.TXT", 1000)])]
+        XCTAssertEqual(FAT12.check(existing: tree, adding: [e("B.TXT", 1000)], at: ["docs"]), .ok)   // FAT ignores case
+        XCTAssertEqual(FAT12.check(existing: tree, adding: [e("B.TXT", FAT12.capacity)], at: ["DOCS"]), .notEnoughSpace(name: "B.TXT"))
+        XCTAssertEqual(FAT12.check(existing: tree, adding: [e("B.TXT", 1)], at: ["NOPE"]), .unsupported(name: "B.TXT"))
+        let inserted = FAT12.inserting([e("A.TXT", 5)], at: ["DOCS"], into: tree)
+        XCTAssertEqual(inserted, [.folder("DOCS", [e("A.TXT", 5)])], "same name replaced")
+        XCTAssertEqual(FAT12.removing(["DOCS", "A.TXT"], from: tree), [.folder("DOCS", [])])
+    }
+
+    /// Moving within the disk frees the old place first; a longer name can overflow a full root.
+    func testMoveAndRenameOnTheDisk() throws {
+        let old = FloppyLibrary.root
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("floppies-\(UUID())")
+        FloppyLibrary.root = tmp
+        defer { FloppyDrive.shared.eject(); FloppyLibrary.root = old; try? FileManager.default.removeItem(at: tmp) }
+        let disk = try FloppyLibrary.create(label: "Tree")
+        let docs = disk.files.appendingPathComponent("DOCS")
+        try FileManager.default.createDirectory(at: docs, withIntermediateDirectories: true)
+        let big = disk.files.appendingPathComponent("BIG.BIN")
+        try Data(count: Int(FAT12.capacity) - 4 * 512).write(to: big)
+        FloppyDrive.shared.insert(disk)
+
+        XCTAssertEqual(disk.contents().count, 2)
+        XCTAssertEqual(FloppyDrive.shared.check([big], into: docs, moving: false), .notEnoughSpace(name: "BIG.BIN"), "a copy needs room twice")
+        XCTAssertEqual(FloppyDrive.shared.check([big], into: docs, moving: true), .ok, "a move does not")
+        XCTAssertEqual(FloppyDrive.shared.check(newFolder: "New Folder", in: docs), .ok)
+
+        for i in 0..<221 { try Data().write(to: disk.files.appendingPathComponent(String(format: "R%03d.TXT", i))) }
+        XCTAssertEqual(disk.usage.entries, 224)
+        XCTAssertEqual(FloppyDrive.shared.check(rename: disk.files.appendingPathComponent("R000.TXT"), to: "R001X.TXT"), .ok)
+        XCTAssertEqual(FloppyDrive.shared.check(rename: disk.files.appendingPathComponent("R000.TXT"), to: "A rather long name.txt"),
+                       .directoryFull(name: "A rather long name.txt"))
+
+        let link = tmp.appendingPathComponent("link")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: big)
+        XCTAssertNil(FAT12.node(link))
+        XCTAssertEqual(FloppyDrive.shared.check([link], into: docs), .unsupported(name: "link"))
+    }
+
+    /// Drive A's GEM window opens a folder in place, the path in its title; the close box goes back up.
+    func testGEMDriveWindowWalksFolders() throws {
+        let old = FloppyLibrary.root
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("floppies-\(UUID())")
+        FloppyLibrary.root = tmp
+        defer { FloppyDrive.shared.eject(); FloppyLibrary.root = old; try? FileManager.default.removeItem(at: tmp) }
+        let disk = try FloppyLibrary.create(label: "Walk")
+        let docs = disk.files.appendingPathComponent("DOCS")
+        try FileManager.default.createDirectory(at: docs, withIntermediateDirectories: true)
+        try Data(count: 10).write(to: docs.appendingPathComponent("NOTE.TXT"))
+        try Data().write(to: disk.files.appendingPathComponent("A.TXT"))
+        FloppyDrive.shared.insert(disk)
+
+        let view = GEMFolderView(frame: NSRect(origin: .zero, size: GEMView.points(NSSize(width: 400, height: 260))))
+        view.reload()
+        XCTAssertEqual(view.files.map(\.lastPathComponent), ["DOCS", "A.TXT"], "folders first")
+        XCTAssertEqual(view.title, "A:\\*.*")
+        view.enter(docs)
+        XCTAssertEqual(view.title, "A:\\DOCS\\*.*")
+        XCTAssertEqual(view.info, "10 bytes used in 1 item.")
+        view.up()
+        XCTAssertNil(view.folder)
+        XCTAssertEqual(view.files.count, 2)
+    }
+
+    /// TOS's New Folder name: GEMDOS characters, eight and three, shown in "________.___".
+    func testGEMFolderNameField() {
+        XCTAssertEqual(GEMDialogView.template(""), "________.___")
+        XCTAssertEqual(GEMDialogView.template("DOCS.TXT"), "DOCS____.TXT")
+        XCTAssertTrue(GEMDialogView.accepts("A", after: "ABCDEFG"))
+        XCTAssertFalse(GEMDialogView.accepts("A", after: "ABCDEFGH"), "eight before the dot")
+        XCTAssertTrue(GEMDialogView.accepts(".", after: "ABCDEFGH"))
+        XCTAssertFalse(GEMDialogView.accepts(".", after: ""))
+        XCTAssertFalse(GEMDialogView.accepts(".", after: "A.B"))
+        XCTAssertFalse(GEMDialogView.accepts("X", after: "A.BCD"), "three after it")
+        XCTAssertFalse(GEMDialogView.accepts(" ", after: "A"))
     }
 }

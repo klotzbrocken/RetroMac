@@ -79,7 +79,7 @@ final class FileOps {
         run(.copy, title: "Copying…", done: done) { ops, c, resolve, progress in ops.transfer(.copy, items, to: folder, control: c, resolve: resolve, progress: progress) }
     }
     func move(_ items: [URL], to folder: URL, done: ((OperationOutcome) -> Void)? = nil) {
-        guard !items.isEmpty, Self.floppyTakes(items, into: folder) else { return }
+        guard !items.isEmpty, Self.floppyTakes(items, into: folder, moving: true) else { return }
         run(.move, title: "Moving…", done: done) { ops, c, resolve, progress in ops.transfer(.move, items, to: folder, control: c, resolve: resolve, progress: progress) }
     }
     func trash(_ items: [URL], done: ((OperationOutcome) -> Void)? = nil) {
@@ -107,14 +107,14 @@ final class FileOps {
 
     /// The last guard of the virtual floppy: nothing lands on it that the FAT12 sums refuse. The
     /// file windows ask first and answer in their own system's words; this only catches the rest.
-    private static func floppyTakes(_ items: [URL], into folder: URL) -> Bool {
+    private static func floppyTakes(_ items: [URL], into folder: URL, moving: Bool = false) -> Bool {
         guard FloppyLibrary.isOnFloppy(folder) else { return true }
         let message: String
-        switch FloppyDrive.shared.check(items) {
+        switch FloppyDrive.shared.check(items, into: folder, moving: moving) {
         case .ok: return true
         case .notEnoughSpace(let n): message = "\u{201C}\(n)\u{201D} does not fit on the disk."
         case .directoryFull(let n): message = "\u{201C}\(n)\u{201D}: the disk's directory is full."
-        case .unsupported(let n): message = "\u{201C}\(n)\u{201D} is not a single file. Floppy disks take files only."
+        case .unsupported(let n): message = "\u{201C}\(n)\u{201D} is a link or a package, which a floppy disk can't hold."
         }
         let a = NSAlert(); a.alertStyle = .warning; a.messageText = "Copy failed"; a.informativeText = message
         NSApp.activate(ignoringOtherApps: true)

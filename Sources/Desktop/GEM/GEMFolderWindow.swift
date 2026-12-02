@@ -11,14 +11,17 @@ enum GEMFloppy {
                        buttons: ["Cancel", "Retry"]) { if $0 == 1 { open(on: screen) } }
     }
 
-    /// Onto the disk only what fits, all of it or nothing.
-    static func copy(_ urls: [URL]) {
+    /// Into `folder` on the disk (its root when nil) only what fits, all of it or nothing; within
+    /// the disk a drag moves.
+    static func copy(_ urls: [URL], into folder: URL? = nil) {
+        guard let to = folder ?? FloppyDrive.shared.inserted?.files else { return }
+        let move = urls.allSatisfy(FloppyLibrary.isOnFloppy)
         let lines: [GEMDialog.Line]
-        switch FloppyDrive.shared.check(urls) {
-        case .ok: FloppyDrive.shared.write(urls); return
+        switch FloppyDrive.shared.check(urls, into: to, moving: move) {
+        case .ok: FloppyDrive.shared.write(urls, into: to, move: move); return
         // The desktop's own alert (EmuTOS desk/desktop.rsc); a full root directory is no room either.
         case .notEnoughSpace, .directoryFull: lines = [.text("Drive A: does not have"), .text("enough room for this"), .text("operation.")]
-        case .unsupported(let n): lines = [.text("\(short(n)) is not a file."), .text("Only files fit on the disk.")]
+        case .unsupported(let n): lines = [.text("\(short(n)) is a link"), .text("or a package, which a disk"), .text("can't hold.")]
         }
         GEMDialog.show(lines, buttons: ["OK"])
     }
@@ -56,11 +59,13 @@ final class GEMFolderWindowController {
             window = w
         }
         view?.reload()
+        window?.title = view?.title ?? "A:\\*.*"
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
     }
 
     func close() { window?.orderOut(nil) }
+    var isVisible: Bool { window?.isVisible == true }
 }
 
 /// The disk's window in GEM's furniture, as APPS wears it: the close box, the title bar with the
@@ -71,6 +76,8 @@ final class GEMFolderView: GEMView {
     private(set) var files: [URL] = []
     private var selected: URL? { didSet { needsDisplay = true } }
     private var scrollY: CGFloat = 0
+    /// The folder shown: the disk's root, or a folder on it.
+    private(set) var folder: URL?
     private var savedFrame: NSRect?
     private var images: [String: NSImage] = [:]
     private var observers: [NSObjectProtocol] = []
@@ -88,10 +95,20 @@ final class GEMFolderView: GEMView {
     override var acceptsFirstResponder: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
+    /// TOS's path in the title bar: A:\ and the folders down to the one shown.
+    var title: String {
+        let path = folder.flatMap { FloppyDrive.shared.inserted?.path(of: $0) } ?? []
+        return "A:\\" + path.map { $0 + "\\" }.joined() + "*.*"
+    }
+
     func reload() {
-        let dir = FloppyDrive.shared.inserted?.files
+        if let f = folder, FloppyDrive.shared.inserted?.path(of: f) == nil || !FileManager.default.fileExists(atPath: f.path) { folder = nil }
+        let dir = folder ?? FloppyDrive.shared.inserted?.files
         files = dir.map { (try? FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? [] }?
-            .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending } ?? []
+            .sorted { a, b in
+                let fa = Self.isFolder(a), fb = Self.isFolder(b)
+                return fa != fb ? fa : a.lastPathComponent.localizedStandardCompare(b.lastPathComponent) == .orderedAscending
+            } ?? []
         if let s = selected, !files.contains(s) { selected = nil }
         clampScroll()
         needsDisplay = true
@@ -130,9 +147,36 @@ final class GEMFolderView: GEMView {
         return GEMChrome.iconLayout(cell: cell, name: files[i].lastPathComponent, isApp: false)
     }
 
+    static func isFolder(_ u: URL) -> Bool { (try? u.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true }
+
+    /// Opens a folder in place, as TOS did; the close box goes back up.
+    func enter(_ u: URL?) { folder = u; scrollY = 0; selected = nil; reload(); window?.title = title }
+    func up() {
+        guard let f = folder, let root = FloppyDrive.shared.inserted?.files else { GEMFolderWindowController.shared.close(); return }
+        let parent = f.deletingLastPathComponent()
+        enter(parent.standardizedFileURL.path == root.standardizedFileURL.path ? nil : parent)
+    }
+    /// File ▸ New Folder…: named in TOS's dialog, made in the folder shown if the disk has room.
+    func newFolder() {
+        guard let here = folder ?? FloppyDrive.shared.inserted?.files else { return }
+        GEMDialog.askFolderName { name in
+            guard let name else { return }
+            guard !FileManager.default.fileExists(atPath: here.appendingPathComponent(name).path) else {
+                GEMDialog.show([.text("A folder or file named"), .text(name), .text("already exists.")], buttons: ["OK"]); return
+            }
+            guard FloppyDrive.shared.check(newFolder: name, in: here) == .ok else {
+                GEMDialog.show([.text("Drive A: does not have"), .text("enough room for this"), .text("operation.")], buttons: ["OK"]); return
+            }
+            CrashSound.shared.playFloppyAccess(seconds: 0.3)
+            FileOps.shared.newFolder(in: here, base: name)
+        }
+    }
+
+    private func open(_ u: URL) { if Self.isFolder(u) { enter(u) } else { NSWorkspace.shared.open(u) } }
+
     private func picture(_ u: URL, selected: Bool) -> NSImage? {
         let isText = ["txt", "md", "rtf", "csv", "log"].contains(u.pathExtension.lowercased())
-        let file = (isText ? "text" : "document") + (selected ? "_sel" : "") + ".png"
+        let file = (Self.isFolder(u) ? "folder" : isText ? "text" : "document") + (selected ? "_sel" : "") + ".png"
         if let i = images[file] { return i }
         let i = ThemeManager.shared.activeTheme?.iconResource(file).flatMap { NSImage(contentsOf: $0) }
         images[file] = i
@@ -154,7 +198,6 @@ final class GEMFolderView: GEMView {
         gadget(closeBox); GEMChrome.bitmap(GEMChrome.closeMark, at: NSPoint(x: closeBox.midX - 3, y: closeBox.midY - 5), color: ink)
         gadget(fullBox); GEMChrome.bitmap(GEMChrome.fullMark, at: NSPoint(x: fullBox.midX - 3, y: fullBox.midY - 6), color: ink)
         gadget(titleBar)
-        let title = "A:\\*.*"
         GEMChrome.text(title, at: NSPoint(x: (titleBar.midX - GEMChrome.textWidth(title) / 2).rounded(), y: titleBar.minY + 2), color: ink)
         NSColor.white.setFill(); infoLine.fill(); GEMChrome.outline(infoLine)
         GEMChrome.text(info, at: NSPoint(x: infoLine.minX + 8, y: infoLine.minY + 2), color: active ? .black : GEMChrome.shade)
@@ -182,7 +225,7 @@ final class GEMFolderView: GEMView {
     override func mouseDown(with event: NSEvent) {
         window?.makeFirstResponder(self)
         let p = convert(event.locationInWindow, from: nil)
-        if closeBox.contains(p) { GEMFolderWindowController.shared.close(); return }
+        if closeBox.contains(p) { up(); return }
         if fullBox.contains(p) { toggleFull(); return }
         if sizeBox.contains(p) { track(event) { [weak self] q, start, frame in self?.resize(from: frame, by: NSSize(width: q.x - start.x, height: q.y - start.y)) }; return }
         if titleBar.contains(p) { window?.performDrag(with: event); return }
@@ -195,7 +238,7 @@ final class GEMFolderView: GEMView {
         }
         guard content.contains(p), let i = files.indices.first(where: { layout($0).contains(p) }) else { selected = nil; return }
         selected = files[i]
-        if event.clickCount == 2 { NSWorkspace.shared.open(files[i]); return }
+        if event.clickCount == 2 { open(files[i]); return }
         dragOut(event, file: files[i])
     }
 
@@ -262,7 +305,7 @@ final class GEMFolderView: GEMView {
     override func keyDown(with event: NSEvent) {
         if event.modifierFlags.contains(.command), event.charactersIgnoringModifiers == "w" { GEMFolderWindowController.shared.close(); return }
         switch event.keyCode {
-        case 36, 76: if let s = selected { NSWorkspace.shared.open(s) }
+        case 36, 76: if let s = selected { open(s) }
         case 51, 117: if let s = selected { delete(s) }
         default: super.keyDown(with: event)
         }
@@ -279,13 +322,22 @@ final class GEMFolderView: GEMView {
         info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
     }
     override func draggingEntered(_ info: NSDraggingInfo) -> NSDragOperation { draggingUpdated(info) }
+    /// A folder icon under the pointer takes the drop; else the folder shown. Within the window
+    /// only a folder icon is a target, the item moving into it.
+    private func target(_ info: NSDraggingInfo) -> URL? {
+        let p = convert(info.draggingLocation, from: nil)
+        let dragged = Set(urls(info))
+        if let i = files.indices.first(where: { layout($0).contains(p) }), Self.isFolder(files[i]), !dragged.contains(files[i]) { return files[i] }
+        return info.draggingSource as? GEMFolderView === self ? nil : (folder ?? FloppyDrive.shared.inserted?.files)
+    }
     override func draggingUpdated(_ info: NSDraggingInfo) -> NSDragOperation {
-        info.draggingSource as? GEMFolderView === self || urls(info).isEmpty ? [] : .copy
+        guard !urls(info).isEmpty, target(info) != nil else { return [] }
+        return info.draggingSource as? GEMFolderView === self ? .move : .copy
     }
     override func performDragOperation(_ info: NSDraggingInfo) -> Bool {
         let u = urls(info)
-        guard !u.isEmpty, info.draggingSource as? GEMFolderView !== self else { return false }
-        GEMFloppy.copy(u)
+        guard !u.isEmpty, let to = target(info) else { return false }
+        GEMFloppy.copy(u, into: to)
         return true
     }
 
@@ -296,12 +348,19 @@ final class GEMFolderView: GEMView {
     override func accessibilityRole() -> NSAccessibility.Role? { .group }
     override func accessibilityLabel() -> String? { "Drive A, \(info)" }
     override func accessibilityChildren() -> [Any]? {
-        axParts = [AccessibleHotspot.make(in: self, label: "Close", rect: closeBox) { GEMFolderWindowController.shared.close() }]
-            + files.indices.map { i in AccessibleHotspot.make(in: self, label: files[i].lastPathComponent, rect: layout(i).frame) { NSWorkspace.shared.open(self.files[i]) } }
+        axParts = [AccessibleHotspot.make(in: self, label: folder == nil ? "Close" : "Up one folder", rect: closeBox) { [weak self] in self?.up() }]
+            + files.indices.map { i in
+                AccessibleHotspot.make(in: self, label: files[i].lastPathComponent + (Self.isFolder(files[i]) ? ", folder" : ""), rect: layout(i).frame) { [weak self] in
+                    guard let self else { return }
+                    self.open(self.files[i])
+                }
+            }
         return axParts
     }
 }
 
 extension GEMFolderView: NSDraggingSource {
-    func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation { .copy }
+    func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
+        context == .withinApplication ? [.copy, .move] : .copy
+    }
 }
