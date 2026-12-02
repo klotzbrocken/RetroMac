@@ -16,6 +16,12 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   Simulator, Blur Busters' rolling scan with phosphor fade by way of ShaderBeam, for sharper motion
   on fast displays: a 60 Hz tube from 120 Hz up, a 50 Hz one on 100 Hz monitors (greyed out on
   60 Hz screens, where it falls back to CRT Lite). The five broken screens have their own group.
+- **A dot matrix printer (Premium).** RetroMac › Dot Matrix Printer… strikes any PDF as a nine-pin
+  printer did, after the Epson LX-350's 144 dots per inch: the page's layout, type and graphics
+  kept, grey halftoned into dots, each dot a soft round strike through the ribbon, the head's passes
+  showing as bands, optionally on continuous paper with tractor holes; saved as a PDF or a page as
+  PNG. Turned on in the window, Print as Dot Matrix (RetroMac) sits in every app's Print dialog
+  under PDF, and Open With takes PDFs too. A simulation, not matched to a real printout yet.
 - **Windows 3.1 gets its File Manager.** Program Manager's File Manager, the Run box's winfile and
   the Finder open it instead of the Mac's Finder: "File Manager - [C:\*.*]" with the drive bar and the
   volume label, the directory tree open down to the folder shown, the files by name or with all

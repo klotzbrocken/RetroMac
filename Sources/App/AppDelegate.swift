@@ -1138,6 +1138,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for url in urls where url.isFileURL && ["retromactheme", "zip"].contains(url.pathExtension.lowercased()) {
             importThemeFile(url)
         }
+        // A PDF from the Print dialog's PDF menu (or Open With): the dot-matrix printer.
+        if let pdf = urls.first(where: { $0.isFileURL && $0.pathExtension.lowercased() == "pdf" }) { DotMatrixWindow.show(pdf: pdf) }
     }
 
     /// Install a theme file, select it and show it in Settings ▸ Themes; say so when it fails.
@@ -1603,6 +1605,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             retroItem.submenu = retroMenu
             menu.addItem(retroItem)
         }
+
+        let printerItem = NSMenuItem(title: LicenseManager.shared.label("Dot Matrix Printer") + "\u{2026}", action: #selector(openDotMatrix), keyEquivalent: "")
+        printerItem.target = self
+        printerItem.image = sfIcon("printer.dotmatrix")
+        menu.addItem(printerItem)
 
         let hubItem = NSMenuItem(title: "RetroHub\u{2026}", action: #selector(openGameLibrary), keyEquivalent: "")
         hubItem.target = self
@@ -3631,6 +3638,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func openDiskBox() { FloppyBoxWindow.show() }
+    @objc private func openDotMatrix() { DotMatrixWindow.show() }
     @objc private func ejectDisk() {
         if FloppyDrive.shared.inserted == nil { NSSound.beep() } else { FloppyDrive.shared.eject() }
     }

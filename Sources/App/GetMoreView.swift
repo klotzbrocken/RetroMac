@@ -24,7 +24,7 @@ struct GetMoreView: View {
 
     static let perks: [Perk] = [
         Perk(icon: "tv.fill", tint: .blue, title: "Every shader",
-             subtitle: "The full preset library — CRT, VHS, Trinitron, LCD and the rest — plus your own imported ones."),
+             subtitle: "The full preset library — CRT, VHS, Trinitron, LCD and the rest."),
         Perk(icon: "camera.fill", tint: .purple, title: "Webcam support",
              subtitle: "Run the effect through a virtual camera, so your calls and streams get it too.",
              feature: "Virtual Camera"),
@@ -34,6 +34,9 @@ struct GetMoreView: View {
         Perk(icon: "exclamationmark.triangle.fill", tint: .orange, title: "Retro Crashes",
              subtitle: "Period system failures on the themed desktop — the blue screen, the illegal operation, the bomb — on a timer or on demand. Nothing ever really crashes.",
              feature: "Retro Crashes"),
+        Perk(icon: "printer.dotmatrix", tint: .gray, title: "Dot Matrix Printer",
+             subtitle: "Any app's printout as a nine-pin printer struck it, from the Print dialog's PDF menu — saved as a PDF or a picture.",
+             feature: "Dot Matrix Printer"),
         Perk(icon: "heart.fill", tint: .pink, title: "Support the developer",
              subtitle: "One payment, no subscription. It is what keeps RetroMac being worked on."),
     ]

@@ -56,6 +56,7 @@ final class LicenseManager: ObservableObject {
         PremiumFeature(name: "Live Wallpaper", symbol: "photo.on.rectangle.angled"),
         PremiumFeature(name: "Virtual Camera", symbol: "camera.fill"),
         PremiumFeature(name: "Retro Crashes", symbol: "exclamationmark.triangle.fill"),
+        PremiumFeature(name: "Dot Matrix Printer", symbol: "printer.dotmatrix"),
     ]
 
     /// A feature's name, with a padlock appended while it's locked — e.g. "Live Camera 🔒".
