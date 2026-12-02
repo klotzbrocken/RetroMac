@@ -1569,6 +1569,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             menu.addItem(crashItem)
         }
 
+        // The virtual floppy, on the themes whose computer had the drive.
+        if FloppyDrive.isAvailable {
+            let insertItem = NSMenuItem(title: L("Insert Disk\u{2026}"), action: #selector(openDiskBox), keyEquivalent: "")
+            insertItem.target = self
+            insertItem.image = sfIcon("square.and.arrow.down")
+            menu.addItem(insertItem)
+            let ejectItem = NSMenuItem(title: L("Eject Disk"), action: #selector(ejectDisk), keyEquivalent: "")
+            ejectItem.target = self
+            ejectItem.image = sfIcon("eject")
+            menu.addItem(ejectItem)
+        }
+
         // Imported ROMs are a different thing from the Library — the user's own files, played
         // through RetroArch — so they keep their own submenu, and only when there are any.
         let romEntries = ROMLibrary.shared.entries
@@ -3616,6 +3628,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func launcherCrashNow() {
         LauncherController.shared.close()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in self?.crashNow() }
+    }
+
+    @objc private func openDiskBox() { FloppyBoxWindow.show() }
+    @objc private func ejectDisk() {
+        if FloppyDrive.shared.inserted == nil { NSSound.beep() } else { FloppyDrive.shared.eject() }
     }
 
     @objc private func crashNow() {

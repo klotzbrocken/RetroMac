@@ -16,6 +16,11 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   Simulator, Blur Busters' rolling scan with phosphor fade by way of ShaderBeam, for sharper motion
   on fast displays: a 60 Hz tube from 120 Hz up, a 50 Hz one on 100 Hz monitors (greyed out on
   60 Hz screens, where it falls back to CRT Lite). The five broken screens have their own group.
+- **A floppy drive.** On Windows 95, 98, Me, NT 4.0 and 2000 and on Atari TOS, Insert Disk… in
+  the RetroMac menu opens a box of labelled disks: take a new one, label it, put it in the drive and
+  copy files onto it. A disk holds what a formatted 1.44 MB disk held, counted cluster by cluster as
+  FAT12 did (224 root entries, long names included); a selection that doesn't fit is refused whole.
+  Eject puts the disk back in the box with its files, and Pass on a Copy… saves them as a ZIP.
 - **Atari TOS 4.04: a full desktop keeps SYSTEM, APPS and TRASH** and puts volumes behind More…,
   which is also in the File menu; a pinned program on an ejected disk stays, dimmed and not reachable,
   until the disk returns; every other screen gets the GEM desktop with its own APPS icon, and APPS
