@@ -68,7 +68,7 @@ final class LicenseManager: ObservableObject {
     /// Welcome, About and Settings each used to word this themselves, so each was wrong in a
     /// different way: none mentioned Live Wallpaper, and only one mentioned the camera.
     static var unlockSummary: String {
-        let items = [String(format: L("all %d presets"), PresetRegistry.builtinPresets.count), L("custom shaders")]
+        let items = [String(format: L("all %d presets"), PresetRegistry.builtinPresets.count)]   // your own shaders are free
             + premiumFeatures.map { L($0.name) }
         guard let last = items.last, items.count > 1 else { return String(format: L("Unlock %@"), items.first ?? "") }
         return String(format: L("Unlock %@"), items.dropLast().joined(separator: L(", ")) + L(" & ") + last)

@@ -1394,17 +1394,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !custom.isEmpty {
             presetsMenu.addItem(NSMenuItem.separator())
             let catItem = NSMenuItem(title: L("Custom"), action: nil, keyEquivalent: "")
-            if !lm.hasAllPresets { catItem.image = lockIcon }
             let catMenu = NSMenu()
             catMenu.autoenablesItems = false
             for preset in custom {
-                let locked = !lm.hasAllPresets
                 let item = NSMenuItem(title: preset.displayName, action: #selector(selectPreset(_:)), keyEquivalent: "")
                 item.target = self
                 item.representedObject = preset.id
                 item.isEnabled = !captureMissing
                 if preset.id == currentPresetName { item.state = .on }
-                if locked { item.image = lockIcon }
                 catMenu.addItem(item)
             }
             catItem.submenu = catMenu

@@ -108,6 +108,8 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### Fixed
 
+- **Your own shaders** no longer show a padlock in the menu, and the unlock text no longer lists them:
+  they always worked without a licence and stay free.
 - **Rhapsody DR2:** ⌘O and ⌘W in the Workspace menus, shown as in DR2; Workspace menus tear off;
   Applications gains a column view and the shelf (View menu); desktop rows sit 80 pt apart; no Read Me
   icon on the desktop; a click on the desktop brings the Workspace menus back even with Finder windows

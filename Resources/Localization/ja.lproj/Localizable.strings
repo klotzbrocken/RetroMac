@@ -243,7 +243,6 @@
 
 /* Sources/App/LicenseManager.swift */
 "all %d presets" = "全%d種のプリセット";
-"custom shaders" = "カスタムシェーダ";
 "Unlock %@" = "%@をアンロック";
 ", " = "、";
 " & " = "、";
