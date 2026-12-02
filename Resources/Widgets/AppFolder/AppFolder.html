@@ -860,7 +860,7 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
       const cl=document.body.classList, themed=cl.contains('theme-cde')||cl.contains('theme-macos6')||cl.contains('theme-macos9')||cl.contains('theme-winxp')||cl.contains('theme-maiksfav')||cl.contains('theme-macosx')||cl.contains('theme-win98');
       const icHTML=(themed && it.img) ? `<img src="${it.img}">` : BEOS_ICONS.get(it.icon);
       el.innerHTML=`<div class="ic" aria-hidden="true">${icHTML}</div><div class="lbl">${esc(it.name)}</div>`;
-      wireOpen(el,it);
+      wireOpen(el,it); el._it=it;
       el.addEventListener('mousedown',(e)=>{
         e.preventDefault(); closeMenus();
         markSel(el,it);
@@ -901,6 +901,32 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
     document.querySelectorAll('.be-item.sel,.rh-row.app.sel').forEach(s=>s.classList.remove('sel'));
     el.classList.add('sel'); selected = it;
   }
+  // The keyboard in the icon view: arrows move the selection by place, typing jumps to the
+  // first name that starts so (a second's pause starts over), Return opens, Esc lets go.
+  let typed='', typedAt=0;
+  function selectEl(el){ markSel(el,el._it); el.scrollIntoView({block:'nearest'}); el.focus({preventScroll:true}); }
+  document.addEventListener('keydown',e=>{
+    if(e.metaKey||e.ctrlKey||e.altKey||(e.target.closest&&e.target.closest('input,textarea,select'))) return;
+    const items=[...grid.querySelectorAll('.be-item')].filter(x=>x._it&&x.offsetParent!==null); if(!items.length) return;
+    const cur=items.findIndex(x=>x.classList.contains('sel'));
+    if(e.key==='Escape'){ typed=''; document.querySelectorAll('.be-item.sel').forEach(x=>x.classList.remove('sel')); selected=null; return; }
+    if(e.key==='Enter'){ if(selected){ e.preventDefault(); window.openSelected(); } return; }
+    if(e.key.startsWith('Arrow')){
+      e.preventDefault();
+      if(cur<0) return selectEl(items[0]);
+      const r=items.map(x=>x.getBoundingClientRect()), c=r[cur];
+      let i=cur;
+      if(e.key==='ArrowRight') i=Math.min(items.length-1,cur+1);
+      else if(e.key==='ArrowLeft') i=Math.max(0,cur-1);
+      else { const down=e.key==='ArrowDown'; let bd=1e9;
+        r.forEach((q,j)=>{ const dy=down?q.top-c.top:c.top-q.top; if(dy<=4) return; const d=dy*10+Math.abs(q.left-c.left); if(d<bd){ bd=d; i=j; } }); }
+      return selectEl(items[i]);
+    }
+    if(e.key.length===1&&e.key!==' '){
+      const now=Date.now(); if(now-typedAt>1000) typed=''; typed+=e.key.toLowerCase(); typedAt=now;
+      const hit=items.find(x=>(x._it.name||'').toLowerCase().startsWith(typed)); if(hit) selectEl(hit);
+    }
+  });
   // File › Open and ⌘O with this window in front: the selected app.
   window.openSelected=function(){ if(selected) post({a:'open',id:selected.id,path:selected.path,name:selected.name}); };
 

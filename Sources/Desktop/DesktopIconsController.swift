@@ -115,7 +115,9 @@ final class DesktopIconsController {
                 .sorted { (entries[$0].gridY ?? 0) < (entries[$1].gridY ?? 0) }
             for (n, j) in following.enumerated() { entries[j].gridY = first + volumes.count + n }
             for (n, vol) in volumes.enumerated() {
-                var e = DockThemeConfig.DesktopIconEntry(name: vol.lastPathComponent, icon: template.icon, type: "folder")
+                // Rhapsody shows its CD's own picture only while a disc is in the drive (Lastenheft 18).
+                let optical = ["cd9660", "udf", "cddafs"].contains((try? vol.resourceValues(forKeys: [.volumeTypeNameKey]))?.volumeTypeName?.lowercased() ?? "")
+                var e = DockThemeConfig.DesktopIconEntry(name: vol.lastPathComponent, icon: RetroFrameTheme.isRhapsody && optical ? "dr2-disc.png" : template.icon, type: "folder")
                 e.path = vol.path
                 e.gridX = column
                 e.gridY = first + n
@@ -710,6 +712,41 @@ final class DesktopIconsController {
         custom.positions[v.entry.name] = nil
         persist(); update()
     }
+    /// Applications dragged onto the free desktop: a shortcut each, where they were dropped
+    /// (Rhapsody's Workspace pinned them so; the other desktops take them the same way).
+    func pin(_ urls: [URL], at point: NSPoint) {
+        var placed = 0
+        for url in urls where url.pathExtension == "app" {
+            guard let bid = Bundle(url: url)?.bundleIdentifier else { continue }
+            let name = url.deletingPathExtension().lastPathComponent
+            guard !custom.added.contains(where: { $0.name == name }) else { continue }
+            var entry = DockThemeConfig.DesktopIconEntry(name: name, icon: "", type: "app")
+            entry.bundleID = bid
+            custom.added.append(entry)
+            custom.removed.removeAll { $0 == name }
+            custom.positions[name] = [point.x - 32 + CGFloat(placed) * 12, point.y - 32 - CGFloat(placed) * 12]
+            placed += 1
+        }
+        guard placed > 0 else { return }
+        persist(); update()
+    }
+
+    /// A shortcut whose program is gone: the error at the icon, and the way to remove it.
+    func launchFailed(_ entry: DockThemeConfig.DesktopIconEntry) {
+        let a = NSAlert()
+        a.alertStyle = .warning
+        a.messageText = String(format: L("\u{201C}%@\u{201D} could not be opened."), entry.name)
+        a.informativeText = L("The application is no longer on this Mac.")
+        a.addButton(withTitle: L("OK"))
+        let pinned = custom.added.contains { $0.name == entry.name }
+        if pinned { a.addButton(withTitle: L("Remove Icon")) }
+        NSApp.activate(ignoringOtherApps: true)
+        guard a.runModal() == .alertSecondButtonReturn, pinned else { return }
+        custom.added.removeAll { $0.name == entry.name }
+        custom.positions[entry.name] = nil
+        persist(); update()
+    }
+
     @objc private func menuNewShortcut() { newShortcut() }
     /// The desktop menu's work, for the Amiga Workbench's Tools menu too (the right button opens
     /// the Workbench menus there, not this menu).
@@ -763,6 +800,23 @@ final class DesktopIconsPanel: NSPanel {
 
 private final class DesktopIconsContentView: NSView {
     weak var controller: DesktopIconsController?
+
+    override init(frame: NSRect) { super.init(frame: frame); registerForDraggedTypes([.fileURL]) }
+    required init?(coder: NSCoder) { fatalError() }
+
+    // Applications dropped on the free desktop are pinned there.
+    private func apps(_ info: NSDraggingInfo) -> [URL] {
+        (info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? [])
+            .filter { $0.pathExtension == "app" }
+    }
+    override func draggingEntered(_ info: NSDraggingInfo) -> NSDragOperation { apps(info).isEmpty ? [] : .link }
+    override func draggingUpdated(_ info: NSDraggingInfo) -> NSDragOperation { apps(info).isEmpty ? [] : .link }
+    override func performDragOperation(_ info: NSDraggingInfo) -> Bool {
+        let urls = apps(info)
+        guard !urls.isEmpty else { return false }
+        controller?.pin(urls, at: convert(info.draggingLocation, from: nil))
+        return true
+    }
 
     override func mouseDown(with event: NSEvent) {
         controller?.deselectAll()

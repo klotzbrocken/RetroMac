@@ -134,6 +134,12 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   Applications gains a column view and the shelf (View menu); desktop rows sit 80 pt apart; no Read Me
   icon on the desktop; a click on the desktop brings the Workspace menus back even with Finder windows
   open.
+- **Rhapsody DR2, the rest of Lastenheft 18:** applications dragged onto the free desktop are pinned
+  where they land (on every themed desktop); files dropped on the Trash go to the Mac's Trash; a
+  shortcut whose program is gone says so at the icon and offers to remove it; long names are
+  shortened in the middle, whole in the tooltip; the menu bar keeps clear of the notch and shortens
+  the program's name first; Applications answers the arrows, typing, Return and Esc; the DR2 CD's
+  picture shows only while a disc is in.
 - **Theme players:** holding Rewind or Forward scans, a click still steps ten seconds; QuickTime X's
   controller can be dragged round the film; QuickTime 4 and 5 centre a narrow film in the metal; the
   Windows 95 Media Player shows its menu shortcuts and its Start and End Selection marks work with

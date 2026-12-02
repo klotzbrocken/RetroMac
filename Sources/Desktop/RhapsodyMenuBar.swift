@@ -245,19 +245,39 @@ final class RhapsodyMenuBarView: NSView {
     private static let appleWidth: CGFloat = 34
     private var titles: [String] { appMenus?.map(\.title) ?? RhapsodyMenus.titles }
 
+    /// The camera housing on a notched display, in the bar's coordinates: nothing is drawn there.
+    var notch: ClosedRange<CGFloat>? {
+        guard let screen = window?.screen ?? NSScreen.screens.first,
+              let l = screen.auxiliaryTopLeftArea, let r = screen.auxiliaryTopRightArea, l.width > 0, r.width > 0 else { return nil }
+        return l.width...(screen.frame.width - r.width)
+    }
+
     func titleRect(_ i: Int) -> NSRect {
         if let m = appMenus?[i] { return NSRect(x: m.frame.minX, y: 0, width: m.frame.width, height: bounds.height - 2) }
         var x = Self.appleWidth
-        for t in RhapsodyMenus.titles.prefix(i) { x += width(t) + 16 }
-        return NSRect(x: x, y: 0, width: width(RhapsodyMenus.titles[i]) + 16, height: bounds.height - 2)
+        func step(_ w: CGFloat) -> CGFloat {   // a title that would run under the notch starts after it
+            if let n = notch, x < n.upperBound, x + w > n.lowerBound { x = n.upperBound }
+            return x
+        }
+        for t in RhapsodyMenus.titles.prefix(i) { x = step(width(t) + 16) + width(t) + 16 }
+        return NSRect(x: step(width(RhapsodyMenus.titles[i]) + 16), y: 0, width: width(RhapsodyMenus.titles[i]) + 16, height: bounds.height - 2)
     }
     private var appleRect: NSRect { NSRect(x: 0, y: 0, width: Self.appleWidth, height: bounds.height - 2) }
 
     /// The front program at the right end: its icon and, unless hidden, its name.
     private var front: NSRunningApplication? { NSWorkspace.shared.frontmostApplication }
+    /// The name, shortened first when room runs out (the notch, the menus), so the icon and the
+    /// switcher stay reachable.
     private var appName: String {
-        ApplicationMenuController.rhapsodyNameHidden ? "" : ApplicationMenuController.displayName(front?.processIdentifier == getpid()
+        let full = ApplicationMenuController.rhapsodyNameHidden ? "" : ApplicationMenuController.displayName(front?.processIdentifier == getpid()
             ? NSWorkspace.shared.runningApplications.first { $0.bundleIdentifier == "com.apple.finder" } : front)
+        let menusEnd = titles.indices.last.map { titleRect($0).maxX } ?? Self.appleWidth
+        let left = max(menusEnd, notch?.upperBound ?? 0) + 8
+        let room = bounds.width - 8 - left - (16 + 6 + 12)
+        guard room > 0, width(full) > room else { return room > 0 ? full : "" }
+        var name = full
+        while !name.isEmpty, width(name + "\u{2026}") > room { name.removeLast() }
+        return name.isEmpty ? "" : name + "\u{2026}"
     }
     var appMenuRect: NSRect {
         let w = 16 + 6 + width(appName) + 12

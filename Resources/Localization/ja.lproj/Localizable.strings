@@ -1752,3 +1752,8 @@
 "The disk and its files go to the Trash." = "ディスクとそのファイルはゴミ箱に入ります。";
 "Insert Disk…" = "ディスクを挿入…";
 "Eject Disk" = "ディスクを取り出す";
+
+/* Desktop shortcuts */
+"“%@” could not be opened." = "「%@」を開けませんでした。";
+"The application is no longer on this Mac." = "このアプリケーションはこのMacにもうありません。";
+"Remove Icon" = "アイコンを削除";

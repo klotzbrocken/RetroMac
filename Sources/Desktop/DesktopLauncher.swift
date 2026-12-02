@@ -28,9 +28,11 @@ enum DesktopLauncher {
                 if let args = entry.args {
                     config.arguments = args.map { NSString(string: $0).expandingTildeInPath }
                 }
-                NSWorkspace.shared.openApplication(at: appURL, configuration: config)
+                NSWorkspace.shared.openApplication(at: appURL, configuration: config) { _, error in
+                    if error != nil { DispatchQueue.main.async { DesktopIconsController.shared.launchFailed(entry) } }
+                }
             } else {
-                NSSound.beep()
+                DesktopIconsController.shared.launchFailed(entry)
             }
 
         case "floppy":

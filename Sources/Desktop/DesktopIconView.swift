@@ -36,7 +36,7 @@ final class DesktopIconView: NSView {
         self.labelPlate = labelStyle?.background.map { NSColor.fromHex($0) }
         self.labelLineHeight = labelStyle?.lineHeight
         self.labelGap = labelStyle?.gap
-        defer { if entry.type == "floppy" { registerForDraggedTypes([.fileURL]) } }   // files dropped onto the disk
+        defer { if entry.type == "floppy" || entry.type == "trash" { registerForDraggedTypes([.fileURL]) } }   // files dropped onto the disk or the Trash
 
         // Image view
         imageView = NSImageView()
@@ -112,6 +112,29 @@ final class DesktopIconView: NSView {
         let gap: CGFloat = labelGap.map { $0 + 2 } ?? (labelPlate == nil ? 4 : 9)
         let labelY = max(0, bounds.height - iconSize - gap - labelH)
         label.frame = NSRect(x: -8, y: labelY, width: w + 16, height: labelH)
+        if RetroFrameTheme.isRhapsody { fitMiddle() }
+    }
+
+    /// Rhapsody kept a long name inside its two lines by shortening it in the middle; the whole
+    /// name stays in the tooltip and for VoiceOver.
+    private func fitMiddle() {
+        let name = entry.name
+        guard let cell = label.cell?.copy() as? NSCell else { return }
+        let attrs = label.attributedStringValue.length > 0 ? label.attributedStringValue.attributes(at: 0, effectiveRange: nil) : [:]
+        func height(_ s: String) -> CGFloat {
+            cell.attributedStringValue = NSAttributedString(string: s, attributes: attrs)
+            return cell.cellSize(forBounds: NSRect(x: 0, y: 0, width: label.frame.width, height: 10_000)).height
+        }
+        var shown = name
+        if height(name) > lineHeight * 2.5 {
+            var keep = name.count - 1
+            repeat {
+                shown = String(name.prefix((keep + 1) / 2)) + "\u{2026}" + String(name.suffix(keep / 2))
+                keep -= 1
+            } while keep > 2 && height(shown) > lineHeight * 2.5
+            toolTip = name
+        }
+        if label.stringValue != shown { label.attributedStringValue = NSAttributedString(string: shown, attributes: attrs) }
     }
 
     /// One line of the label as its own cell lays it out (a pixel font's metrics say less
@@ -132,7 +155,7 @@ final class DesktopIconView: NSView {
             return cell.cellSize(forBounds: NSRect(x: 0, y: 0, width: width, height: 10_000))
         }
         let one = lineHeight
-        let name = entry.name
+        let name = label.stringValue   // Rhapsody may have shortened it (fitMiddle)
         let single = size(name, width: 10_000).width
         guard size(name, width: wrapWidth).height > one * 1.5 else { return (single, 1) }
         // Two lines: the first takes words while they fit on one line, the rest wraps.
@@ -208,12 +231,18 @@ final class DesktopIconView: NSView {
         info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
     }
     override func draggingEntered(_ info: NSDraggingInfo) -> NSDragOperation {
-        guard entry.type == "floppy", !droppedFiles(info).isEmpty else { return [] }
-        select(); return .copy
+        guard ["floppy", "trash"].contains(entry.type), !droppedFiles(info).isEmpty else { return [] }
+        select(); return entry.type == "trash" ? .delete : .copy
     }
-    override func draggingExited(_ info: NSDraggingInfo?) { if entry.type == "floppy" { deselect() } }
+    override func draggingExited(_ info: NSDraggingInfo?) { if ["floppy", "trash"].contains(entry.type) { deselect() } }
     override func performDragOperation(_ info: NSDraggingInfo) -> Bool {
         let urls = droppedFiles(info)
+        // Files dropped on the Trash go into the Mac's own, where the Finder can put them back.
+        if entry.type == "trash", !urls.isEmpty {
+            deselect()
+            NSWorkspace.shared.recycle(urls) { _, error in if error != nil { DispatchQueue.main.async { NSSound.beep() } } }
+            return true
+        }
         guard entry.type == "floppy", !urls.isEmpty, let disk = FloppyDrive.shared.inserted else { return false }
         deselect()
         let into = disk.files
