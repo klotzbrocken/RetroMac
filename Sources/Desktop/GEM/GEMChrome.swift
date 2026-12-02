@@ -354,3 +354,42 @@ enum GEMOverlayBar {
         }
     }
 }
+
+// MARK: - Window gadgets shared by APPS and drive A
+
+extension GEMChrome {
+    /// A window gadget: outlined, raised.
+    static func gadget(_ r: NSRect) { outline(r); raised(r.insetBy(dx: 1, dy: 1)) }
+
+    /// The hollow arrows of the scroll boxes: 0 up, 1 down, 2 left, 3 right.
+    static func scrollArrow(_ r: NSRect, _ dir: Int, _ ink: NSColor) {
+        let up = ["...#...", "..#.#..", ".#...#.", "##...##", "..#.#..", "..#.#..", "..#.#..", "..###.."]
+        var rows = up
+        switch dir {
+        case 1: rows = up.reversed()
+        case 2, 3:
+            rows = (0..<7).map { x in String((0..<8).map { y in Array(up[y])[x] }) }
+            if dir == 3 { rows = rows.map { String($0.reversed()) } }
+        default: break
+        }
+        let w = CGFloat(rows.first?.count ?? 0), h = CGFloat(rows.count)
+        bitmap(rows, at: NSPoint(x: (r.midX - w / 2).rounded(), y: (r.midY - h / 2).rounded()), color: ink)
+    }
+
+    /// The slider in a track: its length the visible share, its place the scrolled share.
+    static func thumb(in track: NSRect, vertical: Bool, total: CGFloat, visible: CGFloat, offset: CGFloat, minimum: CGFloat) -> NSRect {
+        let len = vertical ? track.height : track.width
+        let t = total <= visible ? len : max(minimum, (len * visible / total).rounded())
+        let off = total <= visible ? 0 : ((len - t) * offset / (total - visible)).rounded()
+        return vertical ? NSRect(x: track.minX, y: track.minY + off, width: track.width, height: t)
+                        : NSRect(x: track.minX + off, y: track.minY, width: t, height: track.height)
+    }
+
+    /// The stippled track with its slider.
+    static func track(_ track: NSRect, thumb: NSRect) {
+        NSColor.white.setFill(); track.fill()
+        checker(track.insetBy(dx: 1, dy: 1), color: .black)
+        outline(track)
+        gadget(thumb)
+    }
+}

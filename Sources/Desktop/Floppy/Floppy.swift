@@ -178,7 +178,7 @@ final class FloppyDrive {
     func write(_ sources: [URL], done: ((OperationOutcome) -> Void)? = nil) {
         guard let disk = inserted, check(sources) == .ok else { return }
         writes += 1
-        CrashSound.shared.playFloppySeek(seconds: 0.4)
+        CrashSound.shared.playFloppyAccess(seconds: 0.4)
         FileOps.shared.copy(sources, to: disk.files) { [weak self] o in
             guard let self else { return }
             self.writes -= 1

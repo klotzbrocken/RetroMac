@@ -311,10 +311,14 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         if FloppyLibrary.isOnFloppy(to) {
             switch FloppyDrive.shared.check(urls) {
             case .ok: FloppyDrive.shared.write(urls, done: done)
-            // Draft wording, to check against Windows 95 itself.
+            // Windows' own wording (Microsoft KB 188128, 188074); a file bigger than a whole disk gets the first.
             case .notEnoughSpace(let n):
-                msgBox("Error Copying File", "Cannot copy \(n): There is not enough free disk space.\n\nDelete one or more files to free disk space, and then try again.")
-            case .directoryFull(let n): msgBox("Error Copying File", "Cannot create or replace \(n): The directory is full.")
+                let size = (try? urls.first { $0.lastPathComponent == n }?.resourceValues(forKeys: [.fileSizeKey]))??.fileSize ?? 0
+                msgBox("Error Copying File", Int64(size) > FAT12.capacity
+                       ? "The file being copied is too large for the destination drive. If possible, insert a higher-capacity disk."
+                       : "Cannot create or replace \(n): There is not enough free disk space.")
+            // What a full root directory said (224 entries, long names taking more; KB Q120138).
+            case .directoryFull(let n): msgBox("Error Copying File", "Cannot copy \(n): The directory or file cannot be created.")
             case .unsupported(let n): msgBox("Error Copying File", "Cannot copy \(n): RetroMac's floppy disks take single files only.")
             }
             return
@@ -324,8 +328,9 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
 
     /// A: with a disk opens it; without, Windows asks for one, and Retry looks again.
     private func openFloppy() {
-        CrashSound.shared.playFloppySeek(seconds: 0.5)
+        CrashSound.shared.playFloppyAccess(seconds: 0.5)
         if let disk = FloppyDrive.shared.inserted { go(disk.files); return }
+        // Microsoft KB Q166013's wording.
         msgBox("A:\\", "A:\\ is not accessible.\n\nThe device is not ready.", buttons: ["Retry", "Cancel"]) { [weak self] choice in
             if choice == 0 { self?.openFloppy() }
         }

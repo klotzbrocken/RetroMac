@@ -21,6 +21,9 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   copy files onto it. A disk holds what a formatted 1.44 MB disk held, counted cluster by cluster as
   FAT12 did (224 root entries, long names included); a selection that doesn't fit is refused whole.
   Eject puts the disk back in the box with its files, and Pass on a Copy… saves them as a ZIP.
+  Windows opens it as A: in My Computer, TOS as drive A in a GEM window with scroll bars, full and
+  size box; an empty drive and a full disk answer in each system's own words, and the drive makes
+  its sound on every real access.
 - **Atari TOS 4.04: a full desktop keeps SYSTEM, APPS and TRASH** and puts volumes behind More…,
   which is also in the File menu; a pinned program on an ejected disk stays, dimmed and not reachable,
   until the disk returns; every other screen gets the GEM desktop with its own APPS icon, and APPS

@@ -4,11 +4,11 @@ import AppKit
 enum GEMFloppy {
     /// The disk in the drive opens in its window; an empty drive answers as TOS did, and Retry looks again.
     static func open(on screen: NSScreen?) {
-        CrashSound.shared.playFloppySeek(seconds: 0.5)
+        CrashSound.shared.playFloppyAccess(seconds: 0.5)
         if FloppyDrive.shared.inserted != nil { GEMFolderWindowController.shared.show(on: screen); return }
-        // Draft wording, to check against TOS 4.04 itself.
+        // TOS's own critical-error alert, word for word (EmuTOS aes/gem.rsc): Cancel first and default.
         GEMDialog.show([.text("Drive A: is not responding."), .text("Please check the disk drive,"), .text("or insert a disk.")],
-                       buttons: ["Retry", "Cancel"]) { if $0 == 0 { open(on: screen) } }
+                       buttons: ["Cancel", "Retry"]) { if $0 == 1 { open(on: screen) } }
     }
 
     /// Onto the disk only what fits, all of it or nothing.
@@ -16,8 +16,8 @@ enum GEMFloppy {
         let lines: [GEMDialog.Line]
         switch FloppyDrive.shared.check(urls) {
         case .ok: FloppyDrive.shared.write(urls); return
-        case .notEnoughSpace(let n): lines = [.text("There is not enough room"), .text("on the disk in drive A:"), .text("for \(short(n)).")]
-        case .directoryFull: lines = [.text("The directory of the disk"), .text("in drive A: is full.")]
+        // The desktop's own alert (EmuTOS desk/desktop.rsc); a full root directory is no room either.
+        case .notEnoughSpace, .directoryFull: lines = [.text("Drive A: does not have"), .text("enough room for this"), .text("operation.")]
         case .unsupported(let n): lines = [.text("\(short(n)) is not a file."), .text("Only files fit on the disk.")]
         }
         GEMDialog.show(lines, buttons: ["OK"])
@@ -50,6 +50,7 @@ final class GEMFolderWindowController {
             let w = GEMWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
             w.isReleasedWhenClosed = false
             w.hasShadow = false
+            w.minSize = NSSize(width: 320, height: 240)
             w.title = "A:\\*.*"
             w.contentView = GEMFolderView(frame: NSRect(origin: .zero, size: frame.size))
             window = w
@@ -62,12 +63,15 @@ final class GEMFolderWindowController {
     func close() { window?.orderOut(nil) }
 }
 
-/// The disk's window in GEM's furniture: the close box, the title bar with the path, the info line
-/// with the bytes used, the files as icons. Files dragged in are copied onto the disk, files
+/// The disk's window in GEM's furniture, as APPS wears it: the close box, the title bar with the
+/// path, the full box, the info line with the bytes used, scroll arrows and stippled tracks, the
+/// size box; the files as icons. Files dragged in are copied onto the disk, files
 /// dragged out copied off it; Delete throws the selected one away after asking.
 final class GEMFolderView: GEMView {
     private(set) var files: [URL] = []
     private var selected: URL? { didSet { needsDisplay = true } }
+    private var scrollY: CGFloat = 0
+    private var savedFrame: NSRect?
     private var images: [String: NSImage] = [:]
     private var observers: [NSObjectProtocol] = []
     static let g: CGFloat = 20
@@ -89,19 +93,39 @@ final class GEMFolderView: GEMView {
         files = dir.map { (try? FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? [] }?
             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending } ?? []
         if let s = selected, !files.contains(s) { selected = nil }
+        clampScroll()
         needsDisplay = true
     }
 
     // MARK: Geometry (units)
 
     private var g: CGFloat { Self.g }
-    private var closeBox: NSRect { NSRect(x: 0, y: 0, width: g, height: g) }
-    private var titleBar: NSRect { NSRect(x: g - 1, y: 0, width: bounds.width - g + 1, height: g) }
-    private var infoLine: NSRect { NSRect(x: 0, y: g - 1, width: bounds.width, height: 20) }
-    private var contentBox: NSRect { NSRect(x: 0, y: infoLine.maxY - 1, width: bounds.width, height: bounds.height - infoLine.maxY + 1) }
-    private var columns: Int { max(1, Int((contentBox.width - 2) / GEMChrome.cellW)) }
+    private var W: CGFloat { bounds.width }
+    private var H: CGFloat { bounds.height }
+    var closeBox: NSRect { NSRect(x: 0, y: 0, width: g, height: g) }
+    var fullBox: NSRect { NSRect(x: W - g, y: 0, width: g, height: g) }
+    var titleBar: NSRect { NSRect(x: g - 1, y: 0, width: W - 2 * g + 2, height: g) }
+    var infoLine: NSRect { NSRect(x: 0, y: g - 1, width: W, height: 20) }
+    var contentBox: NSRect { NSRect(x: 0, y: infoLine.maxY - 1, width: W - g + 1, height: H - infoLine.maxY + 1 - g + 1) }
+    var content: NSRect { contentBox.insetBy(dx: 1, dy: 1) }
+    var upBox: NSRect { NSRect(x: W - g, y: contentBox.minY, width: g, height: g) }
+    var downBox: NSRect { NSRect(x: W - g, y: H - 2 * g + 1, width: g, height: g) }
+    var vTrack: NSRect { NSRect(x: W - g, y: upBox.maxY - 1, width: g, height: downBox.minY - upBox.maxY + 2) }
+    var leftBox: NSRect { NSRect(x: 0, y: H - g, width: g, height: g) }
+    var rightBox: NSRect { NSRect(x: W - 2 * g + 1, y: H - g, width: g, height: g) }
+    var hTrack: NSRect { NSRect(x: leftBox.maxX - 1, y: H - g, width: rightBox.minX - leftBox.maxX + 2, height: g) }
+    var sizeBox: NSRect { NSRect(x: W - g, y: H - g, width: g, height: g) }
+
+    private var columns: Int { max(1, Int(content.width / GEMChrome.cellW)) }
+    /// The icons wrap at the window's width, so only the height scrolls.
+    var contentHeight: CGFloat { CGFloat((files.count + columns - 1) / columns) * GEMChrome.cellH + 6 }
+    var vThumb: NSRect { GEMChrome.thumb(in: vTrack, vertical: true, total: contentHeight, visible: content.height, offset: scrollY, minimum: g) }
+
+    private func clampScroll() { scrollY = max(0, min(scrollY, contentHeight - content.height)) }
+    private func scrollBy(_ dy: CGFloat) { scrollY += dy; clampScroll(); needsDisplay = true }
+
     private func layout(_ i: Int) -> GEMChrome.IconLayout {
-        let cell = NSRect(x: contentBox.minX + 1 + CGFloat(i % columns) * GEMChrome.cellW, y: contentBox.minY + 5 + CGFloat(i / columns) * GEMChrome.cellH,
+        let cell = NSRect(x: content.minX + CGFloat(i % columns) * GEMChrome.cellW, y: content.minY + 4 + CGFloat(i / columns) * GEMChrome.cellH - scrollY,
                           width: GEMChrome.cellW, height: GEMChrome.cellH)
         return GEMChrome.iconLayout(cell: cell, name: files[i].lastPathComponent, isApp: false)
     }
@@ -128,6 +152,7 @@ final class GEMFolderView: GEMView {
         let active = window?.isKeyWindow == true
         let ink: NSColor = active ? .black : .white
         gadget(closeBox); GEMChrome.bitmap(GEMChrome.closeMark, at: NSPoint(x: closeBox.midX - 3, y: closeBox.midY - 5), color: ink)
+        gadget(fullBox); GEMChrome.bitmap(GEMChrome.fullMark, at: NSPoint(x: fullBox.midX - 3, y: fullBox.midY - 6), color: ink)
         gadget(titleBar)
         let title = "A:\\*.*"
         GEMChrome.text(title, at: NSPoint(x: (titleBar.midX - GEMChrome.textWidth(title) / 2).rounded(), y: titleBar.minY + 2), color: ink)
@@ -135,7 +160,7 @@ final class GEMFolderView: GEMView {
         GEMChrome.text(info, at: NSPoint(x: infoLine.minX + 8, y: infoLine.minY + 2), color: active ? .black : GEMChrome.shade)
         NSColor.white.setFill(); contentBox.fill(); GEMChrome.outline(contentBox)
         NSGraphicsContext.current?.saveGraphicsState()
-        contentBox.insetBy(dx: 1, dy: 1).clip()
+        content.intersection(dirtyRect).clip()
         for (i, u) in files.enumerated() {
             let l = layout(i)
             guard l.frame.intersects(dirtyRect) else { continue }
@@ -143,9 +168,14 @@ final class GEMFolderView: GEMView {
             GEMChrome.drawIcon(picture(u, selected: sel), letter: nil, layout: l, selected: sel)
         }
         NSGraphicsContext.current?.restoreGraphicsState()
+        for (box, dir) in [(upBox, 0), (downBox, 1), (leftBox, 2), (rightBox, 3)] { gadget(box); GEMChrome.scrollArrow(box, dir, ink) }
+        GEMChrome.track(vTrack, thumb: vThumb)
+        GEMChrome.track(hTrack, thumb: hTrack)   // nothing to scroll sideways: the slider fills its track
+        gadget(sizeBox)
+        GEMChrome.bitmap(["#######", "#.....#", "#.....#", "#..####", "#..#..#", "#..#..#", "####..#"], at: NSPoint(x: sizeBox.midX - 4, y: sizeBox.midY - 4), color: ink)
     }
 
-    private func gadget(_ r: NSRect) { GEMChrome.outline(r); GEMChrome.raised(r.insetBy(dx: 1, dy: 1)) }
+    private func gadget(_ r: NSRect) { GEMChrome.gadget(r) }
 
     // MARK: Mouse and keys
 
@@ -153,12 +183,65 @@ final class GEMFolderView: GEMView {
         window?.makeFirstResponder(self)
         let p = convert(event.locationInWindow, from: nil)
         if closeBox.contains(p) { GEMFolderWindowController.shared.close(); return }
+        if fullBox.contains(p) { toggleFull(); return }
+        if sizeBox.contains(p) { track(event) { [weak self] q, start, frame in self?.resize(from: frame, by: NSSize(width: q.x - start.x, height: q.y - start.y)) }; return }
         if titleBar.contains(p) { window?.performDrag(with: event); return }
-        guard let i = files.indices.first(where: { layout($0).contains(p) }) else { selected = nil; return }
+        if upBox.contains(p) { scrollBy(-GEMChrome.cellH); return }
+        if downBox.contains(p) { scrollBy(GEMChrome.cellH); return }
+        if vTrack.contains(p) {
+            let t = vThumb
+            if t.contains(p) { dragThumb(event) } else { scrollBy(p.y < t.minY ? -content.height : content.height) }
+            return
+        }
+        guard content.contains(p), let i = files.indices.first(where: { layout($0).contains(p) }) else { selected = nil; return }
         selected = files[i]
         if event.clickCount == 2 { NSWorkspace.shared.open(files[i]); return }
         dragOut(event, file: files[i])
     }
+
+    /// Follows the pointer until the button comes up: `step(point in screen, start, window frame at start)`.
+    private func track(_ event: NSEvent, _ step: (NSPoint, NSPoint, NSRect) -> Void) {
+        guard let window else { return }
+        let start = NSEvent.mouseLocation, frame = window.frame
+        while let e = window.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]) {
+            step(NSEvent.mouseLocation, start, frame)
+            if e.type == .leftMouseUp { break }
+        }
+    }
+
+    private func resize(from frame: NSRect, by d: NSSize) {
+        guard let window else { return }
+        let w = max(window.minSize.width, frame.width + d.width), h = max(window.minSize.height, frame.height - d.height)
+        window.setFrame(NSRect(x: frame.minX, y: frame.maxY - h, width: w, height: h), display: true)   // the top left stays
+        clampScroll()
+    }
+
+    private func toggleFull() {
+        guard let window, let screen = window.screen ?? NSScreen.screens.first else { return }
+        if let saved = savedFrame { window.setFrame(saved, display: true); savedFrame = nil }
+        else {
+            savedFrame = window.frame
+            let top = GEMDesktopController.barHeight(on: screen)
+            window.setFrame(NSRect(x: screen.frame.minX, y: screen.frame.minY, width: screen.frame.width, height: screen.frame.height - top), display: true)
+        }
+        clampScroll()
+    }
+
+    private func dragThumb(_ event: NSEvent) {
+        let s0 = scrollY, room = vTrack.height - vThumb.height, range = contentHeight - content.height
+        guard room > 0, range > 0 else { return }
+        track(event) { [weak self] q, start, _ in
+            guard let self else { return }
+            self.scrollY = s0 + (start.y - q.y) / GEMChrome.scale * range / room   // screen points grow upwards, units downwards
+            self.clampScroll(); self.needsDisplay = true
+        }
+    }
+
+    override func scrollWheel(with event: NSEvent) {
+        scrollBy(-event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : 10) / GEMChrome.scale)
+    }
+
+    override func setFrameSize(_ newSize: NSSize) { super.setFrameSize(newSize); clampScroll() }
 
     /// Off the disk is always a copy.
     private func dragOut(_ event: NSEvent, file: URL) {

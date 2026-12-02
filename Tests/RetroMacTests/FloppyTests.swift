@@ -97,4 +97,23 @@ final class FloppyTests: XCTestCase {
         XCTAssertEqual(ExplorerListing.floppyItem()["special"] as? String, "floppy")
         XCTAssertNil(ExplorerListing.fromWindows("A:\\"))
     }
+
+    /// Drive A's GEM window scrolls once the files outgrow it, and only as far as they reach.
+    func testGEMDriveWindowScrolls() throws {
+        let old = FloppyLibrary.root
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("floppies-\(UUID())")
+        FloppyLibrary.root = tmp
+        defer { FloppyDrive.shared.eject(); FloppyLibrary.root = old; try? FileManager.default.removeItem(at: tmp) }
+        let disk = try FloppyLibrary.create(label: "Many")
+        for i in 0..<40 { try Data().write(to: disk.files.appendingPathComponent("F\(i).TXT")) }
+        FloppyDrive.shared.insert(disk)
+
+        let view = GEMFolderView(frame: NSRect(origin: .zero, size: GEMView.points(NSSize(width: 400, height: 260))))
+        view.reload()
+        XCTAssertEqual(view.files.count, 40)
+        XCTAssertGreaterThan(view.contentHeight, view.content.height)
+        XCTAssertLessThan(view.vThumb.height, view.vTrack.height)
+        XCTAssertEqual(view.vThumb.minY, view.vTrack.minY, "starts at the top")
+        XCTAssertEqual(view.info, "0 bytes used in 40 items.")
+    }
 }

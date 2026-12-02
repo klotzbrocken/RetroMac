@@ -396,14 +396,8 @@ final class GEMAppsView: GEMView {
 
     /// The slider in a track: its length the visible share, its place the scrolled share.
     private func thumb(in track: NSRect, vertical: Bool) -> NSRect {
-        let len = vertical ? track.height : track.width
-        let total = vertical ? contentSize.height : contentSize.width
-        let visible = vertical ? content.height : content.width
-        let pos = vertical ? scroll.y : scroll.x
-        let t = total <= visible ? len : max(g, (len * visible / total).rounded())
-        let off = total <= visible ? 0 : ((len - t) * pos / (total - visible)).rounded()
-        return vertical ? NSRect(x: track.minX, y: track.minY + off, width: track.width, height: t)
-                        : NSRect(x: track.minX + off, y: track.minY, width: t, height: track.height)
+        GEMChrome.thumb(in: track, vertical: vertical, total: vertical ? contentSize.height : contentSize.width,
+                        visible: vertical ? content.height : content.width, offset: vertical ? scroll.y : scroll.x, minimum: g)
     }
 
     // MARK: Drawing
@@ -473,22 +467,8 @@ final class GEMAppsView: GEMView {
         return first < last ? first..<last : 0..<0
     }
 
-    private func gadget(_ r: NSRect) { GEMChrome.outline(r); GEMChrome.raised(r.insetBy(dx: 1, dy: 1)) }
-
-    /// The hollow arrows of the scroll boxes: 0 up, 1 down, 2 left, 3 right.
-    private func arrow(_ r: NSRect, _ dir: Int, _ ink: NSColor) {
-        let up = ["...#...", "..#.#..", ".#...#.", "##...##", "..#.#..", "..#.#..", "..#.#..", "..###.."]
-        var rows = up
-        switch dir {
-        case 1: rows = up.reversed()
-        case 2, 3:
-            rows = (0..<7).map { x in String((0..<8).map { y in Array(up[y])[x] }) }
-            if dir == 3 { rows = rows.map { String($0.reversed()) } }
-        default: break
-        }
-        let w = CGFloat(rows.first?.count ?? 0), h = CGFloat(rows.count)
-        GEMChrome.bitmap(rows, at: NSPoint(x: (r.midX - w / 2).rounded(), y: (r.midY - h / 2).rounded()), color: ink)
-    }
+    private func gadget(_ r: NSRect) { GEMChrome.gadget(r) }
+    private func arrow(_ r: NSRect, _ dir: Int, _ ink: NSColor) { GEMChrome.scrollArrow(r, dir, ink) }
 
     // MARK: Mouse
 

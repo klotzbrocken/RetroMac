@@ -45,6 +45,12 @@ final class CrashSound {
         play(Self.floppySeekWAV(seconds: seconds), volume: 0.4)
     }
 
+    /// The virtual floppy's drive (FloppyDrive): part of the drive itself, so the crash sound
+    /// setting does not silence it.
+    func playFloppyAccess(seconds: TimeInterval) {
+        play(Self.floppySeekWAV(seconds: seconds), volume: 0.3, always: true)
+    }
+
     /// One knock: the picture locking back into place, the relay in a monitor switching modes.
     func playClick() {
         play(Self.clickWAV(), volume: 0.35)
@@ -59,9 +65,9 @@ final class CrashSound {
         }
     }
 
-    private func play(_ data: Data?, volume: Float) {
+    private func play(_ data: Data?, volume: Float, always: Bool = false) {
         stop()
-        guard isEnabled, let data else { return }
+        guard always || isEnabled, let data else { return }
         let s = NSSound(data: data)
         s?.volume = volume
         sound = s

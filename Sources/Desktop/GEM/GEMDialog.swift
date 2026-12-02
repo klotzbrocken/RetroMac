@@ -2,7 +2,7 @@ import AppKit
 
 /// A GEM alert or dialog (D7): centred on the screen in the grey box of Desktop Info (`_2.png`),
 /// its lines centred, the buttons below with the default one in a three-point line. Return takes
-/// the default, Esc the last button.
+/// the default, Esc Cancel where there is one, else the last button.
 final class GEMDialog {
     enum Line { case text(String), rule, logo, gap }
 
@@ -148,7 +148,7 @@ final class GEMDialogView: GEMView {
     override func keyDown(with event: NSEvent) {
         switch event.keyCode {
         case 36, 76: finish?(0)
-        case 53: finish?(buttons.count - 1)
+        case 53: finish?(buttons.firstIndex(of: "Cancel") ?? buttons.count - 1)
         default: super.keyDown(with: event)
         }
     }

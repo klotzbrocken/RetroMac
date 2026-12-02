@@ -60,7 +60,7 @@ private struct FloppyBoxView: View {
                     Button(L("Insert")) {
                         guard let d = selected else { return }
                         FloppyDrive.shared.insert(d)
-                        CrashSound.shared.playFloppySeek(seconds: 0.5)
+                        CrashSound.shared.playFloppyAccess(seconds: 0.5)
                     }
                         .disabled(selected == nil || !FloppyDrive.isAvailable)
                         .keyboardShortcut(.defaultAction)
