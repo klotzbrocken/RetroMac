@@ -206,4 +206,21 @@ final class FloppyTests: XCTestCase {
         XCTAssertFalse(GEMDialogView.accepts("X", after: "A.BCD"), "three after it")
         XCTAssertFalse(GEMDialogView.accepts(" ", after: "A"))
     }
+
+    /// The SuperDrive Macs: the disk sits on the desktop, no drive letter; the Finder's "additional K".
+    func testMacDesktopsAndOverrun() throws {
+        XCTAssertTrue(FloppyDrive.macThemeIDs.contains("com.retromac.apple.system6"))
+        XCTAssertTrue(FloppyDrive.macThemeIDs.contains("com.retromac.apple.system7-authentic"))
+        XCTAssertNil(FloppyDrive.driveLetter(forThemeID: "com.retromac.apple.system6"))
+        let old = FloppyLibrary.root
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("floppies-\(UUID())")
+        FloppyLibrary.root = tmp
+        defer { FloppyDrive.shared.eject(); FloppyLibrary.root = old; try? FileManager.default.removeItem(at: tmp) }
+        let disk = try FloppyLibrary.create(label: "Mac")
+        FloppyDrive.shared.insert(disk)
+        let big = tmp.appendingPathComponent("BIG.BIN")
+        try Data(count: Int(FAT12.capacity) + 7 * 1024).write(to: big)
+        XCTAssertEqual(FloppyDrive.shared.overrun([big], into: disk.files), 7 * 1024)
+        XCTAssertEqual(FloppyDrive.shared.overrun([tmp.appendingPathComponent("nothing")], into: disk.files), 0)
+    }
 }

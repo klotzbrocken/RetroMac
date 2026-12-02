@@ -36,6 +36,7 @@ final class DesktopIconView: NSView {
         self.labelPlate = labelStyle?.background.map { NSColor.fromHex($0) }
         self.labelLineHeight = labelStyle?.lineHeight
         self.labelGap = labelStyle?.gap
+        defer { if entry.type == "floppy" { registerForDraggedTypes([.fileURL]) } }   // files dropped onto the disk
 
         // Image view
         imageView = NSImageView()
@@ -200,6 +201,36 @@ final class DesktopIconView: NSView {
     private var didDrag = false
 
     // MARK: - Mouse Handling
+
+    // MARK: The floppy's icon takes files, as the Finder's disk icon did
+
+    private func droppedFiles(_ info: NSDraggingInfo) -> [URL] {
+        info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+    }
+    override func draggingEntered(_ info: NSDraggingInfo) -> NSDragOperation {
+        guard entry.type == "floppy", !droppedFiles(info).isEmpty else { return [] }
+        select(); return .copy
+    }
+    override func draggingExited(_ info: NSDraggingInfo?) { if entry.type == "floppy" { deselect() } }
+    override func performDragOperation(_ info: NSDraggingInfo) -> Bool {
+        let urls = droppedFiles(info)
+        guard entry.type == "floppy", !urls.isEmpty, let disk = FloppyDrive.shared.inserted else { return false }
+        deselect()
+        let into = disk.files
+        let message: String
+        switch FloppyDrive.shared.check(urls, into: into) {
+        case .ok: FloppyDrive.shared.write(urls, into: into); return true
+        // The Finder's own sentence (Microsoft KB Q129507 quotes it).
+        case .notEnoughSpace(let n), .directoryFull(let n):
+            let k = max(1, (FloppyDrive.shared.overrun(urls, into: into) + 1023) / 1024)
+            message = "There is not enough room on the disk \u{201C}\(disk.label)\u{201D} to copy \u{201C}\(n)\u{201D} (an additional \(k)K must be thrown away first)."
+        case .unsupported(let n): message = "\u{201C}\(n)\u{201D} could not be copied: a disk takes no aliases or packages."
+        }
+        let a = NSAlert(); a.alertStyle = .warning; a.messageText = message; a.addButton(withTitle: "OK")
+        NSApp.activate(ignoringOtherApps: true)
+        a.runModal()
+        return false
+    }
 
     override func mouseDown(with event: NSEvent) {
         // Deselect all siblings first

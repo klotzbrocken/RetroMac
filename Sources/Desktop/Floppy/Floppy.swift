@@ -240,7 +240,11 @@ final class FloppyDrive {
                                 "com.retromac.atari.tos404"]
         return id.map(ids.contains) == true ? "A" : nil
     }
-    static var isAvailable: Bool { driveLetter(forThemeID: ThemeManager.shared.activeTheme?.config.id) != nil }
+    /// The Macs with the 1.44 MB SuperDrive (Konzept 23, reference SE/30 and IIci): the disk sits
+    /// on the Finder's desktop under the hard disk instead of behind a drive letter.
+    static let macThemeIDs: Set<String> = ["com.retromac.apple.system6", "com.retromac.apple.system7-authentic"]
+    static var isMacDesktop: Bool { macThemeIDs.contains(ThemeManager.shared.activeTheme?.config.id ?? "") }
+    static var isAvailable: Bool { driveLetter(forThemeID: ThemeManager.shared.activeTheme?.config.id) != nil || isMacDesktop }
 
     func insert(_ disk: Floppy) {
         inserted = disk
@@ -250,7 +254,11 @@ final class FloppyDrive {
     }
 
     /// The disk in the drive got a new label.
-    func relabelled(_ disk: Floppy) { if inserted?.id == disk.id { inserted = disk } }
+    func relabelled(_ disk: Floppy) {
+        guard inserted?.id == disk.id else { return }
+        inserted = disk
+        NotificationCenter.default.post(name: Self.changed, object: nil)
+    }
 
     /// Back into the box; a copy still running finishes first.
     func eject() {
@@ -291,6 +299,13 @@ final class FloppyDrive {
 
     static func names(in folder: URL) -> Set<String> {
         Set(((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).map { $0.uppercased() })
+    }
+
+    /// How many bytes `sources` overrun the disk by in `folder`: the Finder's "additional K".
+    func overrun(_ sources: [URL], into folder: URL) -> Int64 {
+        guard let disk = inserted, let path = disk.path(of: folder),
+              let tree = FAT12.inserting(sources.compactMap(FAT12.node), at: path, into: disk.contents()) else { return 0 }
+        return max(0, FAT12.usage(tree).used - FAT12.capacity)
     }
 
     /// The names a Windows 3.1 copy into `folder` would change, old and new, the top level only.

@@ -11,6 +11,7 @@ final class DesktopIconsController {
     private var window: NSPanel?
     private var iconViews: [DesktopIconView] = []
     private var isVisible = false
+    private var floppyObserver: NSObjectProtocol?
     private var trashObserver: Any?
     /// Mount, unmount and rename: the volumes on the desktop follow the disks there are.
     private var volumeObservers: [NSObjectProtocol] = []
@@ -119,6 +120,21 @@ final class DesktopIconsController {
                 e.gridX = column
                 e.gridY = first + n
                 entries.insert(e, at: i + n)
+            }
+        }
+        // The disk in the drive, right under the hard disk, on the Macs that had the SuperDrive.
+        if FloppyDrive.isMacDesktop, let disk = FloppyDrive.shared.inserted, let hd = entries.firstIndex(where: { $0.path == "/" }) {
+            let column = entries[hd].gridX ?? 0, row = (entries[hd].gridY ?? 0) + 1
+            for j in entries.indices where (entries[j].gridX ?? 0) == column && (entries[j].gridY ?? 0) >= row && entries[j].anchor == nil {
+                entries[j].gridY = (entries[j].gridY ?? 0) + 1
+            }
+            var e = DockThemeConfig.DesktopIconEntry(name: disk.label, icon: "floppy.png", type: "floppy")
+            e.path = disk.files.path; e.gridX = column; e.gridY = row
+            entries.insert(e, at: hd + 1)
+        }
+        if floppyObserver == nil {
+            floppyObserver = NotificationCenter.default.addObserver(forName: FloppyDrive.changed, object: nil, queue: .main) { [weak self] _ in
+                if FloppyDrive.isMacDesktop { self?.update() }
             }
         }
         if entries.isEmpty {
@@ -606,6 +622,11 @@ final class DesktopIconsController {
     private func persist() { DesktopStore.save(custom, theme: themeName) }
 
     private func iconMoved(_ v: DesktopIconView) {
+        // The disk dragged onto the Trash comes out of the drive, as the Finder ejected it.
+        if v.entry.type == "floppy", let trash = iconViews.first(where: { $0.entry.type == "trash" }), trash.frame.intersects(v.frame) {
+            FloppyDrive.shared.eject()
+            return
+        }
         custom.positions[v.entry.name] = [v.frame.minX, v.frame.minY]
         persist()
     }

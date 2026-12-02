@@ -98,6 +98,7 @@ private struct FloppyBoxView: View {
         guard !label.isEmpty, label != d.label else { return }
         var copy = d; copy.label = label
         try? FloppyLibrary.save(copy)
+        FloppyDrive.shared.relabelled(copy)
     }
 
     private func export(_ d: Floppy) {
