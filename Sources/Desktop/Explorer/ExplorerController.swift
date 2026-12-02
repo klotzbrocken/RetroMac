@@ -8,6 +8,9 @@ import UniformTypeIdentifiers
 /// Notepad. Paths read the Windows way: the startup disk is C:, other volumes D:, E:….
 final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     static var isEnabled: Bool { ThemeManager.shared.activeTheme?.config.finder == "explorer" }
+    /// Windows 3.1 (`"finder": "winfile"`): the same window as its File Manager, a drive bar, the
+    /// directory tree and the file list (FileManager.html), with every operation of the Explorer.
+    static var isFileManager: Bool { ThemeManager.shared.activeTheme?.config.finder == "winfile" }
     private static var windows: [ExplorerController] = []
     static let windowsChanged = Notification.Name("explorerWindowsChanged")
     static let finderBundleID = "com.apple.finder"
@@ -20,7 +23,10 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     }
 
     /// The Finder's name where the Explorer stands in for it.
-    static func name(for bundleID: String) -> String? { bundleID == finderBundleID && isEnabled ? "Windows Explorer" : nil }
+    static func name(for bundleID: String) -> String? {
+        guard bundleID == finderBundleID else { return nil }
+        return isEnabled ? "Windows Explorer" : isFileManager ? "File Manager" : nil
+    }
 
     /// The open Explorer windows (not the Open/Save dialogs) for the taskbar: title, in front, and
     /// what a click on its button does (minimise the one in front, bring back any other).
@@ -31,6 +37,14 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         }
     }
     private static func changed() { NotificationCenter.default.post(name: windowsChanged, object: nil) }
+
+    /// Windows 3.1's File Manager at `url`, C:\ when nil; one window, as File Manager was one program.
+    static func showFileManager(_ url: URL?) {
+        if let w = windows.first(where: { $0.fileManager }) { w.go(url ?? URL(fileURLWithPath: "/")); w.restore(); return }
+        let w = ExplorerController(dialog: nil, fileManager: true)
+        windows.append(w)
+        w.present(at: url ?? URL(fileURLWithPath: "/"))
+    }
 
     /// Opens `url` in a new Explorer window; nil is My Computer.
     static func show(_ url: URL?) {
@@ -53,13 +67,16 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         w.present(at: start ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents"))
     }
 
-    @objc private static func themeChanged() { if !isEnabled { windows.forEach { $0.finish(nil) } } }
+    @objc private static func themeChanged() {
+        windows.filter { $0.fileManager ? !isFileManager : !isEnabled }.forEach { $0.finish(nil) }
+    }
     private static let observer: Void = {
         NotificationCenter.default.addObserver(ExplorerController.self, selector: #selector(themeChanged), name: .dockThemeChanged, object: nil)
     }()
 
     struct Dialog { let save: Bool; let name: String; let extensions: [String]; let completion: (URL?) -> Void }
     private let dialog: Dialog?
+    private let fileManager: Bool
     private var panel: NSPanel?
     private var webView: WKWebView?
     private var overlay: DragOverlayView?
@@ -73,15 +90,15 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     private var minimized = false
     private var keyObservers: [NSObjectProtocol] = []
 
-    private init(dialog: Dialog?) { self.dialog = dialog; super.init(); _ = Self.observer }
+    private init(dialog: Dialog?, fileManager: Bool = false) { self.dialog = dialog; self.fileManager = fileManager; super.init(); _ = Self.observer }
 
     // MARK: - Window
 
     private func present(at url: URL?) {
-        guard let html = Bundle.main.resourceURL?.appendingPathComponent("Widgets/Explorer/Explorer.html"),
+        guard let html = Bundle.main.resourceURL?.appendingPathComponent(fileManager ? "Widgets/FileManager/FileManager.html" : "Widgets/Explorer/Explorer.html"),
               FileManager.default.fileExists(atPath: html.path) else { NSSound.beep(); return }
         current = url
-        let size = dialog == nil ? NSSize(width: 720, height: 480) : NSSize(width: 560, height: 400)
+        let size = fileManager ? NSSize(width: 640, height: 440) : dialog == nil ? NSSize(width: 720, height: 480) : NSSize(width: 560, height: 400)
         let frame = NSRect(origin: .zero, size: size)
         let cfg = WKWebViewConfiguration()
         cfg.websiteDataStore = .nonPersistent()
@@ -155,7 +172,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
             guard let self, let r = (r as? [NSNumber])?.map({ CGFloat(truncating: $0) }), r.count >= 8, let ov = self.overlay else { return }
             let tabY = r[1], tabH = r[3], H = wv.bounds.height
             // The title text only: the buttons at its right are the page's own (min, max, close).
-            ov.frame = CGRect(x: 0, y: H - (tabY + tabH), width: max(0, r[4] - 4), height: tabH)
+            ov.frame = CGRect(x: r[0], y: H - (tabY + tabH), width: max(0, r[4] - 4 - r[0]), height: tabH)
             ov.closeRect = .zero
         }
     }
@@ -187,7 +204,9 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     /// The listing, built off the main thread (a big folder takes a moment), then shown.
     private func render() {
         // The disk was ejected under the window: back to My Computer, as Windows did on a refresh.
-        if let c = current, FloppyLibrary.isOnFloppy(c), !ExplorerListing.isInsertedFloppy(c) { current = nil }
+        if let c = current, FloppyLibrary.isOnFloppy(c), FloppyDrive.shared.inserted?.path(of: c) == nil {
+            current = fileManager ? URL(fileURLWithPath: "/") : nil
+        }
         let at = current, own = dialog?.extensions
         DispatchQueue.global(qos: .userInitiated).async {
             let listing = ExplorerListing.build(at, onlyExtensions: own)
@@ -210,6 +229,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
                 page["canPaste"] = at != nil && !FileOps.pasteboardFiles().isEmpty
                 page["cut"] = self.cut.map(\.path)
                 page["select"] = self.pendingSelect
+                if self.fileManager, let at { page.merge(ExplorerListing.fileManagerPage(at)) { _, new in new } }
                 if let t = listing["title"] as? String, t != self.title { self.title = t; Self.changed() }
                 self.pendingSelect = []
                 self.send("window.render", page)
@@ -218,6 +238,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     }
 
     private func go(_ url: URL?, record: Bool = true) {
+        let url = fileManager ? (url ?? URL(fileURLWithPath: "/")) : url   // File Manager always shows a drive
         if record, url != current { back.append(current); forward.removeAll() }
         current = url
         render()
@@ -236,7 +257,11 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         case "max": toggleMaximize()
         case "view": UserDefaults.standard.set(b["mode"] as? String, forKey: "explorerView")
         case "nav": go(path)
-        case "up": if let c = current { go(c.path == "/" || c.deletingLastPathComponent().path == "/Volumes" || ExplorerListing.isInsertedFloppy(c) ? nil : c.deletingLastPathComponent()) }
+        case "up":
+            if let c = current {
+                let top = c.path == "/" || c.deletingLastPathComponent().path == "/Volumes" || ExplorerListing.isInsertedFloppy(c)
+                if top { if !fileManager { go(nil) } } else { go(c.deletingLastPathComponent()) }
+            }
         case "back": if let u = back.popLast() { forward.append(current); go(u, record: false) }
         case "forward": if let u = forward.popLast() { back.append(current); go(u, record: false) }
         case "address":
@@ -248,17 +273,28 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         case "accept": accept(b["name"] as? String ?? "", selected: path)
         case "newFolder":
             guard let c = current else { return }
-            if FloppyLibrary.isOnFloppy(c), FloppyDrive.shared.check(newFolder: "New Folder", in: c) != .ok {
-                msgBox("Error", "Unable to create \u{201C}New Folder\u{201D}.\n\nThe directory or file cannot be created.")
+            // File Manager's Create Directory names it first; on a DOS disk in DOS's form.
+            var name = (b["name"] as? String)?.trimmingCharacters(in: .whitespaces) ?? "New Folder"
+            if fileManager, FloppyLibrary.isOnFloppy(c) {
+                name = name.uppercased()
+                guard FAT12.isShortName(name) else { msgBox("File Manager", "Unable to create directory.\n\nThe name \(name) is not a valid MS-DOS name."); return }
+            }
+            guard !name.isEmpty, !name.contains("/"), !name.contains(":") else { return }
+            if FloppyLibrary.isOnFloppy(c), FloppyDrive.shared.check(newFolder: name, in: c) != .ok {
+                msgBox(fileManager ? "File Manager" : "Error", fileManager ? "Unable to create directory." : "Unable to create \u{201C}\(name)\u{201D}.\n\nThe directory or file cannot be created.")
                 return
             }
-            ops.newFolder(in: c, base: "New Folder") { [weak self] o in self?.pendingSelect = o.results.map(\.path); self?.render() }
+            ops.newFolder(in: c, base: name) { [weak self] o in self?.pendingSelect = o.results.map(\.path); self?.render() }
         case "rename":
             guard let u = path else { return }
             switch RenameRules.check(original: u.lastPathComponent, typed: b["name"] as? String ?? "", isFolder: FileOperations.isPlainFolder(u)) {
             case .unchanged: render()
             case .invalid(let why): alert(why); render()
-            case .accept(let name):
+            case .accept(var name):
+                if fileManager, FloppyLibrary.isOnFloppy(u) {
+                    name = name.uppercased()
+                    guard FAT12.isShortName(name) else { msgBox("Error Renaming File", "Cannot rename \(u.lastPathComponent): The name \(name) is not a valid MS-DOS name."); render(); return }
+                }
                 // On the floppy a longer name can take directory entries the disk no longer has.
                 if FloppyLibrary.isOnFloppy(u), FloppyDrive.shared.check(rename: u, to: name) != .ok {
                     msgBox("Error Renaming File", "Cannot rename \(u.lastPathComponent): The directory or file cannot be created."); render(); return
@@ -277,6 +313,13 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
             guard !paths.isEmpty else { return }
             let ask = NSAlert()
             ask.messageText = paths.count == 1 ? "Confirm File Delete" : "Confirm Multiple File Delete"
+            if fileManager {   // File Manager named the file by its full path
+                ask.messageText = "Confirm File Delete"
+                ask.informativeText = paths.count == 1 ? "Delete \(ExplorerListing.toWindows(paths[0]))?" : "Delete these \(paths.count) files?"
+                ask.addButton(withTitle: "Yes"); ask.addButton(withTitle: "No")
+                if ask.runModal() == .alertFirstButtonReturn { ops.trash(paths) }
+                return
+            }
             // A floppy had no Recycle Bin; RetroMac still puts the file in the Mac's Trash.
             let bin = paths.contains(where: FloppyLibrary.isOnFloppy) ? "" : " to the Recycle Bin"
             ask.informativeText = paths.count == 1 ? "Are you sure you want to \(bin.isEmpty ? "delete" : "send") \u{2018}\(paths[0].lastPathComponent)\u{2019}\(bin)?"
@@ -297,7 +340,15 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
             transfer(paths, to: to, copy: b["copy"] as? Bool == true)
         case "floppy": openFloppy()
         case "msg":
+            msgText = b["text"] as? String ?? ""
             if let id = b["id"] as? Int, let reply = messages.removeValue(forKey: id) { reply(b["choice"] as? Int ?? -1) }
+        case "label": relabel(b["text"] as? String ?? "")
+        case "transferTo":   // File Manager's Move… and Copy…: a path typed the DOS way
+            let text = (b["text"] as? String ?? "").trimmingCharacters(in: .whitespaces)
+            guard !paths.isEmpty, !text.isEmpty else { return }
+            if let to = ExplorerListing.fromWindows(text) ?? current.flatMap({ c in ExplorerListing.fromWindows(ExplorerListing.toWindows(c) + "\\" + text) }) {
+                transfer(paths, to: to, copy: b["copy"] as? Bool == true)
+            } else { msgBox(b["copy"] as? Bool == true ? "Error Copying File" : "Error Moving File", "Cannot find \(text): Path not found.") }
         case "undo": ops.undo()
         case "redo": ops.redo()
         case "props": if let u = path { properties(u) }
@@ -316,8 +367,16 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         if FloppyLibrary.isOnFloppy(to) {
             // Within the disk a drag moves, as on any drive; onto it from elsewhere it copies.
             let move = !copy && urls.allSatisfy(FloppyLibrary.isOnFloppy)
-            switch FloppyDrive.shared.check(urls, into: to, moving: move) {
-            case .ok: FloppyDrive.shared.write(urls, into: to, move: move, done: done)
+            let dos = fileManager && !move   // Windows 3.1 knew 8.3 names only
+            switch FloppyDrive.shared.check(urls, into: to, moving: move, dos: dos) {
+            case .ok:
+                let renames = dos ? FloppyDrive.shared.renames(urls, into: to) : []
+                guard !renames.isEmpty else { FloppyDrive.shared.write(urls, into: to, move: move, dos: dos, done: done); return }
+                let list = renames.prefix(8).map { "\($0.from)  \u{2192}  \($0.to)" }.joined(separator: "\n") + (renames.count > 8 ? "\n\u{2026}" : "")
+                msgBox("Copy", "MS-DOS disks take names of eight letters and three. These will be copied as:\n\n\(list)",
+                       icon: "info", buttons: ["OK", "Cancel"]) { choice in
+                    if choice == 0 { FloppyDrive.shared.write(urls, into: to, move: move, dos: dos, done: done) }
+                }
             // Windows' own wording (Microsoft KB 188128, 188074); a file bigger than a whole disk gets the first.
             case .notEnoughSpace(let n):
                 let size = urls.first { $0.lastPathComponent == n }.flatMap(FAT12.node).map(FAT12.clusters) ?? 0
@@ -337,6 +396,12 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     private func openFloppy() {
         CrashSound.shared.playFloppyAccess(seconds: 0.5)
         if let disk = FloppyDrive.shared.inserted { go(disk.files); return }
+        if fileManager {   // Windows 3.x's system error (Microsoft KB Q46409, Q59664)
+            msgBox("System Error", "Cannot read from drive A:", buttons: ["Cancel", "Retry"]) { [weak self] choice in
+                if choice == 1 { self?.openFloppy() }
+            }
+            return
+        }
         // Microsoft KB Q166013's wording.
         msgBox("A:\\", "A:\\ is not accessible.\n\nThe device is not ready.", buttons: ["Retry", "Cancel"]) { [weak self] choice in
             if choice == 0 { self?.openFloppy() }
@@ -345,12 +410,27 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
 
     /// The system's own message box, drawn by the page; `reply` gets the button's index.
     private var messages: [Int: (Int) -> Void] = [:]
+    /// What was typed into the last message box with a field.
+    private var msgText = ""
     private var lastMessage = 0
-    private func msgBox(_ title: String, _ text: String, icon: String = "error", buttons: [String] = ["OK"], reply: ((Int) -> Void)? = nil) {
+    private func msgBox(_ title: String, _ text: String, icon: String = "error", buttons: [String] = ["OK"], input: String? = nil, reply: ((Int) -> Void)? = nil) {
         lastMessage += 1
         messages[lastMessage] = reply ?? { _ in }
-        NSSound.beep()
-        send("window.msgBox", ["id": lastMessage, "title": title, "text": text, "icon": icon, "buttons": buttons])
+        if input == nil { NSSound.beep() }
+        var m: [String: Any] = ["id": lastMessage, "title": title, "text": text, "icon": icon, "buttons": buttons]
+        if let input { m["input"] = input }
+        send("window.msgBox", m)
+    }
+
+    /// Disk ▸ Label Disk… on the floppy: the label a FAT volume could hold, eleven characters.
+    private func relabel(_ text: String) {
+        guard var disk = FloppyDrive.shared.inserted, let c = current, FloppyLibrary.isOnFloppy(c) else { return }
+        let label = String(text.uppercased().trimmingCharacters(in: .whitespaces).prefix(11))
+        guard !label.isEmpty else { return }
+        disk.label = label
+        try? FloppyLibrary.save(disk)
+        FloppyDrive.shared.relabelled(disk)
+        render()
     }
 
     private func open(_ u: URL) {
@@ -458,6 +538,67 @@ enum ExplorerListing {
         }
         items.append(["name": "Control Panel", "path": "", "special": "control", "folder": false, "icon": "control", "size": -1, "type": "System Folder", "mod": 0])
         return ["title": "My Computer", "address": "My Computer", "path": "", "items": items, "free": ""]
+    }
+
+    // MARK: Windows 3.1 File Manager
+
+    /// What File Manager shows besides the files: the drive bar, the drive's label and space,
+    /// and the directory tree down to `folder`, each folder on the way open.
+    static func fileManagerPage(_ folder: URL) -> [String: Any] {
+        let root = driveRoot(of: folder)
+        let letter = toWindows(root).prefix(1).lowercased()
+        let label: String, free: Int64, total: Int64
+        if isInsertedFloppy(root), let disk = FloppyDrive.shared.inserted {
+            label = disk.label.uppercased(); free = disk.usage.free; total = FAT12.capacity
+        } else {
+            let v = try? root.resourceValues(forKeys: [.volumeNameKey, .volumeAvailableCapacityKey, .volumeTotalCapacityKey])
+            label = (v?.volumeName ?? "").uppercased(); free = Int64(v?.volumeAvailableCapacity ?? 0); total = Int64(v?.volumeTotalCapacity ?? 0)
+        }
+        func kb(_ n: Int64) -> String { NumberFormatter.localizedString(from: NSNumber(value: n / 1024), number: .decimal) + "KB" }
+        return ["drives": fileManagerDrives(), "tree": tree(for: folder, root: root), "drive": letter,
+                "volume": "\(letter.uppercased()): [\(label)]", "space": "\(letter.uppercased()): \(kb(free)) free, \(kb(total)) total"]
+    }
+
+    /// The drive bar: a (the floppy, when the theme's machine has one), then c, d… as My Computer has them.
+    static func fileManagerDrives() -> [[String: Any]] {
+        var out: [[String: Any]] = []
+        if FloppyDrive.isAvailable {
+            out.append(["letter": "a", "icon": "drive-floppy", "path": FloppyDrive.shared.inserted?.files.path ?? ""])
+        }
+        for (i, v) in volumes().enumerated() {
+            let r = try? v.resourceValues(forKeys: [.volumeIsLocalKey, .volumeTypeNameKey])
+            let kind = driveKind(typeName: r?.volumeTypeName, isLocal: r?.volumeIsLocal ?? true, isRemovable: false).icon
+            out.append(["letter": String(UnicodeScalar(UInt8(99 + i))), "icon": kind == "cd" ? "drive-cd" : kind == "netdrive" ? "drive-net" : "drive-hard", "path": v.path])
+        }
+        return out
+    }
+
+    /// The disk, volume or startup disk `u` lies on.
+    static func driveRoot(of u: URL) -> URL {
+        if let files = FloppyDrive.shared.inserted?.files, FloppyDrive.shared.inserted?.path(of: u) != nil { return files }
+        let p = u.standardizedFileURL.path
+        return volumes().dropFirst().last { p == $0.path || p.hasPrefix($0.path + "/") } ?? URL(fileURLWithPath: "/")
+    }
+
+    /// The tree as File Manager drew it: the root, the folders of every folder on the way down,
+    /// the way itself open.
+    static func tree(for folder: URL, root: URL) -> [[String: Any]] {
+        let here = folder.standardizedFileURL.path
+        var rows: [[String: Any]] = [["name": toWindows(root).prefix(3).lowercased(), "path": root.path, "depth": 0, "open": true, "cur": here == root.standardizedFileURL.path]]
+        func add(_ dir: URL, _ depth: Int) {
+            let keys: [URLResourceKey] = [.isDirectoryKey, .isPackageKey]
+            let kids = ((try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])) ?? [])
+                .filter { let v = try? $0.resourceValues(forKeys: Set(keys)); return v?.isDirectory == true && v?.isPackage != true }
+                .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+            for k in kids {
+                let p = k.standardizedFileURL.path
+                let onWay = here == p || here.hasPrefix(p + "/")
+                rows.append(["name": k.lastPathComponent.lowercased(), "path": k.path, "depth": depth, "open": onWay, "cur": here == p])
+                if onWay { add(k, depth + 1) }
+            }
+        }
+        add(root, 1)
+        return rows
     }
 
     static let floppyName = "3\u{BD} Floppy (A:)"

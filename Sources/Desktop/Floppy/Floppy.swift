@@ -113,6 +113,43 @@ enum FAT12 {
         return .ok
     }
 
+    // MARK: DOS names (Windows 3.1)
+
+    /// DOS's 8.3 for a name: upper case, without the characters FAT refuses, eight and three; a
+    /// long name that comes out taken gets a digit at the end of its base. A name that already is
+    /// 8.3 only changes case, so a copy of it replaces its namesake as File Manager asked.
+    static func dosName(_ name: String, taken: Set<String>) -> String {
+        let up = name.uppercased()
+        if isShortName(up) { return up }
+        let allowed = Set("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789$%'-_@~`!(){}^#&")
+        let dot = up.lastIndex(of: ".")
+        var base = String((dot.map { up[..<$0] } ?? Substring(up)).filter(allowed.contains).prefix(8))
+        let ext = String((dot.map { up[up.index(after: $0)...] } ?? "").filter(allowed.contains).prefix(3))
+        if base.isEmpty { base = "FILE" }
+        func make(_ b: String) -> String { ext.isEmpty ? b : b + "." + ext }
+        var candidate = make(base), n = 1
+        while taken.contains(candidate) {
+            let digits = String(n)
+            candidate = make(String(base.prefix(8 - digits.count)) + digits)
+            n += 1
+        }
+        return candidate
+    }
+
+    /// `nodes` with every name in DOS form, unique in each folder; `taken`: the names already in
+    /// the folder they go into.
+    static func dosNodes(_ nodes: [Node], taken: Set<String>) -> [Node] {
+        var used = Set(taken.map { $0.uppercased() })
+        return nodes.map { n in
+            let d = dosName(n.name, taken: used)
+            used.insert(d)
+            switch n {
+            case .file(_, let size): return .file(d, size)
+            case .folder(_, let kids): return .folder(d, dosNodes(kids, taken: []))
+            }
+        }
+    }
+
     /// What is at `u` as nodes: a folder's contents, hidden files too (a copy takes them along).
     /// Nil when something can't go on a disk: a link or a package.
     static func nodes(in u: URL) -> [Node]? {
@@ -196,9 +233,9 @@ final class FloppyDrive {
         observer = NotificationCenter.default.addObserver(forName: .dockThemeChanged, object: nil, queue: .main) { [weak self] _ in self?.eject() }
     }
 
-    /// The themes whose machine had the drive (Konzept 23): Windows 95 to 2000 on a PC, the Falcon.
+    /// The themes whose machine had the drive (Konzept 23): Windows 3.1 to 2000 on a PC, the Falcon.
     static func driveLetter(forThemeID id: String?) -> String? {
-        let ids: Set<String> = ["com.retromac.microsoft.windows95", "com.retromac.microsoft.windows98", "com.retromac.microsoft.windowsme",
+        let ids: Set<String> = ["com.retromac.microsoft.windows31", "com.retromac.microsoft.windows95", "com.retromac.microsoft.windows98", "com.retromac.microsoft.windowsme",
                                 "com.retromac.microsoft.windows-nt4-workstation", "com.retromac.microsoft.windows2000",
                                 "com.retromac.atari.tos404"]
         return id.map(ids.contains) == true ? "A" : nil
@@ -212,6 +249,9 @@ final class FloppyDrive {
         NotificationCenter.default.post(name: .fileOperationsDidChange, object: nil)
     }
 
+    /// The disk in the drive got a new label.
+    func relabelled(_ disk: Floppy) { if inserted?.id == disk.id { inserted = disk } }
+
     /// Back into the box; a copy still running finishes first.
     func eject() {
         guard inserted != nil else { return }
@@ -223,13 +263,14 @@ final class FloppyDrive {
 
     /// Whether `sources` may go into `folder` on the disk in the drive: files and folders, no links
     /// or packages, all of them fitting. `moving` items already on the disk leave their old place.
-    func check(_ sources: [URL], into folder: URL, moving: Bool = false) -> FAT12.Verdict {
+    func check(_ sources: [URL], into folder: URL, moving: Bool = false, dos: Bool = false) -> FAT12.Verdict {
         guard let disk = inserted, let path = disk.path(of: folder) else { return .ok }
         var adding: [FAT12.Node] = []
         for u in sources {
             guard let n = FAT12.node(u) else { return .unsupported(name: u.lastPathComponent) }
             adding.append(n)
         }
+        if dos { adding = FAT12.dosNodes(adding, taken: Self.names(in: folder)) }
         var tree = disk.contents()
         if moving { for u in sources { if let p = disk.path(of: u) { tree = FAT12.removing(p, from: tree) } } }
         return FAT12.check(existing: tree, adding: adding, at: path)
@@ -248,14 +289,47 @@ final class FloppyDrive {
         return FAT12.check(existing: FAT12.removing(p, from: disk.contents()), adding: [renamed], at: Array(p.dropLast()))
     }
 
+    static func names(in folder: URL) -> Set<String> {
+        Set(((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).map { $0.uppercased() })
+    }
+
+    /// The names a Windows 3.1 copy into `folder` would change, old and new, the top level only.
+    func renames(_ sources: [URL], into folder: URL) -> [(from: String, to: String)] {
+        var used = Self.names(in: folder)
+        return sources.compactMap { u in
+            let d = FAT12.dosName(u.lastPathComponent, taken: used)
+            used.insert(d)
+            return d == u.lastPathComponent.uppercased() ? nil : (u.lastPathComponent, d)
+        }
+    }
+
+    /// A copied item and everything in it renamed to 8.3 in place, the same names `renames` showed.
+    static func makeDOSNames(_ u: URL) {
+        let fm = FileManager.default
+        var item = u
+        let d = FAT12.dosName(u.lastPathComponent, taken: names(in: u.deletingLastPathComponent()).subtracting([u.lastPathComponent.uppercased()]))
+        if d != u.lastPathComponent {
+            let target = u.deletingLastPathComponent().appendingPathComponent(d)
+            // Through a temporary name: a change of case alone is no move on a case-insensitive disk.
+            let tmp = u.deletingLastPathComponent().appendingPathComponent(".dosname-" + UUID().uuidString)
+            if (try? fm.moveItem(at: u, to: tmp)) != nil, (try? fm.moveItem(at: tmp, to: target)) != nil { item = target }
+            else if fm.fileExists(atPath: tmp.path) { try? fm.moveItem(at: tmp, to: u) }
+        }
+        if (try? item.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
+            for c in (try? fm.contentsOfDirectory(at: item, includingPropertiesForKeys: nil)) ?? [] { makeDOSNames(c) }
+        }
+    }
+
     /// Copies (or, within the disk, moves) into `folder` after `check` said yes; the caller shows
     /// a refusal in its own system's words.
-    func write(_ sources: [URL], into folder: URL, move: Bool = false, done: ((OperationOutcome) -> Void)? = nil) {
-        guard inserted != nil, check(sources, into: folder, moving: move) == .ok else { return }
+    /// `dos`: Windows 3.1 writing, every name made 8.3 afterwards, as `renames` previews it.
+    func write(_ sources: [URL], into folder: URL, move: Bool = false, dos: Bool = false, done: ((OperationOutcome) -> Void)? = nil) {
+        guard inserted != nil, check(sources, into: folder, moving: move, dos: dos) == .ok else { return }
         writes += 1
         CrashSound.shared.playFloppyAccess(seconds: 0.4)
         let finished: (OperationOutcome) -> Void = { [weak self] o in
             guard let self else { return }
+            if dos { o.results.forEach(Self.makeDOSNames) }
             self.writes -= 1
             if self.writes == 0, self.ejectWhenIdle { self.ejectWhenIdle = false; self.eject() }
             done?(o)

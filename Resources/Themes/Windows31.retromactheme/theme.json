@@ -1,6 +1,7 @@
 {
   "schemaVersion": 2,
   "id": "com.retromac.microsoft.windows31",
+  "finder": "winfile",
   "family": {
     "id": "microsoft",
     "name": "Microsoft Windows",

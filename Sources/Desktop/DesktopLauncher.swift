@@ -10,6 +10,7 @@ enum DesktopLauncher {
         if AmigaDrawer.isEnabled { AmigaDrawer.show(url.path) }
         else if TigerFinder.isEnabled { TigerFinder.show(url) }
         else if ExplorerController.isEnabled { ExplorerController.show(url.path == "/" ? nil : url) }   // "/" is My Computer
+        else if ExplorerController.isFileManager { ExplorerController.showFileManager(url) }
         else { NSWorkspace.shared.open(url) }
     }
 
