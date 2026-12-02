@@ -20,9 +20,11 @@ final class DotMatrixWindow {
             w.isReleasedWhenClosed = false
             w.contentViewController = NSHostingController(rootView: DotMatrixView(model: model))
             w.center()
+            // Closing the window stops the printer, sound and all.
+            NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { _ in model.stop() }
             window = w
         }
-        if let pdf { model.load(pdf) }
+        if let pdf { model.load(pdf, print: true) }   // from the Print dialog: it prints at once
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
     }
@@ -36,11 +38,60 @@ final class DotMatrixModel: ObservableObject {
     @Published var perforation = true { didSet { refresh() } }
     @Published var busy = false
     @Published var inPrintDialog = DotMatrix.isInPrintDialog
+    /// How much of the page has come out of the printer, 0…1; 1 when not printing.
+    @Published var printed: CGFloat = 1
+    @Published var printing = false
+    @Published var sound = UserDefaults.standard.object(forKey: "dotMatrixSound") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(sound, forKey: "dotMatrixSound"); if !sound { player?.stop() } }
+    }
+    private var player: NSSound?
+    private var timer: Timer?
+    private var run = 0
 
-    func load(_ url: URL) {
+    func load(_ url: URL, print: Bool = false) {
         guard let d = PDFDocument(url: url) else { NSSound.beep(); return }
+        stop()
         doc = d; name = url.deletingPathExtension().lastPathComponent; pageIndex = 0
         refresh()
+        if print { printPages() }
+    }
+
+    /// Prints from the page shown to the last, the paper coming out band by band with the
+    /// printer's sound; the picture is the same with the sound off.
+    func printPages() {
+        guard let page = doc?.page(at: pageIndex) else { return }
+        stop()
+        run += 1
+        let this = run, withSound = sound
+        printing = true; printed = 0
+        DispatchQueue.global(qos: .userInitiated).async {
+            let d = DotMatrix.dots(for: page)
+            let tl = DotMatrixSound.timeline(w: d.w, h: d.h, bits: d.bits)
+            let wav = withSound ? DotMatrixSound.wav(w: d.w, h: d.h, bits: d.bits) : nil
+            DispatchQueue.main.async {
+                guard this == self.run else { return }
+                if let wav { self.player = NSSound(data: wav); self.player?.play() }
+                let start = Date(), bands = tl.bandEnds, rows = CGFloat(d.h)
+                self.timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { [weak self] t in
+                    guard let self else { t.invalidate(); return }
+                    let el = Date().timeIntervalSince(start)
+                    let done = bands.firstIndex { $0 > el } ?? bands.count
+                    self.printed = min(1, CGFloat(done * DotMatrix.band) / rows)
+                    guard el >= tl.duration else { return }
+                    t.invalidate(); self.timer = nil
+                    if let doc = self.doc, self.pageIndex + 1 < doc.pageCount {
+                        self.pageIndex += 1; self.refresh(); self.printPages()   // the next sheet feeds in
+                    } else { self.printing = false; self.printed = 1 }
+                }
+            }
+        }
+    }
+
+    func stop() {
+        run += 1
+        timer?.invalidate(); timer = nil
+        player?.stop(); player = nil
+        printing = false; printed = 1
     }
 
     func refresh() {
@@ -97,9 +148,9 @@ private struct DotMatrixView: View {
                     Text(model.name).lineLimit(1).truncationMode(.middle)
                     Spacer()
                     Stepper(String(format: L("Page %d of %d"), model.pageIndex + 1, doc.pageCount), onIncrement: {
-                        if model.pageIndex + 1 < doc.pageCount { model.pageIndex += 1; model.refresh() }
+                        if model.pageIndex + 1 < doc.pageCount { model.stop(); model.pageIndex += 1; model.refresh() }
                     }, onDecrement: {
-                        if model.pageIndex > 0 { model.pageIndex -= 1; model.refresh() }
+                        if model.pageIndex > 0 { model.stop(); model.pageIndex -= 1; model.refresh() }
                     })
                 } else { Spacer() }
             }
@@ -108,6 +159,8 @@ private struct DotMatrixView: View {
                 if let img = model.preview {
                     ScrollView([.vertical, .horizontal]) {
                         Image(decorative: img, scale: 2).interpolation(.none)
+                            // The paper comes out band by band while it prints.
+                            .mask(alignment: .top) { GeometryReader { g in Rectangle().frame(height: g.size.height * model.printed) } }
                     }
                 } else {
                     Text(L("Drop a PDF here, or print from any app with PDF ▸ Print as Dot Matrix (RetroMac)."))
@@ -121,7 +174,13 @@ private struct DotMatrixView: View {
                 }
                 return true
             }
-            Toggle(L("Continuous paper with tractor holes"), isOn: $model.perforation)
+            HStack {
+                Toggle(L("Continuous paper with tractor holes"), isOn: $model.perforation)
+                Spacer()
+                Toggle(L("Printer sound"), isOn: $model.sound)
+                if model.printing { Button(L("Stop")) { model.stop() } }
+                else { Button(L("Print")) { model.printPages() }.disabled(model.doc == nil) }
+            }
             Toggle(L("Offer in the Print dialog's PDF menu"), isOn: Binding(get: { model.inPrintDialog }, set: { model.setInPrintDialog($0) }))
             HStack {
                 Text(L("A nine-pin simulation after the Epson LX-350: 144 dots per inch, struck through a ribbon."))

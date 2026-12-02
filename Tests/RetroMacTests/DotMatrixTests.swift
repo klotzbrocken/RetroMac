@@ -54,4 +54,21 @@ final class DotMatrixTests: XCTestCase {
         XCTAssertGreaterThan(Set(inks).count, 3, "each pass has its own ink")
         XCTAssertEqual(DotMatrix.jitter(3, 1), DotMatrix.jitter(3, 1))
     }
+
+    /// The sound follows the page: blank bands only feed the paper, printed ones take the head
+    /// across just the struck columns; the WAV lasts as long as the animation.
+    func testSoundFollowsThePrintedLines() throws {
+        let w = 100, h = 24
+        var bits = [Bool](repeating: false, count: w * h)
+        for x in 10..<40 { bits[9 * w + x] = true }          // one line in the second band, columns 10…39
+        let passes = DotMatrixSound.passes(w: w, h: h, bits: bits)
+        XCTAssertEqual(passes.count, 3)
+        XCTAssertNil(passes[0].span); XCTAssertNil(passes[2].span)
+        XCTAssertEqual(passes[1].span, 10...39)
+        let tl = DotMatrixSound.timeline(w: w, h: h, bits: bits)
+        XCTAssertEqual(tl.duration, 3 * DotMatrixSound.lineFeed + 30 / DotMatrixSound.columnsPerSecond, accuracy: 1e-9)
+        XCTAssertEqual(tl.bandEnds.count, 3)
+        let wav = try XCTUnwrap(DotMatrixSound.wav(w: w, h: h, bits: bits))
+        XCTAssertEqual(Double(wav.count - 44) / 2 / CrashSound.sampleRate, tl.duration + 0.3, accuracy: 0.01)
+    }
 }

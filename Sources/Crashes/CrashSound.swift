@@ -81,7 +81,7 @@ final class CrashSound {
 
     // MARK: - Synthesis
 
-    private static let sampleRate = 22_050.0
+    static let sampleRate = 22_050.0
 
     /// A mono 16-bit WAV of a drive spinning up, seeking, and then clicking.
     static func driveFailureWAV(seconds: TimeInterval) -> Data? {
@@ -191,7 +191,7 @@ final class CrashSound {
     // MARK: - Ingredients
 
     /// One-pole low-passed white noise under a sharp envelope: a mechanical knock, not a hiss.
-    private static func knock(_ samples: inout [Float], at start: Double, strength: Double,
+    static func knock(_ samples: inout [Float], at start: Double, strength: Double,
                               length seconds: Double, rng: inout SystemRandomNumberGenerator) {
         let from = Int(start * sampleRate)
         let length = Int(seconds * sampleRate)
@@ -207,7 +207,7 @@ final class CrashSound {
 
     /// The body of a knock: a low sine that dies fast. What makes a Zip drive's stop sound like
     /// a piece of metal rather than a tap on a desk.
-    private static func thud(_ samples: inout [Float], at start: Double, hz: Double,
+    static func thud(_ samples: inout [Float], at start: Double, hz: Double,
                              length seconds: Double, strength: Double) {
         let from = Int(start * sampleRate)
         let length = Int(seconds * sampleRate)
@@ -220,7 +220,7 @@ final class CrashSound {
     }
 
     /// A small motor running: a buzz with a little noise on it, rising by `rise` over its run.
-    private static func whirr(_ samples: inout [Float], from start: Double, length seconds: Double,
+    static func whirr(_ samples: inout [Float], from start: Double, length seconds: Double,
                               hz: Double, rise: Double, strength: Double,
                               rng: inout SystemRandomNumberGenerator) {
         let from = Int(start * sampleRate)
@@ -242,7 +242,7 @@ final class CrashSound {
     }
 
     /// Fade the tail so the buffer does not end on a click of its own.
-    private static func fadeOut(_ samples: inout [Float], seconds: Double) {
+    static func fadeOut(_ samples: inout [Float], seconds: Double) {
         let n = samples.count
         let fade = Int(seconds * sampleRate)
         for k in 0..<min(fade, n) {
@@ -251,7 +251,7 @@ final class CrashSound {
     }
 
     /// Minimal 16-bit PCM WAV container.
-    private static func wav(_ samples: [Float]) -> Data {
+    static func wav(_ samples: [Float]) -> Data {
         var pcm = Data(capacity: samples.count * 2)
         for s in samples {
             let clipped = max(-1, min(1, s))
