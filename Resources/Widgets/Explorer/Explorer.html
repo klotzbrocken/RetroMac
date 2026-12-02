@@ -30,8 +30,8 @@
   .w98-btn:active{box-shadow:inset 1px 1px 0 #000,inset -1px -1px 0 #fff,inset 2px 2px 0 #808080;}
   .w98-btn:active::before,.w98-btn:active::after{margin:1px 0 0 1px;}
   #w98close{margin-left:2px;}
-  #w98close::before,#w98close::after{content:"";position:absolute;left:4px;top:8px;width:12px;height:2px;background:#000;}
-  #w98close::before{transform:rotate(45deg);} #w98close::after{transform:rotate(-45deg);}
+  #w98close::before,#w98close::after,#mclose::before,#mclose::after{content:"";position:absolute;left:4px;top:8px;width:12px;height:2px;background:#000;}
+  #w98close::before,#mclose::before{transform:rotate(45deg);} #w98close::after,#mclose::after{transform:rotate(-45deg);}
   #w98min::before{content:"";position:absolute;left:5px;top:12px;width:8px;height:2px;background:#000;}
   #w98max::before{content:"";position:absolute;left:4px;top:3px;width:12px;height:11px;border:1px solid #000;border-top-width:2px;box-sizing:border-box;}
   body.theme-win98 .frame{padding:2px 3px 3px;}
@@ -184,6 +184,16 @@
   body.dialog .side{display:none;}
   .footer label{white-space:nowrap;}
   #band{position:absolute;border:1px dotted #000;pointer-events:none;display:none;}
+  /* The system's message box (msgBox): modal over the window, as the shell's own were. */
+  #mshade{display:none;position:fixed;inset:0;z-index:300;}
+  #mbox{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);min-width:250px;max-width:440px;padding:3px;background:#c0c0c0;
+    box-shadow:inset -1px -1px 0 #000,inset 1px 1px 0 #dfdfdf,inset -2px -2px 0 #808080,inset 2px 2px 0 #fff,3px 3px 6px rgba(0,0,0,.35);}
+  #mbox .w98-title{display:flex;}
+  #mbody{display:flex;gap:14px;align-items:flex-start;padding:14px 16px 6px 12px;}
+  #mico svg{width:32px;height:32px;flex:0 0 32px;}
+  #mtext{white-space:pre-line;padding-top:2px;line-height:1.35;}
+  #mbtns{display:flex;justify-content:center;gap:6px;padding:8px 8px 6px;}
+  #mbtns button:focus{outline:1px dotted #000;outline-offset:-4px;}
 </style>
 </head>
 <body class="theme-win98">
@@ -243,6 +253,8 @@
   </div>
 </div>
 <div id="ctx"></div>
+<div id="mshade"><div id="mbox"><div class="w98-title"><span class="w98-cap" id="mcap"></span><span class="w98-btn" id="mclose"></span></div>
+  <div id="mbody"><span id="mico"></span><div id="mtext"></div></div><div id="mbtns"></div></div></div>
 <script>
 const $=id=>document.getElementById(id);
 function post(o){ try{ webkit.messageHandlers.explorer.postMessage(o); }catch(e){} }
@@ -276,10 +288,10 @@ const TB={back:['Back',0],forward:['Forward',1],up:['Up',44],cut:['Cut',21],copy
 const TBXP=new Set(['back','forward','up','views']);
 /* Windows 2000's icons for the 98 look, XP's for XP; 32 px or 16 px (List, Details, title bar). */
 const PNG=new Set(['folder','folderopen','drive','cd','removable','netdrive','computer','control','mydocs','recycle','recyclefull',
-  'desktop','network','doc','text','exe','image','audio','video','web','font','programs']);
+  'desktop','network','doc','text','exe','image','audio','video','web','font','programs','floppy']);
 const PNGXP=new Set(['folder','folderopen','drive','cd','computer','control','mydocs','recycle','recyclefull','doc','text','exe','image','audio','web']);
 const ALIAS={archive:'doc',pdf:'doc'};
-const ALIASXP={removable:'drive',netdrive:'drive',desktop:'computer',network:'computer',font:'doc',programs:'folder',video:'audio'};
+const ALIASXP={floppy:'drive',removable:'drive',netdrive:'drive',desktop:'computer',network:'computer',font:'doc',programs:'folder',video:'audio'};
 function iconHTML(key,small){
   if(key&&key.startsWith('app:')) return icons[key]?'<img src="'+icons[key]+'">':iconHTML('exe',small);
   let k=ALIAS[key]||key;
@@ -441,6 +453,11 @@ function startRename(path){
 
 /* ---- keys ---- */
 document.addEventListener('keydown',e=>{
+  if(msgOpen()){ const b=[...$('mbtns').querySelectorAll('button')];
+    if(e.key==='Enter') (document.activeElement.closest&&document.activeElement.closest('#mbtns')?document.activeElement:b[0]).click();
+    else if(e.key==='Escape') b[b.length-1].click();
+    else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){ const i=b.indexOf(document.activeElement); b[(i+(e.key==='ArrowRight'?1:b.length-1))%b.length].focus(); }
+    e.preventDefault(); return; }
   if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT') { if(e.target.id==='addr'&&e.key==='Enter') post({a:'address',text:$('addr').value});
     if(e.target.id==='fname'&&e.key==='Enter') accept(); return; }
   const k=e.key.toLowerCase(), m=e.metaKey||e.ctrlKey;
@@ -468,6 +485,17 @@ window.addEventListener('blur',()=>document.body.classList.add('inactive')); win
 window.regions=function(){ const xp=theme==='winxp'; const R=id=>{const b=$(id).getBoundingClientRect();return[b.x,b.y,b.width,b.height];};
   return xp?[...R('xptitle'),...R('xpmin')]:[...R('w98title'),...R('w98min')]; };
 window.setBtnState=function(){};
+
+/* ---- message box: {id,title,text,icon,buttons}; answers {a:'msg',id,choice} ---- */
+const MSGICON={error:'<svg viewBox="0 0 32 32" shape-rendering="crispEdges"><circle cx="16" cy="16" r="14" fill="#ff0000" stroke="#800000"/><path d="M10 10l12 12M22 10L10 22" stroke="#fff" stroke-width="3"/></svg>'};
+function msgOpen(){ return $('mshade').style.display==='block'; }
+window.msgBox=function(m){
+  $('mcap').textContent=m.title; $('mtext').textContent=m.text; $('mico').innerHTML=MSGICON[m.icon]||'';
+  $('mbtns').innerHTML=m.buttons.map((t,i)=>'<button data-i="'+i+'">'+esc(t)+'</button>').join('');
+  const answer=i=>{ $('mshade').style.display='none'; post({a:'msg',id:m.id,choice:i}); };
+  $('mbtns').querySelectorAll('button').forEach(b=>b.onclick=()=>answer(+b.dataset.i));
+  $('mclose').onclick=()=>answer(m.buttons.length-1);
+  closeMenus(); $('mshade').style.display='block'; $('mbtns').querySelector('button').focus(); };
 paintChrome();
 </script>
 </body>

@@ -73,4 +73,28 @@ final class FloppyTests: XCTestCase {
         XCTAssertNil(FloppyDrive.driveLetter(forThemeID: "com.retromac.microsoft.windowsxp"))
         XCTAssertNil(FloppyDrive.driveLetter(forThemeID: nil))
     }
+
+    /// A: is the disk in the drive; C:, D:… keep their places; an empty drive has no path.
+    func testExplorerMapsTheDiskToA() throws {
+        let old = FloppyLibrary.root
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("floppies-\(UUID())")
+        FloppyLibrary.root = tmp
+        defer { FloppyDrive.shared.eject(); FloppyLibrary.root = old; try? FileManager.default.removeItem(at: tmp) }
+
+        XCTAssertNil(ExplorerListing.fromWindows("A:\\"))
+        let disk = try FloppyLibrary.create(label: "Test")
+        FloppyDrive.shared.insert(disk)
+        XCTAssertEqual(ExplorerListing.toWindows(disk.files), "A:\\")
+        XCTAssertEqual(ExplorerListing.toWindows(disk.files.appendingPathComponent("photo.jpg")), "A:\\photo.jpg")
+        XCTAssertEqual(ExplorerListing.fromWindows("a:\\")?.standardizedFileURL.path, disk.files.standardizedFileURL.path)
+        XCTAssertEqual(ExplorerListing.title(disk.files), ExplorerListing.floppyName)
+        XCTAssertEqual(ExplorerListing.role(disk.files), "floppy")
+        XCTAssertEqual(ExplorerListing.toWindows(URL(fileURLWithPath: "/Users")), "C:\\Users")
+        XCTAssertEqual(ExplorerListing.fromWindows("C:\\")?.path, "/")
+        XCTAssertEqual(ExplorerListing.floppyItem()["freeBytes"] as? Int64, FAT12.capacity)
+
+        FloppyDrive.shared.eject()
+        XCTAssertEqual(ExplorerListing.floppyItem()["special"] as? String, "floppy")
+        XCTAssertNil(ExplorerListing.fromWindows("A:\\"))
+    }
 }

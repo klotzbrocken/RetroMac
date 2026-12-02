@@ -57,7 +57,11 @@ private struct FloppyBoxView: View {
                 if let d = selected, inserted == d.id {
                     Button(L("Eject")) { FloppyDrive.shared.eject() }
                 } else {
-                    Button(L("Insert")) { selected.map(FloppyDrive.shared.insert) }
+                    Button(L("Insert")) {
+                        guard let d = selected else { return }
+                        FloppyDrive.shared.insert(d)
+                        CrashSound.shared.playFloppySeek(seconds: 0.5)
+                    }
                         .disabled(selected == nil || !FloppyDrive.isAvailable)
                         .keyboardShortcut(.defaultAction)
                 }

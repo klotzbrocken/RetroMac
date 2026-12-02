@@ -149,7 +149,6 @@ final class FloppyDrive {
     func insert(_ disk: Floppy) {
         inserted = disk
         ejectWhenIdle = false
-        CrashSound.shared.playFloppySeek(seconds: 0.5)
         NotificationCenter.default.post(name: Self.changed, object: nil)
         NotificationCenter.default.post(name: .fileOperationsDidChange, object: nil)
     }

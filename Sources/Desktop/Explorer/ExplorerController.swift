@@ -86,7 +86,12 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         let cfg = WKWebViewConfiguration()
         cfg.websiteDataStore = .nonPersistent()
         cfg.userContentController.add(self, name: "explorer")
-        let wv = WKWebView(frame: frame, configuration: cfg)
+        let wv = ExplorerWebView(frame: frame, configuration: cfg)
+        wv.dropTarget = { [weak self] in self?.current }
+        wv.onFileDrop = { [weak self] urls in
+            guard let self, let to = self.current else { return }
+            self.transfer(urls, to: to, copy: true)
+        }
         wv.navigationDelegate = self
         wv.autoresizingMask = [.width, .height]
         wv.setValue(false, forKey: "drawsBackground")
@@ -181,6 +186,8 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
 
     /// The listing, built off the main thread (a big folder takes a moment), then shown.
     private func render() {
+        // The disk was ejected under the window: back to My Computer, as Windows did on a refresh.
+        if let c = current, FloppyLibrary.isOnFloppy(c), !ExplorerListing.isInsertedFloppy(c) { current = nil }
         let at = current, own = dialog?.extensions
         DispatchQueue.global(qos: .userInitiated).async {
             let listing = ExplorerListing.build(at, onlyExtensions: own)
@@ -229,7 +236,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         case "max": toggleMaximize()
         case "view": UserDefaults.standard.set(b["mode"] as? String, forKey: "explorerView")
         case "nav": go(path)
-        case "up": if let c = current { go(c.path == "/" || c.deletingLastPathComponent().path == "/Volumes" ? nil : c.deletingLastPathComponent()) }
+        case "up": if let c = current { go(c.path == "/" || c.deletingLastPathComponent().path == "/Volumes" || ExplorerListing.isInsertedFloppy(c) ? nil : c.deletingLastPathComponent()) }
         case "back": if let u = back.popLast() { forward.append(current); go(u, record: false) }
         case "forward": if let u = forward.popLast() { back.append(current); go(u, record: false) }
         case "address":
@@ -241,6 +248,10 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         case "accept": accept(b["name"] as? String ?? "", selected: path)
         case "newFolder":
             guard let c = current else { return }
+            if FloppyLibrary.isOnFloppy(c) {
+                msgBox("Error", "Unable to create the folder.\n\nRetroMac's floppy disks take single files only.")
+                return
+            }
             ops.newFolder(in: c, base: "New Folder") { [weak self] o in self?.pendingSelect = o.results.map(\.path); self?.render() }
         case "rename":
             guard let u = path else { return }
@@ -261,8 +272,10 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
             guard !paths.isEmpty else { return }
             let ask = NSAlert()
             ask.messageText = paths.count == 1 ? "Confirm File Delete" : "Confirm Multiple File Delete"
-            ask.informativeText = paths.count == 1 ? "Are you sure you want to send \u{2018}\(paths[0].lastPathComponent)\u{2019} to the Recycle Bin?"
-                : "Are you sure you want to send these \(paths.count) items to the Recycle Bin?"
+            // A floppy had no Recycle Bin; RetroMac still puts the file in the Mac's Trash.
+            let bin = paths.contains(where: FloppyLibrary.isOnFloppy) ? "" : " to the Recycle Bin"
+            ask.informativeText = paths.count == 1 ? "Are you sure you want to \(bin.isEmpty ? "delete" : "send") \u{2018}\(paths[0].lastPathComponent)\u{2019}\(bin)?"
+                : "Are you sure you want to \(bin.isEmpty ? "delete" : "send") these \(paths.count) items\(bin)?"
             ask.addButton(withTitle: "Yes"); ask.addButton(withTitle: "No")
             guard ask.runModal() == .alertFirstButtonReturn else { return }
             ops.trash(paths)
@@ -273,11 +286,13 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
             let urls = FileOps.pasteboardFiles()
             let moving = !cut.isEmpty && Set(cut) == Set(urls)
             cut = []
-            let done: (OperationOutcome) -> Void = { [weak self] o in self?.pendingSelect = o.results.map(\.path) }
-            moving ? ops.move(urls, to: c, done: done) : ops.copy(urls, to: c, done: done)
+            transfer(urls, to: c, copy: !moving)
         case "drop":
             guard let to = (b["to"] as? String).map({ URL(fileURLWithPath: $0) }) ?? current, !paths.isEmpty else { return }
-            (b["copy"] as? Bool == true) ? ops.copy(paths, to: to) : ops.move(paths, to: to)
+            transfer(paths, to: to, copy: b["copy"] as? Bool == true)
+        case "floppy": openFloppy()
+        case "msg":
+            if let id = b["id"] as? Int, let reply = messages.removeValue(forKey: id) { reply(b["choice"] as? Int ?? -1) }
         case "undo": ops.undo()
         case "redo": ops.redo()
         case "props": if let u = path { properties(u) }
@@ -288,6 +303,42 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         case "about": NSApp.sendAction(Selector(("showAbout")), to: nil, from: nil)
         default: break
         }
+    }
+
+    /// Copy or move, the floppy's way where one is involved: onto it only what fits, off it always a copy.
+    private func transfer(_ urls: [URL], to: URL, copy: Bool) {
+        let done: (OperationOutcome) -> Void = { [weak self] o in self?.pendingSelect = o.results.map(\.path) }
+        if FloppyLibrary.isOnFloppy(to) {
+            switch FloppyDrive.shared.check(urls) {
+            case .ok: FloppyDrive.shared.write(urls, done: done)
+            // Draft wording, to check against Windows 95 itself.
+            case .notEnoughSpace(let n):
+                msgBox("Error Copying File", "Cannot copy \(n): There is not enough free disk space.\n\nDelete one or more files to free disk space, and then try again.")
+            case .directoryFull(let n): msgBox("Error Copying File", "Cannot create or replace \(n): The directory is full.")
+            case .unsupported(let n): msgBox("Error Copying File", "Cannot copy \(n): RetroMac's floppy disks take single files only.")
+            }
+            return
+        }
+        copy || urls.contains(where: FloppyLibrary.isOnFloppy) ? FileOps.shared.copy(urls, to: to, done: done) : FileOps.shared.move(urls, to: to, done: done)
+    }
+
+    /// A: with a disk opens it; without, Windows asks for one, and Retry looks again.
+    private func openFloppy() {
+        CrashSound.shared.playFloppySeek(seconds: 0.5)
+        if let disk = FloppyDrive.shared.inserted { go(disk.files); return }
+        msgBox("A:\\", "A:\\ is not accessible.\n\nThe device is not ready.", buttons: ["Retry", "Cancel"]) { [weak self] choice in
+            if choice == 0 { self?.openFloppy() }
+        }
+    }
+
+    /// The system's own message box, drawn by the page; `reply` gets the button's index.
+    private var messages: [Int: (Int) -> Void] = [:]
+    private var lastMessage = 0
+    private func msgBox(_ title: String, _ text: String, icon: String = "error", buttons: [String] = ["OK"], reply: ((Int) -> Void)? = nil) {
+        lastMessage += 1
+        messages[lastMessage] = reply ?? { _ in }
+        NSSound.beep()
+        send("window.msgBox", ["id": lastMessage, "title": title, "text": text, "icon": icon, "buttons": buttons])
     }
 
     private func open(_ u: URL) {
@@ -373,7 +424,8 @@ enum ExplorerListing {
             if fa != fb { return fa }
             return (a["name"] as? String ?? "").localizedStandardCompare(b["name"] as? String ?? "") == .orderedAscending
         }
-        let free = (try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?.volumeAvailableCapacityForImportantUsage
+        let free = isInsertedFloppy(folder) ? FloppyDrive.shared.inserted?.usage.free
+            : (try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?.volumeAvailableCapacityForImportantUsage
         return ["title": title(folder), "address": toWindows(folder), "path": folder.path, "items": items, "role": role(folder),
                 "free": free.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? ""]
     }
@@ -381,6 +433,7 @@ enum ExplorerListing {
     /// My Computer: the drives, then Control Panel.
     static func myComputer() -> [String: Any] {
         var items: [[String: Any]] = []
+        if FloppyDrive.isAvailable { items.append(floppyItem()) }
         for (i, v) in volumes().enumerated() {
             let r = try? v.resourceValues(forKeys: [.volumeNameKey, .volumeTotalCapacityKey, .volumeAvailableCapacityKey, .volumeIsRemovableKey,
                                                     .volumeIsEjectableKey, .volumeIsLocalKey, .volumeTypeNameKey])
@@ -393,6 +446,23 @@ enum ExplorerListing {
         }
         items.append(["name": "Control Panel", "path": "", "special": "control", "folder": false, "icon": "control", "size": -1, "type": "System Folder", "mod": 0])
         return ["title": "My Computer", "address": "My Computer", "path": "", "items": items, "free": ""]
+    }
+
+    static let floppyName = "3\u{BD} Floppy (A:)"
+
+    /// A: in My Computer: the disk in the drive, or an empty drive that asks for one when opened.
+    static func floppyItem() -> [String: Any] {
+        guard let disk = FloppyDrive.shared.inserted else {
+            return ["name": floppyName, "path": "", "special": "floppy", "folder": false, "icon": "floppy", "size": -1,
+                    "type": "3\u{BD} Inch Floppy Disk", "mod": 0]
+        }
+        return ["name": floppyName, "path": disk.files.path, "folder": true, "icon": "floppy", "size": -1, "type": "3\u{BD} Inch Floppy Disk",
+                "mod": 0, "total": FAT12.capacity, "freeBytes": disk.usage.free]
+    }
+
+    static func isInsertedFloppy(_ u: URL) -> Bool {
+        guard let files = FloppyDrive.shared.inserted?.files else { return false }
+        return u.standardizedFileURL.path == files.standardizedFileURL.path
     }
 
     /// A CD-ROM only for a disc's file system; an external disk is a Removable Disk, a server a
@@ -417,17 +487,22 @@ enum ExplorerListing {
         case home + "/Documents": return "mydocs"
         case home + "/Desktop": return "desktop"
         case "/Applications": return "programs"
-        default: return "folderopen"
+        default: return isInsertedFloppy(u) ? "floppy" : "folderopen"
         }
     }
 
     static func title(_ u: URL) -> String {
         if u.path == "/" { return FileManager.default.displayName(atPath: "/") + " (C:)" }
+        if isInsertedFloppy(u) { return floppyName }
         return FileManager.default.displayName(atPath: u.path)
     }
 
     /// "/Users/maik" → "C:\Users\maik"; a second volume is D:\, and so on.
     static func toWindows(_ u: URL) -> String {
+        if let files = FloppyDrive.shared.inserted?.files.standardizedFileURL.path {
+            let p = u.standardizedFileURL.path
+            if p == files || p.hasPrefix(files + "/") { return "A:\\" + p.dropFirst(files.count + 1).replacingOccurrences(of: "/", with: "\\") }
+        }
         let vols = volumes()
         for (i, v) in vols.enumerated().reversed() where i > 0 && (u.path == v.path || u.path.hasPrefix(v.path + "/")) {
             let rest = String(u.path.dropFirst(v.path.count))
@@ -443,7 +518,11 @@ enum ExplorerListing {
         var path: String
         if t.hasPrefix("~") { path = NSHomeDirectory() + t.dropFirst() }
         else if t.hasPrefix("/") { path = t }
-        else if t.count >= 2, t.dropFirst().first == ":", let letter = t.uppercased().unicodeScalars.first?.value {
+        else if t.count >= 2, t.dropFirst().first == ":", t.uppercased().first == "A" {
+            guard let files = FloppyDrive.shared.inserted?.files else { return nil }
+            let rest = String(t.dropFirst(2)).replacingOccurrences(of: "\\", with: "/").trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            path = rest.isEmpty ? files.path : files.appendingPathComponent(rest).path
+        } else if t.count >= 2, t.dropFirst().first == ":", let letter = t.uppercased().unicodeScalars.first?.value {
             let vols = volumes(), i = Int(letter) - 67
             guard i >= 0, i < vols.count else { return nil }
             let rest = String(t.dropFirst(2)).replacingOccurrences(of: "\\", with: "/")
@@ -473,5 +552,29 @@ enum ExplorerListing {
         guard let image, let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
               let png = rep.representation(using: .png, properties: [:]) else { return nil }
         return "data:image/png;base64," + png.base64EncodedString()
+    }
+}
+
+/// The Explorer's page, taking files dragged in from the Finder or any other app: they are copied
+/// into the folder shown. The page's own drags carry no file URLs and stay with the page.
+final class ExplorerWebView: WKWebView {
+    var dropTarget: () -> URL? = { nil }
+    var onFileDrop: ([URL]) -> Void = { _ in }
+
+    private func files(_ s: NSDraggingInfo) -> [URL]? {
+        let urls = s.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]
+        return urls?.isEmpty == false ? urls : nil
+    }
+    override func draggingEntered(_ s: NSDraggingInfo) -> NSDragOperation {
+        files(s) == nil ? super.draggingEntered(s) : (dropTarget() == nil ? [] : .copy)
+    }
+    override func draggingUpdated(_ s: NSDraggingInfo) -> NSDragOperation {
+        files(s) == nil ? super.draggingUpdated(s) : (dropTarget() == nil ? [] : .copy)
+    }
+    override func performDragOperation(_ s: NSDraggingInfo) -> Bool {
+        guard let urls = files(s) else { return super.performDragOperation(s) }
+        guard dropTarget() != nil else { return false }
+        onFileDrop(urls)
+        return true
     }
 }
