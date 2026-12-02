@@ -521,7 +521,7 @@ final class GEMMenuBarView: GEMView {
 // MARK: - Desktop (D1, D2)
 
 final class GEMDesktopView: GEMView {
-    enum Kind: Equatable { case boot(URL), apps, trash, volume(URL), app(URL), more }
+    enum Kind: Equatable { case floppy, boot(URL), apps, trash, volume(URL), app(URL), more }
     struct Item {
         let id: String; let name: String; let kind: Kind; let letter: Character?
         /// A pin whose disk is away: drawn dimmed, not startable (P2b).
@@ -565,13 +565,14 @@ final class GEMDesktopView: GEMView {
     var columnW: CGFloat { (bounds.width / CGFloat(columns)).rounded(.down) }
     var rows: Int { max(2, Int((bounds.height - top - 2 * Self.margin) / GEMChrome.cellH)) }
 
-    /// SYSTEM (C) and APPS (D), then the mounted volumes, TRASH, and the apps the user pinned; on
+    /// The floppy (A), SYSTEM (C) and APPS (D), then the mounted volumes, TRASH, and the apps the user pinned; on
     /// another screen's desktop (`displayID` set) APPS and the apps pinned on that screen.
     func reload() {
         custom = DesktopStore.load(theme: themeKey)
         var list = [Item(id: "apps", name: "APPS", kind: .apps, letter: "D")]
         if displayID == nil {
             list.insert(Item(id: "boot", name: "SYSTEM", kind: .boot(URL(fileURLWithPath: "/")), letter: "C"), at: 0)
+            if FloppyDrive.isAvailable { list.insert(Item(id: "floppy", name: "FLOPPY DISK", kind: .floppy, letter: "A"), at: 0) }
             let letters = Array("EFGHIJKLMNOPQRSTUVWXYZ")
             for (n, v) in DesktopIconsController.mountedVolumes().enumerated() {
                 list.append(Item(id: "vol:" + v.path, name: v.lastPathComponent, kind: .volume(v), letter: n < letters.count ? letters[n] : nil))
@@ -617,7 +618,7 @@ final class GEMDesktopView: GEMView {
             if let f = free(fromRight: isPin(id)) { place(id, f.0, f.1) } else { homeless.append(id) }
         }
         var overflow = homeless.filter(isPin)
-        let essential: Set<String> = ["boot", "apps", "trash"]
+        let essential: Set<String> = ["floppy", "boot", "apps", "trash"]
         /// The last pin placed gives its cell up; with `volumes`, the last volume when no pin is left.
         func evict(volumes: Bool) -> (c: Int, r: Int)? {
             guard let id = ids.last(where: { isPin($0) && out[$0] != nil })
@@ -719,6 +720,7 @@ final class GEMDesktopView: GEMView {
     func open(_ item: Item) {
         switch item.kind {
         case .boot(let u), .volume(let u): NSWorkspace.shared.open(u)
+        case .floppy: GEMFloppy.open(on: window?.screen)
         case .apps: GEMAppsWindowController.shared.show(on: window?.screen)
         case .trash: NSWorkspace.shared.open(CDEActions.trash)
         case .app(let u): GEMApps.open(GEMApp(url: u, name: item.name, bundleID: Bundle(url: u)?.bundleIdentifier, category: "", missing: item.missing))
@@ -769,6 +771,7 @@ final class GEMDesktopView: GEMView {
         let s = selected ? "_sel" : ""
         switch item.kind {
         case .boot, .volume, .apps: return image("drive\(s).png")
+        case .floppy: return image("floppy\(s).png")
         case .trash: return image((GEMDesktopController.shared.trashFull ? "trash-full" : "trash-empty") + "\(s).png")
         case .app(let u): return GEMApps.icon(bundleID: Bundle(url: u)?.bundleIdentifier, selected: selected)
         case .more: return image("folder\(s).png")
@@ -862,6 +865,9 @@ final class GEMDesktopView: GEMView {
             guard !(info.draggingSource is GEMAppsView) else { dropTarget = nil; return [] }
             dropTarget = t.id; return .delete
         }
+        // Files onto drive A are copied onto the disk in it.
+        if let t = hit(p), t.kind == .floppy, FloppyDrive.shared.inserted != nil, !fileURLs(info).isEmpty,
+           !(info.draggingSource is GEMAppsView), !(info.draggingSource is GEMFolderView) { dropTarget = t.id; return .copy }
         dropTarget = nil
         return fileURLs(info).contains { $0.pathExtension == "app" } && hit(p) == nil ? .link : []
     }
@@ -871,6 +877,11 @@ final class GEMDesktopView: GEMView {
         let urls = fileURLs(info)
         dropTarget = nil
         guard !urls.isEmpty else { return false }
+        if let t = hit(p), t.kind == .floppy {
+            guard FloppyDrive.shared.inserted != nil, !(info.draggingSource is GEMAppsView), !(info.draggingSource is GEMFolderView) else { return false }
+            GEMFloppy.copy(urls)
+            return true
+        }
         if let t = hit(p), t.kind == .trash {
             guard !(info.draggingSource is GEMAppsView) else { return false }
             // Into the Mac's own trash, where it can be put back from; TOS asked first, so does this.
@@ -895,7 +906,7 @@ final class GEMDesktopView: GEMView {
     override func accessibilityChildren() -> [Any]? {
         axParts = items.compactMap { item in
             guard let l = layout(for: item.id) else { return nil }
-            var name = item.kind == .apps ? "APPS, all applications" : item.kind == .more ? "More, \(overflow.count) more icons" : item.name
+            var name = item.kind == .floppy ? "Floppy disk, drive A" : item.kind == .apps ? "APPS, all applications" : item.kind == .more ? "More, \(overflow.count) more icons" : item.name
             if item.missing { name += ", not reachable" } else if let u = item.appURL, GEMRunning.shared.isRunning(u) { name += ", running" }
             return AccessibleHotspot.make(in: self, label: name, rect: l.frame) { [weak self] in self?.open(item) }
         }

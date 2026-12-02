@@ -108,6 +108,15 @@ final class AtariTOSTests: XCTestCase {
         for id in ["boot", "apps", "trash", "more"] { XCTAssertNotNil(saved.cells[id], id) }
     }
 
+    /// Drive A keeps its cell like SYSTEM, APPS and TRASH; volumes give way to it.
+    func testFloppyKeepsItsCell() {
+        let ids = ["floppy", "boot", "apps", "vol:/Volumes/A", "vol:/Volumes/B", "vol:/Volumes/C", "trash"]
+        let l = GEMDesktopView.layout(ids, saved: [:], columns: 3, rows: 2)
+        for id in ["floppy", "boot", "apps", "trash", "more"] { XCTAssertNotNil(l.cells[id], id) }
+        XCTAssertTrue(l.cells["floppy"]! == (0, 0), "A first, top left, as on the Falcon")
+        for id in ids { XCTAssertTrue(l.cells[id] != nil || l.overflow.contains(id), "\(id) reachable") }
+    }
+
     /// A pin on an ejected disk stays, and its place with it; one deleted from a disk that is here goes (P2b).
     func testPinOnAnAbsentDiskKeepsItsPlace() {
         XCTAssertTrue(GEMDesktopView.onAbsentVolume("/Volumes/NotHere-\(UUID().uuidString)/Tool.app"))

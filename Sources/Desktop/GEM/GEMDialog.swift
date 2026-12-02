@@ -63,6 +63,10 @@ final class GEMDialog {
             let fmt = ByteCountFormatter()
             if let total = v?.volumeTotalCapacity { lines.append(.text("\(fmt.string(fromByteCount: Int64(total))) in all")) }
             if let free = v?.volumeAvailableCapacityForImportantUsage { lines.append(.text("\(fmt.string(fromByteCount: free)) free")) }
+        case .floppy:
+            if let disk = FloppyDrive.shared.inserted {
+                lines += [.text(disk.label), .text("\(disk.usage.used) bytes used"), .text("\(disk.usage.free) bytes free")]
+            } else { lines.append(.text("No disk in the drive")) }
         case .apps: lines.append(.text("Every application on this Mac"))
         case .trash: lines.append(.text("The Mac's Trash"))
         case .app(let u):
