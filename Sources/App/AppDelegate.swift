@@ -98,6 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AppMover.offerIfNeeded()        // from the DMG or Downloads: offer Applications first
         AppDelegate.shared = self
         settingsWindow.updater = updaterController.updater
+        DotMatrixWindow.syncPrinter()   // RetroMac Dot Matrix in the Print dialogs while licensed
         let settings = AppSettings.shared
         currentPresetName = settings.defaultPreset
         currentIntensity = settings.defaultIntensity

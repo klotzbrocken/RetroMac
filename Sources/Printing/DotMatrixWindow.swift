@@ -1,12 +1,38 @@
 import SwiftUI
 import PDFKit
+import Combine
 import UniformTypeIdentifiers
 
-/// The nine-pin printer: a PDF in (from the Print dialog's PDF menu, Open With, a drop or
-/// Choose…), its pages struck as dots, out as a PDF or a page as PNG. Premium.
+/// The nine-pin printer: a PDF in (from the printer RetroMac Dot Matrix in any Print dialog, the
+/// Print dialog's PDF menu, Open With, a drop or Choose…), its pages struck as dots, out as a PDF,
+/// a page as PNG or on paper. Premium.
 final class DotMatrixWindow {
     private static var window: NSWindow?
     private static let model = DotMatrixModel()
+
+    /// Whether RetroMac Dot Matrix stands in the Print dialogs' printer list. On by default.
+    static var asPrinter: Bool {
+        get { UserDefaults.standard.object(forKey: "dotMatrixPrinter") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "dotMatrixPrinter"); syncPrinter() }
+    }
+    private static var licenseWatch: AnyCancellable?
+
+    /// Starts or stops the printer: running while licensed and wanted. Called once at launch.
+    static func syncPrinter() {
+        let printer = DotMatrixPrinter.shared
+        if printer.onJob == nil { printer.onJob = { doc, name in show(document: doc, name: name) } }
+        if licenseWatch == nil {
+            licenseWatch = LicenseManager.shared.$isLicensed.dropFirst().receive(on: DispatchQueue.main).sink { _ in syncPrinter() }
+        }
+        if LicenseManager.shared.isLicensed && asPrinter { printer.start() } else { printer.stop() }
+    }
+
+    /// A job from the printer: it comes out at once, sound and all.
+    static func show(document: PDFDocument, name: String) {
+        show()
+        guard window != nil else { return }
+        model.load(document, name: name, print: true)
+    }
 
     /// Opens the printer, with `pdf` loaded when given; the unlock screen while unlicensed.
     static func show(pdf: URL? = nil) {
@@ -39,6 +65,7 @@ final class DotMatrixModel: ObservableObject {
     @Published var perforation = true { didSet { refresh() } }
     @Published var busy = false
     @Published var inPrintDialog = DotMatrix.isInPrintDialog
+    @Published var asPrinter = DotMatrixWindow.asPrinter { didSet { DotMatrixWindow.asPrinter = asPrinter } }
     /// How much of the page has come out of the printer, 0…1; 1 when not printing.
     @Published var printed: CGFloat = 1
     @Published var printing = false
@@ -51,8 +78,12 @@ final class DotMatrixModel: ObservableObject {
 
     func load(_ url: URL, print: Bool = false) {
         guard let d = PDFDocument(url: url) else { NSSound.beep(); return }
+        load(d, name: url.deletingPathExtension().lastPathComponent, print: print)
+    }
+
+    func load(_ d: PDFDocument, name: String, print: Bool = false) {
         stop()
-        doc = d; name = url.deletingPathExtension().lastPathComponent; pageIndex = 0
+        doc = d; self.name = name; pageIndex = 0
         refresh()
         if print { printPages() }
     }
@@ -188,7 +219,7 @@ private struct DotMatrixView: View {
                                 .padding(16)
                         }
                     } else {
-                        Text(L("Drop a PDF here, or print from any app with PDF ▸ Print as Dot Matrix (RetroMac)."))
+                        Text(String(format: L("Drop a PDF here, or print from any app to the printer \u{201C}%@\u{201D}."), DotMatrixPrinter.name))
                             .multilineTextAlignment(.center).foregroundColor(.secondary).padding()
                     }
                     if model.busy { ProgressView() }
@@ -207,6 +238,7 @@ private struct DotMatrixView: View {
                 if model.printing { Button(L("Stop")) { model.stop() } }
                 else { Button(L("Print")) { model.printPages() }.disabled(model.doc == nil) }
             }
+            Toggle(String(format: L("Show as the printer \u{201C}%@\u{201D} in every Print dialog"), DotMatrixPrinter.name), isOn: $model.asPrinter)
             Toggle(L("Offer in the Print dialog's PDF menu"), isOn: Binding(get: { model.inPrintDialog }, set: { model.setInPrintDialog($0) }))
             HStack {
                 Text(L("A nine-pin simulation after the Epson LX-350: 144 dots per inch, struck through a ribbon."))

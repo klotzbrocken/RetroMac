@@ -21,8 +21,11 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   kept, grey halftoned into dots, each dot a soft round strike through the ribbon, the head's passes
   showing as bands, optionally on continuous paper with tractor holes; saved as a PDF or a page as
   PNG, or sent on to a real printer with Print on Paper…. The page fills the window's width, in
-  full screen too. Turned on in the window, Print as Dot Matrix (RetroMac) sits in every app's Print dialog
-  under PDF, and Open With takes PDFs too. Print runs the paper out band by band with the
+  full screen too. It is a real printer as well: while RetroMac runs, RetroMac Dot Matrix stands in
+  every app's Print dialog beside the Mac's own printers and is chosen like one, with paper size and
+  pages set there; macOS drives it with its own AirPrint driver, nothing is installed, and it is
+  reachable from this Mac only. Turned on in the window, Print as Dot Matrix (RetroMac) also sits in
+  every app's Print dialog under PDF, and Open With takes PDFs too. Print runs the paper out band by band with the
   printer's sound, made from the page's own dots: the head crosses only the struck columns and
   rattles louder the more pins fire, blank lines are skipped, each band ends with the line feed;
   a document from the Print dialog starts printing at once. A simulation, not matched to a real

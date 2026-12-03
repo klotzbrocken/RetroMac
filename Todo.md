@@ -101,6 +101,7 @@ Stand 30. November 2026. Seit 3.1.1 liegen 49 Commits lokal, nichts davon ist ge
 - [x] Windows 95: Arbeitsplatz zeigt ein Netzwerk-Icon
 - [x] Nadeldrucker-Fenster: Vollbild, Seite in Fensterbreite; Layout auf Maiks Wunsch wieder Standard statt Druckergehäuse
 - [x] Nadeldrucker unter More im RetroMac-Menü
+- [x] Nadeldrucker als echter Drucker „RetroMac Dot Matrix“ in jedem Druckdialog (IPP/AirPrint auf diesem Mac, ohne Installation)
 - [x] Nadeldrucker: Knopf „Print on Paper…“, öffnet den macOS-Druckdialog mit dem fertigen Nadeldruck
 - [x] Rhapsody DR2: **Apfel-Menü** authentisch nachbauen. Vorlage `~/Desktop/Bildschirmfoto 2026-12-03 um 02.55.52.png`: About Workspace Manager; Clock, Grab, MailViewer, Preferences, Preview, PrintManager, Stickies, Terminal, TextEdit; Recent Applications ▸, Recent Documents ▸; FileMerge, InterfaceBuilder, JavaBrowser, ProjectBuilder
 - [x] Rhapsody DR2: **About-Fenster** des Workspace Manager. Vorlage `~/Downloads/rhapsodydr2 (4).png`: „Workspace Manager™“, Release 5.1 (v341.dev), PostScript Version 201.5, © 1988–1998 Apple, oben rechts Prozessor, Speicher, Platte, unten Apple-Logo und „Developed with Yellow Box“

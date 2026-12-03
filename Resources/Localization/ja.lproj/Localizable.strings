@@ -1767,6 +1767,8 @@
 "Drop a PDF here, or print from any app with PDF ▸ Print as Dot Matrix (RetroMac)." = "ここにPDFをドロップするか、任意のアプリから「PDF ▸ Print as Dot Matrix (RetroMac)」でプリントしてください。";
 "Continuous paper with tractor holes" = "送り穴付きの連続用紙";
 "Offer in the Print dialog's PDF menu" = "プリントダイアログのPDFメニューに表示";
+"Show as the printer “%@” in every Print dialog" = "すべてのプリントダイアログにプリンタ「%@」として表示";
+"Drop a PDF here, or print from any app to the printer “%@”." = "ここにPDFをドロップするか、任意のアプリからプリンタ「%@」にプリントしてください。";
 "A nine-pin simulation after the Epson LX-350: 144 dots per inch, struck through a ribbon." = "Epson LX-350に倣った9ピンのシミュレーション：1インチあたり144ドットをリボン越しに印字します。";
 "Save Page as PNG…" = "ページをPNGで保存…";
 "Save as PDF…" = "PDFとして保存…";
