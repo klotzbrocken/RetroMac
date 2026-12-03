@@ -139,7 +139,7 @@ Intern heißt die Version nur 3.2. Einen Namen bekommt sie nur in der externen K
 - [x] 23b · Nadeldrucker: ein Auftrag, im Druckzentrum abgebrochen, kommt nicht heraus
 - [ ] 24 · Windows 95, fast volle Diskette: große Datei im selben Ordner duplizieren gibt die Platzmeldung
 - [x] 25 · Laufwerksgeräusche nach Lastenheft 25: Windows 95 (leeres A: still, Einlegen, je ein Zugriff für Öffnen und Kopieren, Tastenauswurf), System 6/7.1 (Motorauswurf über Box und Papierkorb, leeres Laufwerk still), TOS zu großer Drop ohne Zugriff, Pegel auf Lautsprechern und Kopfhörern
-- [ ] 26 · Dock-Zoom (Nachaudit 27): unter Tiger und Snow Leopard ein Fenster bündig ans ruhende Dock, im Fenster knapp vor dem ersten Dock-Element markieren und scrollen ohne Zoom; über die Kante zoomt es, zurück ins Fenster endet es; links/rechts, Auto-Hide, zweiter Bildschirm unten
+- [x] 26 · Dock-Zoom (Nachaudit 27): unter Tiger und Snow Leopard ein Fenster bündig ans ruhende Dock, im Fenster knapp vor dem ersten Dock-Element markieren und scrollen ohne Zoom; über die Kante zoomt es, zurück ins Fenster endet es; links/rechts, Auto-Hide, zweiter Bildschirm unten
 
 ## Audit 24 (3. Dezember 2026)
 
