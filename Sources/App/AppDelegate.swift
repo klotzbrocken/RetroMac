@@ -1173,17 +1173,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Install a theme file, select it and show it in Settings ▸ Themes; say so when it fails.
+    /// A .zip is unpacked off the main thread first: a theme with a long boot film no longer stalls
+    /// the menus; installing it stays on the main thread with the rest of the theme state.
     func importThemeFile(_ url: URL) {
-        do {
-            if let id = try ThemeManager.shared.importTheme(from: url) { AppSettings.shared.dockTheme = id }
-            AppSettings.shared.lastSettingsTab = SettingsTab.dock.rawValue
-            settingsWindow.show()
-        } catch {
+        let fail = { (error: Error) in
             let alert = NSAlert()
             alert.messageText = String(format: L("%@ could not be imported"), url.deletingPathExtension().lastPathComponent)
             alert.informativeText = error.localizedDescription
             NSApp.activate(ignoringOtherApps: true)
             alert.runModal()
+        }
+        let install = { (bundle: URL) in
+            do {
+                if let id = try ThemeManager.shared.importTheme(from: bundle) { AppSettings.shared.dockTheme = id }
+                AppSettings.shared.lastSettingsTab = SettingsTab.dock.rawValue
+                self.settingsWindow.show()
+            } catch { fail(error) }
+        }
+        guard url.pathExtension.lowercased() == "zip" else { install(url); return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let unpacked = Result { try ThemeManager.unpack(url) }
+            DispatchQueue.main.async {
+                switch unpacked {
+                case .success(let u): install(u.bundle); try? FileManager.default.removeItem(at: u.tmp)
+                case .failure(let e): fail(e)
+                }
+            }
         }
     }
 

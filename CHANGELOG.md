@@ -154,6 +154,8 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   the same free space, and Windows 3.1's copies are checked once, by the names they really get. A
   disk put in while one is written to goes in once the copy is done, a disk being written to can't
   be deleted from the box, and a new disk that can't be made says why and keeps its label.
+- **A theme .zip unpacks in the background**, so one with a long boot film no longer stalls the
+  menus; and saving the diagnostics report says so when the file could not be written.
 - **Nothing already there is lost on the way to its replacement.** Passing on a floppy as a ZIP over
   an older export, and importing a shader again, write the new file beside the old and swap only
   once it is whole; picking the installed shader itself leaves it alone. The Print dialog's PDF menu

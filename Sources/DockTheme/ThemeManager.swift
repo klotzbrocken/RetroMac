@@ -1494,40 +1494,46 @@ final class ThemeManager {
     }
 
     /// Returns the imported theme's id (what `dockTheme` holds), so a caller can select it.
-    /// `expectedID` (the catalogue's) is checked before anything is installed.
-    /// shortcut: runs on the caller's (main) thread, ditto included; fine for themes of a few MB,
-    /// move the unzip off the main thread when bundles with long boot films appear.
+    /// `expectedID` (the catalogue's) is checked before anything is installed. A .zip is unpacked
+    /// here too; callers on the main thread unpack first with `unpack` off it.
     @discardableResult
     func importTheme(from sourceURL: URL, expectedID: String? = nil) throws -> String? {
-        let fm = FileManager.default
-        try fm.createDirectory(at: userThemesDir, withIntermediateDirectories: true)
-
         if sourceURL.pathExtension.lowercased() == "zip" {
-            // Unzip to a temp dir, then install the .retromactheme bundle found inside.
-            let tmp = fm.temporaryDirectory.appendingPathComponent("rmtheme-import-\(UUID().uuidString)")
-            try fm.createDirectory(at: tmp, withIntermediateDirectories: true)
-            defer { try? fm.removeItem(at: tmp) }
+            let (bundle, tmp) = try Self.unpack(sourceURL)
+            defer { try? FileManager.default.removeItem(at: tmp) }
+            return try importTheme(from: bundle, expectedID: expectedID)
+        }
+        try FileManager.default.createDirectory(at: userThemesDir, withIntermediateDirectories: true)
+        let id = try installThemeBundle(sourceURL, expectedID: expectedID)
+        reload()
+        print("[Theme] Imported theme from \(sourceURL.lastPathComponent)")
+        return id
+    }
 
+    /// A theme .zip unpacked into a temporary folder (the caller removes `tmp`): touches nothing
+    /// of the manager's, so it runs on any thread; a long boot film no longer stalls the menus.
+    static func unpack(_ zip: URL) throws -> (bundle: URL, tmp: URL) {
+        let fm = FileManager.default
+        let tmp = fm.temporaryDirectory.appendingPathComponent("rmtheme-import-\(UUID().uuidString)")
+        try fm.createDirectory(at: tmp, withIntermediateDirectories: true)
+        do {
             let unzip = Process()
             unzip.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
-            unzip.arguments = ["-x", "-k", sourceURL.path, tmp.path]
+            unzip.arguments = ["-x", "-k", zip.path, tmp.path]
             unzip.standardOutput = FileHandle.nullDevice
             unzip.standardError = FileHandle.nullDevice
             try unzip.run(); unzip.waitUntilExit()
             guard unzip.terminationStatus == 0 else {
                 throw NSError(domain: "RetroMac", code: 1, userInfo: [NSLocalizedDescriptionKey: "Could not unzip the theme archive."])
             }
-            guard let bundle = Self.findThemeBundle(in: tmp) else {
+            guard let bundle = findThemeBundle(in: tmp) else {
                 throw NSError(domain: "RetroMac", code: 2, userInfo: [NSLocalizedDescriptionKey: "No .retromactheme bundle found inside the .zip."])
             }
-            let id = try installThemeBundle(bundle, expectedID: expectedID)
-            reload()
-            return id
+            return (bundle, tmp)
+        } catch {
+            try? fm.removeItem(at: tmp)
+            throw error
         }
-        let id = try installThemeBundle(sourceURL, expectedID: expectedID)
-        reload()
-        print("[Theme] Imported theme from \(sourceURL.lastPathComponent)")
-        return id
     }
 
     /// Put a user theme in the Trash (recoverable). Built-in themes cannot be deleted. When it is

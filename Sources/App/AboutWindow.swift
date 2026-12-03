@@ -41,7 +41,8 @@ struct DiagnosticsSectionView: View {
         NSApp.activate(ignoringOtherApps: true)
         panel.begin { resp in
             guard resp == .OK, let url = panel.url else { return }
-            try? DiagnosticsLog.shared.fullReport().write(to: url, atomically: true, encoding: .utf8)
+            do { try DiagnosticsLog.shared.fullReport().write(to: url, atomically: true, encoding: .utf8) }
+            catch { NSAlert(error: error).runModal() }   // nobody should send support a file that isn't there
         }
     }
 }

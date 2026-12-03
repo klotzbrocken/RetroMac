@@ -62,9 +62,14 @@ enum ThemeCatalog {
                 DispatchQueue.main.async { completion(String(format: L("The download of %@ did not finish or did not match the catalogue."), e.name)) }
                 return
             }
+            // Unpacked here, off the main thread; only the install runs there.
+            let unpacked: (bundle: URL, tmp: URL)
+            do { unpacked = try ThemeManager.unpack(zip) }
+            catch { DispatchQueue.main.async { completion(error.localizedDescription) }; return }
+            defer { try? fm.removeItem(at: unpacked.tmp) }
             DispatchQueue.main.sync {
                 do {
-                    try ThemeManager.shared.importTheme(from: zip, expectedID: e.id)
+                    try ThemeManager.shared.importTheme(from: unpacked.bundle, expectedID: e.id)
                     completion(nil)
                 } catch {
                     completion(error.localizedDescription)
