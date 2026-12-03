@@ -7,13 +7,17 @@ import CoreGraphics
 /// RetroMac's nine-pin printer as a real printer: a small IPP Everywhere printer on this Mac's
 /// loopback, announced by Bonjour to this Mac only, so it stands in every app's Print dialog
 /// beside the real printers and macOS drives it with its own AirPrint driver; nothing is
-/// installed. The job arrives as a PDF (or Apple raster, decoded to one) and goes to `onJob`.
+/// installed. The job arrives as a PDF (or Apple raster, decoded to one) and goes to `onJob`; it
+/// stays "printing" in the Mac's print queue until the window reports it done (`setState`), and a
+/// cancel there reaches the window through `onCancel`.
 final class DotMatrixPrinter {
     static let shared = DotMatrixPrinter()
     static let name = "RetroMac Dot Matrix"
 
-    /// Called on the main queue with each job's pages and name.
-    var onJob: ((PDFDocument, String) -> Void)?
+    /// Called on the main queue with each job's pages, name and id.
+    var onJob: ((PDFDocument, String, Int) -> Void)?
+    /// Called on the main queue when the Mac's print queue cancels a job still printing or waiting.
+    var onCancel: ((Int) -> Void)?
     private(set) var port: UInt16 = 0
     var isRunning: Bool { listener != nil }
 
@@ -24,7 +28,18 @@ final class DotMatrixPrinter {
     private var nextJobID = 1
     private var jobs: [Int: Job] = [:]
 
+    /// IPP job states: 3 pending (data still coming), 5 processing (waiting in the window or
+    /// printing), 7 canceled, 8 aborted (unreadable), 9 completed (the last page came out).
     private struct Job { var name: String; var format: String; var data = Data(); var state: Int32 = 3 }
+    private static let keptJobs = 50
+
+    /// The window's word on a job: printed (9) or stopped (7). A job already ended stays as it is.
+    func setState(_ id: Int, _ state: Int32) {
+        queue.async {
+            guard self.jobs[id]?.state == 5 else { return }
+            self.jobs[id]?.state = state
+        }
+    }
 
     /// One id per Mac, so macOS keeps knowing it as the same printer.
     private lazy var uuid: String = {
@@ -127,38 +142,63 @@ final class DotMatrixPrinter {
         switch req.code {
         case 0x000B:   // Get-Printer-Attributes
             res.groups.append((IPP.printerGroup, printerAttributes()))
-        case 0x0004, 0x0008, 0x003C:   // Validate-Job, Cancel-Job, Identify-Printer
+        case 0x0004, 0x003C:   // Validate-Job, Identify-Printer
             break
         case 0x0002, 0x0005:   // Print-Job, Create-Job
             let id = nextJobID; nextJobID += 1
             var job = Job(name: op["job-name"].flatMap(IPP.string) ?? "Untitled",
                           format: op["document-format"].flatMap(IPP.string) ?? "application/octet-stream")
-            if req.code == 0x0002 { job.data = req.data; job.state = 9; finish(job) }
-            jobs[id] = job
+            if req.code == 0x0002 { job.data = req.data; finish(&job, id) }
+            if job.state == 8 { res.code = 0x040A }   // client-error-document-format-not-supported
+            jobs[id] = job; trimJobs()
             res.groups.append((IPP.jobGroup, jobAttributes(id, job)))
         case 0x0006:   // Send-Document
-            guard let id = op["job-id"].flatMap(IPP.int), var job = jobs[id] else { res.code = 0x0406; break }   // not-found
+            guard let id = jobID(op), var job = jobs[id] else { res.code = 0x0406; break }   // not-found
+            guard job.state == 3 else { res.code = 0x040C; break }                             // not-possible
             job.data.append(req.data)
             if let f = op["document-format"].flatMap(IPP.string) { job.format = f }
-            if op["last-document"].flatMap(IPP.bool) ?? true { job.state = 9; finish(job); job.data = Data() }
+            if op["last-document"].flatMap(IPP.bool) ?? true { finish(&job, id) }
+            if job.state == 8 { res.code = 0x040A }
             jobs[id] = job
             res.groups.append((IPP.jobGroup, jobAttributes(id, job)))
+        case 0x0008:   // Cancel-Job: one still coming in, waiting or printing
+            guard let id = jobID(op), var job = jobs[id] else { res.code = 0x0406; break }
+            guard job.state == 3 || job.state == 5 else { res.code = 0x040C; break }
+            let wasPrinting = job.state == 5
+            job.state = 7; job.data = Data(); jobs[id] = job
+            if wasPrinting { DispatchQueue.main.async { self.onCancel?(id) } }
         case 0x0009:   // Get-Job-Attributes
-            guard let id = op["job-id"].flatMap(IPP.int) ?? op["job-uri"].flatMap(IPP.string).flatMap({ Int($0.split(separator: "/").last ?? "") }),
-                  let job = jobs[id] else { res.code = 0x0406; break }
+            guard let id = jobID(op), let job = jobs[id] else { res.code = 0x0406; break }
             res.groups.append((IPP.jobGroup, jobAttributes(id, job)))
-        case 0x000A:   // Get-Jobs: the jobs go straight through, none waits
-            break
+        case 0x000A:   // Get-Jobs: the open ones unless the completed are asked for
+            let completed = op["which-jobs"].flatMap(IPP.string) == "completed"
+            for (id, job) in jobs.sorted(by: { $0.key < $1.key }) where [3, 5].contains(job.state) != completed {
+                res.groups.append((IPP.jobGroup, jobAttributes(id, job)))
+            }
         default:
             res.code = 0x0501   // server-error-operation-not-supported
         }
         return res.encode()
     }
 
-    private func finish(_ job: Job) {
-        let data = job.data, name = job.name
-        guard let doc = Self.document(data) else { return }
-        DispatchQueue.main.async { self.onJob?(doc, name) }
+    private func jobID(_ op: [String: Data]) -> Int? {
+        op["job-id"].flatMap(IPP.int) ?? op["job-uri"].flatMap(IPP.string).flatMap { Int($0.split(separator: "/").last ?? "") }
+    }
+
+    /// The pages handed to the window, the data let go; unreadable data ends the job as aborted.
+    private func finish(_ job: inout Job, _ id: Int) {
+        let data = job.data
+        job.data = Data()
+        guard let doc = Self.document(data), doc.pageCount > 0 else { job.state = 8; return }
+        job.state = 5
+        let name = job.name
+        DispatchQueue.main.async { self.onJob?(doc, name, id) }
+    }
+
+    /// Open jobs and the last few ended ones; the rest are forgotten.
+    private func trimJobs() {
+        let ended = jobs.filter { ![3, 5].contains($0.value.state) }.keys.sorted()
+        for id in ended.dropLast(Self.keptJobs) { jobs[id] = nil }
     }
 
     /// The pages of a job: a PDF as it is, Apple raster (URF) drawn into one.
@@ -171,11 +211,22 @@ final class DotMatrixPrinter {
         [.init(IPP.uri, "job-uri", [IPP.text("ipp://localhost:\(port)/ipp/print/\(id)")]),
          .init(IPP.integer, "job-id", [IPP.int32(Int32(id))]),
          .init(IPP.enumTag, "job-state", [IPP.int32(job.state)]),
-         .init(IPP.keyword, "job-state-reasons", [IPP.text(job.state == 9 ? "job-completed-successfully" : "none")]),
+         .init(IPP.keyword, "job-state-reasons", [IPP.text(Self.reason(job.state))]),
          .init(IPP.name, "job-name", [IPP.text(job.name)])]
     }
 
+    static func reason(_ state: Int32) -> String {
+        switch state {
+        case 5: return "job-printing"
+        case 7: return "job-canceled-by-user"
+        case 8: return "document-format-error"
+        case 9: return "job-completed-successfully"
+        default: return "none"
+        }
+    }
+
     private func printerAttributes() -> [IPP.Attribute] {
+        let open = jobs.values.filter { [3, 5].contains($0.state) }.count
         let k = IPP.keyword, t = IPP.text
         let a4 = Locale.current.region?.identifier != "US" && Locale.current.region?.identifier != "CA"
         let base = "ipp://localhost:\(port)/ipp/print"
@@ -190,11 +241,11 @@ final class DotMatrixPrinter {
             .init(IPP.uri, "printer-more-info", [t("http://localhost:\(port)/")]),
             .init(IPP.textTag, "printer-device-id", [t("MFG:RetroMac;MDL:Dot Matrix;CMD:PDF,URF;CLS:PRINTER;")]),
             .init(IPP.uri, "printer-uuid", [t("urn:uuid:" + uuid)]),
-            .init(IPP.enumTag, "printer-state", [IPP.int32(3)]),   // idle
+            .init(IPP.enumTag, "printer-state", [IPP.int32(open > 0 ? 4 : 3)]),   // processing or idle
             .init(k, "printer-state-reasons", [t("none")]),
             .init(IPP.boolean, "printer-is-accepting-jobs", [IPP.bool(true)]),
             .init(IPP.integer, "printer-up-time", [IPP.int32(Int32(max(1, Date().timeIntervalSince(started))))]),
-            .init(IPP.integer, "queued-job-count", [IPP.int32(0)]),
+            .init(IPP.integer, "queued-job-count", [IPP.int32(Int32(open))]),
             .init(k, "printer-kind", [t("document")]),
             .init(IPP.enumTag, "operations-supported", [0x02, 0x04, 0x05, 0x06, 0x08, 0x09, 0x0A, 0x0B, 0x3C].map { IPP.int32($0) }),
             .init(IPP.charset, "charset-configured", [t("utf-8")]),

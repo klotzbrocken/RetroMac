@@ -1778,3 +1778,7 @@
 "Stop" = "停止";
 "Print" = "プリント";
 "An item named “%@” is already in PDF Services. RetroMac leaves it as it is." = "PDF Servicesにはすでに「%@」という項目があります。RetroMacはそのままにします。";
+"+%d waiting" = "ほか%d件待機中";
+"“%@” could not be read as a PDF." = "「%@」はPDFとして読み込めませんでした。";
+"Page %d could not be printed." = "%dページ目をプリントできませんでした。";
+"The printout could not be made." = "プリントアウトを作成できませんでした。";

@@ -1168,8 +1168,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for url in urls where url.isFileURL && ["retromactheme", "zip"].contains(url.pathExtension.lowercased()) {
             importThemeFile(url)
         }
-        // A PDF from the Print dialog's PDF menu (or Open With): the dot-matrix printer.
-        if let pdf = urls.first(where: { $0.isFileURL && $0.pathExtension.lowercased() == "pdf" }) { DotMatrixWindow.show(pdf: pdf) }
+        // PDFs from the Print dialog's PDF menu (or Open With): the dot-matrix printer, one after another.
+        for pdf in urls where pdf.isFileURL && pdf.pathExtension.lowercased() == "pdf" { DotMatrixWindow.show(pdf: pdf) }
     }
 
     /// Install a theme file, select it and show it in Settings ▸ Themes; say so when it fails.

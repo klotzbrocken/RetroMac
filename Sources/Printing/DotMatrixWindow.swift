@@ -20,18 +20,21 @@ final class DotMatrixWindow {
     /// Starts or stops the printer: running while licensed and wanted. Called once at launch.
     static func syncPrinter() {
         let printer = DotMatrixPrinter.shared
-        if printer.onJob == nil { printer.onJob = { doc, name in show(document: doc, name: name) } }
+        if printer.onJob == nil {
+            printer.onJob = { doc, name, id in show(document: doc, name: name, job: id) }
+            printer.onCancel = { id in model.cancel(job: id) }
+        }
         if licenseWatch == nil {
             licenseWatch = LicenseManager.shared.$isLicensed.dropFirst().receive(on: DispatchQueue.main).sink { _ in syncPrinter() }
         }
         if LicenseManager.shared.isLicensed && asPrinter { printer.start() } else { printer.stop() }
     }
 
-    /// A job from the printer: it comes out at once, sound and all.
-    static func show(document: PDFDocument, name: String) {
+    /// A job from the printer: it comes out at once, sound and all, or waits for the one printing.
+    static func show(document: PDFDocument, name: String, job: Int? = nil) {
         show()
-        guard window != nil else { return }
-        model.load(document, name: name, print: true)
+        guard window != nil else { if let job { DotMatrixPrinter.shared.setState(job, 7) }; return }
+        model.enqueue(document, name: name, job: job)
     }
 
     /// Opens the printer, with `pdf` loaded when given; the unlock screen while unlicensed.
@@ -47,11 +50,11 @@ final class DotMatrixWindow {
             w.collectionBehavior.insert(.fullScreenPrimary)   // RetroMac is a menu-bar app: full screen is not offered by itself
             w.contentViewController = NSHostingController(rootView: DotMatrixView(model: model))
             w.center()
-            // Closing the window stops the printer, sound and all.
-            NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { _ in model.stop() }
+            // Closing the window switches the printer off: what prints and what waits is cancelled.
+            NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { _ in model.cancelAll() }
             window = w
         }
-        if let pdf { model.load(pdf, print: true) }   // from the Print dialog: it prints at once
+        if let pdf { model.enqueue(pdf) }   // from the Print dialog's PDF menu: it prints at once, or next
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
     }
@@ -62,6 +65,10 @@ final class DotMatrixModel: ObservableObject {
     @Published var name = ""
     @Published var pageIndex = 0
     @Published var preview: CGImage?
+    /// The page `preview` was struck for; it can lag behind `pageIndex` while one is computed.
+    @Published var previewPage = 0
+    /// Jobs that came in while another printed, first in first out.
+    @Published var waiting: [(doc: PDFDocument, name: String, job: Int?)] = []
     @Published var perforation = true { didSet { refresh() } }
     @Published var busy = false
     @Published var inPrintDialog = DotMatrix.isInPrintDialog
@@ -75,25 +82,66 @@ final class DotMatrixModel: ObservableObject {
     private var player: NSSound?
     private var timer: Timer?
     private var run = 0
+    private var previewRun = 0
+    /// The printer job on the paper now, reported back when it is out or stopped.
+    private var job: Int?
+
+    /// A PDF that can't be read says so, with its name.
+    private static func read(_ url: URL) -> PDFDocument? {
+        if let d = PDFDocument(url: url), d.pageCount > 0 { return d }
+        let a = NSAlert(); a.alertStyle = .warning
+        a.messageText = String(format: L("\u{201C}%@\u{201D} could not be read as a PDF."), url.lastPathComponent)
+        a.runModal()
+        return nil
+    }
 
     func load(_ url: URL, print: Bool = false) {
-        guard let d = PDFDocument(url: url) else { NSSound.beep(); return }
+        guard let d = Self.read(url) else { return }
         load(d, name: url.deletingPathExtension().lastPathComponent, print: print)
     }
 
-    func load(_ d: PDFDocument, name: String, print: Bool = false) {
-        stop()
-        doc = d; self.name = name; pageIndex = 0
+    func load(_ d: PDFDocument, name: String, print: Bool = false, job: Int? = nil) {
+        stop(advance: false)
+        doc = d; self.name = name; pageIndex = 0; self.job = job
         refresh()
         if print { printPages() }
+    }
+
+    /// Printed now, or after the one printing.
+    func enqueue(_ url: URL) {
+        guard let d = Self.read(url) else { return }
+        enqueue(d, name: url.deletingPathExtension().lastPathComponent, job: nil)
+    }
+    func enqueue(_ d: PDFDocument, name: String, job: Int?) {
+        if printing { waiting.append((d, name, job)) } else { load(d, name: name, print: true, job: job) }
+    }
+
+    /// The Mac's print queue cancelled a job: off the paper, or out of the line.
+    func cancel(job id: Int) {
+        if job == id { stop() } else { waiting.removeAll { $0.job == id } }
+    }
+
+    /// The window closes: everything printing or waiting is cancelled.
+    func cancelAll() {
+        for w in waiting { if let j = w.job { DotMatrixPrinter.shared.setState(j, 7) } }
+        waiting = []
+        stop(advance: false)
+    }
+
+    /// The job on the paper is out (9) or stopped (7); with `advance` the next one feeds in.
+    private func end(_ state: Int32, advance: Bool) {
+        if let j = job { DotMatrixPrinter.shared.setState(j, state) }
+        job = nil
+        guard advance, !waiting.isEmpty else { return }
+        let next = waiting.removeFirst()
+        load(next.doc, name: next.name, print: true, job: next.job)
     }
 
     /// Prints from the page shown to the last, the paper coming out band by band with the
     /// printer's sound; the picture is the same with the sound off.
     func printPages() {
         guard let page = doc?.page(at: pageIndex) else { return }
-        stop()
-        run += 1
+        halt()
         let this = run, withSound = sound
         printing = true; printed = 0
         DispatchQueue.global(qos: .userInitiated).async {
@@ -113,26 +161,40 @@ final class DotMatrixModel: ObservableObject {
                     t.invalidate(); self.timer = nil
                     if let doc = self.doc, self.pageIndex + 1 < doc.pageCount {
                         self.pageIndex += 1; self.refresh(); self.printPages()   // the next sheet feeds in
-                    } else { self.printing = false; self.printed = 1 }
+                    } else { self.printing = false; self.printed = 1; self.end(9, advance: true) }
                 }
             }
         }
     }
 
-    func stop() {
+    /// Stop: the job on the paper is cancelled, and the next one waiting feeds in.
+    func stop(advance: Bool = true) {
+        let wasPrinting = printing || job != nil
+        halt()
+        if wasPrinting { end(7, advance: advance) }
+    }
+
+    /// The head and the sound stop; the job stays where it is.
+    private func halt() {
         run += 1
         timer?.invalidate(); timer = nil
         player?.stop(); player = nil
         printing = false; printed = 1
     }
 
+    /// The page shown, struck again; only the latest request's picture is kept.
     func refresh() {
-        guard let page = doc?.page(at: pageIndex) else { preview = nil; return }
+        previewRun += 1
+        let this = previewRun, index = pageIndex
+        guard let page = doc?.page(at: index) else { preview = nil; busy = false; return }
         let options = DotMatrix.Options(perforation: perforation)
         busy = true
         DispatchQueue.global(qos: .userInitiated).async {
             let img = DotMatrix.render(page, options: options)
-            DispatchQueue.main.async { self.preview = img; self.busy = false }
+            DispatchQueue.main.async {
+                guard this == self.previewRun else { return }
+                self.preview = img; self.previewPage = index; self.busy = false
+            }
         }
     }
 
@@ -148,17 +210,18 @@ final class DotMatrixModel: ObservableObject {
         let options = DotMatrix.Options(perforation: perforation)
         busy = true
         DispatchQueue.global(qos: .userInitiated).async {
-            let data = DotMatrix.printout(of: doc, options: options)
+            let result = Result { try DotMatrix.printout(of: doc, options: options) }
             DispatchQueue.main.async {
                 self.busy = false
-                do { try data?.write(to: url) } catch { NSAlert(error: error).runModal() }
+                do { try result.get().write(to: url) } catch { NSAlert(error: error).runModal() }
             }
         }
     }
 
+    /// The picture on screen, once it is the page shown.
     func savePNG() {
-        guard let preview, let data = DotMatrix.png(preview) else { return }
-        let p = NSSavePanel(); p.allowedContentTypes = [.png]; p.nameFieldStringValue = name + " p\(pageIndex + 1).png"
+        guard !busy, let preview, let data = DotMatrix.png(preview) else { return }
+        let p = NSSavePanel(); p.allowedContentTypes = [.png]; p.nameFieldStringValue = name + " p\(previewPage + 1).png"
         guard p.runModal() == .OK, let url = p.url else { return }
         do { try data.write(to: url) } catch { NSAlert(error: error).runModal() }
     }
@@ -169,10 +232,14 @@ final class DotMatrixModel: ObservableObject {
         let options = DotMatrix.Options(perforation: perforation)
         busy = true
         DispatchQueue.global(qos: .userInitiated).async {
-            let data = DotMatrix.printout(of: doc, options: options)
+            let result = Result { try DotMatrix.printout(of: doc, options: options) }
             DispatchQueue.main.async {
                 self.busy = false
-                guard let data, let out = PDFDocument(data: data) else { NSSound.beep(); return }
+                let out: PDFDocument
+                do {
+                    guard let d = PDFDocument(data: try result.get()) else { NSSound.beep(); return }
+                    out = d
+                } catch { NSAlert(error: error).runModal(); return }
                 let info = NSPrintInfo.shared.copy() as! NSPrintInfo
                 info.jobDisposition = .spool
                 out.printOperation(for: info, scalingMode: .pageScaleToFit, autoRotate: true)?
@@ -195,15 +262,19 @@ private struct DotMatrixView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Button(L("Choose PDF…")) { model.choose() }
+                Button(L("Choose PDF…")) { model.choose() }.disabled(model.printing)   // the printer finishes first
                 if let doc = model.doc {
                     Text(model.name).lineLimit(1).truncationMode(.middle)
+                    if !model.waiting.isEmpty {
+                        Text(String(format: L("+%d waiting"), model.waiting.count)).foregroundColor(.secondary).fixedSize()
+                    }
                     Spacer()
                     Stepper(String(format: L("Page %d of %d"), model.pageIndex + 1, doc.pageCount), onIncrement: {
-                        if model.pageIndex + 1 < doc.pageCount { model.stop(); model.pageIndex += 1; model.refresh() }
+                        if model.pageIndex + 1 < doc.pageCount { model.pageIndex += 1; model.refresh() }
                     }, onDecrement: {
-                        if model.pageIndex > 0 { model.stop(); model.pageIndex -= 1; model.refresh() }
+                        if model.pageIndex > 0 { model.pageIndex -= 1; model.refresh() }
                     })
+                    .disabled(model.printing)   // the sheets come out in order
                 } else { Spacer() }
             }
             GeometryReader { g in
@@ -227,7 +298,7 @@ private struct DotMatrixView: View {
             }
             .onDrop(of: [.fileURL], isTargeted: nil) { providers in
                 _ = providers.first?.loadObject(ofClass: URL.self) { url, _ in
-                    if let url, url.pathExtension.lowercased() == "pdf" { DispatchQueue.main.async { model.load(url) } }
+                    if let url, url.pathExtension.lowercased() == "pdf" { DispatchQueue.main.async { if model.printing { NSSound.beep() } else { model.load(url) } } }
                 }
                 return true
             }
@@ -245,7 +316,7 @@ private struct DotMatrixView: View {
                     .font(.caption).foregroundColor(.secondary)
                 Spacer()
                 Button(L("Print on Paper…")) { model.printOnPaper() }.disabled(model.doc == nil)
-                Button(L("Save Page as PNG…")) { model.savePNG() }.disabled(model.preview == nil)
+                Button(L("Save Page as PNG…")) { model.savePNG() }.disabled(model.preview == nil || model.busy)
                 Button(L("Save as PDF…")) { model.savePDF() }.disabled(model.doc == nil).keyboardShortcut(.defaultAction)
             }
         }

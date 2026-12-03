@@ -15,6 +15,19 @@ enum DotMatrix {
     static let scale = 2
     /// Rows the head lays down in one pass (eight of its nine pins print graphics).
     static let band = 8
+    /// The widest paper a wide-carriage printer took, 15 × 22 inches in points: a bigger page is
+    /// scaled down onto it, as a driver fits a page, so a poster can't take gigabytes.
+    static let maxPage = CGSize(width: 1080, height: 1584)
+
+    enum PrintoutError: LocalizedError {
+        case page(Int), noOutput
+        var errorDescription: String? {
+            switch self {
+            case .page(let n): return String(format: L("Page %d could not be printed."), n)
+            case .noOutput: return L("The printout could not be made.")
+            }
+        }
+    }
 
     struct Options: Equatable { var perforation = false }
 
@@ -22,13 +35,14 @@ enum DotMatrix {
     /// dither, as printer drivers of the day halftoned.
     static func dots(for page: PDFPage) -> (w: Int, h: Int, bits: [Bool]) {
         let box = page.bounds(for: .mediaBox)
-        let w = max(1, Int((box.width / 72 * dpi).rounded())), h = max(1, Int((box.height / 72 * dpi).rounded()))
+        let k = fit(box)
+        let w = max(1, Int((box.width * k / 72 * dpi).rounded())), h = max(1, Int((box.height * k / 72 * dpi).rounded()))
         var gray = [UInt8](repeating: 255, count: w * h)
         gray.withUnsafeMutableBytes { buf in
             guard let ctx = CGContext(data: buf.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w,
                                       space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return }
             ctx.setFillColor(gray: 1, alpha: 1); ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
-            ctx.scaleBy(x: dpi / 72, y: dpi / 72)
+            ctx.scaleBy(x: dpi / 72 * k, y: dpi / 72 * k)
             page.draw(with: .mediaBox, to: ctx)
         }
         let bayer: [UInt8] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
@@ -119,12 +133,13 @@ enum DotMatrix {
         return strike(w: d.w, h: d.h, bits: d.bits, options: options)
     }
 
-    /// Every page printed, as a PDF of the same page sizes.
-    static func printout(of doc: PDFDocument, options: Options = Options(), progress: ((Int, Int) -> Void)? = nil) -> Data? {
+    /// Every page printed, as a PDF of the same page sizes; a page that can't be struck stops it.
+    static func printout(of doc: PDFDocument, options: Options = Options(), progress: ((Int, Int) -> Void)? = nil) throws -> Data {
         let out = NSMutableData()
-        guard let consumer = CGDataConsumer(data: out as CFMutableData), let ctx = CGContext(consumer: consumer, mediaBox: nil, nil) else { return nil }
+        guard doc.pageCount > 0, let consumer = CGDataConsumer(data: out as CFMutableData),
+              let ctx = CGContext(consumer: consumer, mediaBox: nil, nil) else { throw PrintoutError.noOutput }
         for i in 0..<doc.pageCount {
-            guard let page = doc.page(at: i), let img = render(page, options: options) else { continue }
+            guard let page = doc.page(at: i), let img = render(page, options: options) else { ctx.closePDF(); throw PrintoutError.page(i + 1) }
             var box = page.bounds(for: .mediaBox)
             box.origin = .zero
             ctx.beginPage(mediaBox: &box)
@@ -136,6 +151,9 @@ enum DotMatrix {
         ctx.closePDF()
         return out as Data
     }
+
+    /// How much a page is scaled down to go on the widest paper; 1 for every ordinary size.
+    static func fit(_ box: CGRect) -> CGFloat { min(1, maxPage.width / max(1, box.width), maxPage.height / max(1, box.height)) }
 
     static func png(_ img: CGImage) -> Data? {
         let rep = NSBitmapImageRep(cgImage: img)

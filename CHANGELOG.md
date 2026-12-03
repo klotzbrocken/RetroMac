@@ -142,6 +142,13 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### Fixed
 
+- **Every print job comes out.** Jobs sent to RetroMac Dot Matrix while another prints wait their
+  turn (the window shows how many) instead of cutting it off, several PDFs opened at once print one
+  after another, and each job stays in the Mac's print queue until its last page is out; cancelling
+  it there stops it, and data that is no document is refused there with an error. A PDF that can't
+  be read, or a page that can't be struck when saving, now says so instead of leaving pages out;
+  a poster-sized page is scaled onto the widest paper rather than taking gigabytes, and a page saved
+  as PNG is always the one shown.
 - **Nothing already there is lost on the way to its replacement.** Passing on a floppy as a ZIP over
   an older export, and importing a shader again, write the new file beside the old and swap only
   once it is whole; picking the installed shader itself leaves it alone. The Print dialog's PDF menu

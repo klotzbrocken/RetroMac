@@ -71,4 +71,17 @@ final class DotMatrixTests: XCTestCase {
         let wav = try XCTUnwrap(DotMatrixSound.wav(w: w, h: h, bits: bits))
         XCTAssertEqual(Double(wav.count - 44) / 2 / CrashSound.sampleRate, tl.duration + 0.3, accuracy: 0.01)
     }
+
+    /// Audit 24 P2.9: a 36 × 48 inch plan goes onto the widest paper, not into half a gigabyte.
+    func testAPosterIsFittedOntoTheWidestPaper() {
+        let poster = CGRect(x: 0, y: 0, width: 36 * 72, height: 48 * 72)
+        let k = DotMatrix.fit(poster)
+        XCTAssertLessThanOrEqual(poster.width * k, DotMatrix.maxPage.width + 0.001)
+        XCTAssertLessThanOrEqual(poster.height * k, DotMatrix.maxPage.height + 0.001)
+        XCTAssertEqual(DotMatrix.fit(CGRect(x: 0, y: 0, width: 612, height: 792)), 1, "Letter stays as it is")
+    }
+
+    func testAnEmptyPrintoutIsAnError() {
+        XCTAssertThrowsError(try DotMatrix.printout(of: PDFDocument()))
+    }
 }
