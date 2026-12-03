@@ -307,4 +307,22 @@ final class FloppyTests: XCTestCase {
         XCTAssertFalse(FloppyDrive.shared.isWriting)
         XCTAssertEqual(Set(disk.contents().map(\.name)), ["A.TXT", "B.TXT"])
     }
+
+    /// Nachaudit 27 P1.2: a second export over the first is a whole, unpackable ZIP of the new state.
+    func testExportOverAnOlderZIPUnpacks() throws {
+        let (tmp, cleanup) = scratchLibrary(); defer { cleanup() }
+        let disk = try FloppyLibrary.create(label: "Zip")
+        try Data("one".utf8).write(to: disk.files.appendingPathComponent("ONE.TXT"))
+        let zip = tmp.appendingPathComponent("disk.zip")
+        try FloppyLibrary.exportZIP(disk, to: zip)
+        try Data("two".utf8).write(to: disk.files.appendingPathComponent("TWO.TXT"))
+        try FloppyLibrary.exportZIP(disk, to: zip)
+        let out = tmp.appendingPathComponent("out")
+        let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/ditto"); p.arguments = ["-x", "-k", zip.path, out.path]
+        try p.run(); p.waitUntilExit()
+        XCTAssertEqual(p.terminationStatus, 0)
+        let found = FileManager.default.enumerator(atPath: out.path)?.compactMap { ($0 as? String).map { ($0 as NSString).lastPathComponent } } ?? []
+        XCTAssertTrue(found.contains("ONE.TXT") && found.contains("TWO.TXT"))
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: tmp.path).filter { $0.contains(".tmp-") }, [])
+    }
 }
