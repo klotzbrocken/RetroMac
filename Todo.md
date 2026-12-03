@@ -96,12 +96,13 @@ Stand 30. November 2026. Seit 3.1.1 liegen 49 Commits lokal, nichts davon ist ge
 - [ ] Diskettenbox: Insert und Eject gehören ins Fenster selbst, dann braucht es keine zwei Menüeinträge
 - [ ] Disketten-Funktionen ins Menü unter **More** und umbenennen in „3,5" Floppy Emulator“
 - [ ] Menü: Icons vor Themes, Crash Now, Retro Hub und Floppy Emulator
+- [ ] Explorer: Drag & Drop zwischen zwei Explorer-Fenstern
 
 ## Am Bildschirm zu prüfen
 
 - [x] 1 · Windows 95: A: ohne Diskette meldet „not accessible“, Retry/Cancel
 - [ ] 2 · Diskettenbox: Insert Disk…, neue Diskette beschriften, einlegen, Retry öffnet A:
-- [ ] 3 · Windows 95: Datei aus dem Finder auf A:, freier Platz sinkt; zu große Datei gibt Platzmeldung
+- [x] 3 · Windows 95: Datei aus dem Finder auf A:, freier Platz sinkt; zu große Datei gibt Platzmeldung
 - [ ] 4 · Windows 95: Ordner auf A:, Eject, Diskette mit Dateien in der Box, Pass on a copy…
 - [ ] 5 · Atari TOS: Laufwerk A, Fenster mit Scrollbalken, Ordner, New Folder…
 - [ ] 6 · Windows 3.1: Datei-Manager mit Laufwerk A: und 8.3-Namen
