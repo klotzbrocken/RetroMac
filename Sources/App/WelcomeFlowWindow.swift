@@ -118,30 +118,30 @@ struct WelcomeFlowView: View {
             VStack(spacing: 8) {
                 Image(systemName: "sparkles").font(.system(size: 40)).foregroundStyle(.yellow).padding(.top, 24)
                 Text("What's New in RetroMac \(whatsNewVersion)").font(.title2.bold())
-                Text("KDE 1.0, Atari TOS and OS X Mavericks")
+                Text("Rhapsody, Longhorn, a floppy drive and a dot matrix printer")
                     .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }.padding(.bottom, 12)
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    feature("k.circle.fill", .blue, "KDE 1.0",
-                            "The K Desktop Environment of 1998: the panel with the K menu and four desktops, the taskbar along the top, a pager in the corner, kwm\u{2019}s blue title bars on your windows and kfm\u{2019}s menu on the desktop.")
-                    feature("opticaldiscdrive.fill", .teal, "Atari TOS 4.04",
-                            "The Falcon030\u{2019}s colour GEM desktop: the white menu bar, the drives, APPS with every Mac app in a GEM window, the trash, and a floppy drive that is, of course, not responding.")
-                    feature("water.waves", .indigo, "OS X Mavericks",
-                            "10.9 of 2013: the wave, the glass dock, today\u{2019}s date on the Calendar icon and the lighter title bars.")
-                    feature("calendar", .red, "Small things from the era",
-                            "Today\u{2019}s date on the Calendar icon in Tiger, Snow Leopard and Mountain Lion, Tiger\u{2019}s badges in Mail\u{2019}s own look, and Option-click on the green button for full screen.")
-                    feature("lock.shield.fill", .green, "Safer, and kinder to your Mac",
-                            "No file lost when copying, game data goes to the Trash, downloads stay on HTTPS and refuse an unsigned swap, and your own menu bar and Dock settings come back as you had them.")
-                    feature("wrench.and.screwdriver.fill", .gray, "Fixes",
-                            "Windows 2000 has its own logo, the old Apple logo leaves with the menu bar in full screen, and the menus of CDE, Photon and KDE keep up with the pointer.")
+                    feature("apple.logo", .gray, "Apple Rhapsody DR2",
+                            "The 1998 developer release between NeXTSTEP and Mac OS X: Platinum windows, the Workspace Manager\u{2019}s menu bar and its own Apple menu, the Applications column and the About panel.")
+                    feature("macwindow", .blue, "Windows \u{201C}Longhorn\u{201D} 4051",
+                            "The 2003 preview of what became Vista: the Slate glass, the sidebar with its tiles and an Explorer of its own.")
+                    feature("opticaldiscdrive.fill", .teal, "Atari TOS 4.04, finished",
+                            "The Falcon\u{2019}s GEM desktop at twice its size, APPS, SYSTEM and TRASH, GEM\u{2019}s own window gadgets on the widgets and its menu bar over other apps.")
+                    feature("externaldrive.fill", .orange, "A floppy drive",
+                            "Drive A: on Windows 3.1 to 2000, the Atari and System 6 and 7.1: label disks in the disk box, insert one, copy files onto it as 1.44 MB allow, and hear the drive. Windows 3.1 gets its File Manager.")
+                    feature("printer.dotmatrix.fill", .purple, "A dot matrix printer (Premium)",
+                            "RetroMac Dot Matrix stands in every Print dialog: whatever you print comes out struck by nine pins, band by band and with the sound, to save as a PDF or print on paper.")
+                    feature("sparkles.tv.fill", .pink, "Six new shaders and the media players",
+                            "Water damage, broken LCDs and CRTs, CRT Mattias and the CRT Beam Simulator (Premium); and streams play in the desktop\u{2019}s own Media Player or QuickTime.")
+                    feature("character.ja", .red, "\u{65E5}\u{672C}\u{8A9E}",
+                            "RetroMac speaks Japanese: Settings \u{203A} General \u{203A} Language.")
 
-                    sectionHeader("Also in 3.0.8")
+                    sectionHeader("Also in 3.1")
 
-                    feature("desktopcomputer", .blue, "Windows 2000 and the Explorer",
-                            "Windows 2000 Professional, and an Explorer of their own for Windows 95 to 7: your disks as C: and D:, copy, paste, the Recycle Bin and Undo.")
-                    feature("paperclip", .indigo, "Clippy and friends",
-                            "Clippy and The Genius on the Windows desktop again, with your last copied texts, a note, today\u{2019}s meetings and Wikipedia\u{2019}s article of the day.")
+                    feature("k.circle.fill", .blue, "KDE 1.0, Atari TOS and OS X Mavericks",
+                            "Three desktops of their own: KDE\u{2019}s panel and K menu of 1998, the Falcon030\u{2019}s colour GEM desktop, and 10.9 of 2013 with the wave and the glass dock.")
 
                 }.padding(.horizontal, 24).padding(.bottom, 12)
             }
