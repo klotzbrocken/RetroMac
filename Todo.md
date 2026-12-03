@@ -114,10 +114,18 @@ Stand 30. November 2026. Seit 3.1.1 liegen 49 Commits lokal, nichts davon ist ge
 - [x] 8 · Rhapsody: App auf den Schreibtisch ziehen, Datei in den Papierkorb, lange Namen, Notch, Tastatur im Applications-Fenster, CD-Bild
 - [x] 9 · Nadeldrucker: Fenster, PDF wählen, Print mit Ton, Stop, Endlospapier, als PDF/PNG speichern
 - [x] 10 · Nadeldrucker im Druckdialog: PDF ▸ Print as Dot Matrix (RetroMac) aus einer anderen App
-- [ ] XP-Taskleiste auf 36 pt: Startknopf, Tray, Task-Buttons
-- [ ] „My Music“ mit Streams im Startmenü (XP, Longhorn, Win 9x/2000)
-- [ ] Longhorn-Slate in allen Widget-Fenstern (Explorer, Notepad, Rechner, Ausführen, Applications, CPU-Monitor, Uhr, TV)
-- [ ] Rhapsody: Workspace-Leiste mit Chicago auf der Notch-Leiste, Applications-Fenster, App-Menü
+- [ ] 11 · Windows 3.1: Datei-Manager auf C: (Menübefehle, Ziehen verschiebt bzw. kopiert, Ansichten)
+- [ ] 12 · Atari TOS 4.04: Abnahme nach Lastenheft 19
+- [ ] 13 · Atari TOS 4.04: weitere Bildschirme, GEM-Menüleiste bei fremden Programmen
+- [ ] 14 · Rhapsody DR2: Schreibtisch, Applications, Workspace-Menüleiste mit Chicago an der Notch, Apfel, App-Menü
+- [ ] 15 · Theme-Player Windows: Media Player (95), WMP 6.4 (98), WMP 7 (Me), WMP 8 (XP)
+- [ ] 16 · Theme-Player Mac: QuickTime 4 (OS 9), 5 (10.0), 7 (Tiger), X (Snow Leopard bis Mavericks)
+- [ ] 17 · Streams unter My Music im Startmenü, TV-Symbol auf den Windows-Schreibtischen
+- [ ] 18 · Windows XP: Taskleiste 36 pt (Startknopf, Tray, Task-Buttons)
+- [ ] 19 · Longhorn: Slate in allen Widget-Fenstern, Sidebar nach dem Ruhezustand
+- [ ] 20 · Japanisch: Sprache umschalten, Texte und Layout
+- [ ] 21 · Neue Shader: Water Damage, Broken LCD, CRT Damage, Broken CRT, CRT Mattias, CRT Beam Simulator
+- [ ] 22 · Kleinkram: Office-Icons in Mac OS X 10.0, Fenster springen nicht mehr hoch, eigene Shader ohne Schloss
 
 ## Werkzeuge
 
