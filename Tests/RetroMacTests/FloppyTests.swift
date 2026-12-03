@@ -280,4 +280,14 @@ final class FloppyTests: XCTestCase {
         XCTAssertEqual(disk.contents(), [.file("ONE.TXT", 3)])
         XCTAssertFalse(FileManager.default.fileExists(atPath: snap.path))
     }
+
+    /// Lastenheft 25: the four passed recordings ship under the names FloppySound asks for.
+    func testTheDriveSoundsShip() throws {
+        let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Resources/Crashes")
+        let lengths: [FloppySound.Clip: Double] = [.insert: 0.602, .access: 1.380, .ejectManual: 0.270, .ejectMac: 1.300]
+        for (clip, seconds) in lengths {
+            let sound = try XCTUnwrap(NSSound(contentsOf: dir.appendingPathComponent("\(clip.rawValue).wav"), byReference: true), clip.rawValue)
+            XCTAssertEqual(sound.duration, seconds, accuracy: 0.01, clip.rawValue)
+        }
+    }
 }

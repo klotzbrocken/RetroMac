@@ -227,6 +227,8 @@ final class FloppyDrive {
     static let changed = Notification.Name("floppyDriveChanged")
 
     private(set) var inserted: Floppy?
+    /// Whether the disk went into a Mac's drive: its eject is the motor's, whatever theme comes next.
+    private var insertedInMac = false
     private var writes = 0
     private var ejectWhenIdle = false
     /// A disk put in while the one in the drive is written to: it goes in once that is done.
@@ -257,8 +259,10 @@ final class FloppyDrive {
 
     func insert(_ disk: Floppy) {
         if writes > 0, inserted?.id != disk.id { insertWhenIdle = disk; ejectWhenIdle = true; return }
+        let sameDisk = inserted?.id == disk.id
         inserted = disk
         ejectWhenIdle = false; insertWhenIdle = nil
+        if !sameDisk { insertedInMac = Self.isMacDesktop; FloppySound.shared.insert() }
         NotificationCenter.default.post(name: Self.changed, object: nil)
         NotificationCenter.default.post(name: .fileOperationsDidChange, object: nil)
     }
@@ -275,6 +279,7 @@ final class FloppyDrive {
         guard inserted != nil else { return }
         if writes > 0 { ejectWhenIdle = true; return }
         inserted = nil
+        FloppySound.shared.eject(mac: insertedInMac)
         NotificationCenter.default.post(name: Self.changed, object: nil)
         NotificationCenter.default.post(name: .fileOperationsDidChange, object: nil)
         if let next = insertWhenIdle { insertWhenIdle = nil; insert(next) }
@@ -367,7 +372,7 @@ final class FloppyDrive {
         let reservation = move ? [] : sources.compactMap(FAT12.node)
         pending.append((path, reservation))
         let snapshot = try? Self.snapshot(disk)
-        CrashSound.shared.playFloppyAccess(seconds: 0.4)
+        FloppySound.shared.accessDisk()   // one job, one access, after the check said yes
         let finished: (OperationOutcome) -> Void = { [weak self] o in
             guard let self else { return }
             if let i = self.pending.firstIndex(where: { $0.path == path && $0.nodes == reservation }) { self.pending.remove(at: i) }

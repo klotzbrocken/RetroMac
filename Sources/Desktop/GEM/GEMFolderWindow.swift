@@ -4,8 +4,7 @@ import AppKit
 enum GEMFloppy {
     /// The disk in the drive opens in its window; an empty drive answers as TOS did, and Retry looks again.
     static func open(on screen: NSScreen?) {
-        CrashSound.shared.playFloppyAccess(seconds: 0.5)
-        if FloppyDrive.shared.inserted != nil { GEMFolderWindowController.shared.show(on: screen); return }
+        if FloppyDrive.shared.inserted != nil { FloppySound.shared.accessDisk(); GEMFolderWindowController.shared.show(on: screen); return }
         // TOS's own critical-error alert, word for word (EmuTOS aes/gem.rsc): Cancel first and default.
         GEMDialog.show([.text("Drive A: is not responding."), .text("Please check the disk drive,"), .text("or insert a disk.")],
                        buttons: ["Cancel", "Retry"]) { if $0 == 1 { open(on: screen) } }
@@ -167,7 +166,7 @@ final class GEMFolderView: GEMView {
             guard FloppyDrive.shared.check(newFolder: name, in: here) == .ok else {
                 GEMDialog.show([.text("Drive A: does not have"), .text("enough room for this"), .text("operation.")], buttons: ["OK"]); return
             }
-            CrashSound.shared.playFloppyAccess(seconds: 0.3)
+            FloppySound.shared.accessDisk()
             FileOps.shared.newFolder(in: here, base: name)
         }
     }

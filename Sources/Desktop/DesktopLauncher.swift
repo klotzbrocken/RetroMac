@@ -36,8 +36,7 @@ enum DesktopLauncher {
             }
 
         case "floppy":
-            CrashSound.shared.playFloppyAccess(seconds: 0.4)
-            if let files = FloppyDrive.shared.inserted?.files { openFolder(files) }
+            if let files = FloppyDrive.shared.inserted?.files { FloppySound.shared.accessDisk(); openFolder(files) }
         case "folder":
             if let path = entry.path {
                 if AmigaDrawer.isEnabled, path == AmigaDrawer.systemToken { AmigaDrawer.show(path) }

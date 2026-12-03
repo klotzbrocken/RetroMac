@@ -120,8 +120,7 @@ private struct FloppyBoxView: View {
 
     private func insert(_ d: Floppy) {
         guard available else { return }
-        FloppyDrive.shared.insert(d)
-        CrashSound.shared.playFloppyAccess(seconds: 0.5)
+        FloppyDrive.shared.insert(d)   // the drive locks it in, with its sound
     }
 
     /// Asked in a small sheet of its own: a text field inside a List row never took the focus.

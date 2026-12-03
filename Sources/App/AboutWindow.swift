@@ -264,6 +264,12 @@ struct AboutTab: View {
                         .foregroundStyle(.secondary)
                 }
 
+                Section("Floppy Drive Credits") {
+                    Text("The drive\u{2019}s sounds are edited from freesound.org recordings (excerpt, spectral resynthesis, background lowered, fades, level). Reading: \u{201C}Floppy disk drive - read\u{201D} by MrAuralization (freesound.org/people/MrAuralization/sounds/259292), CC BY 4.0 (creativecommons.org/licenses/by/4.0). Inserting: \u{201C}Floppy Disk Insert\u{201D} by JoBot__, ejecting by button: \u{201C}floppy_eject.ogg\u{201D} by asiekierka, the Mac\u{2019}s eject: \u{201C}MacPlus - Insert & Reject Disk\u{201D} recorded by Wesley Moyer, published by SieuAmThanh, all CC0.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
                 Section("File Window Credits") {
                     Text("The file operations of the Finder, the drawers and the Explorer (copy without overwriting, replace into the Trash, undo), the Run dialog\u{2019}s way of finding what you typed and Notepad\u{2019}s text files are adapted from retro98 by matheushchaves (github.com/matheushchaves/retro98), MIT License, Copyright \u{00A9} 2026 matheushchaves.")
                         .font(.caption)

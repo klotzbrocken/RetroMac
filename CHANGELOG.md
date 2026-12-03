@@ -149,6 +149,11 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   be read, or a page that can't be struck when saving, now says so instead of leaving pages out;
   a poster-sized page is scaled onto the widest paper rather than taking gigabytes, and a page saved
   as PNG is always the one shown.
+- **The floppy drive sounds like one.** Four recordings of real drives: the disk locking in when
+  it is inserted, the head reading when the disk is opened or a copy starts (once per copy, never
+  twice at a time), the button eject on the PCs and the Atari, and the motor pushing the disk out
+  on System 6 and 7.1, which a disk inserted there keeps even when a theme change ejects it. An
+  empty drive, Retry and a refused copy stay silent; credits are in About.
 - **A floppy copy is all or nothing.** A copy cancelled or failed half-way puts the disk back as it
   was; a duplicate in its own folder needs room of its own, two quick drops can no longer both take
   the same free space, and Windows 3.1's copies are checked once, by the names they really get. A
