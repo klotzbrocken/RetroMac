@@ -599,12 +599,37 @@ final class DockView: NSView {
         layer?.masksToBounds = false
         registerForDraggedTypes([.fileURL, .retromacDockItem])
         setupObservers()
+        let t = Timer(timeInterval: 0.04, repeats: true) { [weak self] _ in self?.updatePassThrough() }
+        RunLoop.main.add(t, forMode: .common)
+        passThroughPoll = t
+    }
+
+    /// The window keeps empty room above the bar for magnified icons, and a transparent window
+    /// still takes every click in its frame: the window underneath could not be clicked,
+    /// resized or scrolled there. So the dock listens only over the bar and its icons, or all
+    /// of it while it magnifies. With a button held it only starts listening (a file dragged
+    /// in), never stops (an icon dragged out).
+    private var passThroughPoll: Timer?
+    private func updatePassThrough() {
+        guard let win = window else { return }
+        let local = convert(win.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil)
+        let listen = isMagnifying || !bounds.contains(local) || interactiveRect.contains(local)
+        guard win.ignoresMouseEvents == listen, listen || NSEvent.pressedMouseButtons == 0 else { return }
+        win.ignoresMouseEvents = !listen
+    }
+
+    /// The bar and every icon where it is drawn now (an icon may stand above the bar).
+    private var interactiveRect: NSRect {
+        itemViews.reduce(currentBarRect) { r, item in
+            r.union((item.layer?.presentation() ?? item.layer)?.frame ?? item.frame)
+        }.insetBy(dx: -2, dy: -2)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
     deinit {
+        passThroughPoll?.invalidate()
         belowDockWatch?.invalidate()
         magTimer?.cancel()
         clockTimer?.invalidate()

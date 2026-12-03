@@ -143,6 +143,10 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### Fixed
 
+- **The room above the dock is yours again.** The dock keeps empty space above its bar for the
+  magnified icons, and that space took every click: a window behind it could not be clicked,
+  resized from its bottom edge or scrolled there. Now only the bar and its icons answer the
+  mouse, and the whole dock only while it magnifies.
 - **⌃Esc opens the main menu on Amiga and Rhapsody too.** On Amiga Workbench 4.1 it opens the
   screen bar's Workbench menu, on Rhapsody DR2 the Apple menu under the bar's own apple, where it
   only beeped before.
