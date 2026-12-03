@@ -140,6 +140,9 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### Fixed
 
+- **The stream player on the taskbar and in the Dock.** On the Windows desktops the player has its
+  button on the taskbar while it is open, like Notepad, and minimising puts it there; on the Mac
+  desktops with a Dock a minimised player waits there as a tile, and a click brings it back.
 - **Explorer:** files and folders drag from one Explorer window to another, moved on the same drive
   and copied to another (Option copies), as in Windows; renaming takes the typing again and also
   starts with a second click on the name of the selected item; in My Computer A: is renamed as its

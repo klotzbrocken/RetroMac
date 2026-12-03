@@ -185,7 +185,7 @@ final class DockView: NSView {
         Self.iconDockTiles(taskbar: isWindowsTaskbar,
                            showQuickLaunch: ThemeManager.shared.activeTheme?.config.showQuickLaunch ?? false,
                            apps: AppManager.shared.apps.filter { !subdockMembers.contains($0.bundleID) },
-                           transients: runningAppsNotInDock(),
+                           transients: runningAppsNotInDock() + (!isWindowsTaskbar && AppDelegate.shared?.tvBrowser.isMinimizedToTask == true ? [TVBrowserWindow.dockTileID] : []),
                            transientsApart: ThemeManager.shared.activeTheme?.config.dock.runningAppsSeparator != false,
                            stacksOnRight: hasTrash && !isControlStrip,
                            hasDashboard: hasDashboard,
@@ -664,6 +664,7 @@ final class DockView: NSView {
         }
         explorerObserver = nc2.addObserver(forName: ExplorerController.windowsChanged, object: nil, queue: .main) { [weak self] _ in
             self?.rebuildItems()
+            self?.onRunningAppsChanged?()   // the minimised player's tile comes and goes
         }
         // Unread counts from the Mac's Dock: onto the icons and taskbar buttons that are there.
         DockBadges.shared.start()
@@ -1440,6 +1441,11 @@ final class DockView: NSView {
                 let rect = win.convertToScreen(itemView.convert(itemView.bounds, to: nil))
                 DockStackController.shared.toggle(folderPath: folderPath, anchorScreenRect: rect)
             }
+        } else if bundleID == TVBrowserWindow.dockTileID {
+            // The minimised theme player, as its window sat in Mac OS X's Dock: a click brings it back.
+            itemView.updateIcon(ThemeManager.shared.icon(for: "com.apple.QuickTimePlayerX", size: iconSize))
+            itemView.updateTheme(theme)
+            itemView.onLeftClick = { _ in AppDelegate.shared?.tvBrowser.task.restore() }
         } else {
             let icon: NSImage
             if isTransient && !ThemeManager.shared.hasThemedIcon(for: bundleID)
@@ -1690,6 +1696,11 @@ final class DockView: NSView {
         let explorerIcon = ThemeManager.shared.icon(for: ExplorerController.finderBundleID, size: 24)
         for t in ExplorerController.tasks {
             models.append((t.title, explorerIcon, t.active, false, nil, ExplorerController.finderBundleID, t.toggle))
+        }
+        // The stream player, whichever window it is in, has its button like any program.
+        if let tv = AppDelegate.shared?.tvBrowser, let t = tv.task.task(tv.taskTitle) {
+            let name = ThemeManager.shared.activeTheme?.config.desktopIcons?.first(where: { $0.type == "tvfolder" })?.icon
+            models.append((t.title, name.flatMap(startMenuIcon) ?? explorerIcon, t.active, false, nil, "com.retromac.tvplayer", t.toggle))
         }
         // Notepad, Calculator and Task Manager, RetroMac windows too, sit there like the programs they were.
         if ExplorerController.isEnabled {
@@ -4663,6 +4674,7 @@ final class DockView: NSView {
         let name: String
         if bundleID == "__trash__" { name = "Trash" }
         else if bundleID == "__urllauncher__" { name = "Link" }
+        else if bundleID == TVBrowserWindow.dockTileID { name = AppDelegate.shared?.tvBrowser.taskTitle ?? "TV" }
         else if bundleID == "__dashboard__" { name = "Dashboard" }
         else if bundleID == "__showdesktop__" { name = "Show Desktop" }
         else if let d = AmigaDockies.name(of: bundleID) { name = AmigaDockies.names[d] ?? d }

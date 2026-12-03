@@ -13,6 +13,12 @@ final class TVBrowserWindow: NSObject {
     private var playerView: AVPlayerView?
     private var webView: WKWebView?
     private var dockWasRunning = false
+    /// The player on the Windows taskbar and, minimised, in a themed Dock, like Notepad: RetroMac's
+    /// own windows are not another app's, so neither lists them by itself.
+    let task = PanelTask()
+    static let dockTileID = "__tvplayer__"
+    var taskTitle: String { currentBookmark?.name ?? "TV" }
+    var isMinimizedToTask: Bool { isOpen && task.minimized }
 
     // CRT shader
     private var metalDevice: MTLDevice?
@@ -186,6 +192,7 @@ final class TVBrowserWindow: NSObject {
         installContextMenu(on: win)
         win.makeKeyAndOrderFront(nil)
         window = win
+        task.opened(win)
         pushState()
     }
 
@@ -737,6 +744,7 @@ final class TVBrowserWindow: NSObject {
         window = nil
         cleanupResources()
         win?.close()
+        task.closed()
     }
 }
 
@@ -792,6 +800,7 @@ extension TVBrowserWindow: NSWindowDelegate {
         guard !reframing else { return }
         window = nil
         cleanupResources()
+        task.closed()
         print("[TV] Window closed")
 
         if dockWasRunning {
@@ -964,7 +973,8 @@ extension TVBrowserWindow: StreamPlayerControls {
     func toggleMute() { player?.isMuted.toggle(); pushState() }
     func toggleFullscreen() { toggleTVFullscreen() }
     func closePlayer() { close() }
-    func minimizePlayer() { window?.miniaturize(nil) }
+    /// Into its taskbar button or Dock tile while a themed desktop has one; else into the Mac's Dock.
+    func minimizePlayer() { AppSettings.shared.dockEnabled ? task.minimize() : window?.miniaturize(nil) }
     func retry() { if let bm = currentBookmark { open(bookmark: bm, mode: modeOverride) } }
 }
 
