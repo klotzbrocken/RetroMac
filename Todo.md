@@ -89,9 +89,17 @@ Stand 30. November 2026. Seit 3.1.1 liegen 49 Commits lokal, nichts davon ist ge
 - [ ] Bootsequenz (braucht eine identifizierte Falcon030/TOS-4.04-Aufzeichnung mit Hardwarekonfiguration)
 - [ ] Wartebiene: EmuTOS hat statt der Biene eine Sanduhr, die jetzt auf GEMs Flächen steht. Die Biene bräuchte eine frei verwendbare Vorlage, kein ROM.
 
+## Feedback Version 3.2 (Maik, 3. Dezember 2026, beim Testen)
+
+- [ ] Diskettenbox: **Rename** tut nichts
+- [ ] Diskettenbox: „Pass on a copy…“ wird abgeschnitten
+- [ ] Diskettenbox: Insert und Eject gehören ins Fenster selbst, dann braucht es keine zwei Menüeinträge
+- [ ] Disketten-Funktionen ins Menü unter **More** und umbenennen in „3,5" Floppy Emulator“
+- [ ] Menü: Icons vor Themes, Crash Now, Retro Hub und Floppy Emulator
+
 ## Am Bildschirm zu prüfen
 
-- [ ] 1 · Windows 95: A: ohne Diskette meldet „not accessible“, Retry/Cancel
+- [x] 1 · Windows 95: A: ohne Diskette meldet „not accessible“, Retry/Cancel
 - [ ] 2 · Diskettenbox: Insert Disk…, neue Diskette beschriften, einlegen, Retry öffnet A:
 - [ ] 3 · Windows 95: Datei aus dem Finder auf A:, freier Platz sinkt; zu große Datei gibt Platzmeldung
 - [ ] 4 · Windows 95: Ordner auf A:, Eject, Diskette mit Dateien in der Box, Pass on a copy…
