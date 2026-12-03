@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KDE 1.0</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; }
+  body { background:linear-gradient(#000080,#0004FF); font-family:Helvetica,Arial, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; color:#000; padding:22px 18px 40px; min-height:100vh; }
+  .win { max-width:640px; margin:0 auto; background:#C0C0C0; border:4px solid #C0C0C0; box-shadow:inset 1px 1px 0 #FFF,inset -1px -1px 0 #000,0 10px 34px rgba(0,0,0,.38); }
+  /* kwm's bar as KDE 1.0 drew it: the icon and the pin, a sunken band shaded from dark blue into
+     black, then iconify, maximise and close as flat glyphs. */
+  .titlebar { display:flex; align-items:center; height:28px; padding:0 0 1px 0; background:#C0C0C0; -webkit-user-select:none; user-select:none; }
+  .titlebar .ico { width:16px; height:16px; margin:0 3px 0 0; image-rendering:pixelated; }
+  .titlebar .pin { width:16px; height:16px; margin-right:2px; }
+  .titlebar .band { flex:1; height:21px; box-shadow:inset 1px 1px 0 #808080,inset -1px -1px 0 #FFF; padding:1px; margin-right:4px; }
+  .titlebar .band span { display:block; height:19px; line-height:19px; padding-left:4px; color:#FFF; font:700 13px Helvetica,Arial,sans-serif; background:linear-gradient(to right,#000080,#000000); white-space:nowrap; overflow:hidden; }
+  .titlebar .btn { width:18px; height:18px; margin-left:2px; padding:0; border:none; background:transparent; display:flex; align-items:center; justify-content:center; }
+  .titlebar button.btn { cursor:pointer; }
+  .titlebar button.btn:active { box-shadow:inset 1px 1px 0 #000,inset -1px -1px 0 #FFF,inset 2px 2px 0 #808080; }
+  .body { padding:20px 24px 24px; background:#C0C0C0; }
+  .hero { display:flex; align-items:center; gap:18px; margin-bottom:14px; }
+  .hero img { width:64px; height:64px; image-rendering:pixelated; }
+  .hero h1 { margin:0; font-size:28px; font-weight:700; color:#000080; }
+  .hero .sub { margin:3px 0 0; font-size:13px; color:#404040; font-weight:600; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#000080; margin:22px 0 8px; padding-bottom:4px; border-bottom:1px solid #808080; box-shadow:0 1px 0 #FFF; }
+  p { font-size:14px; line-height:1.55; margin:0 0 11px; }
+  .facts { list-style:none; margin:0; padding:0; }
+  .facts li { font-size:13px; line-height:1.5; padding:4px 0 4px 18px; position:relative; }
+  .facts li::before { content:"\25AA"; position:absolute; left:3px; top:3px; color:#000080; }
+  .dyk { margin:8px 0 4px; padding:12px 14px; background:#D8D8D8; box-shadow:inset 1px 1px 0 #808080,inset -1px -1px 0 #FFF; }
+  .dyk h3 { margin:0 0 8px; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#000080; }
+  .dyk .item { font-size:13px; line-height:1.5; margin:0 0 9px; }
+  .dyk .item:last-child { margin-bottom:0; }
+  footer { margin-top:20px; padding-top:12px; border-top:1px solid #808080; font-size:11px; color:#404040; line-height:1.6; }
+  footer a { color:#000080; }
+</style></head>
+<body>
+  <div class="win">
+    <div class="titlebar">
+      <img class="ico" src="icons/mini/kfm_home.png" alt="">
+      <svg class="pin" viewBox="0 0 16 16" shape-rendering="crispEdges"><g fill="#FFF" transform="translate(1,1)"><rect x="1" y="8" width="5" height="1"/><rect x="6" y="5" width="1" height="7"/><rect x="7" y="6" width="6" height="1"/><rect x="7" y="10" width="6" height="1"/><rect x="13" y="5" width="1" height="7"/></g><g fill="#6E6E6E"><rect x="1" y="8" width="5" height="1"/><rect x="6" y="5" width="1" height="7"/><rect x="7" y="6" width="6" height="1"/><rect x="7" y="10" width="6" height="1"/><rect x="13" y="5" width="1" height="7"/></g></svg>
+      <div class="band"><span>KDE 1.0</span></div>
+      <span class="btn"><svg width="18" height="18" shape-rendering="crispEdges"><rect x="9" y="10" width="2" height="2" fill="#FFF"/><rect x="8" y="9" width="2" height="2" fill="#6E6E6E"/></svg></span>
+      <span class="btn"><svg width="18" height="18" shape-rendering="crispEdges"><rect x="5.5" y="5.5" width="9" height="9" fill="none" stroke="#FFF"/><rect x="4.5" y="4.5" width="9" height="9" fill="none" stroke="#6E6E6E"/></svg></span>
+      <button class="btn" data-readme-close aria-label="閉じる" onclick="try{window.webkit.messageHandlers.readmeClose.postMessage(1)}catch(e){}"><svg width="18" height="18"><path d="M4.5 4.5L15.5 15.5M15.5 4.5L4.5 15.5" stroke="#FFF" stroke-width="1.3"/><path d="M3.5 3.5L14.5 14.5M14.5 3.5L3.5 14.5" stroke="#6E6E6E" stroke-width="1.3"/></svg></button>
+    </div>
+    <div class="body">
+      <div class="hero">
+        <img src="appIcon.png" alt="KDE">
+        <div><h1>KDE 1.0</h1><p class="sub">The K Desktop Environment &middot; 1998年7月12日</p></div>
+      </div>
+      <p>1996年10月、テュービンゲンの学生Matthias Ettrichは、Usenetで「Kool Desktop Environment」への協力を呼びかけました。すべてのプログラムが同じ見た目を持ち、テキストファイルを編集せずに設定できる、Unixのための一貫したデスクトップです。その20か月後、1998年7月12日にKDE 1.0が登場しました。</p>
+      <p>KDE 1.0がもたらしたのは、Kメニュー、ランチャー、4つの仮想デスクトップ、時計を備えた画面下部の<b>パネル</b>、ウィンドウごとにボタンが並ぶ画面上部の<b>タスクバー</b>、グラデーションのかかった青いタイトルバーを持つウィンドウマネージャ<b>kwm</b>、そしてデスクトップのアイコンも描くファイルマネージャKFMでした。</p>
+      <h2>RetroMacでは</h2>
+      <ul class="facts">
+        <li>Kメニューは、各アプリが宣言しているカテゴリに従って、MacのアプリをKDEのグループに振り分けます。「All Applications」にはすべてのアプリが並び、「Run Command...」では名前を入力してアプリを起動できます。</li>
+        <li>パネルのボタンは、いちばん近いMacアプリを開きます。KVTはTerminal、KEditはTextEdit、KNotesはStickies、KMailはお使いのメールアプリ、KDE Control CenterはSystem Settingsです。</li>
+        <li>「One」から「Four」のボタンで、KDE 1.0に付属していた4枚の背景を切り替えます。Macのウィンドウはそのまま残ります。macOSでは、ウィンドウを最小化せずに1枚だけ別のデスクトップへ移すことができないためです。</li>
+        <li>「Logout」はKDEセッションを終了し、テーマをオフにします。Macのセッションはそのまま続きます。</li>
+      </ul>
+      <div class="dyk"><h3>ご存じでしたか？</h3>
+        <p class="item">KDEはTrolltechのQtで作られていましたが、1998年当時のQtはフリーソフトウェアではありませんでした。この論争からGNOMEプロジェクトが生まれ、2000年にQtがGPLになったことで決着しました。</p>
+        <p class="item">Kボタンのツールチップには「Where do you want to go tomorrow?」と書かれていました。当時のMicrosoftのスローガンへの皮肉です。</p>
+      </div>
+      <footer>サイズ、色、4枚の背景は、KDE自身のソースと設定（kde1-kdebase、1998年7月10日）に基づいています。アイコンはKDE 1.0のオリジナルで、現在のアプリ用の画像はRetroMacのために同じスタイルで描き起こしました。</footer>
+    </div>
+  </div>
+</body></html>

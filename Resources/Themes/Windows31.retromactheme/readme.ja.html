@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windows 3.1</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; }
+  body { background:#008080; font-family:"MS Sans Serif","Helvetica Neue",Tahoma,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif; color:#000; -webkit-font-smoothing:antialiased; padding:22px 18px 40px; }
+  .win { max-width:640px; margin:0 auto; background:#c0c0c0; border-top:2px solid #fff;border-left:2px solid #fff;border-right:2px solid #808080;border-bottom:2px solid #808080; box-shadow:0 10px 34px rgba(0,0,0,.38);  }
+  .titlebar { background:#000080;color:#fff;padding:4px 8px;font-size:13px;font-weight:700;display:flex;align-items:center; }
+  .tb-dot { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+  .body { padding:22px 26px 26px; }
+  .hero { display:flex; align-items:center; gap:18px; margin-bottom:14px; }
+  .hero img { width:66px; height:66px; image-rendering:-webkit-optimize-contrast; border:2px solid #808080; }
+  .hero h1 { margin:0; font-size:29px; font-weight:700; letter-spacing:-.4px; color:#000; }
+  .hero .sub { margin:3px 0 0; font-size:13px; color:#333; font-weight:600; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:1.1px; color:#000080; margin:22px 0 8px; padding-bottom:5px; border-bottom:1px solid #808080; }
+  p { font-size:14px; line-height:1.55; margin:0 0 11px; }
+  .facts { list-style:none; margin:0; padding:0; }
+  .facts li { font-size:13px; line-height:1.5; padding:4px 0 4px 20px; position:relative; }
+  .facts li::before { content:"\25AA"; position:absolute; left:3px; top:3px; color:#000080; font-size:12px; }
+  .dyk { margin:8px 0 4px; padding:14px 16px; background:#cfcfcf; border-top:2px solid #808080;border-left:2px solid #808080;border-right:2px solid #fff;border-bottom:2px solid #fff; }
+  .dyk h3 { margin:0 0 9px; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#000080; }
+  .dyk .item { font-size:13px; line-height:1.5; margin:0 0 10px; }
+  .dyk .item:last-child { margin-bottom:0; }
+  .dyk .item b { font-weight:700; }
+  .quote { font-style:italic; border-left:3px solid #000080; padding-left:12px; margin:4px 0 0; color:#333; font-size:13px; }
+  footer { margin-top:20px; padding-top:12px; border-top:1px solid #808080; font-size:11px; color:#333; line-height:1.6; }
+  footer a { color:#000080; }
+</style></head>
+<body>
+  <div class="win">
+    <div class="titlebar"><span class="tb-title">Windows 3.1</span></div>
+    <div class="body">
+      <div class="hero">
+        <img src="appIcon.png" alt="Windows 3.1">
+        <div><h1>Windows 3.1</h1><p class="sub">Microsoft &middot; 1992</p></div>
+      </div>
+      <p>Windows 3.1（1992年）は、Windowsを広く普及させたリリースです。DOSの上で動作し、すべてを「Program Manager」と「File Manager」で整理しました。グレーの立体的なボタン、ティール（#008080）のデスクトップ、そして初めて拡大縮小できる<b>TrueType</b>フォントを備えていました。</p><p>単体では完全なオペレーティングシステムではなく、実際の処理はその下でDOSが担っていました。それでも、何百万もの人々のために、PCに親しみやすくマウスで操作できる顔を与えたのです。</p>
+      <h2>ここが特別でした</h2>
+      <ul class="facts"><li><b>Program Manager</b>と<b>File Manager</b>：DOS時代のデスクトップです。</li><li><b>TrueType</b>フォントが登場し、文字をきれいに拡大縮小できるようになりました。</li><li>見間違えようのないティールのデスクトップと、グレーの立体的なウインドウ枠。</li><li>SolitaireとMinesweeperが標準で付属していました。</li></ul>
+      <div class="dyk"><h3>&#9432;&nbsp; ご存じでしたか&hellip;</h3><div class="item"><b>Solitaireには役目があった。</b>MicrosoftがSolitaireを同梱したのは、遊びのためだけではなく、ひとつの世代にマウスの使い方を教えるためでした。カードを動かすうちに、クリックとドラッグが身についたのです。</div><div class="item"><b>厳密にはOSではない。</b>Windows 3.xはMS-DOSの上で動くグラフィカルなシェルで、ファイルとハードウェアの処理は引き続きその下のMS-DOSが担っていました。</div><div class="item"><b>あのティール。</b>標準の#008080のデスクトップは、90年代初頭にPCを使ったすべての人の記憶に焼き付いています。</div></div>
+      <footer>
+        RetroMac &middot; コンピューターの歴史を形づくったデスクトップたちへのラブレター。<br>
+        アップデートとソースコードはGitHubで： <a href="https://github.com/klotzbrocken/RetroMac">github.com/klotzbrocken/RetroMac</a>
+      </footer>
+    </div>
+  </div>
+</body></html>

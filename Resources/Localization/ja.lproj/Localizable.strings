@@ -1801,3 +1801,12 @@
 "RetroMac speaks Japanese: Settings › General › Language." = "RetroMacが日本語に対応：設定 › 一般 › 言語。";
 "Also in 3.1" = "3.1でも追加";
 "Three desktops of their own: KDE’s panel and K menu of 1998, the Falcon030’s colour GEM desktop, and 10.9 of 2013 with the wave and the glass dock." = "3つの新しいデスクトップ：1998年のKDEのパネルとKメニュー、Falcon030のカラーGEMデスクトップ、波の壁紙とガラスのDockを備えた2013年の10.9。";
+
+/* Desktop: right-click menus, Boot Phases stops */
+"Change Icon…" = "アイコンを変更…";
+"New Shortcut…" = "新規ショートカット…";
+"Change Wallpaper" = "壁紙を変更";
+"Clean Up Icons (snap to grid)" = "アイコンを整頓（グリッドに揃える）";
+"The theme comes straight up, without a boot animation." = "起動アニメーションなしで、テーマがすぐに表示されます。";
+"The operating system starts, then the desktop." = "OSが起動し、そのあとデスクトップが表示されます。";
+"The machine's firmware first (on a PC theme a BIOS you can enter with DEL, on the AmigaOne its U-Boot), then the operating system." = "まずマシンのファームウェア（PCのテーマではDELキーで入れるBIOS、AmigaOneではU-Boot）、続いてOSが起動します。";

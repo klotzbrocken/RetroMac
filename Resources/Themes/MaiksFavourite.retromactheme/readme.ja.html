@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maiks Favourite</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; }
+  body { background:#3a3a44; font-family:"Helvetica Neue",Helvetica,Arial,"Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; color:#22222a; -webkit-font-smoothing:antialiased; padding:22px 18px 40px; }
+  .win { max-width:640px; margin:0 auto; background:#f4f4f6; border:1px solid #b8b8c0; border-radius:10px; box-shadow:0 10px 34px rgba(0,0,0,.38); border-radius:10px; overflow:hidden; }
+  .titlebar { background:linear-gradient(#4a4a86,#2a2a5a);color:#fff;padding:8px 12px;font-size:13px;font-weight:700;text-align:center; }
+  .tb-dot { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+  .body { padding:22px 26px 26px; }
+  .hero { display:flex; align-items:center; gap:18px; margin-bottom:14px; }
+  .hero img { width:66px; height:66px; image-rendering:-webkit-optimize-contrast; border-radius:12px; }
+  .hero h1 { margin:0; font-size:29px; font-weight:700; letter-spacing:-.4px; color:#2a2a44; }
+  .hero .sub { margin:3px 0 0; font-size:13px; color:#5a5a66; font-weight:600; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:1.1px; color:#3a3a6a; margin:22px 0 8px; padding-bottom:5px; border-bottom:1px solid #ccccd6; }
+  p { font-size:14px; line-height:1.55; margin:0 0 11px; }
+  .facts { list-style:none; margin:0; padding:0; }
+  .facts li { font-size:13px; line-height:1.5; padding:4px 0 4px 20px; position:relative; }
+  .facts li::before { content:"\25AA"; position:absolute; left:3px; top:3px; color:#7a6ad0; font-size:12px; }
+  .dyk { margin:8px 0 4px; padding:14px 16px; background:#eceaf6; border:1px solid #d2ccee; border-radius:8px; }
+  .dyk h3 { margin:0 0 9px; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#3a3a6a; }
+  .dyk .item { font-size:13px; line-height:1.5; margin:0 0 10px; }
+  .dyk .item:last-child { margin-bottom:0; }
+  .dyk .item b { font-weight:700; }
+  .quote { font-style:italic; border-left:3px solid #7a6ad0; padding-left:12px; margin:4px 0 0; color:#5a5a66; font-size:13px; }
+  footer { margin-top:20px; padding-top:12px; border-top:1px solid #ccccd6; font-size:11px; color:#5a5a66; line-height:1.6; }
+  footer a { color:#4a3fc0; }
+</style></head>
+<body>
+  <div class="win">
+    <div class="titlebar"><span class="tb-title">Maiks Favourite</span></div>
+    <div class="body">
+      <div class="hero">
+        <img src="appIcon.png" alt="Maiks Favourite">
+        <div><h1>Maiks Favourite</h1><p class="sub">個人的なテーマ &middot; オペレーティングシステムではありません</p></div>
+      </div>
+      <p>これはオペレーティングシステムではなく、個人的なお気に入りです。「Maiks Favourite」は、作者がいちばん好きな見た目を手作業で調整して組み合わせ、実際に普段使っているデスクトップにまとめたものです。小さな王冠（👑）は、これが作者のおすすめであることを示しています。</p><p>RetroMac テーマのミックステープのようなものだと考えてください。歴史上のルールはなく、しっくりきたディテールだけを集めています。</p>
+      <h2>ここが特別でした</h2>
+      <ul class="facts"><li>忠実な再現ではなく、厳選したマッシュアップ。</li><li>感覚で調整しています。壁紙、Dock、アクセントカラーは作者が実際に使っているものです。</li><li>個人的なデフォルトとして王冠（👑）付き。</li><li>一日中使っていても心地よいことを目指しています。</li></ul>
+      <div class="dyk"><h3>&#9432;&nbsp; ご存じでしたか&hellip;</h3><div class="item"><b>ここにルールはありません。</b>OS のテーマと違い、このテーマが従うのは好みだけです。良く見えるものは何でも借り、それ以外は気にしません。</div><div class="item"><b>王冠はしおりです。</b>👑 は単に「作者のおすすめ」という意味で、一覧の中で見つけやすくするためのものです。</div><div class="item"><b>続編があります。</b>Maiks Favourite II はその次のバージョンです。精神はそのままに、好みを新しくしました。</div></div>
+      <footer>
+        RetroMac &middot; コンピューターの歴史を形づくったデスクトップたちへのラブレター。<br>
+        アップデートとソースコードは GitHub で公開しています：<a href="https://github.com/klotzbrocken/RetroMac">github.com/klotzbrocken/RetroMac</a>
+      </footer>
+    </div>
+  </div>
+</body></html>

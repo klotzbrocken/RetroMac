@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solaris 8 — CDE</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; }
+  body { background:#524A8C; font-family:"Lucida Grande","Lucida Sans","Helvetica Neue",Arial, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; color:#152535; -webkit-font-smoothing:antialiased; padding:22px 18px 40px; }
+  .win { max-width:640px; margin:0 auto; background:#ADB5C6; border:2px solid #DEDEE7; border-radius:8px; box-shadow:0 10px 34px rgba(0,0,0,.38); border-radius:8px; overflow:hidden; }
+  .titlebar { background:#B54A7B;color:#fff;padding:8px 12px;font-size:13px;font-weight:600;border-bottom:2px solid #522139; }
+  .tb-dot { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+  .body { padding:22px 26px 26px; }
+  .hero { display:flex; align-items:center; gap:18px; margin-bottom:14px; }
+  .hero img { width:66px; height:66px; image-rendering:-webkit-optimize-contrast; border-radius:10px; }
+  .hero h1 { margin:0; font-size:29px; font-weight:700; letter-spacing:-.4px; color:#12365e; }
+  .hero .sub { margin:3px 0 0; font-size:13px; color:#4a5a6a; font-weight:600; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:1.1px; color:#1e5aa0; margin:22px 0 8px; padding-bottom:5px; border-bottom:1px solid #bcd2ea; }
+  p { font-size:14px; line-height:1.55; margin:0 0 11px; }
+  .facts { list-style:none; margin:0; padding:0; }
+  .facts li { font-size:13px; line-height:1.5; padding:4px 0 4px 20px; position:relative; }
+  .facts li::before { content:"\25AA"; position:absolute; left:3px; top:3px; color:#2a7fd0; font-size:12px; }
+  .dyk { margin:8px 0 4px; padding:14px 16px; background:#e0edfb; border:1px solid #b6d2ee; border-radius:6px; }
+  .dyk h3 { margin:0 0 9px; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#1e5aa0; }
+  .dyk .item { font-size:13px; line-height:1.5; margin:0 0 10px; }
+  .dyk .item:last-child { margin-bottom:0; }
+  .dyk .item b { font-weight:700; }
+  .quote { font-style:italic; border-left:3px solid #2a7fd0; padding-left:12px; margin:4px 0 0; color:#4a5a6a; font-size:13px; }
+  footer { margin-top:20px; padding-top:12px; border-top:1px solid #bcd2ea; font-size:11px; color:#4a5a6a; line-height:1.6; }
+  footer a { color:#1560b0; }
+</style></head>
+<body>
+  <div class="win">
+    <div class="titlebar"><span class="tb-title">Solaris 8 — CDE</span></div>
+    <div class="body">
+      <div class="hero">
+        <img src="appIcon.png" alt="Solaris 8">
+        <div><h1>Solaris 8 &mdash; CDE</h1><p class="sub">Sun Microsystems &middot; 2000</p></div>
+      </div>
+      <p>Solaris 8（SunOS 5.8、2000年2月）は、ドットコム時代のWebを支えたワークステーションやサーバーで動いていました。そのデスクトップが<b>CDE</b>です。HP、IBM、Novell、Sunが共通のUnixデスクトップとして合意した、Common Desktop Environmentです。</p><p>画面下部には<b>Front Panel</b>がありました。時計、カレンダー、File Manager、テキストエディタ、メール、「One」から「Four」と名付けられた4つのワークスペース、プリンタ、CPUとディスクのメーター、ヘルプ、ごみ箱です。どのコントロールの上にも小さな矢印があり、さらに項目の並んだサブパネルを開くことができました。</p>
+      <h2>ここが特別でした</h2>
+      <ul class="facts"><li>ポップアップするサブパネルを備えた<b>Front Panel</b>。</li><li>macOSにSpacesが登場するずっと前からあった、4つの<b>ワークスペース</b>。</li><li>藤色とグレーの<b>dtwm</b>ウィンドウフレーム。</li><li>紫のデスクトップに敷き詰められた、Solarisの太陽。</li></ul>
+      <h2>RetroMacでは</h2>
+      <ul class="facts"><li>Front PanelはSolaris 8のスクリーンショットから、ピクセル単位で寸法を採っています。時計、日付、CPU/ディスクメーターは実際の値を表示します。</li><li>どのコントロールも本物のMacアプリ、フォルダ、設定を開きます。ポインタを重ねると、何が開くかを確認できます。サブパネルの<b>Install Icon</b>にアプリをドロップすれば、自分のアプリを追加できます。</li><li>ワークスペースはMission Controlを開き、<b>Exit</b>でテーマがオフになります。</li></ul>
+      <div class="dyk"><h3>&#9432;&nbsp; ご存じでしたか&hellip;</h3><div class="item"><b>ついにオープンソースに。</b> CDEは、Unixの時代がとうに過ぎた2012年に、オープンソースとして公開されました。</div><div class="item"><b>名前の付いたワークスペース。</b> CDEの4つのワークスペースは「One」「Two」「Three」「Four」と呼ばれ、名前を変更することもできました。</div><div class="item"><b>ログアウトではなく、ロック。</b> Front Panelの南京錠は、スクリーンセーバーを動かしたまま画面をロックしました。</div></div>
+      <footer>
+        RetroMac &middot; コンピューターの歴史を形づくったデスクトップたちへのラブレター。<br>
+        アップデートとソースコードはGitHubで公開しています： <a href="https://github.com/klotzbrocken/RetroMac">github.com/klotzbrocken/RetroMac</a>
+      </footer>
+    </div>
+  </div>
+</body></html>

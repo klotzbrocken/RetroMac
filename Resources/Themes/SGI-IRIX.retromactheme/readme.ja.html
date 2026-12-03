@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SGI IRIX</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; }
+  body { background:#1c2530; font-family:"Helvetica Neue",Helvetica,Arial, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; color:#1a1a1a; -webkit-font-smoothing:antialiased; padding:22px 18px 40px; }
+  .win { max-width:640px; margin:0 auto; background:#c8c4bc; border:2px solid #6a6a6a; box-shadow:0 10px 34px rgba(0,0,0,.38);  }
+  .titlebar { background:linear-gradient(#7a5aa0,#3a2a5a);color:#fff;padding:5px 10px;font-size:13px;font-weight:700; }
+  .tb-dot { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+  .body { padding:22px 26px 26px; }
+  .hero { display:flex; align-items:center; gap:18px; margin-bottom:14px; }
+  .hero img { width:66px; height:66px; image-rendering:-webkit-optimize-contrast; border:1px solid #6a6a6a; }
+  .hero h1 { margin:0; font-size:29px; font-weight:700; letter-spacing:-.4px; color:#1a2a2a; }
+  .hero .sub { margin:3px 0 0; font-size:13px; color:#3a4a4a; font-weight:600; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:1.1px; color:#1e5a5a; margin:22px 0 8px; padding-bottom:5px; border-bottom:1px solid #9a9a92; }
+  p { font-size:14px; line-height:1.55; margin:0 0 11px; }
+  .facts { list-style:none; margin:0; padding:0; }
+  .facts li { font-size:13px; line-height:1.5; padding:4px 0 4px 20px; position:relative; }
+  .facts li::before { content:"\25AA"; position:absolute; left:3px; top:3px; color:#1e8a8a; font-size:12px; }
+  .dyk { margin:8px 0 4px; padding:14px 16px; background:#dcd8d0; border:1px solid #9a9a92; }
+  .dyk h3 { margin:0 0 9px; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#1e5a5a; }
+  .dyk .item { font-size:13px; line-height:1.5; margin:0 0 10px; }
+  .dyk .item:last-child { margin-bottom:0; }
+  .dyk .item b { font-weight:700; }
+  .quote { font-style:italic; border-left:3px solid #1e8a8a; padding-left:12px; margin:4px 0 0; color:#3a4a4a; font-size:13px; }
+  footer { margin-top:20px; padding-top:12px; border-top:1px solid #9a9a92; font-size:11px; color:#3a4a4a; line-height:1.6; }
+  footer a { color:#0a5a6a; }
+</style></head>
+<body>
+  <div class="win">
+    <div class="titlebar"><span class="tb-title">SGI IRIX</span></div>
+    <div class="body">
+      <div class="hero">
+        <img src="preview.png" alt="SGI IRIX">
+        <div><h1>SGI IRIX</h1><p class="sub">Silicon Graphics &middot; Indigo Magicデスクトップ</p></div>
+      </div>
+      <p>IRIXはSilicon GraphicsのUnixです。そのデスクトップ<b>Indigo Magic</b>（ティール、紫、クロームの配色で、Motifベースの4Dwm上で動作）は、1990年代で最も強力なグラフィックスワークステーションを動かしていました。SGIは<b>OpenGL</b>を生み出し、PCが追いつくずっと前から、そのマシンが3Dの基準を打ち立てていました。</p><p>あの時代に目を見張るようなコンピューターグラフィックスを目にしたなら、その裏にはおそらくSGIのマシンがありました。</p>
+      <h2>ここが特別でした</h2>
+      <ul class="facts"><li>SGIが生み出した3Dグラフィックスの標準、<b>OpenGL</b>のふるさと。</li><li>ティールと紫の<b>Indigo Magic</b>デスクトップと、カラフルなSGIのキューブロゴ。</li><li>映画、科学、CADを支えたワークステーションのパワー。</li><li><b>Nintendo 64</b>のハードウェアを共同開発。</li></ul>
+      <div class="dyk"><h3>&#9432;&nbsp; ご存じでしたか&hellip;</h3><div class="item"><b>『ジュラシック・パーク』と『ターミネーター2』。</b> SGIのマシンが、恐竜たちと液体金属のT-1000をレンダリングしました。<i>ジュラシック・パーク</i>で少女が「It's a Unix system, I know this!」と言う場面には、fsnという実在のIRIX用3Dファイルブラウザが映っています。</div><div class="item"><b>OpenGLはここで生まれました。</b> あらゆるプラットフォームでゲームやCADを支えるグラフィックスAPIは、SGIから始まりました。</div><div class="item"><b>N64の中にも。</b> Silicon Graphicsは、Nintendo 64のグラフィックスハードウェアを共同設計しました。</div></div>
+      <footer>
+        RetroMac &middot; コンピューターの歴史を形づくったデスクトップたちへのラブレター。<br>
+        アップデートとソースコードはGitHubで公開しています： <a href="https://github.com/klotzbrocken/RetroMac">github.com/klotzbrocken/RetroMac</a>
+      </footer>
+    </div>
+  </div>
+</body></html>

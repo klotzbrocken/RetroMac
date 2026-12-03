@@ -27,4 +27,15 @@ final class LocalizationTests: XCTestCase {
     func testMissingTranslationFallsBackToEnglish() {
         XCTAssertEqual(L("A sentence nobody translated"), "A sentence nobody translated")
     }
+
+    func testReadmeInTheLanguageWhenTheThemeHasOne() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try Data().write(to: dir.appendingPathComponent("readme.html"))
+        XCTAssertEqual(ThemeReadmeController.readmeURL(in: dir, language: "ja").lastPathComponent, "readme.html")
+        try Data().write(to: dir.appendingPathComponent("readme.ja.html"))
+        XCTAssertEqual(ThemeReadmeController.readmeURL(in: dir, language: "ja").lastPathComponent, "readme.ja.html")
+        XCTAssertEqual(ThemeReadmeController.readmeURL(in: dir, language: "en").lastPathComponent, "readme.html")
+    }
 }

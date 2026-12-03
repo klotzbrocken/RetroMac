@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OS/2 Warp 4</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; }
+  body { background:#2f4f6f; font-family:"Helvetica Neue","MS Sans Serif",Arial, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; color:#1a1a1a; -webkit-font-smoothing:antialiased; padding:22px 18px 40px; }
+  .win { max-width:640px; margin:0 auto; background:#d4d0c8; border:2px solid #808080; box-shadow:0 10px 34px rgba(0,0,0,.38);  }
+  .titlebar { background:linear-gradient(#1e5a9a,#0a3a72);color:#fff;padding:5px 10px;font-size:13px;font-weight:700; }
+  .tb-dot { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+  .body { padding:22px 26px 26px; }
+  .hero { display:flex; align-items:center; gap:18px; margin-bottom:14px; }
+  .hero img { width:66px; height:66px; image-rendering:-webkit-optimize-contrast; border:1px solid #808080; }
+  .hero h1 { margin:0; font-size:29px; font-weight:700; letter-spacing:-.4px; color:#123; }
+  .hero .sub { margin:3px 0 0; font-size:13px; color:#445; font-weight:600; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:1.1px; color:#1e3a5a; margin:22px 0 8px; padding-bottom:5px; border-bottom:1px solid #a0a0a0; }
+  p { font-size:14px; line-height:1.55; margin:0 0 11px; }
+  .facts { list-style:none; margin:0; padding:0; }
+  .facts li { font-size:13px; line-height:1.5; padding:4px 0 4px 20px; position:relative; }
+  .facts li::before { content:"\25AA"; position:absolute; left:3px; top:3px; color:#1e5a9a; font-size:12px; }
+  .dyk { margin:8px 0 4px; padding:14px 16px; background:#e4e0d8; border:1px solid #a0a0a0; }
+  .dyk h3 { margin:0 0 9px; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#1e3a5a; }
+  .dyk .item { font-size:13px; line-height:1.5; margin:0 0 10px; }
+  .dyk .item:last-child { margin-bottom:0; }
+  .dyk .item b { font-weight:700; }
+  .quote { font-style:italic; border-left:3px solid #1e5a9a; padding-left:12px; margin:4px 0 0; color:#445; font-size:13px; }
+  footer { margin-top:20px; padding-top:12px; border-top:1px solid #a0a0a0; font-size:11px; color:#445; line-height:1.6; }
+  footer a { color:#0a3a72; }
+</style></head>
+<body>
+  <div class="win">
+    <div class="titlebar"><span class="tb-title">OS/2 Warp 4</span></div>
+    <div class="body">
+      <div class="hero">
+        <img src="appIcon.png" alt="OS/2 Warp 4">
+        <div><h1>OS/2 Warp 4</h1><p class="sub">IBM &middot; 1996年（コードネーム「Merlin」）</p></div>
+      </div>
+      <p>OS/2は1987年、DOSの後継を目指すIBMとMicrosoftの共同プロジェクトとして始まりました。しかしMicrosoftは途中で離脱し、Windowsに力を注ぐようになります。IBMは単独で開発を続け、<b>Warp 4</b>（1996年、コードネーム「Merlin」）がその頂点となりました。オブジェクト指向の<b>Workplace Shell</b>、WarpCenter、組み込みのJava、さらには標準搭載の音声認識まで備えていました。</p><p>DOSやWindows 3.xのプログラムも動かすことができ、きわめて安定したマルチタスクのおかげで、デスクトップをめぐる戦いに敗れた後も長く、ATMや銀行のバックオフィスシステムを支え続けました。</p>
+      <h2>ここが特別でした</h2>
+      <ul class="facts"><li><b>Workplace Shell</b>：真の意味でオブジェクト指向のデスクトップ。</li><li>ネイティブのOS/2アプリと並べて、<b>DOSやWindows 3.x</b>のアプリも実行。</li><li><b>VoiceType</b>音声認識を内蔵。しかも1996年に。</li><li>とにかく落ちない、プリエンプティブ・マルチタスク。</li></ul>
+      <div class="dyk"><h3>&#9432;&nbsp; ご存じでしたか&hellip;</h3><div class="item"><b>1996年に、コンピューターと会話。</b> Warp 4にはVoiceTypeが付属し、声で口述筆記をしたりシステムを操作したりできました。ほかで一般的になる何年も前のことです。</div><div class="item"><b>業界を塗り替えた提携。</b> OS/2はIBMとMicrosoftの協力から生まれました。両社が袂を分かったとき、MicrosoftはそのアイデアをWindows NTへと持ち込みました。</div><div class="item"><b>人知れず、あらゆる場所に。</b> 1996年以降も長く、OS/2はその信頼性を買われ、ATMや券売機、銀行の支店の中で静かに動き続けました。</div></div>
+      <footer>
+        RetroMac &middot; コンピューターの歴史を形づくったデスクトップたちへのラブレター。<br>
+        アップデートとソースコードはGitHubで公開しています： <a href="https://github.com/klotzbrocken/RetroMac">github.com/klotzbrocken/RetroMac</a>
+      </footer>
+    </div>
+  </div>
+</body></html>

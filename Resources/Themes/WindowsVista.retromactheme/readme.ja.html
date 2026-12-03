@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windows Vista</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; }
+  body { background:#1b3a5b; font-family:"Segoe UI","Helvetica Neue",Arial,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif; color:#152535; -webkit-font-smoothing:antialiased; padding:22px 18px 40px; }
+  .win { max-width:640px; margin:0 auto; background:#eef4fb; border:1px solid #7fa8d8; border-radius:8px; box-shadow:0 10px 34px rgba(0,0,0,.38); border-radius:8px; overflow:hidden; }
+  .titlebar { background:linear-gradient(#eaf3fc,#bcd8f2);color:#123;padding:8px 12px;font-size:13px;font-weight:600;border-bottom:1px solid #9cc0e6; }
+  .tb-dot { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+  .body { padding:22px 26px 26px; }
+  .hero { display:flex; align-items:center; gap:18px; margin-bottom:14px; }
+  .hero img { width:66px; height:66px; image-rendering:-webkit-optimize-contrast; border-radius:10px; }
+  .hero h1 { margin:0; font-size:29px; font-weight:700; letter-spacing:-.4px; color:#12365e; }
+  .hero .sub { margin:3px 0 0; font-size:13px; color:#4a5a6a; font-weight:600; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:1.1px; color:#1e5aa0; margin:22px 0 8px; padding-bottom:5px; border-bottom:1px solid #bcd2ea; }
+  p { font-size:14px; line-height:1.55; margin:0 0 11px; }
+  .facts { list-style:none; margin:0; padding:0; }
+  .facts li { font-size:13px; line-height:1.5; padding:4px 0 4px 20px; position:relative; }
+  .facts li::before { content:"\25AA"; position:absolute; left:3px; top:3px; color:#2a7fd0; font-size:12px; }
+  .dyk { margin:8px 0 4px; padding:14px 16px; background:#e0edfb; border:1px solid #b6d2ee; border-radius:6px; }
+  .dyk h3 { margin:0 0 9px; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#1e5aa0; }
+  .dyk .item { font-size:13px; line-height:1.5; margin:0 0 10px; }
+  .dyk .item:last-child { margin-bottom:0; }
+  .dyk .item b { font-weight:700; }
+  .quote { font-style:italic; border-left:3px solid #2a7fd0; padding-left:12px; margin:4px 0 0; color:#4a5a6a; font-size:13px; }
+  footer { margin-top:20px; padding-top:12px; border-top:1px solid #bcd2ea; font-size:11px; color:#4a5a6a; line-height:1.6; }
+  footer a { color:#1560b0; }
+</style></head>
+<body>
+  <div class="win">
+    <div class="titlebar"><span class="tb-title">Windows Vista</span></div>
+    <div class="body">
+      <div class="hero">
+        <img src="appIcon.png" alt="Windows Vista">
+        <div><h1>Windows Vista</h1><p class="sub">Microsoft &middot; 2007</p></div>
+      </div>
+      <p>Windows Vista（2007年）は、5年にわたるXPの時代を経た、Microsoftの大きな飛躍でした。半透明の<b>Aero</b>グラスの外観、丸い「Start」オーブを備えた黒いガラスのタスクバー、そして「Start」メニューに直接組み込まれた検索をもたらしました。</p><p>画面の右側には<b>「Sidebar」</b>があり、時計、カレンダー、CPUメーター、メモといった小さなガジェットが縦に並んでいました。Vistaは当時のPCに高い性能を求め、その評判は最後まで回復しませんでした。それでも、人々がWindows 7で気に入った点の多くは、ここから始まったのです。</p>
+      <h2>ここが特別でした</h2>
+      <ul class="facts"><li><b>Aero</b>グラス：半透明で光を帯びたウインドウ枠。</li><li>デスクトップガジェットを並べる<b>「Sidebar」</b>。</li><li>丸い「Start」オーブと<b>「Start Search」</b>。</li><li>Flip 3D、タスクバーのライブサムネイル、そしてAuroraの壁紙。</li></ul>
+      <h2>RetroMacでは</h2>
+      <ul class="facts"><li>右端の「Sidebar」：時計、カレンダー、そしてMacの実際の数値を表示するCPUとメモリのメーター。上部の<b>+</b>で、各ガジェットの表示と非表示を切り替えられます。</li><li>AuroraからUltimateのオーブまで、Vistaの壁紙を8種類。</li><li>アイコンはLuximozによるWindows Vistaアイコンパックのものです。</li></ul>
+      <div class="dyk"><h3>&#9432;&nbsp; ご存じでしたか&hellip;</h3><div class="item"><b>Longhorn。</b>VistaはLonghornというコードネームのもとで何年も開発が続き、計画されていたものの多くが途中で削られたり、作り直されたりしました。</div><div class="item"><b>「Cancel or allow?」</b>User Account Controlがあまりに頻繁に確認を求めるので、Appleはそれを題材に「Get a Mac」の広告を作りました。</div><div class="item"><b>動く壁紙。</b>Vista UltimateのDreamSceneでは、ビデオをデスクトップの背景として再生できました。</div></div>
+      <footer>
+        RetroMac &middot; コンピューターの歴史を形づくったデスクトップたちへのラブレター。<br>
+        アップデートとソースコードはGitHubで： <a href="https://github.com/klotzbrocken/RetroMac">github.com/klotzbrocken/RetroMac</a>
+      </footer>
+    </div>
+  </div>
+</body></html>

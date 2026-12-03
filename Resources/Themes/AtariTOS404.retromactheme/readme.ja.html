@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atari TOS 4.04</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; }
+  body { background:#9EBEFF; font-family:"Lucida Grande","Lucida Sans","Helvetica Neue",Arial,sans-serif, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; color:#111; -webkit-font-smoothing:antialiased; padding:22px 18px 40px; }
+  .win { max-width:640px; margin:0 auto; background:#FFFFFF; border:1px solid #000; box-shadow:0 10px 34px rgba(0,0,0,.3); }
+  .titlebar { background:#CFCFCF; color:#000; text-align:center; padding:6px 12px; font-family:Menlo,Monaco,monospace; font-size:14px; border-bottom:1px solid #000; }
+  .body { padding:22px 26px 26px; }
+  .hero { display:flex; align-items:center; gap:18px; margin-bottom:14px; }
+  .hero img { width:66px; height:66px; image-rendering:pixelated; }
+  .hero h1 { margin:0; font-size:29px; font-weight:700; letter-spacing:-.4px; }
+  .hero .sub { margin:3px 0 0; font-size:13px; color:#444; font-weight:600; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:1.1px; margin:22px 0 8px; padding-bottom:5px; border-bottom:1px solid #000; }
+  p { font-size:14px; line-height:1.55; margin:0 0 11px; }
+  .facts { list-style:none; margin:0; padding:0; }
+  .facts li { font-size:13px; line-height:1.5; padding:4px 0 4px 20px; position:relative; }
+  .facts li::before { content:"\25AA"; position:absolute; left:3px; top:3px; font-size:12px; }
+  .dyk { margin:8px 0 4px; padding:14px 16px; background:#CFCFCF; border:3px solid #000; }
+  .dyk h3 { margin:0 0 9px; font-size:12px; text-transform:uppercase; letter-spacing:1px; }
+  .dyk .item { font-size:13px; line-height:1.5; margin:0 0 10px; }
+  .dyk .item:last-child { margin-bottom:0; }
+  footer { margin-top:20px; padding-top:12px; border-top:1px solid #000; font-size:11px; color:#444; line-height:1.6; }
+</style></head>
+<body>
+  <div class="win">
+    <div class="titlebar">D:\README.TXT</div>
+    <div class="body">
+      <div class="hero">
+        <img src="appIcon.png" alt="Atari TOS 4.04">
+        <div><h1>Atari TOS 4.04</h1><p class="sub">Atari Corporation &middot; 1993</p></div>
+      </div>
+      <p><b>Falcon030</b>はAtari最後のコンピュータです。16 MHzの68030にサウンド用のDSPを積み、1992年から販売されました。OSの<b>TOS 4</b>はROMに収められていたので、電源を入れて1秒後にはデスクトップが現れました。バージョン4.04は、Atariが出荷した最後のビルドです。</p>
+      <p>デスクトップは、Digital Researchが1985年に作ったGraphic Environment Manager、<b>GEM</b>です。「Desk」「File」「View」「Options」のメニューバー、色付きのデスクトップに並ぶドライブとゴミ箱、そしてクローズボックス、フルボックス、スクロール矢印、サイズボックスを備えたウインドウ。Falconではカラーになり、Language Diskに新しいアイコンセットが収められていました。</p>
+      <h2>RetroMacでは</h2>
+      <ul class="facts">
+        <li>GEMと同じく、メニューはポインタがタイトルに触れると開きます。Finderのウインドウを含め、Macのアプリが前面にあるときはそのアプリのメニューに戻り、デスクトップをクリックするとGEMのメニューが戻ります。</li>
+        <li><b>SYSTEM</b>（C）は起動ディスクで、Finderで開きます。<b>APPS</b>（D）はRetroMac独自の追加で、すべてのMacアプリが入ったドライブです。アイコンでもテキストでも表示でき、名前、日付、サイズ、種類で並べ替えられます。「File &rsaquo; Locate Application」でほかの場所のアプリも追加できます。</li>
+        <li>名前の前の小さなひし形は、そのアプリが起動中であることを示します。「Desk」メニューには起動中のプログラムが最後に使った順に並び、クリックすると手前に出ます。しまったウインドウもここに入ります。</li>
+        <li><b>TRASH</b>はMacのゴミ箱そのものなので、捨てたものは元に戻せます。固定したアプリをドロップしても、消えるのはそこにあるアイコンだけです。</li>
+        <li>「Options &rsaquo; Install Application」を使うか、APPSからアプリをドラッグすると、右端に固定されます。コピーは作られません。「View &rsaquo; Set Color &amp; Style」でデスクトップの色とパターンを変えられます。</li>
+      </ul>
+      <div class="dyk"><h3>ご存じでしたか？</h3>
+        <p class="item">GEMはPCでも動いていましたが、1985年のAppleによる訴訟で、Digital ResearchはPC版を変更せざるを得なくなりました。Atari版は重なり合うウインドウとゴミ箱をそのまま残しました。</p>
+        <p class="item">FalconのアイコンはDESKICON.RSCというリソースファイルに収められていました。どのアイコンにも2枚の絵があり、選択するとゴミ箱はふたを持ち上げ、フォルダは開きます。</p>
+      </div>
+      <footer>640 × 480のTOS 4.04のスクリーンショットから寸法を測り、普通の距離から読めるよう2倍の大きさで描いています。ドライブ、ゴミ箱、プログラムのアイコンは、Falcon030のLanguage DiskにあるDESKICON.RSCのオリジナルです。現在のアプリのアイコンは、その作風で新たに描いたものです。8 × 8と8 × 16のフォントは、EmuTOS（GPL 2以降）のAtari STフォントで、Falcon本来のフォントに近いものです。</footer>
+    </div>
+  </div>
+</body></html>

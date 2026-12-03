@@ -31,9 +31,16 @@ final class ThemeReadmeController: NSObject, WKScriptMessageHandler, WKNavigatio
         return FileManager.default.fileExists(atPath: t.url.appendingPathComponent("readme.html").path)
     }
 
+    /// `readme.ja.html` when RetroMac runs in Japanese and the theme has one, else `readme.html`.
+    static func readmeURL(in themeURL: URL, language: String = AppLanguage.current) -> URL {
+        let local = themeURL.appendingPathComponent("readme.\(language).html")
+        return language != "en" && FileManager.default.fileExists(atPath: local.path)
+            ? local : themeURL.appendingPathComponent("readme.html")
+    }
+
     func showForActiveTheme() {
         guard let theme = ThemeManager.shared.activeTheme else { return }
-        let readme = theme.url.appendingPathComponent("readme.html")
+        let readme = Self.readmeURL(in: theme.url)
         guard FileManager.default.fileExists(atPath: readme.path) else { return }
 
         if window == nil {

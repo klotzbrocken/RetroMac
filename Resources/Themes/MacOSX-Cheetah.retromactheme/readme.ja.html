@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mac OS X</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; }
+  body { background:#5b6b86; font-family:"Lucida Grande","Helvetica Neue",Helvetica,"Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; color:#1c1c22; -webkit-font-smoothing:antialiased; padding:22px 18px 40px; }
+  .win { max-width:640px; margin:0 auto; background:#f3f5f9; border:1px solid #9a9a9a; border-radius:6px 6px 0 0; box-shadow:0 10px 34px rgba(0,0,0,.38); overflow:hidden; }
+  /* 10.0's title bar, as AquaChrome draws it: the #CBCBCB edge, 21 rows of pinstripes, #919191 under. */
+  .titlebar { position:relative; height:23px; background:linear-gradient(to bottom,#cbcbcb 0px 1px,#ffffff 1px 2px,#ffffff 2px 3px,#f4f4f4 3px 4px,#eeeeee 4px 5px,#f4f4f4 5px 6px,#fefefe 6px 7px,#f3f3f3 7px 8px,#ededed 8px 9px,#f2f2f2 9px 10px,#fdfdfd 10px 11px,#f1f1f1 11px 12px,#ebebeb 12px 13px,#f0f0f0 13px 14px,#f9f9f9 14px 15px,#ededed 15px 16px,#e6e6e6 16px 17px,#e9e9e9 17px 18px,#f2f2f2 18px 19px,#e7e7e7 19px 20px,#e0e0e0 20px 21px,#e4e4e4 21px 22px); border-bottom:1px solid #919191; color:#000; font-size:13px; font-weight:400; line-height:22px; text-align:center; }
+  .tb-dot { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+  .body { padding:22px 26px 26px; }
+  .hero { display:flex; align-items:center; gap:18px; margin-bottom:14px; }
+  .hero img { width:66px; height:66px; image-rendering:-webkit-optimize-contrast; border-radius:14px; }
+  .hero h1 { margin:0; font-size:29px; font-weight:700; letter-spacing:-.4px; color:#20304a; }
+  .hero .sub { margin:3px 0 0; font-size:13px; color:#5a6070; font-weight:600; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:1.1px; color:#33506a; margin:22px 0 8px; padding-bottom:5px; border-bottom:1px solid #bcc6d6; }
+  p { font-size:14px; line-height:1.55; margin:0 0 11px; }
+  .facts { list-style:none; margin:0; padding:0; }
+  .facts li { font-size:13px; line-height:1.5; padding:4px 0 4px 20px; position:relative; }
+  .facts li::before { content:"\25AA"; position:absolute; left:3px; top:3px; color:#3a78c8; font-size:12px; }
+  .dyk { margin:8px 0 4px; padding:14px 16px; background:#e7eef8; border:1px solid #bcccE0; border-radius:6px; }
+  .dyk h3 { margin:0 0 9px; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#33506a; }
+  .dyk .item { font-size:13px; line-height:1.5; margin:0 0 10px; }
+  .dyk .item:last-child { margin-bottom:0; }
+  .dyk .item b { font-weight:700; }
+  .quote { font-style:italic; border-left:3px solid #3a78c8; padding-left:12px; margin:4px 0 0; color:#5a6070; font-size:13px; }
+  footer { margin-top:20px; padding-top:12px; border-top:1px solid #bcc6d6; font-size:11px; color:#5a6070; line-height:1.6; }
+  footer a { color:#1a5fbf; }
+</style></head>
+<body>
+  <div class="win">
+    <div class="titlebar"><span class="tb-title">Mac OS X</span></div>
+    <div class="body">
+      <div class="hero">
+        <img src="appIcon.png" alt="Mac OS X">
+        <div><h1>Mac OS X</h1><p class="sub">Apple &middot; 10.0「Cheetah」、2001年3月</p></div>
+      </div>
+      <p>Mac OS X 10.0（社内名「Cheetah」）は2001年3月に発売され、現代の Mac のすべてはここから始まりました。このとき登場したのが <b>Aqua</b> です。つややかなピンストライプ、青く脈打つデフォルトボタン、半透明のメニュー、Genie エフェクトによる最小化、そして拡大する Dock。</p><p>キャンディのような外観の下は Unix でした。Darwin コア（BSD と Mach カーネル）は、Apple が1997年に買収した NeXTSTEP からそのまま受け継いだものです。</p>
+      <h2>ここが特別でした</h2>
+      <ul class="facts"><li><b>Aqua</b>：思わずなめたくなる「lickable」なつややかなボタン、ピンストライプ、脈打つデフォルトボタン。</li><li>拡大する <b>Dock</b> と、<b>Genie</b> による最小化アニメーション。</li><li>メモリ保護と真のマルチタスクを備えた、本物の <b>Unix</b> 基盤（Darwin）。</li><li>大型ネコ科動物の名を冠したリリースの第1弾。</li></ul>
+      <div class="dyk"><h3>&#9432;&nbsp; ご存じでしたか&hellip;</h3><div class="item"><b>なめたくなるほど。</b>Aqua のキャンディカラーのボタンについて、Steve Jobs はこう語りました。<div class="quote">「画面上のボタンを、思わずなめたくなるほど美しく作りました。」</div></div><div class="item"><b>中身は NeXT。</b>OS X は NeXTSTEP の直系の子孫です。Dock も Cocoa フレームワークも、クラス名の接頭辞「NS」も、Apple が NeXT を買収して Jobs が復帰したときに一緒にやってきました。</div><div class="item"><b>遅くても、転換点。</b>10.0 は2001年のハードウェアではひどく重いものでした。同じ年に出た無償の 10.1 アップデートで実用的になり、以後この系譜が後戻りすることはありませんでした。</div></div>
+      <footer>
+        RetroMac &middot; コンピューターの歴史を形づくったデスクトップたちへのラブレター。<br>
+        アップデートとソースコードは GitHub で公開しています：<a href="https://github.com/klotzbrocken/RetroMac">github.com/klotzbrocken/RetroMac</a>
+      </footer>
+    </div>
+  </div>
+</body></html>

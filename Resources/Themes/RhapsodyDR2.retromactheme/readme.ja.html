@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rhapsody DR2</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; }
+  body { background:#666699; font-family:"Helvetica Neue","Helvetica",sans-serif, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; color:#1c1c2c; -webkit-font-smoothing:antialiased; padding:22px 18px 40px; }
+  .win { max-width:640px; margin:0 auto; background:#fff; border:1px solid #000; box-shadow:2px 2px 0 #333, 0 10px 34px rgba(0,0,0,.35); overflow:hidden; }
+  .titlebar { background:repeating-linear-gradient(#dddddd 0 1px,#bbbbbb 1px 2px); padding:4px 12px; text-align:center; border-bottom:1px solid #000; }
+  .tb-title { background:#dddddd; padding:0 8px; font-size:12px; font-weight:700; }
+  .body { padding:22px 26px 26px; }
+  .hero { display:flex; align-items:center; gap:18px; margin-bottom:14px; }
+  .hero img { width:66px; height:66px; image-rendering:pixelated; }
+  .hero h1 { margin:0; font-size:29px; font-weight:700; letter-spacing:-.4px; color:#333366; }
+  .hero .sub { margin:3px 0 0; font-size:13px; color:#555577; font-weight:600; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:1.1px; color:#555577; margin:22px 0 8px; padding-bottom:5px; border-bottom:1px solid #ccccdd; }
+  p { font-size:14px; line-height:1.55; margin:0 0 11px; }
+  .facts { list-style:none; margin:0; padding:0; }
+  .facts li { font-size:13px; line-height:1.5; padding:4px 0 4px 20px; position:relative; }
+  .facts li::before { content:"\25AA"; position:absolute; left:3px; top:3px; color:#666699; font-size:12px; }
+  .dyk { margin:8px 0 4px; padding:14px 16px; background:#eeeef6; border:1px solid #ccccdd; }
+  .dyk h3 { margin:0 0 9px; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#555577; }
+  .dyk .item { font-size:13px; line-height:1.5; margin:0 0 10px; }
+  .dyk .item:last-child { margin-bottom:0; }
+  footer { margin-top:20px; padding-top:12px; border-top:1px solid #ccccdd; font-size:11px; color:#555577; line-height:1.6; }
+  footer a { color:#333366; }
+</style></head>
+<body>
+  <div class="win">
+    <div class="titlebar"><span class="tb-title">Rhapsody</span></div>
+    <div class="body">
+      <div class="hero">
+        <img src="appIcon.png" alt="Rhapsody DR2">
+        <div><h1>Rhapsody DR2</h1><p class="sub">Apple Computer &middot; 1998</p></div>
+      </div>
+      <p>1996年末にAppleがNeXTを買収したあと、新しいMac OSになるはずだったのが<b>Rhapsody</b>です。中身はNeXTのOPENSTEPで、外観はMac OS 8のPlatinumをまとっていました。<b>Developer Release 2</b>は1998年に、PowerPC MacとIntel PC向けに登場しました。デスクトップはNeXTの<b>Workspace Manager</b>で、右上にディスク、ホームフォルダ、Applications、その下にいくつかのプログラム、隅にゴミ箱、そしてメニューバーの右端に起動中のプログラムのメニューがあります。</p>
+      <p>Rhapsodyが製品として出たのは一度だけ、1999年のMac OS X Server 1.0としてでした。その部品はMac OS Xの中で生き続けました。</p>
+      <h2>RetroMacでは</h2>
+      <ul class="facts">
+        <li>右上のApplicationsを開くと、Macにあるすべてのプログラムの一覧が出ます。ダブルクリックで起動します。</li>
+        <li>ディスク、ホームフォルダ、ゴミ箱は、お使いのMacの本物です。MailViewer、TextEdit、Preferencesからは、メール、テキストエディット、システム設定が起動します。</li>
+        <li>メニューバー右端のメニューには起動中のプログラムが並びます。選ぶと手前に出せるほか、隠すこともできます。</li>
+        <li>リンゴをクリックするとDR2のアップルメニューが開きます。Optionキーを押しながらクリックすると、再起動、システム終了、強制終了のある、お使いのMac本来のメニューが開きます。</li>
+        <li>Dockはありません。Rhapsodyにはなかったからです。</li>
+      </ul>
+      <div class="dyk"><h3>&#9432;&nbsp; ご存じでしたか&hellip;</h3><div class="item"><b>Yellow BoxとBlue Box。</b>Rhapsodyは、新しいプログラムをNeXTのフレームワークであるYellow Boxで、古いMacのプログラムをBlue Boxで動かしました。Yellow BoxはCocoaに、Blue BoxはMac OS XのClassicになりました。</div><div class="item"><b>作曲家たち。</b>新しいMac OSを目指したAppleの以前の試みはCoplandとGershwinで、どちらもアメリカの作曲家にちなんだ名前です。Gershwinの最も有名な曲は「Rhapsody in Blue」です。</div></div>
+      <footer>
+        アイコンはDR2の実際の画面から切り出したものです。Office、ChatGPT、Claude、現在のAppleアプリのアイコンはRetroMacのクラシックセットから。<br>
+        RetroMac &middot; コンピューターの歴史を形づくったデスクトップたちへのラブレター。<br>
+        アップデートとソースコードはGitHubで：<a href="https://github.com/klotzbrocken/RetroMac">github.com/klotzbrocken/RetroMac</a>
+      </footer>
+    </div>
+  </div>
+</body></html>

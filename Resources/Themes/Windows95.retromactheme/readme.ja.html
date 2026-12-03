@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windows 95</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; }
+  body { background:transparent; font-family:"Tahoma","MS Sans Serif","Helvetica Neue","Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif; color:#000; -webkit-font-smoothing:antialiased; margin:0; padding:0; }
+  .win { width:100%; min-height:100vh; margin:0; background:#c0c0c0; border-top:2px solid #fff;border-left:2px solid #fff;border-right:2px solid #808080;border-bottom:2px solid #808080; box-shadow:none; }
+  .titlebar { background:#000080;color:#fff;padding:3px 3px 3px 4px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:5px;user-select:none; }
+  .titlebar .tb-ico { width:16px; height:16px; image-rendering:-webkit-optimize-contrast; }
+  .titlebar .tb-title { flex:1; }
+  .tb-btns { display:flex; gap:2px; }
+  .tb-btn { width:16px; height:14px; background:#c0c0c0; border-top:1px solid #fff;border-left:1px solid #fff;border-right:1px solid #404040;border-bottom:1px solid #404040; box-shadow:inset 1px 1px 0 #dfdfdf, inset -1px -1px 0 #808080; display:flex;align-items:center;justify-content:center; padding:0; cursor:default; }
+  .tb-btn:active { border-top:1px solid #404040;border-left:1px solid #404040;border-right:1px solid #fff;border-bottom:1px solid #fff; box-shadow:inset 1px 1px 0 #808080; }
+  .tb-btn svg { display:block; }
+  .body { padding:22px 26px 26px; }
+  .hero { display:flex; align-items:center; gap:18px; margin-bottom:14px; }
+  .hero img { width:66px; height:66px; image-rendering:-webkit-optimize-contrast; border:2px solid #808080; }
+  .hero h1 { margin:0; font-size:29px; font-weight:700; letter-spacing:-.4px; color:#000; }
+  .hero .sub { margin:3px 0 0; font-size:13px; color:#333; font-weight:600; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:1.1px; color:#000080; margin:22px 0 8px; padding-bottom:5px; border-bottom:1px solid #808080; }
+  p { font-size:14px; line-height:1.55; margin:0 0 11px; }
+  .facts { list-style:none; margin:0; padding:0; }
+  .facts li { font-size:13px; line-height:1.5; padding:4px 0 4px 20px; position:relative; }
+  .facts li::before { content:"\25AA"; position:absolute; left:3px; top:3px; color:#000080; font-size:12px; }
+  .dyk { margin:8px 0 4px; padding:14px 16px; background:#cfcfcf; border-top:2px solid #808080;border-left:2px solid #808080;border-right:2px solid #fff;border-bottom:2px solid #fff; }
+  .dyk h3 { margin:0 0 9px; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#000080; }
+  .dyk .item { font-size:13px; line-height:1.5; margin:0 0 10px; }
+  .dyk .item:last-child { margin-bottom:0; }
+  .dyk .item b { font-weight:700; }
+  footer { margin-top:20px; padding-top:12px; border-top:1px solid #808080; font-size:11px; color:#333; line-height:1.6; }
+  footer a { color:#000080; }
+</style></head>
+<body>
+  <div class="win">
+    <div class="titlebar">
+      <img class="tb-ico" src="appIcon.png" alt="">
+      <span class="tb-title">Windows 95</span>
+      <span class="tb-btns">
+        <button class="tb-btn" aria-label="最小化"><svg width="8" height="8" viewBox="0 0 8 8"><rect x="1" y="6" width="6" height="1.5" fill="#000"/></svg></button>
+        <button class="tb-btn" aria-label="最大化"><svg width="9" height="9" viewBox="0 0 9 9"><rect x="0.5" y="0.5" width="8" height="8" fill="none" stroke="#000" stroke-width="1"/><rect x="0.5" y="0.5" width="8" height="2" fill="#000"/></svg></button>
+        <button class="tb-btn" id="tbClose" data-readme-close aria-label="閉じる"><svg width="8" height="8" viewBox="0 0 8 8"><path d="M1 1 L7 7 M7 1 L1 7" stroke="#000" stroke-width="1.3"/></svg></button>
+      </span>
+    </div>
+    <div class="body">
+      <div class="hero">
+        <img src="appIcon.png" alt="Windows 95">
+        <div><h1>Windows 95</h1><p class="sub">Microsoft &middot; 1995年8月24日</p></div>
+      </div>
+      <p>Windows 95は、その後25年にわたるデスクトップの形を決めたリリースです。<b>「Start」ボタン</b>、<b>タスクバー</b>、<b>「Recycle Bin」</b>、そしてグレーの立体的な枠と濃紺一色のタイトルバーを持つウインドウ。MS-DOSと、プリエンプティブ・マルチタスクの32ビットシェルを、ひとつの一般向けシステムに融合させました。</p>
+      <p>さらに<b>Plug and Play</b>と<b>長いファイル名</b>（8.3形式よ、さようなら）をもたらし、その発売はオペレーティングシステムをポップカルチャーの一大イベントに変えるほどの規模でした。</p>
+      <h2>ここが特別でした</h2>
+      <ul class="facts"><li><b>「Start」メニュー</b>と<b>タスクバー</b>：今もあらゆるデスクトップが手本にしている型です。</li><li><b>Plug and Play</b>対応のハードウェアと<b>長いファイル名</b>。</li><li>MS-DOSの上で動く32ビットシェル。<b>「Recycle Bin」</b>と「My Computer」を備えていました。</li><li>グレーの立体的なウインドウ枠と、濃紺一色のタイトルバー。</li></ul>
+      <div class="dyk"><h3>&#9432;&nbsp; ご存じでしたか&hellip;</h3><div class="item"><b>真夜中の発売。</b>1995年8月24日、人々はオペレーティングシステムを買うために、真夜中の店の前に行列を作りました。それまでほとんど例のない出来事です。</div><div class="item"><b>「Start」ボタンのためのロックアンセム。</b>Microsoftは発売キャンペーンのためにThe Rolling Stonesの「Start Me Up」の使用権を取得し、真新しい「Start」ボタンを軸にキャンペーンを組み立てました。</div><div class="item"><b>CDに隠されたもの。</b>Windows 95のCD-ROMには「Fun Stuff」フォルダがひっそり収められていました。中身は音楽トラックと、Weezerの「Buddy Holly」のミュージックビデオです。</div></div>
+      <footer>
+        RetroMac &middot; コンピューターの歴史を形づくったデスクトップたちへのラブレター。<br>
+        アップデートとソースコードはGitHubで： <a href="https://github.com/klotzbrocken/RetroMac">github.com/klotzbrocken/RetroMac</a>
+      </footer>
+    </div>
+  </div>
+  <script>
+    document.getElementById('tbClose').addEventListener('click', function(){
+      try { window.webkit.messageHandlers.readmeClose.postMessage(1); } catch(e) {}
+    });
+  </script>
+</body></html>

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeXTSTEP</title>
+<style>
+  :root {
+    --face: #a8a8a8; --dark: #555555; --darker: #3d3e45; --light: #ffffff;
+    --violet: #909098; --ink: #111111;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #7c7c8a;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    padding: 22px 18px 40px;
+  }
+  /* Chiseled NeXT "window" card: white top+left, dark bottom+right. */
+  .win {
+    max-width: 640px; margin: 0 auto;
+    background: var(--face);
+    border-top: 2px solid var(--light); border-left: 2px solid var(--light);
+    border-right: 2px solid var(--darker); border-bottom: 2px solid var(--darker);
+    box-shadow: 0 10px 34px rgba(0,0,0,.4);
+  }
+  .titlebar {
+    background: #000; color: #fff; text-align: center;
+    font-weight: 700; font-size: 13px; letter-spacing: .3px;
+    padding: 5px 0; border-bottom: 2px solid var(--darker);
+  }
+  .body { padding: 22px 26px 26px; }
+  .hero { display: flex; align-items: center; gap: 18px; margin-bottom: 14px; }
+  .hero img {
+    width: 66px; height: 66px; image-rendering: -webkit-optimize-contrast;
+    border-top: 1px solid var(--light); border-left: 1px solid var(--light);
+    border-right: 1px solid var(--darker); border-bottom: 1px solid var(--darker);
+  }
+  .hero h1 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -.5px; }
+  .hero .sub { margin: 3px 0 0; font-size: 13px; color: #33333a; font-weight: 600; }
+  h2 {
+    font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px;
+    color: #2a2a30; margin: 22px 0 8px; padding-bottom: 5px;
+    border-bottom: 1px solid var(--dark);
+  }
+  p { font-size: 14px; line-height: 1.55; margin: 0 0 11px; }
+  .facts { list-style: none; margin: 0; padding: 0; }
+  .facts li {
+    font-size: 13px; line-height: 1.5; padding: 4px 0 4px 20px; position: relative;
+  }
+  .facts li::before {
+    content: "\25AA"; position: absolute; left: 3px; top: 3px; color: var(--darker); font-size: 12px;
+  }
+  /* "Did you know" — a recessed panel (inverted chisel). */
+  .dyk {
+    margin: 8px 0 4px; padding: 14px 16px;
+    background: #b6b6be;
+    border-top: 2px solid var(--darker); border-left: 2px solid var(--darker);
+    border-right: 2px solid var(--light); border-bottom: 2px solid var(--light);
+  }
+  .dyk h3 {
+    margin: 0 0 9px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px;
+    color: #1a1a20;
+  }
+  .dyk .item { font-size: 13px; line-height: 1.5; margin: 0 0 10px; }
+  .dyk .item:last-child { margin-bottom: 0; }
+  .dyk .item b { font-weight: 700; }
+  .quote {
+    font-style: italic; border-left: 3px solid var(--darker); padding-left: 12px;
+    margin: 4px 0 0; color: #26262c; font-size: 13px;
+  }
+  footer {
+    margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--dark);
+    font-size: 11px; color: #33333a; line-height: 1.6;
+  }
+  footer a { color: #1c1c50; }
+  @media (prefers-color-scheme: dark) { body { background: #55555c; } }
+</style>
+</head>
+<body>
+  <div class="win">
+    <div class="titlebar">NeXTSTEP</div>
+    <div class="body">
+      <div class="hero">
+        <img src="icons/nx_workspace.png" alt="NeXT">
+        <div>
+          <h1>NeXTSTEP</h1>
+          <p class="sub">NeXT, Inc. &middot; 1989年9月 1.0リリース</p>
+        </div>
+      </div>
+
+      <p>1985年にAppleを去ったSteve Jobsは、高等教育向けのワークステーションを作るためにNeXTを
+         設立しました。そのOSがNeXTSTEPです。Unixのコア（BSDを載せたMachマイクロカーネル）を、
+         当時最も先進的なオブジェクト指向のデスクトップで包み、Display PostScriptによって
+         くっきりとした4階調のグレーで画面に描きました。</p>
+
+      <p>開発ツールのInterface BuilderとProject Builderは、AppKitフレームワークを使って
+         Objective&#8209;Cで書かれており、小さなチームでもオブジェクトをドラッグして組み合わせるだけで
+         本格的なアプリケーションを作れました。このツール群こそ、今日の
+         XcodeとCocoaの直接の祖先です。</p>
+
+      <h2>ここが特別でした</h2>
+      <ul class="facts">
+        <li><b>Dock</b>、縦に並ぶアプリケーションメニュー、Workspaceのファイルビューア。このテーマが
+            再現するレイアウトは、すべてここで生まれました。</li>
+        <li>一辺1フィート（約30&nbsp;cm）のマグネシウム製キューブ<b>NeXT Computer</b>（6,500ドル）で動き、のちに
+            より安価な“slab”（板）ことNeXTstationでも動きました。</li>
+        <li>完全なオブジェクト指向で、ネットワーク透過。印刷モデルも
+            画面とまったく同じで、見たままが得られました。</li>
+        <li><b>OpenStep</b>（1994年、Sunと共同）でフレームワークが公開され、GNUstepとNEXTSPACEが今も
+            それを受け継いでいます。</li>
+      </ul>
+
+      <div class="dyk">
+        <h3>&#9432;&nbsp; ご存じでしたか&hellip;</h3>
+        <div class="item"><b>World Wide WebはNeXTの上で生まれました。</b>Tim Berners-Leeは1990年、CERNのNeXT Computerで
+          最初のブラウザとWebサーバを書きました。彼はそのマシンに手書きの
+          ラベルを貼っていました。
+          <div class="quote">「このマシンはサーバです。電源を切らないで!!」</div>
+        </div>
+        <div class="item"><b>DoomとQuakeはNeXTで作られました。</b>id Softwareは、この2つの
+          記念碑的なゲームをNeXTSTEPのワークステーションで開発してから、DOS向けに出荷しました。</div>
+        <div class="item"><b>あなたは毎日NeXTSTEPを使っています。</b>Appleは1997年にNeXTを買収してJobsを
+          呼び戻しました。NeXTSTEPはMac OS Xの、ひいてはmacOSとiOSの土台になりました。だから
+          Appleのフレームワークには今も、<b>NeXTSTEP</b>を表す接頭辞<b>NS</b>の付いたクラスが
+          あふれているのです（NSString、NSObject、&hellip;）。</div>
+      </div>
+
+      <footer>
+        RetroMac &middot; コンピューターの歴史を形づくったデスクトップたちへのラブレター。<br>
+        アップデートとソースコードはGitHubで：
+        <a href="https://github.com/klotzbrocken/RetroMac">github.com/klotzbrocken/RetroMac</a><br>
+        NeXTのアートワークはGPLライセンスのNEXTSPACEプロジェクトによるものです。商標はそれぞれの所有者に帰属します。
+      </footer>
+    </div>
+  </div>
+</body>
+</html>

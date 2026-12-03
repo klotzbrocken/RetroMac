@@ -659,10 +659,10 @@ final class DesktopIconsController {
     /// Right-click on an icon.
     private func showIconMenu(_ v: DesktopIconView, _ event: NSEvent) {
         let menu = NSMenu()
-        menu.addItem(withTitle: "Open", action: #selector(menuOpen(_:)), keyEquivalent: "").representedObject = v
-        menu.addItem(withTitle: "Change Icon…", action: #selector(menuChangeIcon(_:)), keyEquivalent: "").representedObject = v
+        menu.addItem(withTitle: L("Open"), action: #selector(menuOpen(_:)), keyEquivalent: "").representedObject = v
+        menu.addItem(withTitle: L("Change Icon…"), action: #selector(menuChangeIcon(_:)), keyEquivalent: "").representedObject = v
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Remove", action: #selector(menuRemove(_:)), keyEquivalent: "").representedObject = v
+        menu.addItem(withTitle: L("Remove"), action: #selector(menuRemove(_:)), keyEquivalent: "").representedObject = v
         for it in menu.items { it.target = self }
         NSMenu.popUpContextMenu(menu, with: event, for: v)
     }
@@ -670,10 +670,10 @@ final class DesktopIconsController {
     /// Right-click on empty desktop.
     func showDesktopMenu(at event: NSEvent, in view: NSView) {
         let menu = NSMenu()
-        let newItem = menu.addItem(withTitle: "New Shortcut…", action: #selector(menuNewShortcut), keyEquivalent: "")
+        let newItem = menu.addItem(withTitle: L("New Shortcut…"), action: #selector(menuNewShortcut), keyEquivalent: "")
         newItem.target = self
 
-        let wallItem = menu.addItem(withTitle: "Change Wallpaper", action: nil, keyEquivalent: "")
+        let wallItem = menu.addItem(withTitle: L("Change Wallpaper"), action: nil, keyEquivalent: "")
         let wallMenu = NSMenu()
         if let theme = ThemeManager.shared.activeTheme {
             for wp in theme.wallpaperOptions() {
@@ -682,12 +682,12 @@ final class DesktopIconsController {
             }
             if !theme.wallpaperOptions().isEmpty { wallMenu.addItem(.separator()) }
         }
-        let browse = wallMenu.addItem(withTitle: "Browse…", action: #selector(menuBrowseWallpaper), keyEquivalent: "")
+        let browse = wallMenu.addItem(withTitle: L("Browse…"), action: #selector(menuBrowseWallpaper), keyEquivalent: "")
         browse.target = self
         wallItem.submenu = wallMenu
 
         menu.addItem(.separator())
-        let clean = menu.addItem(withTitle: "Clean Up Icons (snap to grid)", action: #selector(menuSnapGrid), keyEquivalent: "")
+        let clean = menu.addItem(withTitle: L("Clean Up Icons (snap to grid)"), action: #selector(menuSnapGrid), keyEquivalent: "")
         clean.target = self
 
         NSMenu.popUpContextMenu(menu, with: event, for: view)

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windows Longhorn 4051</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; }
+  body { background:#4f5456; font-family:"Tahoma","Segoe UI","Helvetica Neue", "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; color:#182838; -webkit-font-smoothing:antialiased; padding:22px 18px 40px; }
+  .win { max-width:640px; margin:0 auto; background:#f6f6f4; border:1px solid #5e615f; border-radius:8px; box-shadow:0 10px 34px rgba(0,0,0,.38); border-radius:8px; overflow:hidden; }
+  .titlebar { background:linear-gradient(to right,#55585a,#b2b4b4 32%,#9c9e9e 60%,#5e605f);color:#fff;padding:7px 12px;font-size:13px;font-weight:700; }
+  .tb-dot { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+  .body { padding:22px 26px 26px; }
+  .hero { display:flex; align-items:center; gap:18px; margin-bottom:14px; }
+  .hero img { width:66px; height:66px; image-rendering:-webkit-optimize-contrast; border-radius:8px; }
+  .hero h1 { margin:0; font-size:29px; font-weight:700; letter-spacing:-.4px; color:#2e3234; }
+  .hero .sub { margin:3px 0 0; font-size:13px; color:#4a5a70; font-weight:600; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:1.1px; color:#5e605f; margin:22px 0 8px; padding-bottom:5px; border-bottom:1px solid #d6d0c0; }
+  p { font-size:14px; line-height:1.55; margin:0 0 11px; }
+  .facts { list-style:none; margin:0; padding:0; }
+  .facts li { font-size:13px; line-height:1.5; padding:4px 0 4px 20px; position:relative; }
+  .facts li::before { content:"\25AA"; position:absolute; left:3px; top:3px; color:#2a7a2a; font-size:12px; }
+  .dyk { margin:8px 0 4px; padding:14px 16px; background:#fef9eb; border:1px solid #f2d7a6; border-radius:6px; }
+  .dyk h3 { margin:0 0 9px; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#5e605f; }
+  .dyk .item { font-size:13px; line-height:1.5; margin:0 0 10px; }
+  .dyk .item:last-child { margin-bottom:0; }
+  .dyk .item b { font-weight:700; }
+  .quote { font-style:italic; border-left:3px solid #2a7a2a; padding-left:12px; margin:4px 0 0; color:#4a5a70; font-size:13px; }
+  footer { margin-top:20px; padding-top:12px; border-top:1px solid #d6d0c0; font-size:11px; color:#4a5a70; line-height:1.6; }
+  footer a { color:#5e605f; }
+</style></head>
+<body>
+  <div class="win">
+    <div class="titlebar"><span class="tb-title">Windows Code Name "Longhorn"</span></div>
+    <div class="body">
+      <div class="hero">
+        <img src="appIcon.png" alt="Windows Longhorn">
+        <div><h1>Longhorn 4051</h1><p class="sub">Microsoft &middot; 2003</p></div>
+      </div>
+      <p>ビルド<b>4051</b>は、Microsoftが2003年10月のProfessional Developers Conferenceで開発者に配布した、XPの次のWindowsのプレビュー版です。外観は<b>Slate</b>。グラファイト色のタイトルバーとタスクバー、旗だけをあしらった暗い色のスタートボタン、クリーム色の列を持つスタートメニュー、そして右端に沿って伸びる<b>Sidebar</b>を備えていました。</p>
+      <p>名前の由来は、Whistler Blackcombスキーリゾートにあるバー、Longhorn Saloonです。Whistler（XP）とBlackcombの間に位置するリリースだったからです。2004年、Microsoftは新しいコードベースでLonghornを作り直し、2007年にWindows Vistaとして発売しました。</p>
+      <h2>RetroMacでは</h2>
+      <ul class="facts">
+        <li>タスクバー、スタートメニュー、トレイはXPと同じように動作します。スタートメニューからはフォルダ、アプリ、System Settingsを開くことができ、最上部の「Internet」と「E-mail」は、お使いのデフォルトのブラウザとメールアプリです。</li>
+        <li>Sidebarは右端に沿って並び、検索、選んだフォルダ（最初は「Pictures」）のスライドショー、Quick Launch、トレイ、時計を表示します。タスクバーはその手前で止まります。右クリックするとタイルを変更したり閉じたりでき、スタートメニューから再び表示できます。</li>
+        <li>隅にあるビルド表記はただの画像で、クリックには反応しません。</li>
+      </ul>
+      <div class="dyk"><h3>&#9432;&nbsp; ご存じでしたか&hellip;</h3><div class="item"><b>3本の柱。</b> 2003年のカンファレンスでは、Avalon（グラフィックス）、Indigo（通信）、WinFS（ストレージ）というLonghornの構想が示されました。AvalonとIndigoはのちにWPFとWCFとしてXPとVista向けに提供されましたが、WinFSが世に出ることはありませんでした。</div><div class="item"><b>ビルドの日付は名前の中に。</b> 4051.idx02.031001-1340は、2003年10月1日の13時40分にコンパイルされました。</div></div>
+      <footer>
+        アイコンとスタートボタンは、4051クライアント自身のリソースから取っています。<br>
+        RetroMac &middot; コンピューターの歴史を形づくったデスクトップたちへのラブレター。<br>
+        アップデートとソースコードはGitHubで公開しています： <a href="https://github.com/klotzbrocken/RetroMac">github.com/klotzbrocken/RetroMac</a>
+      </footer>
+    </div>
+  </div>
+</body></html>

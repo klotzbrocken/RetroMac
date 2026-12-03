@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mac OS X Tiger</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; }
+  body { background:#3a3f4a; font-family:"Lucida Grande","Helvetica Neue",Helvetica,"Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; color:#20242a; -webkit-font-smoothing:antialiased; padding:22px 18px 40px; }
+  .win { max-width:640px; margin:0 auto; background:#eceef2; border:1px solid #9aa0aa; border-radius:8px; box-shadow:0 10px 34px rgba(0,0,0,.38); border-radius:8px; overflow:hidden; }
+  /* Measured 10.6 caption, same numbers as SnowLeopardChrome.swift and the widget CSS. */
+  .titlebar { height:22px;box-sizing:border-box;padding:0 12px;line-height:20px;
+    background:linear-gradient(to bottom,#cfcfcf,#a8a8a8);color:#3f3f3f;
+    font:600 13px 'Lucida Grande',sans-serif;text-align:center;border-bottom:none;
+    text-shadow:0 1px 0 rgba(255,255,255,.7);
+    box-shadow:inset 0 1px 0 #e3e3e3, inset 0 -1px 0 #525252; }
+  .tb-dot { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+  .body { padding:22px 26px 26px; }
+  .hero { display:flex; align-items:center; gap:18px; margin-bottom:14px; }
+  .hero img { width:66px; height:66px; image-rendering:-webkit-optimize-contrast; border-radius:14px; }
+  .hero h1 { margin:0; font-size:29px; font-weight:700; letter-spacing:-.4px; color:#242830; }
+  .hero .sub { margin:3px 0 0; font-size:13px; color:#565b64; font-weight:600; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:1.1px; color:#3a4450; margin:22px 0 8px; padding-bottom:5px; border-bottom:1px solid #c2c6cd; }
+  p { font-size:14px; line-height:1.55; margin:0 0 11px; }
+  .facts { list-style:none; margin:0; padding:0; }
+  .facts li { font-size:13px; line-height:1.5; padding:4px 0 4px 20px; position:relative; }
+  .facts li::before { content:"\25AA"; position:absolute; left:3px; top:3px; color:#4a5a86; font-size:12px; }
+  .dyk { margin:8px 0 4px; padding:14px 16px; background:#e3e6ec; border:1px solid #c2c8d2; border-radius:6px; }
+  .dyk h3 { margin:0 0 9px; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#3a4450; }
+  .dyk .item { font-size:13px; line-height:1.5; margin:0 0 10px; }
+  .dyk .item:last-child { margin-bottom:0; }
+  .dyk .item b { font-weight:700; }
+  .quote { font-style:italic; border-left:3px solid #4a5a86; padding-left:12px; margin:4px 0 0; color:#565b64; font-size:13px; }
+  footer { margin-top:20px; padding-top:12px; border-top:1px solid #c2c6cd; font-size:11px; color:#565b64; line-height:1.6; }
+  footer a { color:#2a5fb0; }
+</style></head>
+<body>
+  <div class="win">
+    <div class="titlebar"><span class="tb-title">Mac OS X Tiger</span></div>
+    <div class="body">
+      <div class="hero">
+        <img src="appIcon.png" alt="Mac OS X Tiger">
+        <div><h1>Mac OS X Tiger</h1><p class="sub">Apple &middot; Mac OS X 10.4、2005年</p></div>
+      </div>
+      <p>Tiger（10.4、2005年4月29日発売）は、多くの人がクラシックな Mac OS X として思い出すバージョンです。Aqua Blue、昔のピンストライプがなくなったすりガラスの Dock、そしてブラッシュドメタルの Finder。</p><p>メニューバーに <b>Spotlight</b>、ウィジェットを備えた <b>Dashboard</b>、Automator、Safari RSS、Mail 2 をもたらし、2006年には Intel Mac で動く初めての Mac OS X となりました。</p>
+      <h2>このテーマの内容</h2>
+      <ul class="facts"><li>10.0 のピンストライプに代わる、ブラッシュドメタルのタイトルバー。</li><li>実行中のアプリの下に黒い三角形が付く、すりガラスの Dock。</li><li>メニューバーには青い Aqua のアップルマーク。</li><li>Aqua Blue や Aqua Graphite から Lotus、Leaf Curl、トラの毛皮まで、Tiger 純正のデスクトップピクチャ10枚。</li><li>デスクトップ上の Dashboard と、実行するアプリに付く Tiger の Apple 製アイコン。</li></ul>
+      <div class="dyk"><h3>&#9432;&nbsp; ご存じでしたか&hellip;</h3><div class="item"><b>Spotlight の始まり。</b>Tiger の検索は保存のたびにディスク全体をインデックス化し、検索フィールドを右上の隅に置きました。今もそこにあります。</div><div class="item"><b>2頭の Tiger。</b>10.4.4 は Intel Mac 向けの最初のリリースで、同じバージョン番号が PowerPC と Intel の両方で動いていました。</div><div class="item"><b>ここの Finder と Spotlight は RetroMac 製です。</b>デスクトップの Macintosh HD を開けばメタルの Finder、青い虫めがねをクリックすれば Spotlight が使えます。どちらも実際のファイルと Mac 自身の検索インデックスで動作します。</div></div>
+      <footer>
+        RetroMac &middot; コンピューターの歴史を形づくったデスクトップたちへのラブレター。<br>
+        アップデートとソースコードは GitHub で公開しています：<a href="https://github.com/klotzbrocken/RetroMac">github.com/klotzbrocken/RetroMac</a>
+      </footer>
+    </div>
+  </div>
+</body></html>
