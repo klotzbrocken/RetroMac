@@ -133,7 +133,8 @@ Stand 30. November 2026. Seit 3.1.1 liegen 49 Commits lokal, nichts davon ist ge
 - [ ] 20 · Japanisch: Sprache umschalten, Texte und Layout
 - [x] 21 · Neue Shader: Water Damage, Broken LCD, CRT Damage, Broken CRT, CRT Mattias, CRT Beam Simulator
 - [x] 22 · Kleinkram: Office-Icons in Mac OS X 10.0, Fenster springen nicht mehr hoch, eigene Shader ohne Schloss
-- [ ] 23 · Nadeldrucker als Drucker: zwei Aufträge aus TextEdit und Vorschau kurz nacheinander, beide kommen nacheinander heraus, das Druckzentrum zeigt den zweiten wartend; ein dritter, dort abgebrochen, kommt nicht heraus
+- [x] 23 · Nadeldrucker als Drucker: zwei Aufträge aus TextEdit und Vorschau kurz nacheinander, beide kommen nacheinander heraus
+- [ ] 23b · Nadeldrucker: ein Auftrag, im Druckzentrum abgebrochen, kommt nicht heraus
 - [ ] 24 · Windows 95, fast volle Diskette: große Datei im selben Ordner duplizieren gibt die Platzmeldung
 
 ## Audit 24 (3. Dezember 2026)
