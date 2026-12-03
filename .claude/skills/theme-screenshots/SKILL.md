@@ -52,3 +52,18 @@ Look at each picture and tell Maik:
 
 - **Personal details:** the Apple menu says "Log Out Maik Klotz", Windows Me's Start menu "Log Off Maik Klotz...", the K menu's Applications lists his installed apps, the Mac menu bar shows his status icons, and drive icons show his volume names.
 - **What did not come out as intended:** for example a menu that closed, or a boot picture still on screen.
+
+## Showcase: one picture per theme, plus an overview page
+
+When Maik wants a single shot per theme (main menu open, Read Me, and a window with a title bar):
+
+```bash
+.claude/skills/theme-screenshots/showcase.sh <outdir>/showcase <theme-id> [<theme-id> ...]
+python3 .claude/skills/theme-screenshots/overview.py <outdir> <outdir>/overview.pdf
+```
+
+- **Windows themes:** Start menu, the Read Me at the right (`RETROMAC_README_RIGHT`) and My Computer (`RETROMAC_OPEN_EXPLORER=`). Windows 3.1 shows Program Manager plus File Manager bottom-left (`RETROMAC_EXPLORER_AT=40,470`).
+- **All other themes:** the main menu, the Read Me and an empty TextEdit document under the theme's title bar.
+- **Run in halves in the foreground**, 17 themes at most per call (about 25 s each); one background run stopped after the first theme.
+- **Overview:** `overview.py` lists the 30 OS themes with year and name (a new theme needs a line there) on a 16:9 page, and the four custom themes smaller in a column on the right.
+- **No menu:** System 6 and Mac OS 9.2 Classic have no themed Apple menu, and Halloween, Futurama and both Maiks Favourites have no main menu ⌃Esc could open. Their shots show no open menu.
