@@ -16,13 +16,12 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   Simulator, Blur Busters' rolling scan with phosphor fade by way of ShaderBeam, for sharper motion
   on fast displays: a 60 Hz tube from 120 Hz up, a 50 Hz one on 100 Hz monitors (greyed out on
   60 Hz screens, where it falls back to CRT Lite). The five broken screens have their own group.
-- **A dot matrix printer (Premium).** RetroMac › Dot Matrix Printer… strikes any PDF as a nine-pin
+- **A dot matrix printer (Premium).** RetroMac › More › Dot Matrix Printer… strikes any PDF as a nine-pin
   printer did, after the Epson LX-350's 144 dots per inch: the page's layout, type and graphics
   kept, grey halftoned into dots, each dot a soft round strike through the ribbon, the head's passes
   showing as bands, optionally on continuous paper with tractor holes; saved as a PDF or a page as
-  PNG, or sent on to a real printer with Print on Paper…. The window is the printer itself: a beige
-  case with its display, lamps and panel keys, the paper coming out of the slot and filling the
-  window, in full screen too. Turned on in the window, Print as Dot Matrix (RetroMac) sits in every app's Print dialog
+  PNG, or sent on to a real printer with Print on Paper…. The page fills the window's width, in
+  full screen too. Turned on in the window, Print as Dot Matrix (RetroMac) sits in every app's Print dialog
   under PDF, and Open With takes PDFs too. Print runs the paper out band by band with the
   printer's sound, made from the page's own dots: the head crosses only the struck columns and
   rattles louder the more pins fire, blank lines are skipped, each band ends with the line feed;

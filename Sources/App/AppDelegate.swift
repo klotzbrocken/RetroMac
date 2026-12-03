@@ -1623,11 +1623,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             menu.addItem(retroItem)
         }
 
-        let printerItem = NSMenuItem(title: LicenseManager.shared.label("Dot Matrix Printer") + "\u{2026}", action: #selector(openDotMatrix), keyEquivalent: "")
-        printerItem.target = self
-        printerItem.image = sfIcon("printer.dotmatrix")
-        menu.addItem(printerItem)
-
         let hubItem = NSMenuItem(title: "RetroHub\u{2026}", action: #selector(openGameLibrary), keyEquivalent: "")
         hubItem.target = self
         hubItem.image = MenuPixelIcons.retroHub
@@ -1678,6 +1673,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         floppyItem.target = self
         floppyItem.image = sfIcon("externaldrive")
         moreMenu.addItem(floppyItem)
+        let printerItem = NSMenuItem(title: LicenseManager.shared.label("Dot Matrix Printer") + "\u{2026}", action: #selector(openDotMatrix), keyEquivalent: "")
+        printerItem.target = self
+        printerItem.image = sfIcon("printer.dotmatrix")
+        moreMenu.addItem(printerItem)
         moreMenu.addItem(NSMenuItem.separator())
         // What changes the desktop (and restarts the Finder) at the end, never first: VoiceOver
         // opened More with Quick Nav on Dock Only and set it off with the first arrow key.
