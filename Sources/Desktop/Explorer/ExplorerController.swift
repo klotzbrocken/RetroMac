@@ -109,6 +109,14 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
             guard let self, let to = self.current else { return }
             self.transfer(urls, to: to, copy: true)
         }
+        // From another Explorer window: as in Windows, a move on the same drive and a copy to
+        // another (Option copies); what already lies in this folder stays put.
+        wv.onPageDrop = { [weak self] urls, forceCopy in
+            guard let self, let to = self.current else { return }
+            let urls = urls.filter { $0.deletingLastPathComponent().standardizedFileURL != to.standardizedFileURL && $0.standardizedFileURL != to.standardizedFileURL }
+            guard !urls.isEmpty else { return }
+            self.transfer(urls, to: to, copy: forceCopy || !urls.allSatisfy { ExplorerWebView.sameVolume($0, to) })
+        }
         wv.navigationDelegate = self
         wv.autoresizingMask = [.width, .height]
         wv.setValue(false, forKey: "drawsBackground")
@@ -287,6 +295,14 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
             ops.newFolder(in: c, base: name) { [weak self] o in self?.pendingSelect = o.results.map(\.path); self?.render() }
         case "rename":
             guard let u = path else { return }
+            // In My Computer A: is renamed as Windows did it: the disk's label, eleven capitals.
+            if ExplorerListing.isInsertedFloppy(u), var disk = FloppyDrive.shared.inserted {
+                let label = String((b["name"] as? String ?? "").uppercased().trimmingCharacters(in: .whitespaces).prefix(11))
+                if !label.isEmpty, label != disk.label { disk.label = label; try? FloppyLibrary.save(disk); FloppyDrive.shared.relabelled(disk) }
+                render(); return
+            }
+            // A Mac volume keeps its name: renaming its root would mean renaming the disk.
+            if u.path == "/" || u.deletingLastPathComponent().path == "/Volumes" { render(); return }
             switch RenameRules.check(original: u.lastPathComponent, typed: b["name"] as? String ?? "", isFolder: FileOperations.isPlainFolder(u)) {
             case .unchanged: render()
             case .invalid(let why): alert(why); render()
@@ -335,6 +351,8 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
             let moving = !cut.isEmpty && Set(cut) == Set(urls)
             cut = []
             transfer(urls, to: c, copy: !moving)
+        case "dragStart": if let wv = webView as? ExplorerWebView { ExplorerWebView.pageDrag = (wv, paths) }
+        case "dragEnd": if ExplorerWebView.pageDrag?.source === webView { ExplorerWebView.pageDrag = nil }
         case "drop":
             guard let to = (b["to"] as? String).map({ URL(fileURLWithPath: $0) }) ?? current, !paths.isEmpty else { return }
             transfer(paths, to: to, copy: b["copy"] as? Bool == true)
@@ -610,7 +628,7 @@ enum ExplorerListing {
                     "type": "3\u{BD} Inch Floppy Disk", "mod": 0]
         }
         return ["name": floppyName, "path": disk.files.path, "folder": true, "icon": "floppy", "size": -1, "type": "3\u{BD} Inch Floppy Disk",
-                "mod": 0, "total": FAT12.capacity, "freeBytes": disk.usage.free]
+                "mod": 0, "total": FAT12.capacity, "freeBytes": disk.usage.free, "label": disk.label]
     }
 
     static func isInsertedFloppy(_ u: URL) -> Bool {
@@ -713,18 +731,45 @@ enum ExplorerListing {
 final class ExplorerWebView: WKWebView {
     var dropTarget: () -> URL? = { nil }
     var onFileDrop: ([URL]) -> Void = { _ in }
+    var onPageDrop: ([URL], Bool) -> Void = { _, _ in }
+    /// The drag a page started, told by the page itself: its drag data stays inside its own web
+    /// view, so another Explorer window learns here what is being dragged.
+    static var pageDrag: (source: ExplorerWebView, paths: [URL])?
+
+    private func fromOtherWindow() -> [URL]? {
+        guard let d = Self.pageDrag, d.source !== self else { return nil }
+        return d.paths
+    }
+    private func pageOperation() -> NSDragOperation {
+        guard let to = dropTarget(), let paths = fromOtherWindow() else { return [] }
+        return NSEvent.modifierFlags.contains(.option) || !paths.allSatisfy({ Self.sameVolume($0, to) }) ? .copy : .move
+    }
+    static func sameVolume(_ a: URL, _ b: URL) -> Bool {
+        let k: Set<URLResourceKey> = [.volumeIdentifierKey]
+        guard let x = try? a.resourceValues(forKeys: k).volumeIdentifier as? NSObject,
+              let y = try? b.resourceValues(forKeys: k).volumeIdentifier as? NSObject else { return false }
+        return x.isEqual(y)
+    }
 
     private func files(_ s: NSDraggingInfo) -> [URL]? {
         let urls = s.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]
         return urls?.isEmpty == false ? urls : nil
     }
     override func draggingEntered(_ s: NSDraggingInfo) -> NSDragOperation {
-        files(s) == nil ? super.draggingEntered(s) : (dropTarget() == nil ? [] : .copy)
+        if fromOtherWindow() != nil { return pageOperation() }
+        return files(s) == nil ? super.draggingEntered(s) : (dropTarget() == nil ? [] : .copy)
     }
     override func draggingUpdated(_ s: NSDraggingInfo) -> NSDragOperation {
-        files(s) == nil ? super.draggingUpdated(s) : (dropTarget() == nil ? [] : .copy)
+        if fromOtherWindow() != nil { return pageOperation() }
+        return files(s) == nil ? super.draggingUpdated(s) : (dropTarget() == nil ? [] : .copy)
     }
     override func performDragOperation(_ s: NSDraggingInfo) -> Bool {
+        if let paths = fromOtherWindow() {
+            guard dropTarget() != nil else { return false }
+            Self.pageDrag = nil
+            onPageDrop(paths, NSEvent.modifierFlags.contains(.option))
+            return true
+        }
         guard let urls = files(s) else { return super.performDragOperation(s) }
         guard dropTarget() != nil else { return false }
         onFileDrop(urls)

@@ -96,9 +96,9 @@ Stand 30. November 2026. Seit 3.1.1 liegen 49 Commits lokal, nichts davon ist ge
 - [x] Diskettenbox: Insert und Eject gehören ins Fenster selbst, dann braucht es keine zwei Menüeinträge
 - [x] Disketten-Funktionen ins Menü unter **More** und umbenennen in „3,5" Floppy Emulator“
 - [x] Menü: Icons vor Themes, Crash Now, Retro Hub und Floppy Emulator
-- [ ] Explorer: Drag & Drop zwischen zwei Explorer-Fenstern
-- [ ] Explorer: Umbenennen geht nicht
-- [ ] Windows 95: Arbeitsplatz zeigt ein Netzwerk-Icon
+- [x] Explorer: Drag & Drop zwischen zwei Explorer-Fenstern
+- [x] Explorer: Umbenennen geht nicht
+- [x] Windows 95: Arbeitsplatz zeigt ein Netzwerk-Icon
 - [ ] Nadeldrucker-Fenster: kein Vollbild, sieht nicht nach Retro aus, neu gestalten
 - [ ] Nadeldrucker: Knopf „Print on Paper…“, öffnet den macOS-Druckdialog mit dem fertigen Nadeldruck
 - [ ] Rhapsody DR2: **Apfel-Menü** authentisch nachbauen. Vorlage `~/Desktop/Bildschirmfoto 2026-12-03 um 02.55.52.png`: About Workspace Manager; Clock, Grab, MailViewer, Preferences, Preview, PrintManager, Stickies, Terminal, TextEdit; Recent Applications ▸, Recent Documents ▸; FileMerge, InterfaceBuilder, JavaBrowser, ProjectBuilder

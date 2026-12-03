@@ -138,6 +138,12 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### Fixed
 
+- **Explorer:** files and folders drag from one Explorer window to another, moved on the same drive
+  and copied to another (Option copies), as in Windows; renaming takes the typing again and also
+  starts with a second click on the name of the selected item; in My Computer A: is renamed as its
+  disk's label, and the Mac's drives keep their names.
+- **Windows 95's My Computer** on the desktop shows a computer again instead of Network Neighborhood's
+  pair of computers.
 - **The RetroMac menu's icons on macOS 27.** Themes, Crash Now, RetroHub, the printer and the other
   entries showed no icon, because macOS 27 no longer draws a menu item's picture; it now stands in
   the entry's title.

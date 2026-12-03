@@ -177,7 +177,7 @@
   .c0{width:var(--c0)} .c1{width:90px;text-align:right} .c2{width:150px} .c3{width:150px}
   .it.cut svg,.it.cut img{opacity:.45;}
   .it.drop .nm{outline:2px solid #000080;}
-  .it .nm input{font:inherit;width:100%;padding:0 1px;}
+  .it .nm input{font:inherit;width:100%;padding:0 1px;-webkit-user-select:text;}
   #ctx{display:none;position:fixed;z-index:100;min-width:150px;padding:2px;}
   .footer{display:none;padding:8px 8px 6px;gap:6px;grid-template-columns:auto 1fr auto;align-items:center;}
   body.dialog .footer{display:grid;}
@@ -371,7 +371,7 @@ function cmd(c){
     case 'refresh': post({a:'nav',path:cur}); break;
     case 'mycomputer': post({a:'nav',path:''}); break;
     case 'selectAll': items.forEach(i=>sel.add(i.path)); draw(); break;
-    case 'rename': if(s.length===1) startRename(s[0].path); break;
+    case 'rename': if(s.length===1&&canRename(s[0])) startRename(s[0].path); break;
     case 'open': if(s.length) openItem(s[0]); break;
     case 'about': post({a:'about'}); break;
     case 'close': post({a:'close'}); break;
@@ -393,7 +393,7 @@ document.querySelectorAll('.menubar .m').forEach(m=>{
 document.addEventListener('mousedown',e=>{ if(!e.target.closest('.m')&&!e.target.closest('#ctx')) closeMenus(); });
 function ctxMenu(x,y,onItem){
   const s=selected();
-  const rows=onItem?[['Open','open'],null,['Cut','cut'],['Copy','copy'],null,['Delete','delete'],['Rename','rename',s.length!==1],null,['Properties','props',s.length!==1]]
+  const rows=onItem?[['Open','open'],null,['Cut','cut'],['Copy','copy'],null,['Delete','delete'],['Rename','rename',s.length!==1||!canRename(s[0])],null,['Properties','props',s.length!==1]]
     :[['View ▸ Large Icons','view:icons'],['View ▸ List','view:list'],['View ▸ Details','view:details'],null,['Paste','paste',!canPaste],['Undo','undo'],null,['New Folder','newFolder',!cur]];
   const c=$('ctx'); c.innerHTML=rows.map(r=>r?'<div class="mi'+(r[2]?' dis':'')+'" data-x="'+r[1]+'">'+r[0]+'</div>':'<div class="msep"></div>').join('');
   c.querySelectorAll('.mi').forEach(m=>m.onclick=()=>{ if(m.classList.contains('dis'))return; closeMenus(); cmd(m.dataset.x); });
@@ -407,18 +407,24 @@ main.addEventListener('mousedown',e=>{
   const el=e.target.closest('.it'); if(e.target.tagName==='INPUT') return;
   if(!el){ if(!e.metaKey&&!e.shiftKey) sel.clear(); draw(); startBand(e); return; }
   const p=el.dataset.p||el.dataset.special;
+  clearTimeout(renameTimer); renameTimer=null;
+  // A click on the name of the one item already selected renames it, a moment later, as in Windows.
+  if(e.detail===1&&!e.metaKey&&!e.shiftKey&&sel.size===1&&sel.has(p)&&e.target.closest('.nm')) renameTimer=setTimeout(()=>startRename(p),600);
   if(e.shiftKey&&anchor){ const r=sorted().map(i=>i.path||i.special), a=r.indexOf(anchor), b=r.indexOf(p); sel=new Set(r.slice(Math.min(a,b),Math.max(a,b)+1)); }
   else if(e.metaKey){ sel.has(p)?sel.delete(p):sel.add(p); anchor=p; }
   else if(!sel.has(p)){ sel=new Set([p]); anchor=p; }
   draw();
   // Not a dblclick listener: the first click redraws the list, so no dblclick ever reaches the item.
-  if(e.detail===2&&!e.metaKey&&!e.shiftKey){ const it=items.find(i=>(i.path||i.special)===p); if(it) openItem(it); }
+  if(e.detail===2&&!e.metaKey&&!e.shiftKey){ clearTimeout(renameTimer); renameTimer=null; const it=items.find(i=>(i.path||i.special)===p); if(it) openItem(it); }
 });
 main.addEventListener('contextmenu',e=>{ e.preventDefault(); const el=e.target.closest('.it');
   if(el){ const p=el.dataset.p; if(!sel.has(p)){ sel=new Set([p]); draw(); } } else { sel.clear(); draw(); }
   ctxMenu(e.clientX,e.clientY,!!el); });
 main.addEventListener('dragstart',e=>{ const el=e.target.closest('.it'); if(!el||!cur){ e.preventDefault(); return; } if(!sel.has(el.dataset.p)){ sel=new Set([el.dataset.p]); draw(); }
-  e.dataTransfer.setData('text/x-explorer',JSON.stringify(selected().map(i=>i.path))); e.dataTransfer.effectAllowed='copyMove'; });
+  clearTimeout(renameTimer); renameTimer=null;
+  const paths=selected().map(i=>i.path); post({a:'dragStart',paths});   // so another Explorer window can take it
+  e.dataTransfer.setData('text/x-explorer',JSON.stringify(paths)); e.dataTransfer.effectAllowed='copyMove'; });
+main.addEventListener('dragend',()=>post({a:'dragEnd'}));
 main.addEventListener('dragover',e=>{ if(!e.dataTransfer.types.includes('text/x-explorer')) return; e.preventDefault();
   document.querySelectorAll('.it.drop').forEach(x=>x.classList.remove('drop'));
   const el=e.target.closest('.it'); const it=el&&items.find(i=>i.path===el.dataset.p);
@@ -441,13 +447,22 @@ document.addEventListener('mousemove',moveBand);
 document.addEventListener('mouseup',()=>{ if(band){ band=null; $('band').style.display='none'; status(); } });
 
 /* ---- rename in place ---- */
+// In My Computer only A: renames, and then its label, as in Windows; a Mac volume keeps its name.
+function canRename(it){ return !!it&&!it.special&&(cur||it.icon==='floppy'); }
+let renameTimer=null;
 function startRename(path){
+  clearTimeout(renameTimer); renameTimer=null;
   const el=[...document.querySelectorAll('#list .it')].find(x=>x.dataset.p===path); if(!el) return;
-  const it=items.find(i=>i.path===path); const nm=el.querySelector('.nm');
-  nm.innerHTML='<input value="'+esc(it.name)+'">'; const inp=nm.querySelector('input'); inp.focus();
-  const dot=it.folder?-1:it.name.lastIndexOf('.'); inp.setSelectionRange(0,dot>0?dot:it.name.length);
-  let done=false; const finish=ok=>{ if(done)return; done=true; if(ok&&inp.value!==it.name) post({a:'rename',path,name:inp.value}); else draw(); };
+  const it=items.find(i=>i.path===path); if(!canRename(it)) return;
+  const old=it.label||it.name, nm=el.querySelector('.nm');
+  el.draggable=false;   // WebKit gives the text field inside a draggable item neither caret nor selection
+  nm.innerHTML='<input value="'+esc(old)+'">'; const inp=nm.querySelector('input');
+  const dot=it.folder?-1:old.lastIndexOf('.');
+  const grab=()=>{ inp.focus(); inp.setSelectionRange(0,dot>0?dot:old.length); };
+  grab(); setTimeout(grab,0);   // after the menu or click that asked for it has let go
+  let done=false; const finish=ok=>{ if(done)return; done=true; if(ok&&inp.value!==old) post({a:'rename',path,name:inp.value}); else draw(); };
   inp.onkeydown=e=>{ e.stopPropagation(); if(e.key==='Enter') finish(true); if(e.key==='Escape') finish(false); };
+  inp.onmousedown=e=>e.stopPropagation();
   inp.onblur=()=>finish(true);
 }
 
