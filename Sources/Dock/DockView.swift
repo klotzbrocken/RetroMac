@@ -4325,17 +4325,33 @@ final class DockView: NSView {
         }
     }
 
-    /// The hover zone that actually triggers magnification: the VISIBLE dock bar plus a
-    /// half-icon margin — NOT the full window (which is widened by `horizontalMagOverflow`
-    /// so magnified end-icons don't clip). Hovering the transparent overflow must not
-    /// magnify or capture clicks meant for windows beside the dock.
+    private var isMagnifying: Bool { magPhase > 0 || magPhaseTarget > 0 }
+
+    /// Where the pointer starts or keeps the magnification (Nachaudit 27). From rest only on the
+    /// visible bar or a resting icon: the window's room for grown icons and labels is transparent,
+    /// and a window beside the dock must keep the pointer there. While magnified, the grown bar
+    /// and the icons as they stand now, up to the nearest icon's reach along the dock, so the
+    /// gaps between tall icons hold it but the empty corners past the ends do not.
     private func isWithinMagnificationRegion(_ p: NSPoint) -> Bool {
-        let eff = CGFloat(AppSettings.shared.dockIconScale) * dynamicScale
-        let icon = (ThemeManager.shared.activeTheme?.config.dock.iconSize ?? 64) * eff
-        let m = icon * 0.5
-        let bar = dockBarRect
-        return isVertical ? (p.y >= bar.minY - m && p.y <= bar.maxY + m)
-                          : (p.x >= bar.minX - m && p.x <= bar.maxX + m)
+        let active = isMagnifying
+        let bar = active ? (magnifiedDockBarRect ?? dockBarRect) : dockBarRect
+        if bar.contains(p) || itemViews.contains(where: { $0.frame.contains(p) }) { return true }
+        guard active else { return false }
+        if isVertical {
+            guard p.y >= bar.minY, p.y <= bar.maxY,
+                  let near = itemViews.min(by: { abs($0.frame.midY - p.y) < abs($1.frame.midY - p.y) }) else { return false }
+            return dockPosition == "right" ? p.x >= near.frame.minX : p.x <= near.frame.maxX
+        }
+        guard p.x >= bar.minX, p.x <= bar.maxX,
+              let near = itemViews.min(by: { abs($0.frame.midX - p.x) < abs($1.frame.midX - p.x) }) else { return false }
+        return p.y <= near.frame.maxY
+    }
+
+    /// The grown bar's extent along a bottom dock: where a pointer pushed past the screen edge
+    /// still counts as over the dock.
+    private var magnifiedSpan: ClosedRange<CGFloat> {
+        let bar = magnifiedDockBarRect ?? dockBarRect
+        return bar.minX...bar.maxX
     }
 
     override func mouseExited(with event: NSEvent) {
@@ -4365,19 +4381,21 @@ final class DockView: NSView {
         // Only while the pointer is still on the dock's screen, though: with a second display
         // below the main one there is no edge down there, the pointer goes on to the other
         // screen, and the dock stayed magnified until the pointer came back.
-        if !isVertical {
+        // Only a magnification already running is held there: from rest the edge starts nothing.
+        if !isVertical, isMagnifying {
             let local = convert(event.locationInWindow, from: nil)
-            let withinX = local.x >= 0 && local.x <= bounds.width
+            let withinX = magnifiedSpan.contains(local.x)
             let downwardExit = local.y <= dockBarRect.maxY
             let onDockScreen = window?.screen.map { $0.frame.contains(NSEvent.mouseLocation) } ?? true
             if withinX && downwardExit && onDockScreen {
-                magTargetPoint = NSPoint(x: min(max(local.x, 0), bounds.width), y: dockBarRect.midY)
+                magTargetPoint = NSPoint(x: local.x, y: dockBarRect.midY)
                 if magPhase >= 1 { applyMagnification(at: magTargetPoint) }
                 else { setMagTarget(1); startMagTimer() }
                 watchBelowDock()
                 return
             }
         }
+        guard isMagnifying else { return }
         endMagnificationOnExit()
     }
 
@@ -4407,7 +4425,7 @@ final class DockView: NSView {
                 return
             }
             let onScreen = win.screen?.frame.contains(mouse) ?? true
-            let stillBelow = local.x >= 0 && local.x <= self.bounds.width && local.y <= self.dockBarRect.maxY
+            let stillBelow = self.magnifiedSpan.contains(local.x) && local.y <= self.dockBarRect.maxY
             if !onScreen || !stillBelow { self.endMagnificationOnExit() }
         }
         RunLoop.main.add(t, forMode: .common)
