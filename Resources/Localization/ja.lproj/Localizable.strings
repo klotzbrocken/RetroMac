@@ -1738,7 +1738,11 @@
 "Failing tube without the colour cast — misconvergence with a ghost image, a line across the glass" = "色かぶりのない故障したブラウン管。色ずれとゴースト、ガラスを横切る線";
 
 /* Floppy drive and disk box */
-"Disk Box" = "ディスクボックス";
+"3.5\" Floppy Emulator" = "3.5インチ フロッピーエミュレータ";
+"Drive" = "ドライブ";
+"Empty. Choose a disk below and insert it." = "空です。下のディスクを選んで挿入してください。";
+"Rename…" = "名前を変更…";
+"Rename the disk" = "ディスクの名前を変更";
 "Label of a new disk" = "新しいディスクのラベル";
 "New Disk" = "新規ディスク";
 "In the drive" = "ドライブ内";
@@ -1750,8 +1754,6 @@
 "This theme's computer has no floppy drive. The disks wait here until one does." = "このテーマのコンピュータにはフロッピードライブがありません。ドライブのあるテーマになるまで、ディスクはここで待っています。";
 "Throw away the disk “%@”?" = "ディスク「%@」を捨てますか？";
 "The disk and its files go to the Trash." = "ディスクとそのファイルはゴミ箱に入ります。";
-"Insert Disk…" = "ディスクを挿入…";
-"Eject Disk" = "ディスクを取り出す";
 
 /* Desktop shortcuts */
 "“%@” could not be opened." = "「%@」を開けませんでした。";

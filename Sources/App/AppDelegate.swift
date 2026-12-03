@@ -719,6 +719,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return img
     }
 
+    /// macOS 27 no longer draws `NSMenuItem.image` (checked on a bare test menu, colour images
+    /// too), so Themes, Crash Now and the rest lost their icons; drawn into the title they show.
+    private func inlineIcons(_ menu: NSMenu) {
+        guard #available(macOS 27, *) else { return }
+        let font = NSFont.menuFont(ofSize: 0)
+        for item in menu.items {
+            if let sub = item.submenu { inlineIcons(sub) }
+            guard item.view == nil, let img = item.image else { continue }
+            // Templates take the text colour, resolved when drawn, so they follow dark mode.
+            let icon = img.isTemplate ? NSImage(size: img.size, flipped: false) { r in
+                img.draw(in: r); NSColor.labelColor.set(); r.fill(using: .sourceAtop); return true
+            } : img
+            let att = NSTextAttachment()
+            att.image = icon
+            let h: CGFloat = 15, w = img.size.height > 0 ? img.size.width * h / img.size.height : h
+            att.bounds = NSRect(x: 0, y: -3, width: w, height: h)
+            let title = NSMutableAttributedString(attachment: att)
+            title.append(NSAttributedString(string: "  ", attributes: [.font: font]))
+            let text = item.attributedTitle ?? NSAttributedString(string: item.title, attributes: [.font: font])
+            title.append(text)
+            // A paragraph takes its style from its first character: keep the value chips' tab stop.
+            if text.length > 0, let para = text.attribute(.paragraphStyle, at: 0, effectiveRange: nil) {
+                title.addAttribute(.paragraphStyle, value: para, range: NSRange(location: 0, length: title.length))
+            }
+            item.attributedTitle = title
+            item.image = nil
+        }
+    }
+
     private func sfIcon(_ name: String, scale: NSImage.SymbolScale = .medium) -> NSImage? {
         let config = NSImage.SymbolConfiguration(scale: scale)
         return NSImage(systemSymbolName: name, accessibilityDescription: nil)?
@@ -1571,18 +1600,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             menu.addItem(crashItem)
         }
 
-        // The virtual floppy, on the themes whose computer had the drive.
-        if FloppyDrive.isAvailable {
-            let insertItem = NSMenuItem(title: L("Insert Disk\u{2026}"), action: #selector(openDiskBox), keyEquivalent: "")
-            insertItem.target = self
-            insertItem.image = sfIcon("square.and.arrow.down")
-            menu.addItem(insertItem)
-            let ejectItem = NSMenuItem(title: L("Eject Disk"), action: #selector(ejectDisk), keyEquivalent: "")
-            ejectItem.target = self
-            ejectItem.image = sfIcon("eject")
-            menu.addItem(ejectItem)
-        }
-
         // Imported ROMs are a different thing from the Library — the user's own files, played
         // through RetroArch — so they keep their own submenu, and only when there are any.
         let romEntries = ROMLibrary.shared.entries
@@ -1656,6 +1673,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Not the wand: that is Retro Mode / favourite, up in the header.
         wizardItem.image = sfIcon("checklist")
         moreMenu.addItem(wizardItem)
+        // The virtual floppy: one window with the drive and the box of disks.
+        let floppyItem = NSMenuItem(title: L("3.5\" Floppy Emulator") + "\u{2026}", action: #selector(openDiskBox), keyEquivalent: "")
+        floppyItem.target = self
+        floppyItem.image = sfIcon("externaldrive")
+        moreMenu.addItem(floppyItem)
         moreMenu.addItem(NSMenuItem.separator())
         // What changes the desktop (and restarts the Finder) at the end, never first: VoiceOver
         // opened More with Quick Nav on Dock Only and set it off with the first arrow key.
@@ -1674,6 +1696,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         // Quit moved to a power symbol in the header; Reset Permissions moved to Settings.
+        inlineIcons(menu)
         menu.delegate = self
         statusMenu = menu
         // Under VoiceOver the menu hangs on the icon for good, as before 3.0: popped up from the
@@ -3639,9 +3662,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func openDiskBox() { FloppyBoxWindow.show() }
     @objc private func openDotMatrix() { DotMatrixWindow.show() }
-    @objc private func ejectDisk() {
-        if FloppyDrive.shared.inserted == nil { NSSound.beep() } else { FloppyDrive.shared.eject() }
-    }
 
     @objc private func crashNow() {
         guard let countdown = crashPermitted() else { return }

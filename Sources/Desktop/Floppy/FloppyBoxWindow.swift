@@ -1,16 +1,16 @@
 import SwiftUI
 import AppKit
 
-/// The disk box beside the drive: the labelled disks, a new one, insert and eject, rename, a ZIP
-/// to pass on, and delete. The RetroMac menu opens it while a theme with a drive is on.
+/// The 3.5" Floppy Emulator: the drive with its disk and Eject on top, the box of labelled disks
+/// below (new, insert, rename, a ZIP to pass on, delete). One entry under More opens it.
 final class FloppyBoxWindow {
     private static var window: NSWindow?
 
     static func show() {
         if window == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 380, height: 420),
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 500, height: 440),
                              styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
-            w.title = L("Disk Box")
+            w.title = L("3.5\" Floppy Emulator")
             w.isReleasedWhenClosed = false
             w.contentViewController = NSHostingController(rootView: FloppyBoxView())
             w.center()
@@ -23,66 +23,88 @@ final class FloppyBoxWindow {
 
 private struct FloppyBoxView: View {
     @State private var disks = FloppyLibrary.all()
-    @State private var inserted = FloppyDrive.shared.inserted?.id
+    @State private var inserted = FloppyDrive.shared.inserted
+    @State private var available = FloppyDrive.isAvailable
     @State private var selection: UUID?
     @State private var newLabel = ""
-    @State private var renaming: UUID?
-    @State private var renameText = ""
 
     private var selected: Floppy? { disks.first { $0.id == selection } }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
+            drive
             HStack {
                 TextField(L("Label of a new disk"), text: $newLabel).onSubmit(create)
-                Button(L("New Disk"), action: create).disabled(newLabel.trimmingCharacters(in: .whitespaces).isEmpty)
+                Button(L("New Disk"), action: create).fixedSize()
+                    .disabled(newLabel.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             List(selection: $selection) {
                 ForEach(disks) { d in
                     HStack {
-                        if renaming == d.id {
-                            TextField("", text: $renameText).onSubmit { rename(d) }
-                        } else {
-                            Text(d.label)
-                        }
+                        Image(systemName: "square.fill").foregroundColor(.secondary).font(.caption)
+                        Text(d.label).lineLimit(1).truncationMode(.middle)
                         Spacer()
-                        if inserted == d.id { Text(L("In the drive")).font(.caption).foregroundColor(.accentColor) }
+                        if inserted?.id == d.id { Text(L("In the drive")).font(.caption).foregroundColor(.accentColor) }
                         Text(String(format: L("%@ free"), ByteCountFormatter.string(fromByteCount: d.usage.free, countStyle: .file)))
-                            .font(.caption).foregroundColor(.secondary)
+                            .font(.caption).foregroundColor(.secondary).monospacedDigit()
                     }
                     .tag(d.id)
+                    .contextMenu {
+                        Button(L("Insert")) { insert(d) }.disabled(!available || inserted?.id == d.id)
+                        Button(L("Rename…")) { rename(d) }
+                        Button(L("Pass on a Copy…")) { export(d) }
+                        Divider()
+                        Button(L("Delete…")) { delete(d) }
+                    }
                 }
             }
             HStack {
-                if let d = selected, inserted == d.id {
-                    Button(L("Eject")) { FloppyDrive.shared.eject() }
-                } else {
-                    Button(L("Insert")) {
-                        guard let d = selected else { return }
-                        FloppyDrive.shared.insert(d)
-                        CrashSound.shared.playFloppyAccess(seconds: 0.5)
-                    }
-                        .disabled(selected == nil || !FloppyDrive.isAvailable)
-                        .keyboardShortcut(.defaultAction)
-                }
-                Button(L("Rename")) { if let d = selected { renameText = d.label; renaming = d.id } }.disabled(selected == nil)
-                Spacer()
+                Button(L("Insert")) { selected.map(insert) }
+                    .disabled(selected == nil || !available || inserted?.id == selection)
+                    .keyboardShortcut(.defaultAction)
+                Button(L("Rename…")) { selected.map(rename) }.disabled(selected == nil)
+                Spacer(minLength: 12)
                 Button(L("Pass on a Copy…")) { selected.map(export) }.disabled(selected == nil)
                 Button(L("Delete…")) { selected.map(delete) }.disabled(selected == nil)
             }
-            if !FloppyDrive.isAvailable {
-                Text(L("This theme's computer has no floppy drive. The disks wait here until one does."))
-                    .font(.caption).foregroundColor(.secondary)
-            }
+            .fixedSize(horizontal: false, vertical: true)
+            .buttonStyle(.bordered)
         }
         .padding(14)
-        .frame(minWidth: 360, minHeight: 300)
+        .frame(minWidth: 480, minHeight: 360)
         .onReceive(NotificationCenter.default.publisher(for: FloppyLibrary.changed)) { _ in reload() }
         .onReceive(NotificationCenter.default.publisher(for: FloppyDrive.changed)) { _ in reload() }
         .onReceive(NotificationCenter.default.publisher(for: .fileOperationsDidChange)) { _ in reload() }
+        .onReceive(NotificationCenter.default.publisher(for: .dockThemeChanged)) { _ in reload() }
     }
 
-    private func reload() { disks = FloppyLibrary.all(); inserted = FloppyDrive.shared.inserted?.id }
+    /// The drive itself: what is in it and the eject button, or why there is none.
+    private var drive: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "externaldrive").font(.system(size: 26)).foregroundColor(.secondary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(L("Drive")).font(.headline)
+                if !available {
+                    Text(L("This theme's computer has no floppy drive. The disks wait here until one does."))
+                        .font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+                } else if let d = inserted {
+                    Text(d.label).lineLimit(1).truncationMode(.middle)
+                } else {
+                    Text(L("Empty. Choose a disk below and insert it.")).foregroundColor(.secondary)
+                }
+            }
+            Spacer()
+            if inserted != nil {
+                Button(L("Eject")) { FloppyDrive.shared.eject() }.fixedSize()
+            }
+        }
+        .padding(10)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color(nsColor: .quaternaryLabelColor).opacity(0.5)))
+    }
+
+    private func reload() {
+        disks = FloppyLibrary.all(); inserted = FloppyDrive.shared.inserted; available = FloppyDrive.isAvailable
+    }
 
     private func create() {
         let label = newLabel.trimmingCharacters(in: .whitespaces)
@@ -92,13 +114,28 @@ private struct FloppyBoxView: View {
         selection = d.id
     }
 
+    private func insert(_ d: Floppy) {
+        guard available else { return }
+        FloppyDrive.shared.insert(d)
+        CrashSound.shared.playFloppyAccess(seconds: 0.5)
+    }
+
+    /// Asked in a small sheet of its own: a text field inside a List row never took the focus.
     private func rename(_ d: Floppy) {
-        renaming = nil
-        let label = renameText.trimmingCharacters(in: .whitespaces)
+        let a = NSAlert()
+        a.messageText = L("Rename the disk")
+        a.addButton(withTitle: L("Rename")); a.addButton(withTitle: L("Cancel"))
+        let field = NSTextField(string: d.label)
+        field.frame = NSRect(x: 0, y: 0, width: 260, height: 24)
+        a.accessoryView = field
+        a.window.initialFirstResponder = field
+        guard a.runModal() == .alertFirstButtonReturn else { return }
+        let label = field.stringValue.trimmingCharacters(in: .whitespaces)
         guard !label.isEmpty, label != d.label else { return }
         var copy = d; copy.label = label
-        try? FloppyLibrary.save(copy)
+        do { try FloppyLibrary.save(copy) } catch { NSAlert(error: error).runModal(); return }
         FloppyDrive.shared.relabelled(copy)
+        reload()
     }
 
     private func export(_ d: Floppy) {

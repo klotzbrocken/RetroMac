@@ -91,11 +91,11 @@ Stand 30. November 2026. Seit 3.1.1 liegen 49 Commits lokal, nichts davon ist ge
 
 ## Feedback Version 3.2 (Maik, 3. Dezember 2026, beim Testen)
 
-- [ ] Diskettenbox: **Rename** tut nichts
-- [ ] Diskettenbox: „Pass on a copy…“ wird abgeschnitten
-- [ ] Diskettenbox: Insert und Eject gehören ins Fenster selbst, dann braucht es keine zwei Menüeinträge
-- [ ] Disketten-Funktionen ins Menü unter **More** und umbenennen in „3,5" Floppy Emulator“
-- [ ] Menü: Icons vor Themes, Crash Now, Retro Hub und Floppy Emulator
+- [x] Diskettenbox: **Rename** tut nichts
+- [x] Diskettenbox: „Pass on a copy…“ wird abgeschnitten
+- [x] Diskettenbox: Insert und Eject gehören ins Fenster selbst, dann braucht es keine zwei Menüeinträge
+- [x] Disketten-Funktionen ins Menü unter **More** und umbenennen in „3,5" Floppy Emulator“
+- [x] Menü: Icons vor Themes, Crash Now, Retro Hub und Floppy Emulator
 - [ ] Explorer: Drag & Drop zwischen zwei Explorer-Fenstern
 - [ ] Explorer: Umbenennen geht nicht
 - [ ] Windows 95: Arbeitsplatz zeigt ein Netzwerk-Icon

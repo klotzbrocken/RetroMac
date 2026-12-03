@@ -34,8 +34,8 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   and copies to another, as in 3.1. Its icons are Microsoft's own, from the open-source WinFile.
   On the floppy it writes 8.3 names, showing first which long names it shortens.
 - **A floppy drive.** On Windows 3.1, 95, 98, Me, NT 4.0 and 2000, on System 6 and System 7.1 (as on
-  an SE/30 or IIci with the 1.44 MB SuperDrive) and on Atari TOS, Insert Disk… in
-  the RetroMac menu opens a box of labelled disks: take a new one, label it, put it in the drive and
+  an SE/30 or IIci with the 1.44 MB SuperDrive) and on Atari TOS, More › 3.5" Floppy Emulator… in
+  the RetroMac menu opens the drive and a box of labelled disks: take a new one, label it, put it in the drive and
   copy files and folders onto it. A disk holds what a formatted 1.44 MB disk held, counted cluster by
   cluster as FAT12 did (224 root entries, long names included, every folder's own entries in
   clusters of its own); a selection that doesn't fit is refused whole, a move within the disk needs
@@ -138,6 +138,9 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### Fixed
 
+- **The RetroMac menu's icons on macOS 27.** Themes, Crash Now, RetroHub, the printer and the other
+  entries showed no icon, because macOS 27 no longer draws a menu item's picture; it now stands in
+  the entry's title.
 - **Your own shaders** no longer show a padlock in the menu, and the unlock text no longer lists them:
   they always worked without a licence and stay free.
 - **Rhapsody DR2:** ⌘O and ⌘W in the Workspace menus, shown as in DR2; Workspace menus tear off;
