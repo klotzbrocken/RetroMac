@@ -7,7 +7,7 @@ import WebKit
 final class ThemeReadmeController: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
 
     static let shared = ThemeReadmeController()
-    private var window: NSWindow?
+    private(set) var window: NSWindow?
     private var webView: WKWebView?
     private override init() { super.init() }
 

@@ -298,7 +298,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
                 // QA for screenshot sets: the theme's Read Me, and the pointer resting on dock item N.
                 if ProcessInfo.processInfo.environment["RETROMAC_OPEN_README"] != nil {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 1 + qaDelay) { ThemeReadmeController.shared.showForActiveTheme() }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1 + qaDelay) {
+                        ThemeReadmeController.shared.showForActiveTheme()
+                        // RETROMAC_README_RIGHT: at the right edge, so the menu and a window on the left stay in view.
+                        if ProcessInfo.processInfo.environment["RETROMAC_README_RIGHT"] != nil,
+                           let w = ThemeReadmeController.shared.window, let vf = w.screen?.visibleFrame ?? NSScreen.main?.visibleFrame {
+                            w.setFrameOrigin(NSPoint(x: vf.maxX - w.frame.width - 120, y: vf.maxY - w.frame.height - 50))
+                        }
+                    }
                 }
                 if let n = ProcessInfo.processInfo.environment["RETROMAC_HOVER_DOCK"].flatMap(Int.init) {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 3 + qaDelay) { DockController.shared.hoverForScreenshot(item: n) }
@@ -311,7 +318,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
                 // QA: open the Windows Explorer (a path, or "" for My Computer) once the desktop is up.
                 if let path = ProcessInfo.processInfo.environment["RETROMAC_OPEN_EXPLORER"] {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 6) { ExplorerController.show(path.isEmpty ? nil : URL(fileURLWithPath: path)) }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
+                        let url = path.isEmpty ? nil : URL(fileURLWithPath: path)
+                        // Windows 3.1 has the File Manager where the others have My Computer.
+                        ExplorerController.isFileManager ? ExplorerController.showFileManager(url) : ExplorerController.show(url)
+                    }
+                    // RETROMAC_EXPLORER_AT="x,y": its top-left corner, in points from the screen's top-left.
+                    if let at = ProcessInfo.processInfo.environment["RETROMAC_EXPLORER_AT"]?.split(separator: ",").compactMap({ Double($0) }), at.count == 2 {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 7.5) {
+                            guard let p = NSApp.windows.last(where: { $0 is KeyableWidgetPanel && $0.isVisible }), let s = p.screen ?? NSScreen.main else { return }
+                            p.setFrameTopLeftPoint(NSPoint(x: s.frame.minX + at[0], y: s.frame.maxY - at[1]))
+                        }
+                    }
                 }
                 // QA: open a Workbench drawer ("SYS:", "RAM:" or a path) once the boot screen is gone.
                 if let path = ProcessInfo.processInfo.environment["RETROMAC_OPEN_DRAWER"] {

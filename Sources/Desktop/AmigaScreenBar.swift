@@ -160,6 +160,15 @@ final class AmigaScreenBarController {
         }
     }
 
+    /// The Workbench menu from the keyboard: titles shown and the first menu open, no right
+    /// button to follow; it closes as any open menu does. False when the bar is not there.
+    @discardableResult func openFromKeyboard() -> Bool {
+        guard let view, window?.isVisible == true else { return false }
+        view.menuMode = true
+        open(0)
+        return true
+    }
+
     /// Opens the menu under title `i`, unless it is open already.
     func open(_ i: Int) {
         guard let view, let window, view.openTitle != i else { return }

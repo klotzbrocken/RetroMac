@@ -388,6 +388,10 @@ enum ThemeLauncher {
         if CDEDesktop.shared.openWorkspaceMenu() { return }
         if NextMenuController.shared.focusFromKeyboard() { return }
         if AppleMenuController.shared.popUpFromKeyboard() { return }
+        // Rhapsody: DR2's Apple menu under the bar's own apple.
+        if let bar = RhapsodyMenuBarController.shared.barView, bar.window?.isVisible == true { bar.open(RhapsodyMenuBarView.apple); return }
+        // Amiga: the screen bar's Workbench menu, as the right mouse button opens it.
+        if AmigaScreenBarController.shared.openFromKeyboard() { return }
         // Windows 3.1: Program Manager is the launcher; its program items take the focus.
         if let pm = NSApp.windows.first(where: { $0.isVisible && $0.title == "Program Manager" }) {
             KeyboardFocus.shared.begin(pm); return

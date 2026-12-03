@@ -142,6 +142,9 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### Fixed
 
+- **⌃Esc opens the main menu on Amiga and Rhapsody too.** On Amiga Workbench 4.1 it opens the
+  screen bar's Workbench menu, on Rhapsody DR2 the Apple menu under the bar's own apple, where it
+  only beeped before.
 - **Every print job comes out.** Jobs sent to RetroMac Dot Matrix while another prints wait their
   turn (the window shows how many) instead of cutting it off, several PDFs opened at once print one
   after another, and each job stays in the Mac's print queue until its last page is out; cancelling
