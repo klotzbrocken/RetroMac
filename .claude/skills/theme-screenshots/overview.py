@@ -14,7 +14,7 @@ MAIN = [  # (year, name, file)
  (2009,"Windows 7","Windows7"),(2012,"OS X Mountain Lion","MacOSX-Aqua"),(2013,"OS X Mavericks","MacOSX-Mavericks")]
 CUSTOM = [("Futurama","Futurama"),("Halloween","Halloween"),("Maiks Favourite","MaiksFavourite"),("Maiks Favourite II","MaiksFavouriteII")]
 W, H, M = 3840, 2160, 72
-BG, CARD, YEAR, NAME, DIM = (18,19,22), (34,36,41), (150,156,168), (236,238,242), (110,114,124)
+BG, CARD, YEAR, NAME, DIM = (255,255,255), (240,240,242), (120,124,132), (28,30,34), (160,164,172)
 HN = "/System/Library/Fonts/HelveticaNeue.ttc"
 fYear = ImageFont.truetype(HN, 30, index=1); fName = ImageFont.truetype(HN, 30, index=0)
 fCY = ImageFont.truetype(HN, 24, index=1); fCN = ImageFont.truetype(HN, 24, index=0)
@@ -23,11 +23,11 @@ page = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(page)
 
 def shot(fname, x, y, w, h, r):
     im = Image.open(f"{S}/showcase/{fname}.png").convert("RGB").resize((round(w), round(h)), Image.LANCZOS)
-    sh = Image.new("L", (round(w)+40, round(h)+40), 0); ImageDraw.Draw(sh).rounded_rectangle((20,24,round(w)+20,round(h)+24), r, fill=150)
-    page.paste((0,0,0), (round(x)-20, round(y)-20), sh.filter(ImageFilter.GaussianBlur(10)))
+    sh = Image.new("L", (round(w)+40, round(h)+40), 0); ImageDraw.Draw(sh).rounded_rectangle((20,28,round(w)+20,round(h)+28), r, fill=90)
+    page.paste((40,44,52), (round(x)-20, round(y)-20), sh.filter(ImageFilter.GaussianBlur(12)))
     mask = Image.new("L", im.size, 0); ImageDraw.Draw(mask).rounded_rectangle((0,0,im.width-1,im.height-1), r, fill=255)
     page.paste(im, (round(x), round(y)), mask)
-    d.rounded_rectangle((round(x), round(y), round(x)+im.width-1, round(y)+im.height-1), r, outline=(60,63,70), width=2)
+    d.rounded_rectangle((round(x), round(y), round(x)+im.width-1, round(y)+im.height-1), r, outline=(214,216,222), width=2)
 
 def caption(x, y, a, b, fa, fb, ca, cb):
     d.text((x, y), a, font=fa, fill=ca); wa = d.textlength(a + "  /  ", font=fa)
@@ -43,7 +43,7 @@ for i, (yr, name, f) in enumerate(sorted(MAIN, key=lambda t: t[0])):
     shot(f, x, y, w, h, 12); caption(x+2, y+h+12, str(yr), name, fYear, fName, YEAR, NAME)
 gridR = M + cols*w + (cols-1)*gx
 # custom column, set apart by a hairline
-lx = gridR + 44; d.line((lx, M+20, lx, H-M-20), fill=(48,50,56), width=2)
+lx = gridR + 44; d.line((lx, M+20, lx, H-M-20), fill=(222,224,228), width=2)
 cw = 340; chh = cw*ratio; ccap = 44; cgy = 26
 total = 60 + len(CUSTOM)*(chh+ccap) + (len(CUSTOM)-1)*cgy
 y0 = (H - total)/2; cx = lx + (W - M - lx - cw)/2
