@@ -71,11 +71,29 @@ final class SafeReplaceTests: XCTestCase {
     }
 
     func testMigrationKeepsTheOldCopyUntilTheKeychainHasIt() {
-        XCTAssertFalse(LicenseManager.migrate(legacy: "KEY", load: { nil }, save: { _ in false }), "refused: keep it")
+        XCTAssertFalse(LicenseManager.migrate(legacy: "KEY", read: { .missing }, save: { _ in false }), "refused: keep it")
         var stored: String?
-        XCTAssertTrue(LicenseManager.migrate(legacy: "KEY", load: { stored }, save: { stored = $0; return true }))
-        XCTAssertTrue(LicenseManager.migrate(legacy: "KEY", load: { "KEY" }, save: { _ in XCTFail(); return false }))
-        XCTAssertFalse(LicenseManager.migrate(legacy: nil, load: { nil }, save: { _ in true }))
+        XCTAssertTrue(LicenseManager.migrate(legacy: "KEY", read: { stored.map { .value($0) } ?? .missing }, save: { stored = $0; return true }))
+        XCTAssertTrue(LicenseManager.migrate(legacy: "KEY", read: { .value("KEY") }, save: { _ in XCTFail(); return false }))
+        XCTAssertFalse(LicenseManager.migrate(legacy: "KEY", read: { .value("OTHER") }, save: { _ in true }), "another value: keep both")
+        XCTAssertFalse(LicenseManager.migrate(legacy: "KEY", read: { .unavailable }, save: { _ in XCTFail(); return true }), "locked: touch nothing")
+        XCTAssertFalse(LicenseManager.migrate(legacy: nil, read: { .missing }, save: { _ in true }))
+    }
+
+    func testShaderInstallSeesHardLinksAndGoesOnAfterAFailure() throws {
+        let presets = dir.appendingPathComponent("presets")
+        try FileManager.default.createDirectory(at: presets, withIntermediateDirectories: true)
+        let installed = presets.appendingPathComponent("mine.metal")
+        try Data("kernel".utf8).write(to: installed)
+        let hard = dir.appendingPathComponent("mine.metal")
+        try FileManager.default.linkItem(at: installed, to: hard)
+        XCTAssertTrue(CustomShaders.isSameFile(hard, installed))
+        try CustomShaders.install([hard], into: presets)
+        XCTAssertEqual(try String(contentsOf: installed), "kernel")
+
+        let other = try write("other", "other.metal")
+        XCTAssertThrowsError(try CustomShaders.install([dir.appendingPathComponent("absent.metal"), other], into: presets))
+        XCTAssertEqual(try String(contentsOf: presets.appendingPathComponent("other.metal")), "other", "the next file still came in")
     }
 
     func testServerTroubleAndLateAnswersRevokeNothing() {

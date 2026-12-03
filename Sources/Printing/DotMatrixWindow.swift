@@ -69,6 +69,10 @@ final class DotMatrixModel: ObservableObject {
     @Published var previewPage = 0
     /// Jobs that came in while another printed, first in first out.
     @Published var waiting: [(doc: PDFDocument, name: String, job: Int?)] = []
+    /// The documents shown before, newest first, so a job the next one replaced can still be
+    /// saved or printed again. A few only: each holds its pages in memory.
+    @Published var earlier: [(doc: PDFDocument, name: String)] = []
+    private static let keptEarlier = 5
     @Published var perforation = true { didSet { refresh() } }
     @Published var busy = false
     @Published var inPrintDialog = DotMatrix.isInPrintDialog
@@ -102,6 +106,11 @@ final class DotMatrixModel: ObservableObject {
 
     func load(_ d: PDFDocument, name: String, print: Bool = false, job: Int? = nil) {
         stop(advance: false)
+        if let old = doc, old !== d {
+            earlier.removeAll { $0.doc === old || $0.doc === d }
+            earlier.insert((old, self.name), at: 0)
+            earlier = Array(earlier.prefix(Self.keptEarlier))
+        }
         doc = d; self.name = name; pageIndex = 0; self.job = job
         refresh()
         if print { printPages() }
@@ -265,6 +274,14 @@ private struct DotMatrixView: View {
                 Button(L("Choose PDF…")) { model.choose() }.disabled(model.printing)   // the printer finishes first
                 if let doc = model.doc {
                     Text(model.name).lineLimit(1).truncationMode(.middle)
+                    if !model.earlier.isEmpty {
+                        Menu(L("Earlier")) {
+                            ForEach(Array(model.earlier.enumerated()), id: \.offset) { _, e in
+                                Button(e.name) { model.load(e.doc, name: e.name) }
+                            }
+                        }
+                        .fixedSize().disabled(model.printing)
+                    }
                     if !model.waiting.isEmpty {
                         Text(String(format: L("+%d waiting"), model.waiting.count)).foregroundColor(.secondary).fixedSize()
                     }

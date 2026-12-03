@@ -512,14 +512,27 @@ private struct CustomPresetsSection: View {
 /// Your own .metal files, copied into the presets folder.
 enum CustomShaders {
     /// A re-import replaces the old copy only once the new one is whole; picking the installed
-    /// file itself leaves it alone.
+    /// file itself (also through a link or a hard link) leaves it alone. A file that fails does
+    /// not stop the others; the failures are reported together at the end.
     static func install(_ urls: [URL], into dir: URL) throws {
         let fm = FileManager.default
         try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        var failed: [String] = []
         for url in urls {
             let target = dir.appendingPathComponent(url.lastPathComponent)
-            if url.resolvingSymlinksInPath().standardizedFileURL == target.resolvingSymlinksInPath().standardizedFileURL { continue }
-            try fm.replaceSafely(target, with: url)
+            if isSameFile(url, target) { continue }
+            do { try fm.replaceSafely(target, with: url) } catch { failed.append("\(url.lastPathComponent): \(error.localizedDescription)") }
         }
+        guard failed.isEmpty else {
+            throw NSError(domain: "RetroMac", code: 22, userInfo: [NSLocalizedDescriptionKey: failed.joined(separator: "\n")])
+        }
+    }
+
+    static func isSameFile(_ a: URL, _ b: URL) -> Bool {
+        if a.resolvingSymlinksInPath().standardizedFileURL == b.resolvingSymlinksInPath().standardizedFileURL { return true }
+        let key = URLResourceKey.fileResourceIdentifierKey
+        guard let x = try? a.resourceValues(forKeys: [key]).fileResourceIdentifier,
+              let y = try? b.resourceValues(forKeys: [key]).fileResourceIdentifier else { return false }
+        return x.isEqual(y)
     }
 }

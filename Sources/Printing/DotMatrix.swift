@@ -169,13 +169,16 @@ enum DotMatrix {
     static var serviceLink: URL {
         servicesFolder.appendingPathComponent("Print as Dot Matrix (RetroMac).app")   // one name in every language, so it is found again
     }
+    /// Where the link RetroMac made points; a link left dangling counts as ours only by this,
+    /// never by its name.
+    private static let targetKey = "dotMatrixServiceTarget"
+
     /// Only a link to a RetroMac counts as ours: anything else under the name is somebody's own.
     static var isInPrintDialog: Bool {
         guard let dest = try? FileManager.default.destinationOfSymbolicLink(atPath: serviceLink.path) else { return false }
-        let target = URL(fileURLWithPath: dest, relativeTo: serviceLink.deletingLastPathComponent())
-        // A link left by a RetroMac since moved or deleted still is ours to replace.
-        return Bundle(url: target)?.bundleIdentifier?.hasPrefix("com.retromac.app")
-            ?? (target.lastPathComponent.hasPrefix("RetroMac") && target.pathExtension == "app")
+        let target = URL(fileURLWithPath: dest, relativeTo: serviceLink.deletingLastPathComponent()).standardizedFileURL
+        if let id = Bundle(url: target)?.bundleIdentifier { return id.hasPrefix("com.retromac.app") }
+        return UserDefaults.standard.string(forKey: targetKey) == target.path   // since moved or deleted
     }
     static func setInPrintDialog(_ on: Bool, app: URL = Bundle.main.bundleURL) throws {
         let fm = FileManager.default
@@ -185,10 +188,14 @@ enum DotMatrix {
                 throw NSError(domain: "RetroMac", code: 20, userInfo: [NSLocalizedDescriptionKey:
                     String(format: L("An item named \u{201C}%@\u{201D} is already in PDF Services. RetroMac leaves it as it is."), serviceLink.lastPathComponent)])
             }
+            // Already pointing at this RetroMac: nothing to replace.
+            let current = try? fm.destinationOfSymbolicLink(atPath: serviceLink.path)
+            if on, current.map({ URL(fileURLWithPath: $0).standardizedFileURL }) == app.standardizedFileURL { return }
             try fm.removeItem(at: serviceLink)
         }
         guard on else { return }
         try fm.createDirectory(at: servicesFolder, withIntermediateDirectories: true)
         try fm.createSymbolicLink(at: serviceLink, withDestinationURL: app)
+        UserDefaults.standard.set(app.standardizedFileURL.path, forKey: targetKey)
     }
 }

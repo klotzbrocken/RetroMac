@@ -117,7 +117,7 @@ final class LicenseManager: ObservableObject {
         // only once the Keychain holds it; until then it is read from where it is.
         for k in [licenseKeyKey, licenseEmailKey] {
             let legacy = UserDefaults.standard.string(forKey: k)
-            if Self.migrate(legacy: legacy, load: { Self.keychainLoad(key: k) }, save: { Self.keychainSave(key: k, value: $0) }) {
+            if Self.migrate(legacy: legacy, read: { Self.keychainRead(key: k) }, save: { Self.keychainSave(key: k, value: $0) }) {
                 UserDefaults.standard.removeObject(forKey: k)
                 print("[License] Migrated \(k) from UserDefaults to Keychain")
             }
@@ -136,12 +136,19 @@ final class LicenseManager: ObservableObject {
         }
     }
 
-    /// Whether a value left in UserDefaults may be removed: the Keychain had it already, or
-    /// took it now. A Keychain that is locked or refuses keeps the old copy where it is.
-    static func migrate(legacy: String?, load: () -> String?, save: (String) -> Bool) -> Bool {
+    /// What the Keychain answered: the value, no such item, or no answer (locked, denied).
+    enum KeychainRead: Equatable { case value(String), missing, unavailable }
+
+    /// Whether a value left in UserDefaults may be removed: the Keychain holds that very value,
+    /// already or now. A Keychain that is locked or refuses, or holds another value, keeps the
+    /// old copy where it is.
+    static func migrate(legacy: String?, read: () -> KeychainRead, save: (String) -> Bool) -> Bool {
         guard let legacy, !legacy.isEmpty else { return false }
-        if load() != nil { return true }
-        return save(legacy) && load() == legacy
+        switch read() {
+        case .value(let v): return v == legacy
+        case .unavailable: return false
+        case .missing: return save(legacy) && read() == .value(legacy)
+        }
     }
 
     // MARK: - Activation
@@ -246,6 +253,11 @@ final class LicenseManager: ObservableObject {
     }
 
     private static func keychainLoad(key: String) -> String? {
+        if case .value(let v) = keychainRead(key: key) { return v }
+        return nil
+    }
+
+    private static func keychainRead(key: String) -> KeychainRead {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: keychainService,
@@ -255,8 +267,9 @@ final class LicenseManager: ObservableObject {
         ]
         var result: AnyObject?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
-        guard status == errSecSuccess, let data = result as? Data else { return nil }
-        return String(data: data, encoding: .utf8)
+        if status == errSecItemNotFound { return .missing }
+        guard status == errSecSuccess, let data = result as? Data, let s = String(data: data, encoding: .utf8) else { return .unavailable }
+        return .value(s)
     }
 
     private static func keychainDelete(key: String) {

@@ -148,7 +148,8 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   it there stops it, and data that is no document is refused there with an error. A PDF that can't
   be read, or a page that can't be struck when saving, now says so instead of leaving pages out;
   a poster-sized page is scaled onto the widest paper rather than taking gigabytes, and a page saved
-  as PNG is always the one shown.
+  as PNG is always the one shown. The last few documents stay under Earlier in the printer window,
+  so a job the next one replaced can still be saved or printed again.
 - **The Apple docks magnify only over the dock.** Moving along a window that sits right beside a
   resting dock no longer makes it zoom: the magnification starts on the visible bar or an icon and,
   once running, follows the grown icons, but not the empty corners past the ends. Pushing the
@@ -169,7 +170,8 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   menus; and saving the diagnostics report says so when the file could not be written.
 - **Nothing already there is lost on the way to its replacement.** Passing on a floppy as a ZIP over
   an older export, and importing a shader again, write the new file beside the old and swap only
-  once it is whole; picking the installed shader itself leaves it alone. The Print dialog's PDF menu
+  once it is whole; picking the installed shader itself (also through a hard link) leaves it alone, and one file
+  that fails no longer stops the others. The Print dialog's PDF menu
   entry replaces only RetroMac's own link and leaves anything else of that name as it is. The
   licence key moves into the Keychain only once the Keychain has really taken it, a slow licence
   check for a key since replaced no longer touches the new one, and a server error or a busy
