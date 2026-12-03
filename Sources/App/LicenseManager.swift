@@ -113,21 +113,18 @@ final class LicenseManager: ObservableObject {
     }
 
     init() {
-        // Migrate license key from UserDefaults to Keychain (one-time)
-        if let legacyKey = UserDefaults.standard.string(forKey: licenseKeyKey), !legacyKey.isEmpty,
-           Self.keychainLoad(key: licenseKeyKey) == nil {
-            Self.keychainSave(key: licenseKeyKey, value: legacyKey)
-            UserDefaults.standard.removeObject(forKey: licenseKeyKey)
-            print("[License] Migrated license key from UserDefaults to Keychain")
-        }
-        if let legacyEmail = UserDefaults.standard.string(forKey: licenseEmailKey), !legacyEmail.isEmpty,
-           Self.keychainLoad(key: licenseEmailKey) == nil {
-            Self.keychainSave(key: licenseEmailKey, value: legacyEmail)
-            UserDefaults.standard.removeObject(forKey: licenseEmailKey)
+        // Migrate key and email from UserDefaults to the Keychain (one-time). The old copy goes
+        // only once the Keychain holds it; until then it is read from where it is.
+        for k in [licenseKeyKey, licenseEmailKey] {
+            let legacy = UserDefaults.standard.string(forKey: k)
+            if Self.migrate(legacy: legacy, load: { Self.keychainLoad(key: k) }, save: { Self.keychainSave(key: k, value: $0) }) {
+                UserDefaults.standard.removeObject(forKey: k)
+                print("[License] Migrated \(k) from UserDefaults to Keychain")
+            }
         }
 
-        licenseKey = Self.keychainLoad(key: licenseKeyKey) ?? ""
-        licenseEmail = Self.keychainLoad(key: licenseEmailKey) ?? ""
+        licenseKey = Self.keychainLoad(key: licenseKeyKey) ?? UserDefaults.standard.string(forKey: licenseKeyKey) ?? ""
+        licenseEmail = Self.keychainLoad(key: licenseEmailKey) ?? UserDefaults.standard.string(forKey: licenseEmailKey) ?? ""
         isLicensed = defaults.bool(forKey: licenseValidKey)
 
         // Re-validate periodically (every 7 days)
@@ -137,6 +134,14 @@ final class LicenseManager: ObservableObject {
                 revalidate()
             }
         }
+    }
+
+    /// Whether a value left in UserDefaults may be removed: the Keychain had it already, or
+    /// took it now. A Keychain that is locked or refuses keeps the old copy where it is.
+    static func migrate(legacy: String?, load: () -> String?, save: (String) -> Bool) -> Bool {
+        guard let legacy, !legacy.isEmpty else { return false }
+        if load() != nil { return true }
+        return save(legacy) && load() == legacy
     }
 
     // MARK: - Activation
@@ -184,9 +189,11 @@ final class LicenseManager: ObservableObject {
 
     private func revalidate() {
         guard !licenseKey.isEmpty else { return }
-        verifyWithGumroad(key: licenseKey) { [weak self] valid, _, error, definitive in
+        let key = licenseKey
+        verifyWithGumroad(key: key) { [weak self] valid, _, error, definitive in
             DispatchQueue.main.async {
-                guard let self = self else { return }
+                // An answer about a key replaced or removed meanwhile says nothing about this one.
+                guard let self = self, Self.answerApplies(checked: key, current: self.licenseKey) else { return }
                 if valid {
                     // Refresh the timestamp so we don't re-check on every launch past the 7-day mark.
                     self.defaults.set(Date(), forKey: self.lastValidationKey)
@@ -204,9 +211,13 @@ final class LicenseManager: ObservableObject {
         }
     }
 
+    static func answerApplies(checked: String, current: String) -> Bool { checked == current }
+
     private func saveLicense() {
-        Self.keychainSave(key: licenseKeyKey, value: licenseKey)
-        Self.keychainSave(key: licenseEmailKey, value: licenseEmail)
+        // The licence counts even when the Keychain refuses; the key then lives in memory for
+        // this run, and the log says why it will be asked for again.
+        if !Self.keychainSave(key: licenseKeyKey, value: licenseKey) { print("[License] Keychain refused the key") }
+        if !Self.keychainSave(key: licenseEmailKey, value: licenseEmail) { print("[License] Keychain refused the email") }
         defaults.set(true, forKey: licenseValidKey)
         defaults.set(Date(), forKey: lastValidationKey)
     }
@@ -215,17 +226,23 @@ final class LicenseManager: ObservableObject {
 
     private static let keychainService = "com.retromac.app.license"
 
-    private static func keychainSave(key: String, value: String) {
-        guard let data = value.data(using: .utf8) else { return }
+    /// Updates the item in place, or adds it; never deletes first, so a failed write keeps the old one.
+    @discardableResult
+    private static func keychainSave(key: String, value: String) -> Bool {
+        guard let data = value.data(using: .utf8) else { return false }
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: keychainService,
             kSecAttrAccount as String: key
         ]
-        SecItemDelete(query as CFDictionary)
+        let status = SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+        if status == errSecSuccess { return true }
+        guard status == errSecItemNotFound else { print("[License] Keychain update failed: \(status)"); return false }
         var addQuery = query
         addQuery[kSecValueData as String] = data
-        SecItemAdd(addQuery as CFDictionary, nil)
+        let added = SecItemAdd(addQuery as CFDictionary, nil)
+        if added != errSecSuccess { print("[License] Keychain add failed: \(added)") }
+        return added == errSecSuccess
     }
 
     private static func keychainLoad(key: String) -> String? {
@@ -257,7 +274,11 @@ final class LicenseManager: ObservableObject {
     /// (valid, refunded, chargebacked, or `success:false`) → callers may act on it (activate / revoke).
     /// It is `false` only for transient failures (network / unparsable body), which must NOT be
     /// treated as "license invalid". `internal` so it can be unit-tested without a network call.
-    static func parseGumroad(_ json: [String: Any]) -> (valid: Bool, email: String?, error: String?, definitive: Bool) {
+    static func parseGumroad(_ json: [String: Any], status: Int = 200) -> (valid: Bool, email: String?, error: String?, definitive: Bool) {
+        // A server in trouble or throttling says nothing about the licence, whatever its body holds.
+        if status == 429 || (500...599).contains(status) {
+            return (false, nil, String(format: L("Network error: %@"), "HTTP \(status)"), false)
+        }
         // No boolean `success` field ⇒ not a real Gumroad verdict (proxy/error page): treat as
         // transient so we never revoke a paying user on a malformed-but-parseable response.
         guard let success = json["success"] as? Bool else {
@@ -307,7 +328,7 @@ final class LicenseManager: ObservableObject {
                 return
             }
 
-            let r = Self.parseGumroad(json)
+            let r = Self.parseGumroad(json, status: (response as? HTTPURLResponse)?.statusCode ?? 200)
             completion(r.valid, r.email, r.error, r.definitive)
         }.resume()
     }

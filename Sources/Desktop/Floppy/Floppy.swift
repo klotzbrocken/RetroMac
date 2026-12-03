@@ -205,10 +205,7 @@ enum FloppyLibrary {
     static func exportZIP(_ disk: Floppy, to target: URL) throws {
         var failure: Error?, coordError: NSError?
         NSFileCoordinator().coordinate(readingItemAt: disk.files, options: .forUploading, error: &coordError) { zip in
-            do {
-                if FileManager.default.fileExists(atPath: target.path) { try FileManager.default.removeItem(at: target) }
-                try FileManager.default.copyItem(at: zip, to: target)
-            } catch { failure = error }
+            do { try FileManager.default.replaceSafely(target, with: zip) } catch { failure = error }
         }
         if let e = coordError ?? failure { throw e }
     }

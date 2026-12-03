@@ -142,6 +142,14 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### Fixed
 
+- **Nothing already there is lost on the way to its replacement.** Passing on a floppy as a ZIP over
+  an older export, and importing a shader again, write the new file beside the old and swap only
+  once it is whole; picking the installed shader itself leaves it alone. The Print dialog's PDF menu
+  entry replaces only RetroMac's own link and leaves anything else of that name as it is. The
+  licence key moves into the Keychain only once the Keychain has really taken it, a slow licence
+  check for a key since replaced no longer touches the new one, and a server error or a busy
+  server no longer counts as a refused licence.
+
 - **The stream player on the taskbar and in the Dock.** On the Windows desktops the player has its
   button on the taskbar while it is open, like Notepad, and minimising puts it there; on the Mac
   desktops with a Dock a minimised player waits there as a tile, and a click brings it back.

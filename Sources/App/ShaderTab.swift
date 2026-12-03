@@ -497,12 +497,8 @@ private struct CustomPresetsSection: View {
         panel.allowsMultipleSelection = true
         panel.message = L("Select Metal shader files to import")
         guard panel.runModal() == .OK else { return }
-        let dest = AppSettings.shared.customPresetsDirectory
-        for url in panel.urls {
-            let target = dest.appendingPathComponent(url.lastPathComponent)
-            try? FileManager.default.removeItem(at: target)   // overwrite on re-import
-            try? FileManager.default.copyItem(at: url, to: target)
-        }
+        do { try CustomShaders.install(panel.urls, into: AppSettings.shared.customPresetsDirectory) }
+        catch { NSAlert(error: error).runModal() }
         refresh()
     }
 
@@ -510,5 +506,20 @@ private struct CustomPresetsSection: View {
         let url = AppSettings.shared.customPresetsDirectory.appendingPathComponent(filename)
         try? FileManager.default.removeItem(at: url)
         refresh()
+    }
+}
+
+/// Your own .metal files, copied into the presets folder.
+enum CustomShaders {
+    /// A re-import replaces the old copy only once the new one is whole; picking the installed
+    /// file itself leaves it alone.
+    static func install(_ urls: [URL], into dir: URL) throws {
+        let fm = FileManager.default
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        for url in urls {
+            let target = dir.appendingPathComponent(url.lastPathComponent)
+            if url.resolvingSymlinksInPath().standardizedFileURL == target.resolvingSymlinksInPath().standardizedFileURL { continue }
+            try fm.replaceSafely(target, with: url)
+        }
     }
 }

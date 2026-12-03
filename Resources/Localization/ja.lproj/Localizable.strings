@@ -1777,3 +1777,4 @@
 "Print on Paper…" = "紙にプリント…";
 "Stop" = "停止";
 "Print" = "プリント";
+"An item named “%@” is already in PDF Services. RetroMac leaves it as it is." = "PDF Servicesにはすでに「%@」という項目があります。RetroMacはそのままにします。";

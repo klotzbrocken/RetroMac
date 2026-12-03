@@ -460,3 +460,19 @@ enum RenameRules {
         return .accept(name)
     }
 }
+
+extension FileManager {
+    /// `source` copied to `target` through a hidden neighbour, swapped in only once it is whole:
+    /// a copy that fails leaves what was at `target` as it was.
+    func replaceSafely(_ target: URL, with source: URL) throws {
+        let tmp = target.deletingLastPathComponent().appendingPathComponent(".\(target.lastPathComponent).tmp-\(UUID().uuidString)")
+        do {
+            try copyItem(at: source, to: tmp)
+            if fileExists(atPath: target.path) { _ = try replaceItemAt(target, withItemAt: tmp) }
+            else { try moveItem(at: tmp, to: target) }
+        } catch {
+            try? removeItem(at: tmp)
+            throw error
+        }
+    }
+}

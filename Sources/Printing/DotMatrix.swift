@@ -147,16 +147,30 @@ enum DotMatrix {
 
     /// The entry in ~/Library/PDF Services: a link to RetroMac under the name the menu shows;
     /// the Print dialog hands it the PDF as a file to open.
+    static var servicesFolder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/PDF Services")
     static var serviceLink: URL {
-        FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/PDF Services/Print as Dot Matrix (RetroMac).app")   // one name in every language, so it is found again
+        servicesFolder.appendingPathComponent("Print as Dot Matrix (RetroMac).app")   // one name in every language, so it is found again
     }
-    static var isInPrintDialog: Bool { (try? FileManager.default.destinationOfSymbolicLink(atPath: serviceLink.path)) != nil }
-    static func setInPrintDialog(_ on: Bool) throws {
+    /// Only a link to a RetroMac counts as ours: anything else under the name is somebody's own.
+    static var isInPrintDialog: Bool {
+        guard let dest = try? FileManager.default.destinationOfSymbolicLink(atPath: serviceLink.path) else { return false }
+        let target = URL(fileURLWithPath: dest, relativeTo: serviceLink.deletingLastPathComponent())
+        // A link left by a RetroMac since moved or deleted still is ours to replace.
+        return Bundle(url: target)?.bundleIdentifier?.hasPrefix("com.retromac.app")
+            ?? (target.lastPathComponent.hasPrefix("RetroMac") && target.pathExtension == "app")
+    }
+    static func setInPrintDialog(_ on: Bool, app: URL = Bundle.main.bundleURL) throws {
         let fm = FileManager.default
-        if isInPrintDialog || fm.fileExists(atPath: serviceLink.path) { try? fm.removeItem(at: serviceLink) }
+        let present = (try? fm.attributesOfItem(atPath: serviceLink.path)) != nil   // a dangling link too
+        if present {
+            guard isInPrintDialog else {
+                throw NSError(domain: "RetroMac", code: 20, userInfo: [NSLocalizedDescriptionKey:
+                    String(format: L("An item named \u{201C}%@\u{201D} is already in PDF Services. RetroMac leaves it as it is."), serviceLink.lastPathComponent)])
+            }
+            try fm.removeItem(at: serviceLink)
+        }
         guard on else { return }
-        try fm.createDirectory(at: serviceLink.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try fm.createSymbolicLink(at: serviceLink, withDestinationURL: Bundle.main.bundleURL)
+        try fm.createDirectory(at: servicesFolder, withIntermediateDirectories: true)
+        try fm.createSymbolicLink(at: serviceLink, withDestinationURL: app)
     }
 }
