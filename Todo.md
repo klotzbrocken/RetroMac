@@ -107,7 +107,7 @@ Stand 30. November 2026. Seit 3.1.1 liegen 49 Commits lokal, nichts davon ist ge
 - [x] 3 · Windows 95: Datei aus dem Finder auf A:, freier Platz sinkt; zu große Datei gibt Platzmeldung
 - [x] 4 · Windows 95: Ordner auf A:, Eject, Diskette mit Dateien in der Box, Pass on a copy…
 - [x] 5 · Atari TOS: Laufwerk A, Fenster mit Scrollbalken, Ordner, New Folder…
-- [ ] 6 · Windows 3.1: Datei-Manager mit Laufwerk A: und 8.3-Namen
+- [x] 6 · Windows 3.1: Datei-Manager mit Laufwerk A: und 8.3-Namen
 - [ ] 7 · System 6 / 7.1: Diskette auf dem Schreibtisch, Drop, „additional K“, Papierkorb wirft aus
 - [ ] 8 · Rhapsody: App auf den Schreibtisch ziehen, Datei in den Papierkorb, lange Namen, Notch, Tastatur im Applications-Fenster, CD-Bild
 - [ ] 9 · Nadeldrucker: Fenster, PDF wählen, Print mit Ton, Stop, Endlospapier, als PDF/PNG speichern
