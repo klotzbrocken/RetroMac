@@ -133,6 +133,20 @@ Stand 30. November 2026. Seit 3.1.1 liegen 49 Commits lokal, nichts davon ist ge
 - [ ] 20 · Japanisch: Sprache umschalten, Texte und Layout
 - [x] 21 · Neue Shader: Water Damage, Broken LCD, CRT Damage, Broken CRT, CRT Mattias, CRT Beam Simulator
 - [x] 22 · Kleinkram: Office-Icons in Mac OS X 10.0, Fenster springen nicht mehr hoch, eigene Shader ohne Schloss
+- [ ] 23 · Nadeldrucker als Drucker: zwei Aufträge aus TextEdit und Vorschau kurz nacheinander, beide kommen nacheinander heraus, das Druckzentrum zeigt den zweiten wartend; ein dritter, dort abgebrochen, kommt nicht heraus
+- [ ] 24 · Windows 95, fast volle Diskette: große Datei im selben Ordner duplizieren gibt die Platzmeldung
+
+## Audit 24 (3. Dezember 2026)
+
+- [x] P1.1/P2.5/P2.6 Druckaufträge in einer Warteschlange, offen im Druckzentrum bis zur letzten Seite, Abbrechen wirkt, unlesbare Daten abgelehnt, Daten nach Übergabe freigegeben
+- [x] P1.2 ZIP-Export ersetzt eine vorhandene Datei erst, wenn die neue ganz ist
+- [x] P1.3 PDF-Menüeintrag fasst nur RetroMacs eigenen Link an
+- [x] P1.4 Shader-Selbstimport behält die Datei, Ersetzen über temporäre Datei
+- [x] P1.5 Lizenzschlüssel verlässt UserDefaults erst, wenn der Schlüsselbund ihn hat
+- [x] P2.1–P2.4 Diskette: echte Kopienamen, Platzreservierung, Momentaufnahme bei Abbruch, Einlegen/Löschen während des Schreibens, eine Prüfung
+- [x] P2.7–P2.9 Nadeldrucker: Vorschau und PNG gleich, Seitenfehler sichtbar, große Seiten auf 15 × 22 Zoll
+- [x] Alte P2: späte Lizenzantwort, HTTP 5xx/429, Theme-ZIP im Hintergrund
+- [x] P3: Fehler bei „New Disk“ und beim Diagnosebericht sichtbar
 
 ## Werkzeuge
 
