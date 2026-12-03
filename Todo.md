@@ -99,6 +99,7 @@ Stand 30. November 2026. Seit 3.1.1 liegen 49 Commits lokal, nichts davon ist ge
 - [ ] Explorer: Drag & Drop zwischen zwei Explorer-Fenstern
 - [ ] Explorer: Umbenennen geht nicht
 - [ ] Windows 95: Arbeitsplatz zeigt ein Netzwerk-Icon
+- [ ] Nadeldrucker-Fenster: kein Vollbild, sieht nicht nach Retro aus, neu gestalten
 
 ## Am Bildschirm zu prüfen
 
@@ -110,7 +111,7 @@ Stand 30. November 2026. Seit 3.1.1 liegen 49 Commits lokal, nichts davon ist ge
 - [x] 6 · Windows 3.1: Datei-Manager mit Laufwerk A: und 8.3-Namen
 - [x] 7 · System 6 / 7.1: Diskette auf dem Schreibtisch, Drop, „additional K“, Papierkorb wirft aus
 - [x] 8 · Rhapsody: App auf den Schreibtisch ziehen, Datei in den Papierkorb, lange Namen, Notch, Tastatur im Applications-Fenster, CD-Bild
-- [ ] 9 · Nadeldrucker: Fenster, PDF wählen, Print mit Ton, Stop, Endlospapier, als PDF/PNG speichern
+- [x] 9 · Nadeldrucker: Fenster, PDF wählen, Print mit Ton, Stop, Endlospapier, als PDF/PNG speichern
 - [ ] 10 · Nadeldrucker im Druckdialog: PDF ▸ Print as Dot Matrix (RetroMac) aus einer anderen App
 - [ ] XP-Taskleiste auf 36 pt: Startknopf, Tray, Task-Buttons
 - [ ] „My Music“ mit Streams im Startmenü (XP, Longhorn, Win 9x/2000)
