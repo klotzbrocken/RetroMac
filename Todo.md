@@ -136,6 +136,7 @@ Stand 30. November 2026. Seit 3.1.1 liegen 49 Commits lokal, nichts davon ist ge
 - [x] 23 · Nadeldrucker als Drucker: zwei Aufträge aus TextEdit und Vorschau kurz nacheinander, beide kommen nacheinander heraus
 - [x] 23b · Nadeldrucker: ein Auftrag, im Druckzentrum abgebrochen, kommt nicht heraus
 - [ ] 24 · Windows 95, fast volle Diskette: große Datei im selben Ordner duplizieren gibt die Platzmeldung
+- [ ] 25 · Laufwerksgeräusche nach Lastenheft 25: Windows 95 (leeres A: still, Einlegen, je ein Zugriff für Öffnen und Kopieren, Tastenauswurf), System 6/7.1 (Motorauswurf über Box und Papierkorb, leeres Laufwerk still), TOS zu großer Drop ohne Zugriff, Pegel auf Lautsprechern und Kopfhörern
 
 ## Audit 24 (3. Dezember 2026)
 
