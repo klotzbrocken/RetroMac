@@ -4,10 +4,8 @@ Stand 30. November 2026. Seit 3.1.1 liegen 49 Commits lokal, nichts davon ist ge
 
 ## 3.2 Christmas Edition (Release um den 10. Dezember)
 
-„Make the look complete“ ist für 3.2 geparkt (Maik, 2. Dezember 2026), siehe „Nach 3.2“.
+„Make the look complete“ ist für 3.2 geparkt (Maik, 2. Dezember 2026), das Christmas-Theme und Caps Lock ebenso (Maik, 3. Dezember 2026), siehe „Nach 3.2“.
 
-- [ ] **Christmas-Theme**: Konzept bzw. Lastenheft fehlt noch.
-- [ ] **Caps Lock schaltet Themes um**: Lastenheft fehlt noch.
 - [x] **Neue Shader**: Water Damage, Broken LCD, CRT Damage, CRT Mattias, CRT Beam Simulator (ab 100 Hz), alle Premium
 - [ ] **Atari TOS 4.04**: Abnahme der überarbeiteten Fassung (Lastenheft 19).
 - [ ] **Release**:
@@ -105,3 +103,5 @@ Stand 30. November 2026. Seit 3.1.1 liegen 49 Commits lokal, nichts davon ist ge
 ## Nach 3.2
 
 - [ ] **„Make the look complete“**: Der Hub bietet passende Apps zum aktiven Theme an und installiert sie, auch im Setup-Wizard. Für 3.2 geparkt, Lastenheft fehlt noch.
+- [ ] **Christmas-Theme**: Dock mit Schnee usw. Aus 3.2 genommen, Konzept bzw. Lastenheft fehlt noch.
+- [ ] **Caps Lock schaltet Themes um**: Aus 3.2 genommen, Lastenheft fehlt noch.
