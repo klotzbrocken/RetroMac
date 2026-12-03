@@ -1783,3 +1783,4 @@
 "Page %d could not be printed." = "%dページ目をプリントできませんでした。";
 "The printout could not be made." = "プリントアウトを作成できませんでした。";
 "The disk is in use." = "このディスクは使用中です。";
+"The disk could not be written to." = "ディスクに書き込めませんでした。";

@@ -237,7 +237,9 @@ final class FloppyDrive {
     /// take the same free space.
     private var pending: [(path: [String], nodes: [FAT12.Node])] = []
     var isWriting: Bool { writes > 0 }
-    private var writesStarted = 0
+    /// One write on the disk at a time; the next ones wait here, their room already held.
+    private var writing = false
+    private var queuedWrites: [() -> Void] = []
     private var observer: NSObjectProtocol?
 
     private init() {
@@ -363,32 +365,47 @@ final class FloppyDrive {
     /// a refusal in its own system's words.
     /// `dos`: Windows 3.1 writing, every name made 8.3 afterwards, as `renames` previews it.
     /// All or nothing: the disk as it was is kept aside, and a copy cancelled or failed half-way
-    /// puts it back, so the disk always holds its last complete state (Konzept 23).
+    /// puts it back, so the disk always holds its last complete state (Konzept 23). Writes to the
+    /// disk run one after another, each with its own snapshot, so putting one back never takes
+    /// another's files; a disk that can't be kept aside is not written to.
     func write(_ sources: [URL], into folder: URL, move: Bool = false, dos: Bool = false, done: ((OperationOutcome) -> Void)? = nil) {
         guard !sources.isEmpty, let disk = inserted, let path = disk.path(of: folder),
               check(sources, into: folder, moving: move, dos: dos) == .ok else { return }
-        writes += 1; writesStarted += 1
-        let started = writesStarted
+        writes += 1
         let reservation = move ? [] : sources.compactMap(FAT12.node)
         pending.append((path, reservation))
-        let snapshot = try? Self.snapshot(disk)
-        FloppySound.shared.accessDisk()   // one job, one access, after the check said yes
-        let finished: (OperationOutcome) -> Void = { [weak self] o in
+        let job = { [weak self] in
             guard let self else { return }
-            if let i = self.pending.firstIndex(where: { $0.path == path && $0.nodes == reservation }) { self.pending.remove(at: i) }
-            // Put back only when no other write ran meanwhile: its files are not in the snapshot.
-            let putBack = o.failure != nil && self.writes == 1 && self.writesStarted == started
-            let restored = putBack && snapshot.map { (try? Self.restore(disk, from: $0)) != nil } == true
-            if !restored {
-                if dos { o.results.forEach(Self.makeDOSNames) }
-                if let snapshot { try? FileManager.default.removeItem(at: snapshot) }
+            let finished: (OperationOutcome) -> Void = { o in
+                if let i = self.pending.firstIndex(where: { $0.path == path && $0.nodes == reservation }) { self.pending.remove(at: i) }
+                self.writing = false
+                self.writes -= 1
+                done?(o)
+                if let next = self.queuedWrites.first { self.queuedWrites.removeFirst(); next() }
+                else if self.writes == 0, self.ejectWhenIdle { self.ejectWhenIdle = false; self.eject() }
             }
-            self.writes -= 1
-            if self.writes == 0, self.ejectWhenIdle { self.ejectWhenIdle = false; self.eject() }
-            done?(o)
+            self.writing = true
+            let snapshot: URL
+            do { snapshot = try Self.snapshot(disk) } catch {
+                let a = NSAlert(); a.alertStyle = .warning
+                a.messageText = L("The disk could not be written to.")
+                a.informativeText = error.localizedDescription
+                NSApp.activate(ignoringOtherApps: true); a.runModal()
+                finished(OperationOutcome(failure: .failed(folder, error.localizedDescription))); return
+            }
+            FloppySound.shared.accessDisk()   // one job, one access, after the check said yes
+            let wrote: (OperationOutcome) -> Void = { o in
+                let restored = o.failure != nil && (try? Self.restore(disk, from: snapshot)) != nil
+                if !restored {
+                    if dos { o.results.forEach(Self.makeDOSNames) }
+                    try? FileManager.default.removeItem(at: snapshot)
+                }
+                finished(o)
+            }
+            move ? FileOps.shared.move(sources, to: folder, floppyChecked: true, done: wrote)
+                 : FileOps.shared.copy(sources, to: folder, floppyChecked: true, done: wrote)
         }
-        move ? FileOps.shared.move(sources, to: folder, floppyChecked: true, done: finished)
-             : FileOps.shared.copy(sources, to: folder, floppyChecked: true, done: finished)
+        if writing { queuedWrites.append(job) } else { job() }
     }
 
     /// A copy of the disk's files beside them (1.44 MB at most), one per write.

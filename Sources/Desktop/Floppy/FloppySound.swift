@@ -26,18 +26,19 @@ final class FloppySound {
         access?.play()
     }
 
-    /// The disk leaves the drive it was in: a Mac's motor or a button.
+    /// The disk leaves the drive it was in: a Mac's motor or a button. A running access is faded
+    /// out first (80 ms), then the eject sounds; the eject itself has already happened.
     func eject(mac: Bool) {
-        if let a = access, a.isPlaying {
-            // A short fade, so the head doesn't stop with a click under the eject.
-            fade?.invalidate()
-            var steps = 4
-            fade = Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { [weak self] t in
-                steps -= 1; a.volume *= 0.5
-                if steps <= 0 { a.stop(); t.invalidate(); self?.fade = nil }
-            }
+        let clip: Clip = mac ? .ejectMac : .ejectManual
+        guard let a = access, a.isPlaying else { play(clip); return }
+        fade?.invalidate()
+        var steps = 4
+        fade = Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { [weak self] t in
+            steps -= 1; a.volume *= 0.5
+            guard steps <= 0 else { return }
+            a.stop(); t.invalidate(); self?.fade = nil
+            self?.play(clip)
         }
-        play(mac ? .ejectMac : .ejectManual)
     }
 
     private func play(_ clip: Clip) {

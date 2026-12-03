@@ -156,10 +156,12 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 - **The floppy drive sounds like one.** Four recordings of real drives: the disk locking in when
   it is inserted, the head reading when the disk is opened or a copy starts (once per copy, never
   twice at a time), the button eject on the PCs and the Atari, and the motor pushing the disk out
-  on System 6 and 7.1, which a disk inserted there keeps even when a theme change ejects it. An
-  empty drive, Retry and a refused copy stay silent; credits are in About.
+  on System 6 and 7.1, which a disk inserted there keeps even when a theme change ejects it.
+  Copying off the disk reads it too; a running access fades out before the eject. An empty
+  drive, Retry and a refused copy stay silent; credits are in About.
 - **A floppy copy is all or nothing.** A copy cancelled or failed half-way puts the disk back as it
-  was; a duplicate in its own folder needs room of its own, two quick drops can no longer both take
+  was, copies onto one disk run one after another so each can be put back alone, and a disk that
+  can't be kept aside for that is not written to; a duplicate in its own folder needs room of its own, two quick drops can no longer both take
   the same free space, and Windows 3.1's copies are checked once, by the names they really get. A
   disk put in while one is written to goes in once the copy is done, a disk being written to can't
   be deleted from the box, and a new disk that can't be made says why and keeps its label.

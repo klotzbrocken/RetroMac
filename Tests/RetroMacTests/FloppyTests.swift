@@ -290,4 +290,21 @@ final class FloppyTests: XCTestCase {
             XCTAssertEqual(sound.duration, seconds, accuracy: 0.01, clip.rawValue)
         }
     }
+
+    /// Nachaudit 27: writes to one disk run one after another, so each can be put back alone.
+    func testWritesToTheDiskRunInTurn() throws {
+        let (tmp, cleanup) = scratchLibrary(); defer { cleanup() }
+        let disk = try FloppyLibrary.create(label: "Turns")
+        FloppyDrive.shared.insert(disk)
+        let a = tmp.appendingPathComponent("A.TXT"), b = tmp.appendingPathComponent("B.TXT")
+        try Data("a".utf8).write(to: a); try Data("b".utf8).write(to: b)
+        var order: [String] = []
+        let both = expectation(description: "both"); both.expectedFulfillmentCount = 2
+        FloppyDrive.shared.write([a], into: disk.files) { _ in order.append("A"); both.fulfill() }
+        FloppyDrive.shared.write([b], into: disk.files) { _ in order.append("B"); both.fulfill() }
+        wait(for: [both], timeout: 10)
+        XCTAssertEqual(order, ["A", "B"])
+        XCTAssertFalse(FloppyDrive.shared.isWriting)
+        XCTAssertEqual(Set(disk.contents().map(\.name)), ["A.TXT", "B.TXT"])
+    }
 }

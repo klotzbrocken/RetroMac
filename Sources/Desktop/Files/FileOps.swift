@@ -78,11 +78,13 @@ final class FileOps {
     func copy(_ items: [URL], to folder: URL, floppyChecked: Bool = false, done: ((OperationOutcome) -> Void)? = nil) {
         guard !items.isEmpty else { return }
         guard floppyChecked || Self.floppyTakes(items, into: folder) else { done?(OperationOutcome(failure: .cancelled)); return }
+        Self.readsFloppy(items, into: folder)
         run(.copy, title: "Copying…", done: done) { ops, c, resolve, progress in ops.transfer(.copy, items, to: folder, control: c, resolve: resolve, progress: progress) }
     }
     func move(_ items: [URL], to folder: URL, floppyChecked: Bool = false, done: ((OperationOutcome) -> Void)? = nil) {
         guard !items.isEmpty else { return }
         guard floppyChecked || Self.floppyTakes(items, into: folder, moving: true) else { done?(OperationOutcome(failure: .cancelled)); return }
+        Self.readsFloppy(items, into: folder)
         run(.move, title: "Moving…", done: done) { ops, c, resolve, progress in ops.transfer(.move, items, to: folder, control: c, resolve: resolve, progress: progress) }
     }
     func trash(_ items: [URL], done: ((OperationOutcome) -> Void)? = nil) {
@@ -107,6 +109,11 @@ final class FileOps {
     }
 
     // MARK: Questions and errors
+
+    /// Copying off the disk reads it: one access for the job (writing onto it has its own).
+    private static func readsFloppy(_ items: [URL], into folder: URL) {
+        if !FloppyLibrary.isOnFloppy(folder), items.contains(where: FloppyLibrary.isOnFloppy) { FloppySound.shared.accessDisk() }
+    }
 
     /// The last guard of the virtual floppy: nothing lands on it that the FAT12 sums refuse. The
     /// file windows ask first and answer in their own system's words; this only catches the rest.
