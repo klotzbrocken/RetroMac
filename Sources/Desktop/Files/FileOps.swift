@@ -74,12 +74,15 @@ final class FileOps {
 
     // MARK: Convenience
 
-    func copy(_ items: [URL], to folder: URL, done: ((OperationOutcome) -> Void)? = nil) {
-        guard !items.isEmpty, Self.floppyTakes(items, into: folder) else { return }
+    /// `floppyChecked`: the floppy drive asked already, in its system's own words.
+    func copy(_ items: [URL], to folder: URL, floppyChecked: Bool = false, done: ((OperationOutcome) -> Void)? = nil) {
+        guard !items.isEmpty else { return }
+        guard floppyChecked || Self.floppyTakes(items, into: folder) else { done?(OperationOutcome(failure: .cancelled)); return }
         run(.copy, title: "Copying…", done: done) { ops, c, resolve, progress in ops.transfer(.copy, items, to: folder, control: c, resolve: resolve, progress: progress) }
     }
-    func move(_ items: [URL], to folder: URL, done: ((OperationOutcome) -> Void)? = nil) {
-        guard !items.isEmpty, Self.floppyTakes(items, into: folder, moving: true) else { return }
+    func move(_ items: [URL], to folder: URL, floppyChecked: Bool = false, done: ((OperationOutcome) -> Void)? = nil) {
+        guard !items.isEmpty else { return }
+        guard floppyChecked || Self.floppyTakes(items, into: folder, moving: true) else { done?(OperationOutcome(failure: .cancelled)); return }
         run(.move, title: "Moving…", done: done) { ops, c, resolve, progress in ops.transfer(.move, items, to: folder, control: c, resolve: resolve, progress: progress) }
     }
     func trash(_ items: [URL], done: ((OperationOutcome) -> Void)? = nil) {

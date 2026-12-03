@@ -223,4 +223,61 @@ final class FloppyTests: XCTestCase {
         XCTAssertEqual(FloppyDrive.shared.overrun([big], into: disk.files), 7 * 1024)
         XCTAssertEqual(FloppyDrive.shared.overrun([tmp.appendingPathComponent("nothing")], into: disk.files), 0)
     }
+
+    // MARK: Audit 24
+
+    private func scratchLibrary() -> (URL, () -> Void) {
+        let old = FloppyLibrary.root
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("floppies-\(UUID())")
+        FloppyLibrary.root = tmp
+        return (tmp, { FloppyDrive.shared.eject(); FloppyLibrary.root = old; try? FileManager.default.removeItem(at: tmp) })
+    }
+
+    /// P2.1: a duplicate in its own folder is a new file, not its namesake replaced.
+    func testADuplicateInPlaceNeedsRoomOfItsOwn() throws {
+        let (_, cleanup) = scratchLibrary(); defer { cleanup() }
+        let disk = try FloppyLibrary.create(label: "Full")
+        let big = disk.files.appendingPathComponent("BIG.BIN")
+        try Data(count: Int(FAT12.capacity) / 2 + 512).write(to: big)
+        FloppyDrive.shared.insert(disk)
+        XCTAssertEqual(FloppyDrive.shared.check([big], into: disk.files), .notEnoughSpace(name: "BIG copy.BIN"))
+    }
+
+    /// P2.1, P2.2: a running copy holds its room, the disk can't be deleted under it, and a disk
+    /// put in meanwhile goes in once the copy is done.
+    func testARunningCopyHoldsItsRoomAndTheDisk() throws {
+        let (tmp, cleanup) = scratchLibrary(); defer { cleanup() }
+        let disk = try FloppyLibrary.create(label: "Busy"), other = try FloppyLibrary.create(label: "Next")
+        FloppyDrive.shared.insert(disk)
+        let a = tmp.appendingPathComponent("A.BIN"), b = tmp.appendingPathComponent("B.BIN")
+        try Data(count: Int(FAT12.capacity) * 2 / 3).write(to: a)
+        try Data(count: Int(FAT12.capacity) / 2).write(to: b)
+        XCTAssertEqual(FloppyDrive.shared.check([b], into: disk.files), .ok, "fits on its own")
+
+        let done = expectation(description: "copied")
+        FloppyDrive.shared.write([a], into: disk.files) { o in XCTAssertNil(o.failure); done.fulfill() }
+        XCTAssertTrue(FloppyDrive.shared.isWriting)
+        XCTAssertEqual(FloppyDrive.shared.check([b], into: disk.files), .notEnoughSpace(name: "B.BIN"), "the first copy's room is taken")
+        XCTAssertThrowsError(try FloppyLibrary.delete(disk))
+        FloppyDrive.shared.insert(other)
+        XCTAssertEqual(FloppyDrive.shared.inserted?.id, disk.id, "the new disk waits for the copy")
+        wait(for: [done], timeout: 10)
+        XCTAssertFalse(FloppyDrive.shared.isWriting)
+        XCTAssertEqual(FloppyDrive.shared.inserted?.id, other.id)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: disk.files.appendingPathComponent("A.BIN").path))
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: disk.folder.path).filter { $0.hasPrefix(".snapshot") }, [])
+    }
+
+    /// P2.4: a write that stops half-way is put back to the disk as it was.
+    func testSnapshotPutsTheDiskBack() throws {
+        let (_, cleanup) = scratchLibrary(); defer { cleanup() }
+        let disk = try FloppyLibrary.create(label: "Whole")
+        try Data("one".utf8).write(to: disk.files.appendingPathComponent("ONE.TXT"))
+        let snap = try FloppyDrive.snapshot(disk)
+        try Data("half".utf8).write(to: disk.files.appendingPathComponent("TWO.TXT"))
+        try Data("changed".utf8).write(to: disk.files.appendingPathComponent("ONE.TXT"))
+        try FloppyDrive.restore(disk, from: snap)
+        XCTAssertEqual(disk.contents(), [.file("ONE.TXT", 3)])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: snap.path))
+    }
 }

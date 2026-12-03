@@ -149,6 +149,11 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   be read, or a page that can't be struck when saving, now says so instead of leaving pages out;
   a poster-sized page is scaled onto the widest paper rather than taking gigabytes, and a page saved
   as PNG is always the one shown.
+- **A floppy copy is all or nothing.** A copy cancelled or failed half-way puts the disk back as it
+  was; a duplicate in its own folder needs room of its own, two quick drops can no longer both take
+  the same free space, and Windows 3.1's copies are checked once, by the names they really get. A
+  disk put in while one is written to goes in once the copy is done, a disk being written to can't
+  be deleted from the box, and a new disk that can't be made says why and keeps its label.
 - **Nothing already there is lost on the way to its replacement.** Passing on a floppy as a ZIP over
   an older export, and importing a shader again, write the new file beside the old and swap only
   once it is whole; picking the installed shader itself leaves it alone. The Print dialog's PDF menu

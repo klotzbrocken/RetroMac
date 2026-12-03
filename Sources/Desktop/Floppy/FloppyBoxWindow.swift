@@ -27,6 +27,7 @@ private struct FloppyBoxView: View {
     @State private var available = FloppyDrive.isAvailable
     @State private var selection: UUID?
     @State private var newLabel = ""
+    @State private var createError: String?
 
     private var selected: Floppy? { disks.first { $0.id == selection } }
 
@@ -38,6 +39,7 @@ private struct FloppyBoxView: View {
                 Button(L("New Disk"), action: create).fixedSize()
                     .disabled(newLabel.trimmingCharacters(in: .whitespaces).isEmpty)
             }
+            if let createError { Text(createError).font(.caption).foregroundColor(.red) }
             List(selection: $selection) {
                 ForEach(disks) { d in
                     HStack {
@@ -108,8 +110,10 @@ private struct FloppyBoxView: View {
 
     private func create() {
         let label = newLabel.trimmingCharacters(in: .whitespaces)
-        guard !label.isEmpty, let d = try? FloppyLibrary.create(label: label) else { return }
-        newLabel = ""
+        guard !label.isEmpty else { return }
+        let d: Floppy
+        do { d = try FloppyLibrary.create(label: label) } catch { createError = error.localizedDescription; return }   // the label stays for another try
+        newLabel = ""; createError = nil
         reload()
         selection = d.id
     }

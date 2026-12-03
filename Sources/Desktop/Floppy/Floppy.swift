@@ -194,9 +194,14 @@ enum FloppyLibrary {
         NotificationCenter.default.post(name: changed, object: nil)
     }
 
-    /// Into the Trash, files and all, so a slip can be undone in the Finder.
+    /// Into the Trash, files and all, so a slip can be undone in the Finder. Not while it is written to.
     static func delete(_ disk: Floppy) throws {
-        if FloppyDrive.shared.inserted?.id == disk.id { FloppyDrive.shared.eject() }
+        if FloppyDrive.shared.inserted?.id == disk.id {
+            guard !FloppyDrive.shared.isWriting else {
+                throw NSError(domain: "RetroMac", code: 21, userInfo: [NSLocalizedDescriptionKey: L("The disk is in use.")])
+            }
+            FloppyDrive.shared.eject()
+        }
         try FileManager.default.trashItem(at: disk.folder, resultingItemURL: nil)
         NotificationCenter.default.post(name: changed, object: nil)
     }
@@ -224,6 +229,13 @@ final class FloppyDrive {
     private(set) var inserted: Floppy?
     private var writes = 0
     private var ejectWhenIdle = false
+    /// A disk put in while the one in the drive is written to: it goes in once that is done.
+    private var insertWhenIdle: Floppy?
+    /// What running copies will add, by folder: counted by `check` so two quick drops can't both
+    /// take the same free space.
+    private var pending: [(path: [String], nodes: [FAT12.Node])] = []
+    var isWriting: Bool { writes > 0 }
+    private var writesStarted = 0
     private var observer: NSObjectProtocol?
 
     private init() {
@@ -244,8 +256,9 @@ final class FloppyDrive {
     static var isAvailable: Bool { driveLetter(forThemeID: ThemeManager.shared.activeTheme?.config.id) != nil || isMacDesktop }
 
     func insert(_ disk: Floppy) {
+        if writes > 0, inserted?.id != disk.id { insertWhenIdle = disk; ejectWhenIdle = true; return }
         inserted = disk
-        ejectWhenIdle = false
+        ejectWhenIdle = false; insertWhenIdle = nil
         NotificationCenter.default.post(name: Self.changed, object: nil)
         NotificationCenter.default.post(name: .fileOperationsDidChange, object: nil)
     }
@@ -264,6 +277,7 @@ final class FloppyDrive {
         inserted = nil
         NotificationCenter.default.post(name: Self.changed, object: nil)
         NotificationCenter.default.post(name: .fileOperationsDidChange, object: nil)
+        if let next = insertWhenIdle { insertWhenIdle = nil; insert(next) }
     }
 
     /// Whether `sources` may go into `folder` on the disk in the drive: files and folders, no links
@@ -271,12 +285,20 @@ final class FloppyDrive {
     func check(_ sources: [URL], into folder: URL, moving: Bool = false, dos: Bool = false) -> FAT12.Verdict {
         guard let disk = inserted, let path = disk.path(of: folder) else { return .ok }
         var adding: [FAT12.Node] = []
+        var taken = FileOperations.names(in: folder)
         for u in sources {
-            guard let n = FAT12.node(u) else { return .unsupported(name: u.lastPathComponent) }
+            guard var n = FAT12.node(u) else { return .unsupported(name: u.lastPathComponent) }
+            // A copy in its own folder gets a new name, as FileOperations gives it: no namesake replaced.
+            if !moving, FileOperations.sameFolder(u.deletingLastPathComponent(), folder) {
+                let name = FileNames.copyName(for: u, isFolder: FileOperations.isPlainFolder(u), existing: taken)
+                taken.insert(name)
+                switch n { case .file(_, let s): n = .file(name, s); case .folder(_, let k): n = .folder(name, k) }
+            }
             adding.append(n)
         }
         if dos { adding = FAT12.dosNodes(adding, taken: Self.names(in: folder)) }
         var tree = disk.contents()
+        for p in pending { tree = FAT12.inserting(p.nodes, at: p.path, into: tree) ?? tree }
         if moving { for u in sources { if let p = disk.path(of: u) { tree = FAT12.removing(p, from: tree) } } }
         return FAT12.check(existing: tree, adding: adding, at: path)
     }
@@ -335,17 +357,45 @@ final class FloppyDrive {
     /// Copies (or, within the disk, moves) into `folder` after `check` said yes; the caller shows
     /// a refusal in its own system's words.
     /// `dos`: Windows 3.1 writing, every name made 8.3 afterwards, as `renames` previews it.
+    /// All or nothing: the disk as it was is kept aside, and a copy cancelled or failed half-way
+    /// puts it back, so the disk always holds its last complete state (Konzept 23).
     func write(_ sources: [URL], into folder: URL, move: Bool = false, dos: Bool = false, done: ((OperationOutcome) -> Void)? = nil) {
-        guard inserted != nil, check(sources, into: folder, moving: move, dos: dos) == .ok else { return }
-        writes += 1
+        guard !sources.isEmpty, let disk = inserted, let path = disk.path(of: folder),
+              check(sources, into: folder, moving: move, dos: dos) == .ok else { return }
+        writes += 1; writesStarted += 1
+        let started = writesStarted
+        let reservation = move ? [] : sources.compactMap(FAT12.node)
+        pending.append((path, reservation))
+        let snapshot = try? Self.snapshot(disk)
         CrashSound.shared.playFloppyAccess(seconds: 0.4)
         let finished: (OperationOutcome) -> Void = { [weak self] o in
             guard let self else { return }
-            if dos { o.results.forEach(Self.makeDOSNames) }
+            if let i = self.pending.firstIndex(where: { $0.path == path && $0.nodes == reservation }) { self.pending.remove(at: i) }
+            // Put back only when no other write ran meanwhile: its files are not in the snapshot.
+            let putBack = o.failure != nil && self.writes == 1 && self.writesStarted == started
+            let restored = putBack && snapshot.map { (try? Self.restore(disk, from: $0)) != nil } == true
+            if !restored {
+                if dos { o.results.forEach(Self.makeDOSNames) }
+                if let snapshot { try? FileManager.default.removeItem(at: snapshot) }
+            }
             self.writes -= 1
             if self.writes == 0, self.ejectWhenIdle { self.ejectWhenIdle = false; self.eject() }
             done?(o)
         }
-        move ? FileOps.shared.move(sources, to: folder, done: finished) : FileOps.shared.copy(sources, to: folder, done: finished)
+        move ? FileOps.shared.move(sources, to: folder, floppyChecked: true, done: finished)
+             : FileOps.shared.copy(sources, to: folder, floppyChecked: true, done: finished)
+    }
+
+    /// A copy of the disk's files beside them (1.44 MB at most), one per write.
+    static func snapshot(_ disk: Floppy) throws -> URL {
+        let u = disk.folder.appendingPathComponent(".snapshot-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.copyItem(at: disk.files, to: u)
+        return u
+    }
+
+    /// The files as the snapshot kept them.
+    static func restore(_ disk: Floppy, from snapshot: URL) throws {
+        _ = try FileManager.default.replaceItemAt(disk.files, withItemAt: snapshot)
+        NotificationCenter.default.post(name: .fileOperationsDidChange, object: nil)
     }
 }

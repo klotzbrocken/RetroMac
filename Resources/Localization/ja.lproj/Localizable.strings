@@ -1782,3 +1782,4 @@
 "“%@” could not be read as a PDF." = "「%@」はPDFとして読み込めませんでした。";
 "Page %d could not be printed." = "%dページ目をプリントできませんでした。";
 "The printout could not be made." = "プリントアウトを作成できませんでした。";
+"The disk is in use." = "このディスクは使用中です。";
