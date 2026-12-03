@@ -7,7 +7,7 @@ Stand 30. November 2026. Seit 3.1.1 liegen 49 Commits lokal, nichts davon ist ge
 „Make the look complete“ ist für 3.2 geparkt (Maik, 2. Dezember 2026), das Christmas-Theme und Caps Lock ebenso (Maik, 3. Dezember 2026), siehe „Nach 3.2“.
 
 - [x] **Neue Shader**: Water Damage, Broken LCD, CRT Damage, CRT Mattias, CRT Beam Simulator (ab 100 Hz), alle Premium
-- [ ] **Atari TOS 4.04**: Abnahme der überarbeiteten Fassung (Lastenheft 19).
+- [x] **Atari TOS 4.04**: Abnahme der überarbeiteten Fassung (Lastenheft 19), von Maik abgenommen am 3. Dezember 2026.
 - [ ] **Release**:
   - Version 3.2 mit einer Build-Nummer über 3.1.1
   - What's-New-Text
@@ -101,6 +101,9 @@ Stand 30. November 2026. Seit 3.1.1 liegen 49 Commits lokal, nichts davon ist ge
 - [ ] Windows 95: Arbeitsplatz zeigt ein Netzwerk-Icon
 - [ ] Nadeldrucker-Fenster: kein Vollbild, sieht nicht nach Retro aus, neu gestalten
 - [ ] Nadeldrucker: Knopf „Print on Paper…“, öffnet den macOS-Druckdialog mit dem fertigen Nadeldruck
+- [ ] Rhapsody DR2: Apfel-Menü authentisch nachbauen (statt des Apfel-Menüs des Mac)
+- [ ] Theme-Player Windows: minimierter Player als Task in der Taskleiste
+- [ ] Theme-Player Mac: minimierter Player im Dock
 
 ## Am Bildschirm zu prüfen
 
@@ -114,18 +117,18 @@ Stand 30. November 2026. Seit 3.1.1 liegen 49 Commits lokal, nichts davon ist ge
 - [x] 8 · Rhapsody: App auf den Schreibtisch ziehen, Datei in den Papierkorb, lange Namen, Notch, Tastatur im Applications-Fenster, CD-Bild
 - [x] 9 · Nadeldrucker: Fenster, PDF wählen, Print mit Ton, Stop, Endlospapier, als PDF/PNG speichern
 - [x] 10 · Nadeldrucker im Druckdialog: PDF ▸ Print as Dot Matrix (RetroMac) aus einer anderen App
-- [ ] 11 · Windows 3.1: Datei-Manager auf C: (Menübefehle, Ziehen verschiebt bzw. kopiert, Ansichten)
-- [ ] 12 · Atari TOS 4.04: Abnahme nach Lastenheft 19
-- [ ] 13 · Atari TOS 4.04: weitere Bildschirme, GEM-Menüleiste bei fremden Programmen
-- [ ] 14 · Rhapsody DR2: Schreibtisch, Applications, Workspace-Menüleiste mit Chicago an der Notch, Apfel, App-Menü
-- [ ] 15 · Theme-Player Windows: Media Player (95), WMP 6.4 (98), WMP 7 (Me), WMP 8 (XP)
-- [ ] 16 · Theme-Player Mac: QuickTime 4 (OS 9), 5 (10.0), 7 (Tiger), X (Snow Leopard bis Mavericks)
-- [ ] 17 · Streams unter My Music im Startmenü, TV-Symbol auf den Windows-Schreibtischen
-- [ ] 18 · Windows XP: Taskleiste 36 pt (Startknopf, Tray, Task-Buttons)
-- [ ] 19 · Longhorn: Slate in allen Widget-Fenstern, Sidebar nach dem Ruhezustand
+- [x] 11 · Windows 3.1: Datei-Manager auf C: (Menübefehle, Ziehen verschiebt bzw. kopiert, Ansichten)
+- [x] 12 · Atari TOS 4.04: Abnahme nach Lastenheft 19
+- [x] 13 · Atari TOS 4.04: weitere Bildschirme, GEM-Menüleiste bei fremden Programmen
+- [x] 14 · Rhapsody DR2: Schreibtisch, Applications, Workspace-Menüleiste mit Chicago an der Notch, Apfel, App-Menü
+- [x] 15 · Theme-Player Windows: Media Player (95), WMP 6.4 (98), WMP 7 (Me), WMP 8 (XP)
+- [x] 16 · Theme-Player Mac: QuickTime 4 (OS 9), 5 (10.0), 7 (Tiger), X (Snow Leopard bis Mavericks)
+- [x] 17 · Streams unter My Music im Startmenü, TV-Symbol auf den Windows-Schreibtischen
+- [x] 18 · Windows XP: Taskleiste 36 pt (Startknopf, Tray, Task-Buttons)
+- [x] 19 · Longhorn: Slate in allen Widget-Fenstern, Sidebar nach dem Ruhezustand
 - [ ] 20 · Japanisch: Sprache umschalten, Texte und Layout
-- [ ] 21 · Neue Shader: Water Damage, Broken LCD, CRT Damage, Broken CRT, CRT Mattias, CRT Beam Simulator
-- [ ] 22 · Kleinkram: Office-Icons in Mac OS X 10.0, Fenster springen nicht mehr hoch, eigene Shader ohne Schloss
+- [x] 21 · Neue Shader: Water Damage, Broken LCD, CRT Damage, Broken CRT, CRT Mattias, CRT Beam Simulator
+- [x] 22 · Kleinkram: Office-Icons in Mac OS X 10.0, Fenster springen nicht mehr hoch, eigene Shader ohne Schloss
 
 ## Werkzeuge
 
