@@ -38,6 +38,11 @@ for T in "$@"; do
     EXTRA=""; ENVS=(RETROMAC_ONLY_APPS=none RETROMAC_OPEN_EXPLORER= RETROMAC_EXPLORER_AT=40,470 RETROMAC_OPEN_README=1 RETROMAC_README_RIGHT=1); DOC=""
   elif grep -q '"finder": "explorer"' "$M"; then
     EXTRA=""; ENVS=(RETROMAC_ONLY_APPS=none RETROMAC_OPEN_EXPLORER= RETROMAC_OPEN_README=1 RETROMAC_README_RIGHT=1 RETROMAC_OPEN_START_MENU=1); DOC=""
+  elif grep -q '"style": "gem"' "$M"; then
+    # Atari: the APPS window is the titled window; placed left so the Read Me stays in view.
+    EXTRA=""; ENVS=(RETROMAC_ONLY_APPS=none RETROMAC_OPEN_README=1 RETROMAC_README_RIGHT=1 RETROMAC_OPEN_START_MENU=1); DOC=""
+    GEM_OLD=$(defaults read $DOMAIN "NSWindow Frame GEMAppsWindow" 2>/dev/null)
+    defaults write $DOMAIN "NSWindow Frame GEMAppsWindow" "175 230 580 560 0 0 1470 923"
   else
     EXTRA=com.apple.TextEdit; ENVS=(RETROMAC_ONLY_APPS=com.apple.TextEdit RETROMAC_OPEN_README=1 RETROMAC_README_RIGHT=1 RETROMAC_OPEN_START_MENU=1)
     DOC=$(osascript -e 'tell application "TextEdit" to return name of (make new document)' 2>/dev/null)
@@ -54,5 +59,10 @@ for T in "$@"; do
     if [ "$MACBAR" = 0 ] || [ "$(front)" = Finder ]; then "$BIN" "$OUT/$NAME.png" $EXTRA && echo "$NAME.png"; break; fi
     echo "$NAME: Finder lost the front, once more"
   done
+  if [ -n "${GEM_OLD+x}" ]; then
+    quit_app
+    if [ -n "$GEM_OLD" ]; then defaults write $DOMAIN "NSWindow Frame GEMAppsWindow" "$GEM_OLD"; else defaults delete $DOMAIN "NSWindow Frame GEMAppsWindow" 2>/dev/null; fi
+    unset GEM_OLD
+  fi
   [ -n "$DOC" ] && osascript -e "tell application \"TextEdit\" to close document \"$DOC\" saving no" >/dev/null 2>&1 || true
 done
