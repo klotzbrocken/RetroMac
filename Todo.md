@@ -2,7 +2,9 @@
 
 Stand 30. November 2026. Seit 3.1.1 liegen 49 Commits lokal, nichts davon ist gepusht.
 
-## 3.2 Christmas Edition (Release um den 10. Dezember)
+## 3.2 (Release um den 10. Dezember)
+
+Intern heißt die Version nur 3.2. Einen Namen bekommt sie nur in der externen Kommunikation (Maik, 3. Dezember 2026).
 
 „Make the look complete“ ist für 3.2 geparkt (Maik, 2. Dezember 2026), das Christmas-Theme und Caps Lock ebenso (Maik, 3. Dezember 2026), siehe „Nach 3.2“.
 

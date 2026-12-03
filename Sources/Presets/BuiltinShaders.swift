@@ -164,7 +164,7 @@ enum BuiltinShaders {
         "joel-gdv-ntsc": joelGdvNtscShader,
         "retro-crisis-composite": retroCrisisCompositeShader,
         "retro-crisis-rgb": retroCrisisRGBShader,
-        // Damage and a CRT look of our own (Christmas Edition).
+        // Damage and a CRT look of our own (3.2).
         "crt-mattias-style": crtMattiasStyleShader,
         "water-damage": waterDamageShader,
         "lcd-broken": lcdBrokenShader,
