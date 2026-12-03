@@ -53,7 +53,7 @@
 	<key>CFBundleShortVersionString</key>
 	<string>3.2</string>
 	<key>CFBundleVersion</key>
-	<string>3.2</string>
+	<string>3.2.1</string>
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAppTransportSecurity</key>
