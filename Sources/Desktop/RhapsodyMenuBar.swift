@@ -6,8 +6,9 @@ import ApplicationServices
 /// front (the Finder with no window of its own in front, or RetroMac's Applications window) it
 /// carries the Workspace Manager's File, Edit, View, Tools, Window, Services and Help; any other
 /// app's menus are read through Accessibility and drawn in Rhapsody's style over the real ones,
-/// and a click presses the real title so the app's own menu drops beneath. The apple opens the
-/// real Apple menu. Without Accessibility, or for an app without menus, the bar steps aside.
+/// and a click presses the real title so the app's own menu drops beneath. The apple opens DR2's
+/// own Apple menu; with Option held, the Mac's real one (Restart, Shut Down, Force Quit). Without
+/// Accessibility, or for an app without menus, the bar steps aside.
 final class RhapsodyMenuBarController {
     static let shared = RhapsodyMenuBarController()
     private var bar: NSPanel?
@@ -140,7 +141,7 @@ final class RhapsodyMenuBarController {
 
     // MARK: - The real menus
 
-    /// A click on the apple: the real Apple menu, the first title of the front app's menu bar. RetroMac
+    /// An Option-click on the apple: the real Apple menu, the first title of the front app's menu bar. RetroMac
     /// has no menu bar of its own (it is an agent), so while it is in front the Finder's serves.
     func pressApple() {
         guard AXIsProcessTrusted() else { return }
@@ -265,7 +266,11 @@ final class RhapsodyMenuBarView: NSView {
     private var appleRect: NSRect { NSRect(x: 0, y: 0, width: Self.appleWidth, height: bounds.height - 2) }
 
     /// The front program at the right end: its icon and, unless hidden, its name.
-    private var front: NSRunningApplication? { NSWorkspace.shared.frontmostApplication }
+    /// The Workspace Manager (the Finder) while the Workspace has the bar, as a click on the desktop
+    /// made it the active program in DR2; otherwise the program in front.
+    private var front: NSRunningApplication? {
+        appMenus == nil ? NSWorkspace.shared.runningApplications.first { $0.bundleIdentifier == "com.apple.finder" } : NSWorkspace.shared.frontmostApplication
+    }
     /// The name, shortened first when room runs out (the notch, the menus), so the icon and the
     /// switcher stay reachable.
     private var appName: String {
@@ -290,7 +295,7 @@ final class RhapsodyMenuBarView: NSView {
         return titles.indices.first { titleRect($0).contains(p) }
     }
     /// The titles whose menus are RetroMac's own (Platinum): the Workspace's and the application menu.
-    private func isOwn(_ i: Int) -> Bool { i == Self.appMenu || (i >= 0 && appMenus == nil) }
+    private func isOwn(_ i: Int) -> Bool { i == Self.appMenu || i == Self.apple || (i >= 0 && appMenus == nil) }
 
     override func draw(_ dirtyRect: NSRect) {
         // Measured off DR2's desktop: a white top line, flat #DDDDDD, a #939393 line over the black rule.
@@ -299,7 +304,7 @@ final class RhapsodyMenuBarView: NSView {
         NSColor(white: 0x93 / 255.0, alpha: 1).setFill(); NSRect(x: 0, y: bounds.height - 2, width: bounds.width, height: 1).fill()
         NSColor.black.setFill(); NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1).fill()
         let navy = NSColor(srgbRed: 0, green: 0, blue: 0x55 / 255.0, alpha: 1)   // DR2's navy, #000055
-        if realOpen == 0 { navy.setFill(); appleRect.fill() }
+        if realOpen == 0 || openTitle == Self.apple { navy.setFill(); appleRect.fill() }
         if let apple = RainbowAppleController.shared.appleImage() as NSImage? {
             let h: CGFloat = 16, w = h * apple.size.width / max(1, apple.size.height)
             apple.draw(in: NSRect(x: 12, y: (bounds.height - 1 - h) / 2, width: w, height: h), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
@@ -368,12 +373,16 @@ final class RhapsodyMenuBarView: NSView {
         guard openTitle != i, let window else { return }
         let menus = PlatinumMenuController.shared
         if menus.isOpen { menus.dismissAll() }
-        if i == Self.apple { RhapsodyMenuBarController.shared.pressApple(); return }
+        if i == Self.apple, NSEvent.modifierFlags.contains(.option) { RhapsodyMenuBarController.shared.pressApple(); return }
         if !isOwn(i), let m = appMenus?[i] { RhapsodyMenuBarController.shared.press(m); return }
-        let r = i == Self.appMenu ? appMenuRect : titleRect(i)
+        let r = i == Self.appMenu ? appMenuRect : i == Self.apple ? appleRect : titleRect(i)
         let anchor = window.convertToScreen(convert(NSRect(x: r.minX, y: 0, width: r.width, height: bounds.height), to: nil))
         if i == Self.appMenu {
-            ApplicationMenuController.shared.openRhapsody(below: anchor, window: window)
+            // While the Workspace has the bar its menu is the Workspace Manager's (the Finder's).
+            ApplicationMenuController.shared.openRhapsody(below: anchor, window: window, workspace: appMenus == nil)
+        } else if i == Self.apple {
+            menus.ignoreClickWindow = window
+            menus.show(AppleMenuController.shared.rhapsodyItems(), below: anchor)
         } else {
             menus.ignoreClickWindow = window
             menus.show(RhapsodyMenus.items(RhapsodyMenus.titles[i]), below: anchor)

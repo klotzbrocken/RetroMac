@@ -176,8 +176,13 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   program's own menus in GEM's font where the real titles are; a click opens the real menu, its title
   inverted while open. Without Accessibility or on a full-screen Space the Mac's bar takes over.
 - **Atari TOS 4.04** is listed with Unix and Amiga; the group is now called Unix, Amiga & Atari.
-- **Rhapsody DR2's apple** opens the Mac's Apple menu (About This Mac, System Settings, Sleep,
-  Restart, Shut Down) instead of doing nothing.
+- **Rhapsody DR2's apple** opens DR2's own Apple menu: About Workspace Manager with DR2's panel
+  (release 5.1, your Mac's processor, memory and disk), Clock, Grab, MailViewer, Preferences,
+  Preview, PrintManager, Stickies, Terminal and TextEdit, Recent Applications and Recent Documents,
+  and the developer tools (FileMerge, Interface Builder and Project Builder open Xcode); with Option
+  held it opens the Mac's Apple menu, for Restart, Shut Down and Force Quit. A click on the desktop
+  makes the Workspace Manager the program at the right end of the bar, its menu offering Hide
+  Workspace Manager with it ticked among the running programs.
 - **Rhapsody DR2's menu bar stays** when another program is in front and shows that program's own
   menus in Rhapsody's grey, each opening the program's real menu beneath its title, drawn in navy
   while it is open.

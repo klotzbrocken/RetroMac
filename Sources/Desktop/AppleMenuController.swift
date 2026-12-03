@@ -63,6 +63,41 @@ final class AppleMenuController {
          app("Stickies", "/System/Applications/Stickies.app", icon: "stickies.png")]
     }
 
+    /// Rhapsody DR2's Apple menu, row for row after Maik's DR2 screenshot: About Workspace Manager,
+    /// the programs, the recent lists and the developer tools, each opening the program that does
+    /// the job today. Xcode stands in for Interface Builder and Project Builder; JavaBrowser has no
+    /// successor and stays dimmed. No icons, as in DR2.
+    func rhapsodyItems() -> [PlatinumMenuItem] {
+        func run(_ title: String, _ path: String) -> PlatinumMenuItem {
+            .action(title, dimmed: !FileManager.default.fileExists(atPath: path)) { Self.openTarget(path) }
+        }
+        func recent(_ title: String, _ list: String) -> PlatinumMenuItem {
+            .submenu(title, rows: { let e = Self.entries(Self.sharedList(list)); return e.isEmpty ? [.label("None")] : e })
+        }
+        let xcode = "/Applications/Xcode.app"
+        return [
+            .action("About Workspace Manager") { RhapsodyAboutWindow.show() },
+            .separator(),
+            run("Clock", "/System/Applications/Clock.app"),
+            run("Grab", "/System/Applications/Utilities/Screenshot.app"),
+            run("MailViewer", "/System/Applications/Mail.app"),
+            run("Preferences", "/System/Applications/System Settings.app"),
+            run("Preview", "/System/Applications/Preview.app"),
+            .action("PrintManager") { Self.openTarget("x-apple.systempreferences:com.apple.Print-Scan-Settings.extension") },
+            run("Stickies", "/System/Applications/Stickies.app"),
+            run("Terminal", "/System/Applications/Utilities/Terminal.app"),
+            run("TextEdit", "/System/Applications/TextEdit.app"),
+            .separator(),
+            recent("Recent Applications", "RecentApplications"),
+            recent("Recent Documents", "RecentDocuments"),
+            .separator(),
+            run("FileMerge", xcode + "/Contents/Applications/FileMerge.app"),
+            run("InterfaceBuilder", xcode),
+            .action("JavaBrowser", dimmed: true) {},
+            run("ProjectBuilder", xcode),
+        ]
+    }
+
     /// System 7.1's Apple menu: About This Macintosh, then the desk accessories and Control
     /// Panels, in the modern app that does each job, and — as every System 7 user put an alias
     /// of it into Apple Menu Items — the Applications folder, to start programs from. Sorted

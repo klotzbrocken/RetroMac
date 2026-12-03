@@ -208,8 +208,11 @@ final class ApplicationMenuController: NSObject {
 
     /// DR2's menu (applications-menu.png): Hide, Hide Others, Show All, the running programs in
     /// alphabetical order with the front one ticked, then Hide Active App Name and Show Processes.
-    func openRhapsody(below rect: NSRect, window: NSWindow) {
-        let front = NSWorkspace.shared.frontmostApplication
+    /// `workspace`: the desktop has the bar, so the Workspace Manager (the Finder) is the program
+    /// in front: Hide Workspace Manager, and it is the one ticked.
+    func openRhapsody(below rect: NSRect, window: NSWindow, workspace: Bool = false) {
+        let front = workspace ? NSWorkspace.shared.runningApplications.first { $0.bundleIdentifier == "com.apple.finder" }
+                              : NSWorkspace.shared.frontmostApplication
         let apps = Self.listedApps(NSWorkspace.shared.runningApplications)
             .sorted { Self.displayName($0).localizedCaseInsensitiveCompare(Self.displayName($1)) == .orderedAscending }
         let hidden = Self.rhapsodyNameHidden
