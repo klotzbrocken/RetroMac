@@ -1772,5 +1772,13 @@
 "Save as PDF…" = "PDFとして保存…";
 "Any app's printout as a nine-pin printer struck it, from the Print dialog's PDF menu — saved as a PDF or a picture." = "どのアプリのプリントも、プリントダイアログのPDFメニューから9ピンプリンタの印字そのままに。PDFまたは画像として保存できます。";
 "Printer sound" = "プリンタの音";
+"NO PAPER" = "用紙なし";
+"PAGE %d/%d" = "ページ %d/%d";
+"BUSY" = "処理中";
+"PRINTING" = "印字中";
+"READY" = "準備完了";
+"Tractor paper" = "連続用紙";
+"In Print dialog" = "プリントダイアログ";
+"Print on Paper…" = "紙にプリント…";
 "Stop" = "停止";
 "Print" = "プリント";
