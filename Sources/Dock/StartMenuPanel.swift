@@ -559,18 +559,14 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
         submenuPanel = nil
     }
 
-    /// The footer's two buttons: XP's halves; Longhorn packs both at the right, Turn Off
-    /// Computer at the edge and Log Off beside it (4051, Maik's screenshot).
+    /// The footer's two buttons, packed at the right: Turn Off Computer at the edge and Log Off
+    /// beside it, in XP (Maik's screenshot of the original) as in Longhorn 4051.
     func footerButtons() -> (logOff: NSRect, shutDown: NSRect) {
-        let bw = borderWidth, h = footerHeight
-        guard slate else {
-            return (NSRect(x: bw, y: bw, width: bounds.width / 2 - bw, height: h),
-                    NSRect(x: bounds.width / 2, y: bw, width: bounds.width / 2 - bw, height: h))
-        }
+        let bw = borderWidth, h = footerHeight, gap: CGFloat = slate ? 4 : 8
         let font = NSFont.systemFont(ofSize: 11)
         func width(_ s: String) -> CGFloat { 16 + 4 + (s as NSString).size(withAttributes: [.font: font]).width + 12 }
         let off = NSRect(x: bounds.width - bw - 6 - width("Turn Off Computer"), y: bw, width: width("Turn Off Computer"), height: h)
-        return (NSRect(x: off.minX - 4 - width("Log Off"), y: bw, width: width("Log Off"), height: h), off)
+        return (NSRect(x: off.minX - gap - width("Log Off"), y: bw, width: width("Log Off"), height: h), off)
     }
 
     /// VoiceOver gets every row of both columns, All Programs and the two footer buttons as
@@ -1770,13 +1766,15 @@ private final class ClassicStartMenuContentView: NSView, StartMenuPanel.SubmenuH
                 }
                 let textSize = text.size()
                 if isPlain98 {
+                    // Behind "Windows" only, fading into the navy at its "s": "98" stands on the navy.
+                    let wordWidth = NSAttributedString(string: parts.first ?? "", attributes: [.font: boldFont]).size().width
                     let field = NSRect(x: bannerRect.minX, y: bannerRect.minY, width: bannerRect.width,
-                                       height: min(bannerRect.height, textSize.width + 12))
+                                       height: min(bannerRect.height, 6 + wordWidth + 2))
                     NSGradient(colorsAndLocations:
                         (NSColor(red: 0, green: 0, blue: 0.70, alpha: 1), 0.0),
-                        (NSColor(red: 0, green: 0, blue: 1.00, alpha: 1), 0.35),
-                        (NSColor(red: 0, green: 0, blue: 1.00, alpha: 1), 0.55),
-                        (NSColor(red: 0, green: 0, blue: 0.77, alpha: 1), 1.0))?.draw(in: field, angle: 90)
+                        (NSColor(red: 0, green: 0, blue: 1.00, alpha: 1), 0.3),
+                        (NSColor(red: 0, green: 0, blue: 1.00, alpha: 1), 0.6),
+                        (NSColor(red: 0, green: 0, blue: 0.482, alpha: 1), 1.0))?.draw(in: field, angle: 90)
                 }
                 ctx.translateBy(x: bannerRect.minX + (bannerRect.width + textSize.height) / 2, y: bannerRect.minY + 6)
                 ctx.rotate(by: CGFloat.pi / 2)

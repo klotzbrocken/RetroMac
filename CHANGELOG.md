@@ -162,8 +162,11 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   2000 draw their Start menu's icons 24 across in their 32-pixel rows, with air above and below, as the
   original did; they were a third too big. The taskbar's and the menus' text is drawn smooth at
   every size, Original and Large as well, instead of enlarged pixel by pixel. Windows 98's Start
-  menu banner is solid navy with the logo's bright blue field behind "Windows98" and "98" in
-  silver, as in the original, instead of a navy-to-light-blue gradient up the whole strip. When the windows no longer fit at their
+  menu banner is solid navy with the logo's bright blue field behind "Windows", fading into
+  the navy at its "s", and "98" in silver on the navy, as in the original, instead of a
+  navy-to-light-blue gradient up the whole strip. Windows XP's Log Off and Turn Off Computer
+  sit together at the right end of the Start menu's footer, as in the original, instead of
+  each in the middle of one half. When the windows no longer fit at their
   narrowest, a » button at the right end of the window buttons lists the rest in the classic
   menu style, with a check at the window in front; it is pressed while the list is open, shows
   the checkerboard when the window in front is in it, and works with the keyboard.
