@@ -43,12 +43,13 @@ final class DotMatrixWindow {
             (NSApp.delegate as? AppDelegate)?.presentUnlockScreen(); return
         }
         if window == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 720),
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: 760),
                              styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
             w.title = L("Dot Matrix Printer")
             w.isReleasedWhenClosed = false
             w.collectionBehavior.insert(.fullScreenPrimary)   // RetroMac is a menu-bar app: full screen is not offered by itself
             w.contentViewController = NSHostingController(rootView: DotMatrixView(model: model))
+            w.setContentSize(NSSize(width: 760, height: 760))   // the hosting controller starts at the view's minimum
             w.center()
             // Closing the window switches the printer off: what prints and what waits is cancelled.
             NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { _ in model.cancelAll() }
@@ -263,6 +264,22 @@ final class DotMatrixModel: ObservableObject {
     }
 }
 
+/// A filled button that keeps its colour in a window in the back too (a prominent button turns grey).
+private struct Filled: ButtonStyle {
+    let color: Color
+    func makeBody(configuration: Configuration) -> some View { FilledLabel(configuration: configuration, color: color) }
+    private struct FilledLabel: View {
+        let configuration: Configuration, color: Color
+        @Environment(\.isEnabled) private var enabled
+        var body: some View {
+            configuration.label.font(.body.weight(.semibold)).foregroundColor(.white)
+                .padding(.horizontal, 22).padding(.vertical, 6)
+                .background(RoundedRectangle(cornerRadius: 7).fill(color.opacity(!enabled ? 0.35 : configuration.isPressed ? 0.75 : 1)))
+                .contentShape(Rectangle())
+        }
+    }
+}
+
 /// The printer's window in the Mac's own controls: the PDF and its pages on top, the paper as wide
 /// as the window in the middle (full screen too), the switches and the saving below.
 private struct DotMatrixView: View {
@@ -323,18 +340,19 @@ private struct DotMatrixView: View {
                 Toggle(L("Continuous paper with tractor holes"), isOn: $model.perforation)
                 Spacer()
                 Toggle(L("Printer sound"), isOn: $model.sound)
-                if model.printing { Button(L("Stop")) { model.stop() } }
-                else { Button(L("Print")) { model.printPages() }.disabled(model.doc == nil) }
             }
             Toggle(String(format: L("Show as the printer \u{201C}%@\u{201D} in every Print dialog"), DotMatrixPrinter.name), isOn: $model.asPrinter)
             Toggle(L("Offer in the Print dialog's PDF menu"), isOn: Binding(get: { model.inPrintDialog }, set: { model.setInPrintDialog($0) }))
+            Text(L("A nine-pin simulation after the Epson LX-350: 144 dots per inch, struck through a ribbon."))
+                .font(.caption).foregroundColor(.secondary)
+            // Print is the window's main button, with the others at the bottom right, in green (Maik).
             HStack {
-                Text(L("A nine-pin simulation after the Epson LX-350: 144 dots per inch, struck through a ribbon."))
-                    .font(.caption).foregroundColor(.secondary)
                 Spacer()
                 Button(L("Print on Paper…")) { model.printOnPaper() }.disabled(model.doc == nil)
                 Button(L("Save Page as PNG…")) { model.savePNG() }.disabled(model.preview == nil || model.busy)
-                Button(L("Save as PDF…")) { model.savePDF() }.disabled(model.doc == nil).keyboardShortcut(.defaultAction)
+                Button(L("Save as PDF…")) { model.savePDF() }.disabled(model.doc == nil)
+                if model.printing { Button(L("Stop")) { model.stop() }.buttonStyle(Filled(color: .red)) }
+                else { Button(L("Print")) { model.printPages() }.buttonStyle(Filled(color: .green)).disabled(model.doc == nil).keyboardShortcut(.defaultAction) }
             }
         }
         .padding(14)

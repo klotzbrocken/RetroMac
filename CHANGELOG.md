@@ -154,6 +154,8 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   about 30 KB a second written and 45 KB read, so a full disk takes the better part of a minute,
   with the head's sound running and the progress bar going until it is done. Cancel stops it, and
   a write to the disk is put back whole. Opening a folder on the disk takes a moment too.
+- **Print is the printer's main button.** It sits at the bottom right beside the other buttons,
+  in green (Stop in red while it prints), and Return presses it; the window opens a little larger.
 - **The room above the dock is yours again.** The dock keeps empty space above its bar for the
   magnified icons, and that space took every click: a window behind it could not be clicked,
   resized from its bottom edge or scrolled there. Now only the bar and its icons answer the

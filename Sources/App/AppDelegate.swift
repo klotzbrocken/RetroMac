@@ -316,6 +316,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if ProcessInfo.processInfo.environment["RETROMAC_SETI_SAVER"] != nil {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 2) { ScreensaverController.shared.start(saverID: "seti") }
                 }
+                // QA: the dot matrix printer's window, empty (nothing prints).
+                if ProcessInfo.processInfo.environment["RETROMAC_OPEN_DOTMATRIX"] != nil {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { DotMatrixWindow.show() }
+                }
                 // QA: open the Windows Explorer (a path, or "" for My Computer) once the desktop is up.
                 if let path = ProcessInfo.processInfo.environment["RETROMAC_OPEN_EXPLORER"] {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
