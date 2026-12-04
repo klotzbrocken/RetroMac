@@ -561,10 +561,13 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
 
     /// The footer's two buttons, packed at the right: Turn Off Computer at the edge and Log Off
     /// beside it, in XP (Maik's screenshot of the original) as in Longhorn 4051.
+    /// The footer icons: 24 in XP, as in the original; Longhorn's are 16.
+    private var footerIconSize: CGFloat { slate ? 16 : 24 }
+
     func footerButtons() -> (logOff: NSRect, shutDown: NSRect) {
         let bw = borderWidth, h = footerHeight, gap: CGFloat = slate ? 4 : 8
         let font = NSFont.systemFont(ofSize: 11)
-        func width(_ s: String) -> CGFloat { 16 + 4 + (s as NSString).size(withAttributes: [.font: font]).width + 12 }
+        func width(_ s: String) -> CGFloat { footerIconSize + 4 + (s as NSString).size(withAttributes: [.font: font]).width + 12 }
         let off = NSRect(x: bounds.width - bw - 6 - width("Turn Off Computer"), y: bw, width: width("Turn Off Computer"), height: h)
         return (NSRect(x: off.minX - gap - width("Log Off"), y: bw, width: width("Log Off"), height: h), off)
     }
@@ -983,7 +986,7 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
         let logOffSize = (logOffText as NSString).size(withAttributes: logOffAttrs)
 
         // Log Off icon
-        let logOffIconSize: CGFloat = 16
+        let logOffIconSize = footerIconSize
         let logOffTotalWidth = logOffIconSize + 4 + logOffSize.width
         let buttons = footerButtons()
         let logOffStartX = buttons.logOff.midX - logOffTotalWidth / 2
@@ -1016,7 +1019,7 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
         let shutDownAttrs = logOffAttrs
         let shutDownSize = (shutDownText as NSString).size(withAttributes: shutDownAttrs)
 
-        let shutDownIconSize: CGFloat = 16
+        let shutDownIconSize = footerIconSize
         let shutDownTotalWidth = shutDownIconSize + 4 + shutDownSize.width
         let shutDownStartX = buttons.shutDown.midX - shutDownTotalWidth / 2
 

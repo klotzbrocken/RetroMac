@@ -166,7 +166,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   the navy at its "s", and "98" in silver on the navy, as in the original, instead of a
   navy-to-light-blue gradient up the whole strip. Windows XP's Log Off and Turn Off Computer
   sit together at the right end of the Start menu's footer, as in the original, instead of
-  each in the middle of one half. When the windows no longer fit at their
+  each in the middle of one half, with their icons 24 across as there. When the windows no longer fit at their
   narrowest, a » button at the right end of the window buttons lists the rest in the classic
   menu style, with a check at the window in front; it is pressed while the list is open, shows
   the checkerboard when the window in front is in it, and works with the keyboard.
