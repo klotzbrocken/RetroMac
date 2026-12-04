@@ -217,6 +217,15 @@ final class DockView: NSView {
         return t.dock.startMenuStyle == "classic" || t.isXPStartMenu
     }
     private var hasShowDesktop: Bool { isClassicTaskbar && !isVertical && !isControlStrip }
+    /// Windows 95 to 2000's bar in its own pixels: one of them in points. The bar was 28 tall
+    /// with a row of 22 for Start, Quick Launch and the tasks; every size below is Bevel95's
+    /// measurement of 98 (docs/theme-spec.md, "The bar" to "Quick Launch") times this.
+    /// Nil for OS/2's WarpCenter, which shares the classic menu but not the bar.
+    private var win9xUnit: CGFloat? {
+        guard isClassicTaskbar, !isVertical, !isControlStrip,
+              ThemeManager.shared.activeTheme?.config.dock.startButtonStyle != "sunken" else { return nil }
+        return dockBarRect.height / 28
+    }
 
     /// Mac OS X put Dashboard in the Dock right after Finder. Driven off the theme's own desktop
     /// icons so a theme that offers Dashboard at all offers it in both places.
@@ -954,6 +963,13 @@ final class DockView: NSView {
                         let sliceW = imgs.normal.size.width
                         let sliceH = imgs.normal.size.height
                         btnWidth = btnHeight * (sliceW / sliceH)
+                    } else if let u = win9xUnit {
+                        // 98: 2 bevel + 2 padding, the 16 flag, 2, the bold label, 1, 2 + 2 (54 x 22 for "Start").
+                        let label = theme.dock.startButtonLabel ?? "Start"
+                        let labelWidth = label.isEmpty ? 0 : (label as NSString).size(withAttributes: [.font: NSFont.boldSystemFont(ofSize: 11 * u)]).width
+                        btnWidth = label.isEmpty ? 24 * u : 27 * u + labelWidth
+                        btnHeight = 22 * u
+                        btnY = barRect.minY + 2 * u
                     } else {
                         // Classic style: text-based sizing (bigger icon + label — Win95 taskbar)
                         let label = theme.dock.startButtonLabel ?? "Start"
@@ -979,9 +995,18 @@ final class DockView: NSView {
                 }
 
                 let isSunkenLayout = theme.dock.startButtonStyle == "sunken"
-                startButtonFrame = NSRect(x: barRect.minX + (isXP || isSunkenLayout ? 0 : 3), y: btnY, width: btnWidth, height: btnHeight)
+                startButtonFrame = NSRect(x: barRect.minX + (win9xUnit.map { 2 * $0 } ?? (isXP || isSunkenLayout ? 0 : 3)), y: btnY, width: btnWidth, height: btnHeight)
                 x = startButtonFrame.maxX + spacing
-                if isClassicTaskbar { startSeparatorX = x - spacing / 2; x += 2 }
+                if let u = win9xUnit {
+                    // 98: an etched line 2 after Start, its grip, the first Quick Launch button at +11.
+                    // 95 had no bands at all: its first task button sits 4 after Start.
+                    if theme.showQuickLaunch {
+                        startSeparatorX = startButtonFrame.maxX + 2 * u
+                        x = startButtonFrame.maxX + 13 * u
+                    } else {
+                        x = startButtonFrame.maxX + 4 * u
+                    }
+                } else if isClassicTaskbar { startSeparatorX = x - spacing / 2; x += 2 }
             } else {
                 startButtonFrame = .zero
             }
@@ -1130,7 +1155,17 @@ final class DockView: NSView {
                 // Windows 95 had no Quick Launch bar (it arrived with IE4/Win98) → skip it entirely.
                 let quickLaunchStart = x
                 // Longhorn's open Sidebar holds Quick Launch, so the taskbar has none (4074).
-                if theme.showQuickLaunch && !SidebarController.shared.holdsQuickLaunch {
+                if let u = win9xUnit, theme.showQuickLaunch {
+                    // 98: touching 23 x 22 buttons, the 16 icon at +3,+3 (the item view insets its icon by 2).
+                    let rowY = barRect.minY + 2 * u
+                    func slot() -> NSRect {
+                        let r = NSRect(x: x + 3 * u, y: rowY + 3 * u, width: 16 * u, height: 16 * u).insetBy(dx: -2, dy: -2)
+                        x += 23 * u
+                        return r
+                    }
+                    if hasShowDesktop { addShowDesktopItem(frame: slot(), theme: theme, iconSize: 16 * u + 4) }
+                    for app in apps { addItem(bundleID: app.bundleID, frame: slot(), theme: theme, iconSize: 16 * u + 4) }
+                } else if theme.showQuickLaunch && !SidebarController.shared.holdsQuickLaunch {
                     if hasShowDesktop {
                         addShowDesktopItem(frame: NSRect(x: x, y: barRect.minY + (barRect.height - iconSize) / 2,
                                                          width: iconSize, height: iconSize),
@@ -1145,7 +1180,10 @@ final class DockView: NSView {
                         x += iconSize + spacing
                     }
                 }
-                if x > quickLaunchStart {           // had quick-launch icons → divider before tasks
+                if let u = win9xUnit {
+                    // 98: 4 face columns after the last button, the second line and grip, the tasks 11 after it.
+                    if x > quickLaunchStart { separatorX = x + 4 * u; x += 15 * u }
+                } else if x > quickLaunchStart {           // had quick-launch icons → divider before tasks
                     separatorX = x - spacing / 2
                     x += spacing
                 }
@@ -1330,9 +1368,18 @@ final class DockView: NSView {
                 }
 
                 let isSunkenLayout = theme.dock.startButtonStyle == "sunken"
-                startButtonFrame = NSRect(x: barRect.minX + (isXP || isSunkenLayout ? 0 : 3), y: btnY, width: btnWidth, height: btnHeight)
+                startButtonFrame = NSRect(x: barRect.minX + (win9xUnit.map { 2 * $0 } ?? (isXP || isSunkenLayout ? 0 : 3)), y: btnY, width: btnWidth, height: btnHeight)
                 x = startButtonFrame.maxX + spacing
-                if isClassicTaskbar { startSeparatorX = x - spacing / 2; x += 2 }
+                if let u = win9xUnit {
+                    // 98: an etched line 2 after Start, its grip, the first Quick Launch button at +11.
+                    // 95 had no bands at all: its first task button sits 4 after Start.
+                    if theme.showQuickLaunch {
+                        startSeparatorX = startButtonFrame.maxX + 2 * u
+                        x = startButtonFrame.maxX + 13 * u
+                    } else {
+                        x = startButtonFrame.maxX + 4 * u
+                    }
+                } else if isClassicTaskbar { startSeparatorX = x - spacing / 2; x += 2 }
             } else {
                 startButtonFrame = .zero
             }
@@ -1700,11 +1747,12 @@ final class DockView: NSView {
         let models = buildTaskModels()
         let limited = MinimizedWindowTracker.shared.isLimited
         guard !models.isEmpty || limited else { return }
-        let gap: CGFloat = 2
+        let u = win9xUnit
+        let gap: CGFloat = u.map { 3 * $0 } ?? 2
         // Buttons sit a touch narrower than the bar (more "Rand" top/bottom), matching the real
-        // Windows Me taskbar where the buttons don't fill the whole bar height.
-        let h = barRect.height - 8
-        let y = barRect.minY + (barRect.height - h) / 2
+        // Windows Me taskbar where the buttons don't fill the whole bar height. 98: 22 of 28, 2 below.
+        let h = u.map { 22 * $0 } ?? barRect.height - 8
+        let y = u.map { barRect.minY + 2 * $0 } ?? barRect.minY + (barRect.height - h) / 2
         var x = startX
         if limited {
             // Without Accessibility the buttons are programs, not windows. Say so where the
@@ -1718,7 +1766,7 @@ final class DockView: NSView {
         let available = max(0, rightEdge - x - gap)
         let n = CGFloat(max(1, models.count))
         var bw = (available - gap * (n - 1)) / n
-        bw = min(160, max(40, bw))
+        bw = min(u.map { 160 * $0 } ?? 160, max(40, bw))
         for m in models {
             if x + bw > rightEdge { break }   // don't draw under the trays
             let btn = TaskButtonView(frame: NSRect(x: x, y: y, width: bw, height: h),
@@ -1727,6 +1775,7 @@ final class DockView: NSView {
                                      // visible size is iconSize-4; cap tab icons to that, never larger.
                                      maxIconSize: max(0, iconSize - 4),
                                      enlargeIcon: m.system)
+            btn.unit = u
             btn.axWindow = m.window
             btn.bundleID = m.bundleID
             btn.badge = DockBadges.shared.badge(for: m.bundleID)
@@ -3120,7 +3169,20 @@ final class DockView: NSView {
         // right), the little grab handle at the left of Quick Launch and the task-button band.
         // (A raised ridge, not a sunken groove — the groove was nearly invisible.)
         func drawTaskbarSeparator(atX sx: CGFloat) {
-            if theme.dock.startMenuStyle == "classic" {
+            if let u = win9xUnit {
+                // 98: an etched line over the button row (shadow, then highlight) and 4 after it a
+                // raised 3 x 18 grip, 2 below the row's top.
+                let row = NSRect(x: sx.rounded(), y: rect.minY + 2 * u, width: 1, height: 22 * u)
+                NSColor(white: 0.5, alpha: 1).setFill(); row.fill()
+                NSColor.white.setFill(); row.offsetBy(dx: 1, dy: 0).fill()
+                let grip = NSRect(x: (sx + 4 * u).rounded(), y: row.maxY - 20 * u, width: (3 * u).rounded(), height: 18 * u)
+                NSColor.white.setFill()
+                NSRect(x: grip.minX, y: grip.minY, width: 1, height: grip.height).fill()
+                NSRect(x: grip.minX, y: grip.maxY - 1, width: grip.width, height: 1).fill()
+                NSColor(white: 0.5, alpha: 1).setFill()
+                NSRect(x: grip.maxX - 1, y: grip.minY, width: 1, height: grip.height).fill()
+                NSRect(x: grip.minX, y: grip.minY, width: grip.width, height: 1).fill()
+            } else if theme.dock.startMenuStyle == "classic" {
                 let top = rect.minY + 3, gh = rect.height - 6
                 NSColor.white.setFill()                                   // highlight (left)
                 NSBezierPath(rect: NSRect(x: sx - 1, y: top, width: 1, height: gh)).fill()
@@ -3434,9 +3496,10 @@ final class DockView: NSView {
                 // Only draw procedural icon+label when NOT using bitmap sprite sheet
                 if !(btnStyle == "sunken" && startButtonImages != nil) {
                     let isSunkenBtn = btnStyle == "sunken"
-                    let iconSz = max(18, iconSize * (isSunkenBtn ? 0.60 : 0.78))
-                    let iconPad: CGFloat = isSunkenBtn ? 3 : 5
-                    let iconGap: CGFloat = isSunkenBtn ? 2 : 3
+                    let u = win9xUnit
+                    let iconSz = u.map { 16 * $0 } ?? max(18, iconSize * (isSunkenBtn ? 0.60 : 0.78))
+                    let iconPad: CGFloat = u.map { 4 * $0 } ?? (isSunkenBtn ? 3 : 5)
+                    let iconGap: CGFloat = u.map { 2 * $0 } ?? (isSunkenBtn ? 2 : 3)
                     if let icon = startButtonIcon {
                         let label = theme.dock.startButtonLabel ?? "Start"
                         let iconX: CGFloat
@@ -3454,7 +3517,7 @@ final class DockView: NSView {
 
                     let label = theme.dock.startButtonLabel ?? "Start"
                     if !label.isEmpty {
-                        let font = NSFont.boldSystemFont(ofSize: max(13, iconSize * 0.55))
+                        let font = NSFont.boldSystemFont(ofSize: u.map { 11 * $0 } ?? max(13, iconSize * 0.55))
                         let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.black]
                         let labelSize = (label as NSString).size(withAttributes: attrs)
                         let labelX = startButtonFrame.minX + iconPad + iconSz + iconGap + pressOffset

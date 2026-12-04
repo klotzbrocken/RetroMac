@@ -14,6 +14,9 @@ final class TaskButtonView: NSView {
     /// Upper bound for the tab icon — the Quick Launch icon size, so a tab icon is never LARGER
     /// than the pinned Quick Launch icons.
     private let maxIconSize: CGFloat
+    /// Windows 95 to 2000: one of the bar's own pixels in points (the button is 22 of them tall).
+    /// Set, the icon is 16, 2 bevel + 2 padding in, 2 before the label, the label 11 (Bevel95).
+    var unit: CGFloat?
     /// True when `icon` is a real macOS app icon (theme has no art for this app). Such icons carry
     /// built-in transparent padding, so they are drawn slightly enlarged to visually match the
     /// edge-to-edge themed tabs.
@@ -194,19 +197,24 @@ final class TaskButtonView: NSView {
         let base: CGFloat = (style == .win98) ? (b.height - 6) : min(26, b.height - 2)
         var iconSz = min(base, maxIconSize)
         if enlargeIcon { iconSz = min(b.height - 2, iconSz * 1.15) }
-        let iconX = (style == .win98 ? 6 : 6) + off
+        let u = style == .win98 ? unit : nil
+        if let u {
+            iconSz = 16 * u
+            if enlargeIcon { iconSz = min(b.height - 2, iconSz * 1.15) }
+        }
+        let iconX = u.map { 4 * $0 + off } ?? (style == .win98 ? 6 : 6) + off
         let iconY = (b.height - iconSz) / 2 - off
         var textX = iconX
         if let icon = icon {
             let iconRect = NSRect(x: iconX, y: iconY, width: iconSz, height: iconSz)
             icon.draw(in: iconRect, from: .zero, operation: .sourceOver, fraction: 1.0)
             if style == .win7, let badge { DockBadgeArt.drawWin7Overlay(badge, over: iconRect) }
-            textX = iconX + iconSz + 5
+            textX = iconX + iconSz + (u.map { 2 * $0 } ?? 5)
         }
         let isWin98 = (style == .win98)
         let darkText = style == .win98 || (style == .win7 && !vista)   // Win7 Superbar is light glass → dark text
         let color: NSColor = darkText ? .black : .white
-        let fsize: CGFloat = isWin98 ? 13 : 12
+        let fsize: CGFloat = u.map { 11 * $0 } ?? (isWin98 ? 13 : 12)
         let fontName = (style == .win7) ? "Segoe UI" : "Tahoma"   // Win7 uses Segoe UI
         let font = NSFont(name: fontName, size: fsize)
             ?? NSFont.systemFont(ofSize: fsize, weight: isWin98 ? .regular : .semibold)

@@ -143,6 +143,13 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### Fixed
 
+- **The Windows 95 to 2000 taskbar in its own proportions.** Start, Quick Launch and the task
+  buttons are measured off Windows 98 now (Bevel95's measurements, scaled to RetroMac's bar):
+  Start is 54 by 22 of the bar's 28 with a 16-pixel flag, an etched line and a grip follow it and
+  the Quick Launch band, its icons are 16 in touching 23-pixel buttons, and a task button has a
+  16-pixel icon and 11-pixel text. Windows 95, which had no Quick Launch, starts its task buttons
+  right after Start, without a line. Documents in the Start menu of 95, NT 4.0, 98, Me and 2000
+  shows the folder with a page in it instead of a folder with three pages.
 - **Windows icons where they were wrong or missing.** The program folders under All Programs in
   XP, Longhorn 4051, Vista and 7 have their folder again (they showed none), and the All Programs
   icon on the XP and 7 desktops is that program folder instead of My Documents. Windows NT 4.0's
