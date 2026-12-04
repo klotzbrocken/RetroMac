@@ -389,7 +389,7 @@ final class AppSettings: ObservableObject {
         TVBookmark(name: "Now 80s", url: "https://lightning-now80s-samsunguk.amagi.tv/playlist.m3u8"),
         TVBookmark(name: "Classic Movies", url: "https://rpn.bozztv.com/gusa/gusa-tvsclassicmovies/index.m3u8"),
         TVBookmark(name: "Quiz Show", url: "https://rpn.bozztv.com/gusa/gusa-tvsgameshow/index.m3u8"),
-        TVBookmark(name: "Baywatch", url: "https://amg00145-fremantlemedian-baywatch-samsungau-gtsd6.amagi.tv/playlist/amg00145-fremantlemedian-baywatch-samsungau/playlist.m3u8"),
+        TVBookmark(name: "Baywatch", url: AppSettings.baywatchURL),
     ]
 
     /// Music-video / retro streams added in 2.3. Merged into existing installs once (see init).
@@ -409,7 +409,7 @@ final class AppSettings: ObservableObject {
     /// tomorrow.
     static let newTVBookmarksV29: [TVBookmark] = [
         TVBookmark(name: "Totally Turtles", url: "https://jmp2.uk/plu-5d0c16d686454ead733d08f8.m3u8"),
-        TVBookmark(name: "RetroTV", url: "https://freecast-lukentvlive.vgcdn.net/out/v1/665e9f91614b43b0a0654e9317f1d9f3/index.m3u8"),
+        TVBookmark(name: "RetroTV", url: AppSettings.retroTVURL),
         TVBookmark(name: "The Addams Family", url: "https://jmp2.uk/plu-5d81607ab737153ea3c1c80e.m3u8"),
         // Vevo returns on links that work. The amagi.tv addresses these replace are the ones the
         // XITE swap takes out, so a list that had the old ones ends up with exactly one of each.
@@ -429,8 +429,31 @@ final class AppSettings: ObservableObject {
     // added a channel carries their own copy in `tvBookmarks`, and `tvBookmarksMerged_v2_3` has
     // long been true, so nothing would touch it. Hence a second one-time pass.
 
-    static let xite90sURL = "https://d284aawtm5vi48.cloudfront.net/XITE_90s_Throwback.m3u8"
-    static let xite80sURL = "https://d1n314cytqn9r3.cloudfront.net/XITE_80s_Flashback.m3u8"
+    static let xite90sURL = "https://xite-rakuten.amagi.tv/playlist.m3u8"
+    static let xite80sURL = "https://lotus.stingray.com/manifest/ose-128ads-montreal/samsungtvplus/master.m3u8"
+    /// Pluto's Baywatch through the redirector, for the reason given at `newTVBookmarksV29`.
+    static let baywatchURL = "https://jmp2.uk/plu-62bdae69a47b6c00076af298.m3u8"
+    static let retroTVURL = "https://rpn.bozztv.com/gusa/gusa-nostalgia/index.m3u8"
+
+    // ── The 3.2 swap ── Four streams that stopped answering, each to its working address
+    // (Maik, 2026-12-04). Matched by URL and kept in place, name and preset, as the XITE swap.
+    static let streamSwap32: [String: String] = [
+        "https://amg00145-fremantlemedian-baywatch-samsungau-gtsd6.amagi.tv/playlist/amg00145-fremantlemedian-baywatch-samsungau/playlist.m3u8": baywatchURL,
+        "https://d284aawtm5vi48.cloudfront.net/XITE_90s_Throwback.m3u8": xite90sURL,
+        "https://d1n314cytqn9r3.cloudfront.net/XITE_80s_Flashback.m3u8": xite80sURL,
+        "https://freecast-lukentvlive.vgcdn.net/out/v1/665e9f91614b43b0a0654e9317f1d9f3/index.m3u8": retroTVURL,
+    ]
+
+    static func applyingStreamSwap32(to list: [TVBookmark]) -> (list: [TVBookmark], changed: Bool) {
+        var changed = false
+        let out = list.map { b -> TVBookmark in
+            guard let url = streamSwap32[b.url] else { return b }
+            changed = true
+            var n = b; n.url = url
+            return n
+        }
+        return (out, changed)
+    }
 
     private static let vevo90sURL = "https://amg00056-vevotv-vevo90saunz-samsungau-n6a0d.amagi.tv/playlist/amg00056-vevotv-vevo90saunz-samsungau/playlist.m3u8"
     private static let vevo80sURL = "https://amg00056-vevotv-vevo80saunz-samsungau-rp5e3.amagi.tv/playlist/amg00056-vevotv-vevo80saunz-samsungau/playlist.m3u8"
@@ -1338,6 +1361,17 @@ final class AppSettings: ObservableObject {
                 defaults.set(true, forKey: xiteKey)
             }
 
+            let swap32Key = "tvBookmarksSwap_v3_2"
+            if !defaults.bool(forKey: swap32Key) {
+                let result = Self.applyingStreamSwap32(to: list)
+                list = result.list
+                changed = changed || result.changed
+                if let last = defaults.string(forKey: "tvLastBookmarkURL"), let now = Self.streamSwap32[last] {
+                    defaults.set(now, forKey: "tvLastBookmarkURL")
+                }
+                defaults.set(true, forKey: swap32Key)
+            }
+
             tvBookmarks = list
             // `didSet` does not fire for this first assignment in init, so persist explicitly.
             if changed, let data = try? JSONEncoder().encode(list) {
@@ -1349,6 +1383,7 @@ final class AppSettings: ObservableObject {
             defaults.set(true, forKey: "tvBookmarksMerged_v2_3")
             defaults.set(true, forKey: "tvBookmarksMerged_v2_9")
             defaults.set(true, forKey: "tvBookmarksXite_v1")
+            defaults.set(true, forKey: "tvBookmarksSwap_v3_2")
         }
         tvWindowMode = defaults.string(forKey: "tvWindowMode") ?? "theme"   // Maik, 2026-11-30: the theme player by default
         tvTubeDisplayID = CGDirectDisplayID(defaults.integer(forKey: "tvTubeDisplayID"))

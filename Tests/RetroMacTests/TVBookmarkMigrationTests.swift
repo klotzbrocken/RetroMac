@@ -92,4 +92,22 @@ final class TVBookmarkMigrationTests: XCTestCase {
             XCTAssertTrue(b.url.hasPrefix("https://jmp2.uk/"), "\(b.name) is back on a dead link")
         }
     }
+
+    /// 3.2: the four dead streams move to working addresses in place, keeping name and preset;
+    /// a second pass changes nothing, and the built-in list has none of the old ones.
+    func testTheFourDeadStreamsMoveInPlace() {
+        var mine = TVBookmark(name: "My Baywatch", url: "https://amg00145-fremantlemedian-baywatch-samsungau-gtsd6.amagi.tv/playlist/amg00145-fremantlemedian-baywatch-samsungau/playlist.m3u8")
+        mine.presetID = "trinitron"
+        let other = TVBookmark(name: "Mine", url: "https://example.com/a.m3u8")
+        let (after, changed) = AppSettings.applyingStreamSwap32(to: [other, mine])
+        XCTAssertTrue(changed)
+        XCTAssertEqual(after.map(\.url), [other.url, AppSettings.baywatchURL])
+        XCTAssertEqual(after[1].name, "My Baywatch")
+        XCTAssertEqual(after[1].presetID, "trinitron")
+        XCTAssertFalse(AppSettings.applyingStreamSwap32(to: after).changed)
+        let urls = Set(AppSettings.defaultTVBookmarks.map(\.url))
+        XCTAssertTrue(urls.isDisjoint(with: AppSettings.streamSwap32.keys))
+        XCTAssertTrue(Set(AppSettings.streamSwap32.values).isSubset(of: urls))
+        XCTAssertFalse(AppSettings.baywatchURL.contains("jwt"), "a Pluto token dies in 24 hours")
+    }
 }

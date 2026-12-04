@@ -143,6 +143,9 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### Fixed
 
+- **Four streams play again.** Baywatch, XITE 80s Flashback, XITE 90s Throwback and RetroTV had
+  stopped answering and now come from working addresses (RetroTV is TVS Nostalgia now). A list
+  you arranged yourself keeps its order, names and presets; only the four addresses change.
 - **Windows 95 and NT 4.0 have 95's own Explorer.** A folder or My Computer is a plain window
   again: the menus, the icons and a two-part status bar, with no toolbar, address bar or web view
   (those came with Internet Explorer 4 and Windows 98). Windows Explorer from the Start menu is
