@@ -179,8 +179,9 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   it there stops it, and data that is no document is refused there with an error. A PDF that can't
   be read, or a page that can't be struck when saving, now says so instead of leaving pages out;
   a poster-sized page is scaled onto the widest paper rather than taking gigabytes, and a page saved
-  as PNG is always the one shown. The last few documents stay under Earlier in the printer window,
-  so a job the next one replaced can still be saved or printed again.
+  as PNG is always the one shown. The last twenty documents stay under Earlier in the printer
+  window, each with the time it came, so a job the next one replaced can still be saved or printed
+  again and two jobs of the same name are told apart.
 - **The Apple docks magnify only over the dock.** Moving along a window that sits right beside a
   resting dock no longer makes it zoom: the magnification starts on the visible bar or an icon and,
   once running, follows the grown icons, but not the empty corners past the ends. Pushing the

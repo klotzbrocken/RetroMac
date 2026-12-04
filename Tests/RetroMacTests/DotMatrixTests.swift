@@ -84,4 +84,19 @@ final class DotMatrixTests: XCTestCase {
     func testAnEmptyPrintoutIsAnError() {
         XCTAssertThrowsError(try DotMatrix.printout(of: PDFDocument()))
     }
+
+    /// The first of several jobs stays under Earlier, and two of the same name are told apart.
+    func testEarlierKeepsTheFirstAndTellsNamesApart() {
+        let model = DotMatrixModel()
+        func doc() -> PDFDocument { let d = PDFDocument(); d.insert(PDFPage(), at: 0); return d }
+        let a = doc()
+        model.load(a, name: "A")
+        for i in 1...7 { model.load(doc(), name: i <= 2 ? "Same" : "Doc \(i)") }
+        XCTAssertTrue(model.earlier.contains { $0.doc === a }, "A survives the seventh")
+        let same = zip(model.earlier, model.earlierLabels).filter { $0.0.name == "Same" }.map(\.1)
+        XCTAssertEqual(same.count, 2)
+        XCTAssertEqual(Set(same).count, 2, "two jobs named alike get two labels")
+        for _ in 0..<DotMatrixModel.keptEarlier { model.load(doc(), name: "More") }
+        XCTAssertEqual(model.earlier.count, DotMatrixModel.keptEarlier)
+    }
 }

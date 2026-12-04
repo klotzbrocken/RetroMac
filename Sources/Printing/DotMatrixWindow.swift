@@ -71,9 +71,22 @@ final class DotMatrixModel: ObservableObject {
     /// Jobs that came in while another printed, first in first out.
     @Published var waiting: [(doc: PDFDocument, name: String, job: Int?)] = []
     /// The documents shown before, newest first, so a job the next one replaced can still be
-    /// saved or printed again. A few only: each holds its pages in memory.
-    @Published var earlier: [(doc: PDFDocument, name: String)] = []
-    private static let keptEarlier = 5
+    /// saved or printed again. Twenty at most: each holds its pages in memory.
+    @Published var earlier: [(doc: PDFDocument, name: String, at: Date)] = []
+    static let keptEarlier = 20
+    /// When the document shown came, for its label once it is earlier.
+    private var shownAt = Date()
+
+    /// Each earlier document's menu label: its name and when it came, numbered where both repeat.
+    var earlierLabels: [String] {
+        let f = DateFormatter(); f.dateStyle = .none; f.timeStyle = .medium
+        var seen: [String: Int] = [:]
+        return earlier.map { e in
+            let l = "\(e.name) \u{2013} \(f.string(from: e.at))"
+            seen[l, default: 0] += 1
+            return seen[l]! > 1 ? "\(l) (\(seen[l]!))" : l
+        }
+    }
     @Published var perforation = true { didSet { refresh() } }
     @Published var busy = false
     @Published var inPrintDialog = DotMatrix.isInPrintDialog
@@ -105,14 +118,14 @@ final class DotMatrixModel: ObservableObject {
         load(d, name: url.deletingPathExtension().lastPathComponent, print: print)
     }
 
-    func load(_ d: PDFDocument, name: String, print: Bool = false, job: Int? = nil) {
+    func load(_ d: PDFDocument, name: String, print: Bool = false, job: Int? = nil, at: Date = Date()) {
         stop(advance: false)
         if let old = doc, old !== d {
             earlier.removeAll { $0.doc === old || $0.doc === d }
-            earlier.insert((old, self.name), at: 0)
+            earlier.insert((old, self.name, shownAt), at: 0)
             earlier = Array(earlier.prefix(Self.keptEarlier))
         }
-        doc = d; self.name = name; pageIndex = 0; self.job = job
+        doc = d; self.name = name; pageIndex = 0; self.job = job; shownAt = at
         refresh()
         if print { printPages() }
     }
@@ -293,8 +306,8 @@ private struct DotMatrixView: View {
                     Text(model.name).lineLimit(1).truncationMode(.middle)
                     if !model.earlier.isEmpty {
                         Menu(L("Earlier")) {
-                            ForEach(Array(model.earlier.enumerated()), id: \.offset) { _, e in
-                                Button(e.name) { model.load(e.doc, name: e.name) }
+                            ForEach(Array(zip(model.earlier, model.earlierLabels).enumerated()), id: \.offset) { _, row in
+                                Button(row.1) { model.load(row.0.doc, name: row.0.name, at: row.0.at) }
                             }
                         }
                         .fixedSize().disabled(model.printing)
