@@ -158,9 +158,10 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   points, Windows' pixels one to one), Standard (35, the new default) and Large (42). The Start
   menu and, while the sizes are linked, the desktop grow with it, so all three keep one size of
   text; a size set earlier stays until another is picked. Windows 2000 keeps its Start menu and
-  desktop at their size when its taskbar is made bigger. Windows Me draws its Start menu's
-  icons 24 across in their 32-pixel rows, with air above and below, as the original did; they
-  were a third too big. When the windows no longer fit at their
+  desktop at their size when its taskbar is made bigger. Windows 95, 98, Me and 2000 draw
+  their Start menu's icons 24 across in their 32-pixel rows, with air above and below, as the
+  original did; they were a third too big. The taskbar's and the menus' text is drawn smooth at
+  every size, Original and Large as well, instead of enlarged pixel by pixel. When the windows no longer fit at their
   narrowest, a » button at the right end of the window buttons lists the rest in the classic
   menu style, with a check at the window in front; it is pressed while the list is open, shows
   the checkerboard when the window in front is in it, and works with the keyboard.

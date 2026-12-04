@@ -1429,10 +1429,11 @@ private final class ClassicStartMenuContentView: NSView, StartMenuPanel.SubmenuH
     /// Taller top-level rows for the large (32px) icons: Windows' 32 where its pixels are drawn 1:1.
     private var itemHeight: CGFloat { Win9xText.isActive ? 32 : 34 }
     private let iconSize: CGFloat = 32           // Win95: first-level icons are large; submenus use 16
-    /// The icon as drawn in its 32 slot. Windows Me draws it 24 across, with air above and below,
-    /// the label where it is (measured off Maik's Me screenshot, 4 December 2026).
+    /// The icon as drawn in its 32 slot. Windows 95, 98, Me and 2000 draw it 24 across, with air
+    /// above and below, the label where it is (measured off Maik's Me screenshot, 4 December 2026).
     private var drawnIconSize: CGFloat {
-        ThemeManager.shared.activeTheme?.config.id?.contains("windowsme") == true ? 24 : iconSize
+        let id = ThemeManager.shared.activeTheme?.config.id ?? ""
+        return ["windows95", "windows98", "windowsme", "windows2000"].contains { id.hasSuffix(".\($0)") } ? 24 : iconSize
     }
     private let separatorHeight: CGFloat = 9
     private let bevelWidth: CGFloat = 2
