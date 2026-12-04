@@ -16,6 +16,7 @@
   /* 8 pt MS Sans Serif / Tahoma, the shell font of 95 to 2000. */
   body.theme-win98{font:11px Tahoma,"Microsoft Sans Serif",sans-serif;color:#000;}
   img.px{image-rendering:pixelated;}
+  img.i95{object-fit:contain;}
   body.theme-win98 #win{background:#c0c0c0;padding:0;
     box-shadow:inset -1px -1px 0 #000,inset 1px 1px 0 #dfdfdf,inset -2px -2px 0 #808080,inset 2px 2px 0 #fff;}
   body.theme-win98 .w98-title{display:flex;align-items:center;height:22px;padding:0 2px 0 3px;flex:0 0 auto;
@@ -199,7 +200,7 @@
   .details .it .nm{width:var(--c0);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px;}
   .details .it .meta{display:flex;}
   .meta span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px;}
-  .c0{width:var(--c0)} .c1{width:90px;text-align:right} .c2{width:150px} .c3{width:150px}
+  .c0{width:var(--c0)} .dhead .c0{width:calc(var(--c0) + 28px)} .dhead .cf{flex:1;min-width:0;padding:0} .c1{width:90px;text-align:right} .c2{width:150px} .c3{width:150px}
   .it.cut svg,.it.cut img{opacity:.45;}
   .it.drop .nm{outline:2px solid #000080;}
   .it .nm input{font:inherit;width:100%;padding:0 1px;-webkit-user-select:text;}
@@ -318,10 +319,13 @@ const PNG=new Set(['folder','folderopen','drive','cd','removable','netdrive','co
   'desktop','network','doc','text','exe','image','audio','video','web','font','programs','floppy']);
 const PNGXP=new Set(['folder','folderopen','drive','cd','computer','control','mydocs','recycle','recyclefull','doc','text','exe','image','audio','web']);
 const ALIAS={archive:'doc',pdf:'doc'};
+/* Windows 95 and NT 4.0: 95's own folder and My Computer (icons/95, Maik's SVGs); the open folder too, 95's has no other drawing here. */
+const I95={folder:'folder',folderopen:'folder',computer:'computer'};
 const ALIASXP={floppy:'drive',removable:'drive',netdrive:'drive',desktop:'computer',network:'computer',font:'doc',programs:'folder',video:'audio'};
 function iconHTML(key,small){
   if(key&&key.startsWith('app:')) return icons[key]?'<img src="'+icons[key]+'">':iconHTML('exe',small);
   let k=ALIAS[key]||key;
+  if(era95&&theme==='win98'&&I95[k]) return '<img class="i95" src="icons/95/'+I95[k]+'.svg">';
   if(theme==='win98'&&PNG.has(k)) return '<img class="px" src="icons/'+k+'-'+(small?16:32)+'.png">';
   if(theme==='winxp'){ k=ALIASXP[k]||k; if(PNGXP.has(k)) return '<img src="icons/xp/'+k+'-'+(small?16:32)+'.png">'; }
   return ICONS[key]||ICONS.doc; }
@@ -390,14 +394,14 @@ function sorted(){ if(!cur&&sortKey==='name'&&sortAsc) return [...items];   // M
 function draw(){
   const list=$('list'); list.className=view;
   const rows=sorted();
-  const head=view==='details'?'<div class="dhead"><span class="c0" data-s="name">Name</span><span class="c1" data-s="size">Size</span><span class="c2" data-s="type">Type</span><span class="c3" data-s="mod">Modified</span></div>':'';
+  const head=view==='details'?'<div class="dhead"><span class="c0" data-s="name">Name</span><span class="c1" data-s="size">Size</span><span class="c2" data-s="type">Type</span><span class="c3" data-s="mod">Modified</span><span class="cf"></span></div>':'';
   list.style.setProperty('--c0','220px');
   list.innerHTML=head+rows.map(it=>{
     const meta=cur?'<span class="c1">'+fmtSize(it.size)+'</span><span class="c2">'+esc(it.type)+'</span><span class="c3">'+fmtDate(it.mod)+'</span>'
       :'<span class="c1">'+(it.total?fmtSize(it.freeBytes)+' free':'')+'</span><span class="c2">'+esc(it.type)+'</span><span class="c3"></span>';
     return '<div class="it'+(sel.has(it.path)?' selected':'')+(cutSet.has(it.path)?' cut':'')+'" draggable="'+(!!cur)+'" data-p="'+esc(it.path)+'"'+(it.special?' data-special="'+it.special+'"':'')+'>'
       +iconHTML(it.icon,view!=='icons')+'<span class="nm">'+esc(it.name)+'</span><span class="meta">'+meta+'</span></div>'; }).join('');
-  list.querySelectorAll('.dhead span').forEach(s=>s.onclick=()=>{ if(sortKey===s.dataset.s) sortAsc=!sortAsc; else { sortKey=s.dataset.s; sortAsc=true; } draw(); });
+  list.querySelectorAll('.dhead span[data-s]').forEach(s=>s.onclick=()=>{ if(sortKey===s.dataset.s) sortAsc=!sortAsc; else { sortKey=s.dataset.s; sortAsc=true; } draw(); });
   status();
 }
 function selected(){ return items.filter(i=>sel.has(i.path)&&!i.special); }

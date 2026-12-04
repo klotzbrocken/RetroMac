@@ -147,7 +147,11 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   again: the menus, the icons and a two-part status bar, with no toolbar, address bar or web view
   (those came with Internet Explorer 4 and Windows 98). Windows Explorer from the Start menu is
   "Exploring - C:\" with two panes under raised headings, All Folders with its dotted tree and
-  + and - boxes, and Contents of the folder beside it.
+  + and - boxes, and Contents of the folder beside it. Folders and My Computer wear 95's own icons,
+  on the desktop too (95 and 98 had theirs swapped).
+- **The Details headings run to the window's edge.** In the Explorer's Details view the column
+  headings stood off from their columns and stopped after Modified; they line up now, with an empty
+  heading filling the rest of the row as Windows drew it.
 - **An open Explorer takes the new theme.** Switching from one Windows theme to another (98 to
   XP, say) left an open Explorer window in the old look until it was opened again.
 - **The floppy drive takes its time.** Copying to or from the disk runs at a 1.44 MB drive's pace,

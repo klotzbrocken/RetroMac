@@ -24,3 +24,7 @@ tb98.png, tb98-gray.png: the Windows 98 shell toolbar bitmap (browseui), 20 px c
 coloured under the pointer as 98, Me and 2000 drew it. Taken from 98.js (github.com/1j01/98,
 images/browse-ui-icons*.png). Cells used: 0 Back, 1 Forward, 44 Up, 21 Cut, 22 Copy, 23 Paste,
 24 Undo, 26 Delete, 31 Properties, 38 Views.
+
+95/folder.svg, 95/computer.svg: Windows 95's folder (48 x 40, Wikimedia "Windows Folder - SVG (1995-98)")
+and My Computer (48 x 48, "This PC 1995"), the SVGs Maik supplied, unchanged; the Explorer shows
+them for Windows 95 and NT 4.0 instead of the 2000 folder and computer.
