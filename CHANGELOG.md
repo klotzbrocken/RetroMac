@@ -145,7 +145,8 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 - **Four streams play again.** Baywatch, XITE 80s Flashback, XITE 90s Throwback and RetroTV had
   stopped answering and now come from working addresses (RetroTV is TVS Nostalgia now). A list
-  you arranged yourself keeps its order, names and presets; only the four addresses change.
+  you arranged yourself keeps its order, names and presets; only the four addresses change. Three
+  channels join the list: 90s Throwback, That's 80s and Garfield and Friends.
 - **Windows 95 and NT 4.0 have 95's own Explorer.** Every Explorer window is "Exploring - C:\"
   as 95 drew it: its toolbar (the folder list, Up One Level, Map and Disconnect Network Drive, Cut,
   Copy, Paste, Undo, Delete, Properties and the four views, the current one pressed in) over two

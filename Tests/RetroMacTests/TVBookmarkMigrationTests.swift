@@ -109,5 +109,9 @@ final class TVBookmarkMigrationTests: XCTestCase {
         XCTAssertTrue(urls.isDisjoint(with: AppSettings.streamSwap32.keys))
         XCTAssertTrue(Set(AppSettings.streamSwap32.values).isSubset(of: urls))
         XCTAssertFalse(AppSettings.baywatchURL.contains("jwt"), "a Pluto token dies in 24 hours")
+        for b in AppSettings.newTVBookmarksV32 {
+            XCTAssertTrue(urls.contains(b.url), "\(b.name) is missing from the built-in list")
+            XCTAssertTrue(b.url.hasPrefix("https://jmp2.uk/"), "\(b.name) is not the redirector")
+        }
     }
 }

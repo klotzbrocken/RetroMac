@@ -418,9 +418,16 @@ final class AppSettings: ObservableObject {
         TVBookmark(name: "VEVO 2K", url: "https://jmp2.uk/plu-5fd7bca3e0a4ee0007a38e8c.m3u8"),
     ]
 
+    /// Added in 3.2 (Maik, 2026-12-04), Pluto channels through the redirector like the 2.9 ones.
+    static let newTVBookmarksV32: [TVBookmark] = [
+        TVBookmark(name: "90s Throwback", url: "https://jmp2.uk/plu-5f4d86f519358a00072b978e.m3u8"),
+        TVBookmark(name: "That's 80s", url: "https://jmp2.uk/plu-69ef54f3c700cf0140272def.m3u8"),
+        TVBookmark(name: "Garfield and Friends", url: "https://jmp2.uk/plu-677f927554f43dad4b3258aa.m3u8"),
+    ]
+
     /// The full built-in set for a fresh install.
     static var defaultTVBookmarks: [TVBookmark] {
-        baseTVBookmarks + newTVBookmarksV23 + newTVBookmarksV29
+        baseTVBookmarks + newTVBookmarksV23 + newTVBookmarksV29 + newTVBookmarksV32
     }
 
     // ── The XITE swap ──
@@ -1344,6 +1351,7 @@ final class AppSettings: ObservableObject {
             let additions: [(streams: [TVBookmark], key: String)] = [
                 (Self.newTVBookmarksV23, "tvBookmarksMerged_v2_3"),
                 (Self.newTVBookmarksV29, "tvBookmarksMerged_v2_9"),
+                (Self.newTVBookmarksV32, "tvBookmarksMerged_v3_2"),
             ]
             for step in additions where !defaults.bool(forKey: step.key) {
                 let existing = Set(list.map { $0.url })
@@ -1382,6 +1390,7 @@ final class AppSettings: ObservableObject {
             // A fresh install already has all of this; don't run any pass later.
             defaults.set(true, forKey: "tvBookmarksMerged_v2_3")
             defaults.set(true, forKey: "tvBookmarksMerged_v2_9")
+            defaults.set(true, forKey: "tvBookmarksMerged_v3_2")
             defaults.set(true, forKey: "tvBookmarksXite_v1")
             defaults.set(true, forKey: "tvBookmarksSwap_v3_2")
         }
