@@ -157,7 +157,11 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   Me and NT 4.0 have a Taskbar size of their own in place of the icon slider: Original (28
   points, Windows' pixels one to one), Standard (35, the new default) and Large (42). The Start
   menu and, while the sizes are linked, the desktop grow with it, so all three keep one size of
-  text; a size set earlier stays until another is picked.
+  text; a size set earlier stays until another is picked. Windows 2000 keeps its Start menu and
+  desktop at their size when its taskbar is made bigger. When the windows no longer fit at their
+  narrowest, a » button at the right end of the window buttons lists the rest in the classic
+  menu style, with a check at the window in front; it is pressed while the list is open, shows
+  the checkerboard when the window in front is in it, and works with the keyboard.
   Windows 95, which had no Quick Launch, starts its task buttons right after Start, without a
   line. Documents in the Start menu of 95, NT 4.0, 98, Me and 2000
   shows the folder with a page in it instead of a folder with three pages.

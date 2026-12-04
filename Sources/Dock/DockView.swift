@@ -3,6 +3,10 @@ import AppKit
 final class DockView: NSView {
     private var itemViews: [DockItemView] = []
     private var taskButtonViews: [TaskButtonView] = []   // Win98/XP per-window taskbar buttons
+    /// Windows 95 to 2000: the » button for the windows without a button of their own, and its list.
+    private var overflowButton: TaskButtonView?
+    private var overflowPanel: StartMenuPanel?
+    private var reopenOverflow = false
     // Resting Y-centres of vertical-dock icons, captured at layout time. The frame-based
     // vertical magnifier mutates item frames, so it must read REST positions from here
     // (not the live, already-magnified frames) to avoid compounding spacing/jitter.
@@ -842,6 +846,13 @@ final class DockView: NSView {
         itemViews.removeAll()
         taskButtonViews.forEach { $0.removeFromSuperview() }
         taskButtonViews.removeAll()
+        overflowButton?.removeFromSuperview()
+        overflowButton = nil
+        // An open » list closes with its button; if the new bar has one again, it reopens there.
+        reopenOverflow = overflowPanel?.isVisible == true
+        DispatchQueue.main.async { [weak self] in self?.reopenOverflow = false }   // only for this rebuild
+        overflowPanel?.onClose = nil
+        overflowPanel?.dismiss()
         separatorX = nil
         separatorY = nil
         trashSeparatorX = nil
@@ -1775,11 +1786,25 @@ final class DockView: NSView {
             addSubview(notice)
             x += h + gap
         }
-        let available = max(0, rightEdge - x - gap)
-        let n = CGFloat(max(1, models.count))
-        var bw = (available - gap * (n - 1)) / n
-        bw = min(u.map { 160 * $0 } ?? 160, max(40, bw))
-        for m in models {
+        var available = max(0, rightEdge - x - gap)
+        // QA (RETROMAC_TASK_STRIP_WIDTH): a narrower window group, to see the » button without opening a dozen windows.
+        if let w = Double(ProcessInfo.processInfo.environment["RETROMAC_TASK_STRIP_WIDTH"] ?? "") { available = min(available, CGFloat(w)) }
+        var shownModels = models[...]
+        var bw: CGFloat
+        if let u {
+            // Windows 95 to 2000: what has no room goes into the » list (Audit 30).
+            let layout = Self.taskStripLayout(available: available, count: models.count, unit: u)
+            bw = layout.width
+            shownModels = models.prefix(layout.visible)
+            if layout.overflow {
+                addOverflowButton(Array(models.dropFirst(layout.visible)),
+                                  frame: NSRect(x: x + available - 22 * u, y: y, width: 22 * u, height: h), unit: u)
+            }
+        } else {
+            let n = CGFloat(max(1, models.count))
+            bw = min(160, max(40, (available - gap * (n - 1)) / n))
+        }
+        for m in shownModels {
             if x + bw > rightEdge { break }   // don't draw under the trays
             let btn = TaskButtonView(frame: NSRect(x: x, y: y, width: bw, height: h),
                                      title: m.label, icon: m.icon, style: style, isActive: m.active,
@@ -1812,6 +1837,73 @@ final class DockView: NSView {
             x += bw + gap
         }
     }
+
+    /// How many window buttons fit in `available` points and how wide they are, Windows 95 to 2000
+    /// (Audit 30): 40 to 160 Windows pixels each, 3 apart. When all do not fit at 40, a square
+    /// » button of 22 and a gap are kept free at the right and the rest share what is left.
+    static func taskStripLayout(available: CGFloat, count: Int, unit u: CGFloat) -> (visible: Int, width: CGFloat, overflow: Bool) {
+        guard count > 0 else { return (0, 0, false) }
+        let gap = 3 * u, minW = 40 * u, maxW = 160 * u, n = CGFloat(count)
+        if n * minW + (n - 1) * gap <= available + 0.001 {
+            return (count, min(maxW, (available - gap * (n - 1)) / n), false)
+        }
+        let rest = available - 22 * u - gap
+        let k = min(count, max(0, Int(((rest + gap) / (minW + gap) + 0.001).rounded(.down))))
+        return (k, k > 0 ? min(maxW, (rest - gap * CGFloat(k - 1)) / CGFloat(k)) : 0, true)
+    }
+
+    /// The » list's titles: a title that is there more than once gets its program's name, and
+    /// the same title of the same program a number in the bar's order (Audit 30).
+    static func overflowTitles(_ entries: [(title: String, app: String)]) -> [String] {
+        var seen: [String: Int] = [:]
+        return entries.map { e in
+            guard entries.filter({ $0.title == e.title }).count > 1 else { return e.title }
+            let named = "\(e.title) – \(e.app)"
+            guard entries.filter({ $0.title == e.title && $0.app == e.app }).count > 1 else { return named }
+            seen[named, default: 0] += 1
+            return "\(named) (\(seen[named]!))"
+        }
+    }
+
+    /// The » button at the right end of the window buttons, for the windows that had no room.
+    private func addOverflowButton(_ rest: [TaskModel], frame: NSRect, unit u: CGFloat) {
+        let label = String(format: L("More windows (%d)"), rest.count)
+        let btn = TaskButtonView(frame: frame, title: label, icon: nil, style: .win98,
+                                 isActive: rest.contains { $0.active }, maxIconSize: 0)
+        btn.isOverflow = true
+        btn.unit = u
+        btn.toolTip = label
+        let titles = Self.overflowTitles(rest.map { ($0.label, appDisplayName($0.bundleID)) })
+        let items: [StartMenuPanel.MenuItem] = zip(rest, titles).map { m, title in
+            var item = StartMenuPanel.MenuItem(title: title, icon: m.icon, action: { if !m.active { m.action() } })
+            item.isChecked = m.active
+            return item
+        }
+        btn.onClick = { [weak self, weak btn] in
+            guard let self, let btn else { return }
+            if self.overflowPanel?.isVisible == true { self.overflowPanel?.dismiss(); return }
+            self.showOverflowList(items, from: btn)
+        }
+        addSubview(btn)
+        overflowButton = btn
+        // Rebuilt while its list was open (a window came or went): the list follows with the new rows.
+        if reopenOverflow { reopenOverflow = false; showOverflowList(items, from: btn) }
+    }
+
+    private func showOverflowList(_ items: [StartMenuPanel.MenuItem], from btn: TaskButtonView) {
+        let panel = StartMenuPanel()
+        panel.title = btn.toolTip ?? ""
+        panel.onClose = { [weak btn] in btn?.isOpen = false }
+        overflowPanel = panel
+        btn.isOpen = true
+        // Above the bar, not over its top edge: the anchor runs from the button up to the bar's top.
+        var anchor = btn.frame
+        anchor.size.height = max(anchor.height, dockBarRect.maxY - anchor.minY)
+        panel.showTaskOverflow(items: items, anchor: anchor, in: self)
+    }
+
+    /// Opens the » list, for QA screenshots (RETROMAC_OPEN_TASK_OVERFLOW).
+    func openTaskOverflow() { overflowButton?.onClick?() }
 
     /// One task button per open window. Pinned apps already appear as Quick-Launch icon tiles,
     /// so they are NOT repeated here as launch buttons — only their open windows show (exactly
@@ -1860,9 +1952,10 @@ final class DockView: NSView {
         return win.convertToScreen(item.convert(item.bounds, to: nil))
     }
 
-    /// Where a window's taskbar button is on screen, for the minimise to fly into.
+    /// Where a window's taskbar button is on screen, for the minimise to fly into: a window in
+    /// the » list flies into the » button.
     func taskButtonScreenRect(for window: AXUIElement) -> NSRect? {
-        guard let btn = taskButtonViews.first(where: { $0.axWindow.map { CFEqual($0, window) } == true }),
+        guard let btn = taskButtonViews.first(where: { $0.axWindow.map { CFEqual($0, window) } == true }) ?? overflowButton,
               let win = btn.window else { return nil }
         return win.convertToScreen(btn.convert(btn.bounds, to: nil))
     }
@@ -4095,7 +4188,7 @@ final class DockView: NSView {
             }
         }
         // Win98/XP taskbar buttons (not in itemViews, no magnification → plain frame test).
-        for btn in taskButtonViews where btn.frame.contains(local) {
+        for btn in taskButtonViews + [overflowButton].compactMap({ $0 }) where btn.frame.contains(local) {
             return btn
         }
         return nil

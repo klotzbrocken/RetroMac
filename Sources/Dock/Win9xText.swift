@@ -19,9 +19,15 @@ enum Win9xText {
         ThemeManager.shared.activeTheme?.config.id?.contains("windows2000") ?? false
     }
 
-    /// How many points one Windows pixel is in the Start menu: the taskbar size (Original,
-    /// Standard, Large) applies to the menu as well, so the two keep one size of text.
-    static var menuScale: CGFloat { isActive ? CGFloat(AppSettings.shared.dockIconScale) : 1 }
+    /// Whether the theme has the taskbar sizes (Original, Standard, Large): 95, 98, Me and NT 4.0.
+    /// Only these grow their Start menu and desktop with the bar; 2000 keeps them at 1× (Audit 30, E-01).
+    static var hasSizeSteps: Bool {
+        ThemeManager.shared.activeTheme?.config.dock.taskbarProfile == "classic"
+    }
+
+    /// How many points one Windows pixel is in the Start menu: the taskbar size applies to the
+    /// menu as well, so the two keep one size of text.
+    static var menuScale: CGFloat { hasSizeSteps ? CGFloat(AppSettings.shared.dockIconScale) : 1 }
 
     static func font(bold: Bool = false, size: CGFloat = 11) -> NSFont {
         if tahoma { return NSFont(name: bold ? "Tahoma-Bold" : "Tahoma", size: size) ?? .systemFont(ofSize: size) }

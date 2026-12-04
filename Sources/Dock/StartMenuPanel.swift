@@ -21,6 +21,8 @@ final class StartMenuPanel: NSPanel {
         let bundleID: String?
         /// A second line under the title (Longhorn's "Internet" over the browser's name).
         var subtitle: String? = nil
+        /// Windows' menu check at the row's right end (the window in front, in the taskbar's » list).
+        var isChecked = false
 
         init(title: String, icon: NSImage? = nil, action: (() -> Void)? = nil, submenuItems: [MenuItem]? = nil, isBold: Bool = false, bundleID: String? = nil) {
             self.title = title
@@ -138,6 +140,39 @@ final class StartMenuPanel: NSPanel {
 
     // MARK: - Classic Win98 Style
 
+    /// The taskbar's » list (Audit 30): one row per window without a button, in the classic
+    /// menu style, its bottom right corner on the top right of `anchor` (parentView coordinates).
+    /// Taller than the screen, it scrolls; the arrow keys keep the selection in view.
+    func showTaskOverflow(items: [MenuItem], anchor: NSRect, in parentView: NSView) {
+        guard let window = parentView.window else { return }
+        keyName = "taskOverflow"
+        var width: CGFloat = 0
+        for it in items { width = max(width, 28 + classicLabelWidth(it.title) + 25) }
+        width = min(360, ceil(width))
+        let content = SubmenuContentView(items: items, itemHeight: 22, menuWidth: width, bevelWidth: 2, iconSize: 16)
+        content.onDismiss = { [weak self] in self?.dismiss() }
+        let full = NSSize(width: width + 4, height: 6 + CGFloat(items.count) * 22).scaled(content.menuScale)
+        content.frame = NSRect(origin: .zero, size: full)
+        self.menuContentView = content
+
+        let screenAnchor = window.convertToScreen(parentView.convert(anchor, to: nil))
+        let visible = (window.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let size = NSSize(width: full.width, height: min(full.height, max(0, visible.maxY - screenAnchor.maxY - 4)))
+        if size.height < full.height {
+            let scroll = NSScrollView(frame: NSRect(origin: .zero, size: size))
+            scroll.hasVerticalScroller = false   // the classic menu has no scroll bar; the wheel and the arrow keys scroll it
+            scroll.drawsBackground = false
+            scroll.documentView = content
+            content.scroll(NSPoint(x: 0, y: content.bounds.maxY))   // from the top
+            self.contentView = scroll
+        } else {
+            self.contentView = content
+        }
+        let x = min(max(screenAnchor.maxX - size.width, visible.minX), visible.maxX - size.width)
+        let origin = window.convertPoint(fromScreen: NSPoint(x: x, y: screenAnchor.maxY))
+        positionAndShow(size: size, at: parentView.convert(origin, from: nil), in: parentView, startButtonRect: anchor)
+    }
+
     func show(items: [MenuItem], bannerText: String, at point: NSPoint, in parentView: NSView, startButtonRect: NSRect = .zero) {
         let content = ClassicStartMenuContentView(items: items, bannerText: bannerText)
         content.onDismiss = { [weak self] in self?.dismiss() }
@@ -243,7 +278,7 @@ final class StartMenuPanel: NSPanel {
             return event
         }
         // The arrow keys, Return and Esc while it is open: the menu, and the flyout hanging off it.
-        MenuKeyboard.attach("start", levels: { [weak self] in self?.keyLevels ?? [] }, close: { [weak self] level in
+        MenuKeyboard.attach(keyName, levels: { [weak self] in self?.keyLevels ?? [] }, close: { [weak self] level in
             guard let self else { return }
             if level == 0 { self.dismiss() } else if level - 1 < self.hostChain.count { self.hostChain[level - 1].dismissSubmenu() }
         })
@@ -269,6 +304,8 @@ final class StartMenuPanel: NSPanel {
     var onClose: (() -> Void)?
 
     private var typingAttached = false
+    /// Which menu the keyboard drives: the Start menu, or the taskbar's » list.
+    private var keyName = "start"
 
     func dismiss() {
         if typingAttached { StartMenuTyping.shared.detach(); typingAttached = false }
@@ -276,7 +313,7 @@ final class StartMenuPanel: NSPanel {
         orderOut(nil)
         if let monitor = globalMonitor { NSEvent.removeMonitor(monitor); globalMonitor = nil }
         if let monitor = localMonitor { NSEvent.removeMonitor(monitor); localMonitor = nil }
-        if menuContentView != nil { MenuKeyboard.detach("start") }   // a flyout has no content of its own here
+        if menuContentView != nil { MenuKeyboard.detach(keyName) }   // a flyout has no content of its own here
         onClose?()
     }
 }
@@ -1951,7 +1988,7 @@ private final class SubmenuContentView: NSView {
             let h = item.isSeparator ? 9.0 : itemHeight
             y -= h
             guard !item.isSeparator else { continue }
-            parts.append(AccessibleHotspot.make(in: self, label: item.title, rect: NSRect(x: bevelWidth, y: y, width: bounds.width - bevelWidth * 2, height: h),
+            parts.append(AccessibleHotspot.make(in: self, label: item.isChecked ? "\(item.title) ✓" : item.title, rect: NSRect(x: bevelWidth, y: y, width: bounds.width - bevelWidth * 2, height: h),
                                            role: .menuItem) { [weak self] in item.action?(); self?.onDismiss?() })
         }
         axParts = parts
@@ -2111,6 +2148,14 @@ private final class SubmenuContentView: NSView {
                 let asz = arrow.size(withAttributes: arrowAttrs)
                 arrow.draw(at: NSPoint(x: itemRect.maxX - asz.width - 8, y: itemRect.midY - asz.height / 2), withAttributes: arrowAttrs)
             }
+            if item.isChecked {   // Windows' 7 by 7 menu check, one Windows pixel per point
+                textColor.setFill()
+                let rows: [[Int]] = [[6], [5, 6], [0, 4, 5, 6], [0, 1, 3, 4, 5], [0, 1, 2, 3, 4], [1, 2, 3], [2]]
+                let x0 = itemRect.maxX - 16, top = itemRect.midY + 4
+                for (r, cols) in rows.enumerated() {
+                    for c in cols { NSRect(x: x0 + CGFloat(c), y: top - CGFloat(r + 1), width: 1, height: 1).fill() }
+                }
+            }
         }
     }
 }
@@ -2143,7 +2188,7 @@ extension SubmenuContentView: KeyMenuLevel {
         items.map { KeyMenuRow(label: $0.title, selectable: !$0.isSeparator, submenu: $0.submenuItems?.isEmpty == false) }
     }
     var keyHighlight: Int? { hoveredIndex }
-    func setKeyHighlight(_ i: Int) { dismissSubmenu(); hoveredIndex = i; needsDisplay = true }
+    func setKeyHighlight(_ i: Int) { dismissSubmenu(); hoveredIndex = i; needsDisplay = true; scrollToVisible(rowRect(i)) }
     func activateKeyRow(_ i: Int) {
         if items[i].submenuItems?.isEmpty == false { openSubmenu(i); return }
         items[i].action?()

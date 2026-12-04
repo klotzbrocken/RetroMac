@@ -68,6 +68,9 @@ Alle sechs Player hat Maik am 3. Dezember 2026 abgenommen (Punkte 15 und 16 unte
 - [x] Windows 95 bis 2000 in einem Maßstab: Taskleiste, Startmenü und Desktop mit derselben 11-px-Schrift (MS Sans Serif, 2000 Tahoma), Maße nach Bevel95 und den Me-Screenshots
 - [x] Audit 30: Umlaute und Akzente vollständig (Grundlinie), Startknopf 54 breit, Schachbrett im aktiven Taskknopf
 - [x] Lastenheft Audit 30: „Taskbar size“ für 95, 98, Me und NT 4.0 (Original 28, Standard 35 als Vorgabe, Groß 42), Startmenü und Desktop wachsen mit (Maiks Entscheidung); Umschalten von Maik geprüft
+- [x] Audit 30, neuer Stand: Windows 2000 skaliert Startmenü und Desktop nicht mehr mit (nur die vier Themes mit Größenstufen)
+- [x] Fensterüberlauf (Maiks Entscheidung: in 3.2, »-Knopf mit Liste): Mindestbreite 40/50/60, Liste im klassischen Menüstil mit Häkchen, Schachbrett bei aktivem Fenster im Überlauf, Minimierziel; Tests mit dem Abnahmebeispiel 420 pt
+- [ ] Abnahme Überlauf: Fenster 10 minimieren und aus der Liste zurückholen, Tastatur (Leertaste, Pfeile, Esc), sehr lange Liste scrollt
 - [ ] Abnahme: Stufe Groß, 1×-Bildschirm, Desktop-Namen bei Standard einzeilig („My Computer“), Fettschrift bei Standard, offenes Startmenü beim Größenwechsel
 
 ## Feedback Version 3.2 (Maik, 3. Dezember 2026, beim Testen)
@@ -143,7 +146,6 @@ Alle sechs Player hat Maik am 3. Dezember 2026 abgenommen (Punkte 15 und 16 unte
 - [ ] **Christmas-Theme**: Dock mit Schnee usw. Aus 3.2 genommen, Konzept bzw. Lastenheft fehlt noch.
 - [ ] **Caps Lock schaltet Themes um**: Aus 3.2 genommen, Lastenheft fehlt noch.
 - [ ] **Klassische Windows-Taskleiste** (Audit 30):
-  - Überlaufmenü, wenn nicht alle Fenster in die Leiste passen (heute fehlen die übrigen)
   - geprüfter Bitmap-Zeichensatz mit den echten Breiten von MS Sans Serif (normal und fett) statt der nachgebauten Schrift
   - Tray-Abstände wie im Original (1–3 px statt 6 pt)
   - Japanische Fenstertitel mit eigener Ersatzschrift auf derselben Grundlinie

@@ -296,6 +296,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if ProcessInfo.processInfo.environment["RETROMAC_OPEN_START_MENU"] != nil {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 2 + qaDelay) { ThemeLauncher.open() }
                 }
+                if ProcessInfo.processInfo.environment["RETROMAC_OPEN_TASK_OVERFLOW"] != nil {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3 + qaDelay) { DockController.shared.openTaskOverflow() }
+                }
                 // QA for screenshot sets: the theme's Read Me, and the pointer resting on dock item N.
                 if ProcessInfo.processInfo.environment["RETROMAC_OPEN_README"] != nil {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1 + qaDelay) {

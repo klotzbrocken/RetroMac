@@ -51,7 +51,7 @@ final class DesktopIconView: NSView {
         // Label
         label = NSTextField(labelWithString: entry.name)
         // Windows 95 to 2000 named their icons in the same 8-point font as the taskbar and menus.
-        label.font = Win9xText.isActive ? Win9xText.font(size: 11 * CGFloat(AppSettings.shared.effectiveDesktopIconScale))
+        label.font = Win9xText.isActive ? Win9xText.font(size: 11 * (Win9xText.hasSizeSteps ? CGFloat(AppSettings.shared.effectiveDesktopIconScale) : 1))
                                           : NSFont.systemFont(ofSize: 11, weight: .medium)
         label.textColor = .white
         label.alignment = .center

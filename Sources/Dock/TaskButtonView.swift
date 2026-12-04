@@ -27,12 +27,18 @@ final class TaskButtonView: NSView {
     var badge: String? { didSet { if badge != oldValue { needsDisplay = true } } }
     /// The window this button stands for (nil for a program without Accessibility).
     var axWindow: AXUIElement?
+    /// Set, this is the » button for the windows that had no room (Audit 30): two chevrons instead
+    /// of icon and title, which is read out as its name.
+    var isOverflow = false
+    /// The overflow list is open: the » button stays pressed.
+    var isOpen = false { didSet { if isOpen != oldValue { needsDisplay = true } } }
 
     // VoiceOver: the window's button, pressed state for the active one.
     override func isAccessibilityElement() -> Bool { true }
     override func accessibilityRole() -> NSAccessibility.Role? { .button }
     override func accessibilityLabel() -> String? { title }
     override func accessibilityValue() -> Any? { isActive ? "active" : nil }
+    override func isAccessibilityExpanded() -> Bool { isOpen }
     override func accessibilityPerformPress() -> Bool { onClick?(); return true }
     private var pressed = false
     private var hovered = false
@@ -81,13 +87,14 @@ final class TaskButtonView: NSView {
 
     /// The right-click menu (`TaskButtonMenu`), as each Windows had it.
     override func rightMouseDown(with event: NSEvent) {
+        guard !isOverflow else { return }
         TaskButtonMenu.make(style: style, window: axWindow, bundleID: bundleID).popUp(
             positioning: nil, at: convert(event.locationInWindow, from: nil), in: self)
     }
 
     override func draw(_ dirtyRect: NSRect) {
         guard let ctx = NSGraphicsContext.current?.cgContext else { return }
-        let sunken = isActive || pressed
+        let sunken = isActive || pressed || isOpen
         switch style {
         case .win98:
             drawWin98(ctx, sunken: sunken)
@@ -206,6 +213,7 @@ final class TaskButtonView: NSView {
     private func drawContent(sunken: Bool) {
         let b = bounds
         let off: CGFloat = (sunken ? 1 : 0)
+        if isOverflow { drawChevrons(off: off); return }
         // Win98 icon sits inside the button with a little margin (not edge-to-edge); XP = larger
         // icon per the UI-kit tab. Capped at the Quick Launch icon size so a tab icon is never
         // larger than those. Real macOS app icons (enlargeIcon) get a ~15% bump to offset their
@@ -252,6 +260,22 @@ final class TaskButtonView: NSView {
         let textRect = NSRect(x: textX, y: (b.height - th) / 2 - off,
                               width: max(0, b.width - textX - 5 - off), height: th + 2)
         (title as NSString).draw(in: textRect, withAttributes: attrs)
+    }
+
+    /// », two dark chevrons 2 Windows pixels thick and 7 tall, centred, one pixel down-right when pressed.
+    private func drawChevrons(off: CGFloat) {
+        let u = unit ?? 1
+        let scale = window?.backingScaleFactor ?? 2
+        let p = Win9xText.devicePixel(u, scale: scale)
+        func snap(_ v: CGFloat) -> CGFloat { (v * scale).rounded() / scale }
+        let x0 = snap((bounds.width - 9 * p) / 2 + off), top = snap((bounds.height + 7 * p) / 2 - off)
+        NSColor.black.setFill()
+        for chevron in 0..<2 {
+            for r in 0..<7 {
+                let d = CGFloat(3 - abs(r - 3)) + CGFloat(chevron * 4)
+                NSRect(x: x0 + d * p, y: top - CGFloat(r + 1) * p, width: 2 * p, height: p).fill()
+            }
+        }
     }
 }
 
