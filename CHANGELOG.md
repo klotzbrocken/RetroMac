@@ -146,12 +146,13 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 - **Four streams play again.** Baywatch, XITE 80s Flashback, XITE 90s Throwback and RetroTV had
   stopped answering and now come from working addresses (RetroTV is TVS Nostalgia now). A list
   you arranged yourself keeps its order, names and presets; only the four addresses change.
-- **Windows 95 and NT 4.0 have 95's own Explorer.** A folder or My Computer is a plain window
-  again: the menus, the icons and a two-part status bar, with no toolbar, address bar or web view
-  (those came with Internet Explorer 4 and Windows 98). Windows Explorer from the Start menu is
-  "Exploring - C:\" with two panes under raised headings, All Folders with its dotted tree and
-  + and - boxes, and Contents of the folder beside it. Folders and My Computer wear 95's own icons,
-  on the desktop too (95 and 98 had theirs swapped).
+- **Windows 95 and NT 4.0 have 95's own Explorer.** Every Explorer window is "Exploring - C:\"
+  as 95 drew it: its toolbar (the folder list, Up One Level, Map and Disconnect Network Drive, Cut,
+  Copy, Paste, Undo, Delete, Properties and the four views, the current one pressed in) over two
+  panes under raised headings, All Folders with its dotted tree and + and - boxes, and Contents of
+  the folder beside it; no address bar or web view (those came with Internet Explorer 4). Folders
+  and My Computer wear 95's own icons, on the desktop too (95 and 98 had theirs swapped). The View
+  menu has Small Icons, on 98 too.
 - **The Details headings run to the window's edge.** In the Explorer's Details view the column
   headings stood off from their columns and stopped after Modified; they line up now, with an empty
   heading filling the rest of the row as Windows drew it.

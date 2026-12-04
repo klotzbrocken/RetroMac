@@ -65,9 +65,9 @@
     box-shadow:inset -1px -1px 0 #000,inset 1px 1px 0 #dfdfdf,inset -2px -2px 0 #808080,inset 2px 2px 0 #fff,2px 2px 3px rgba(0,0,0,.3);}
   body.theme-win98 .mi:hover:not(.dis){background:#000080;color:#fff;}
   /* ===== Windows 95 and NT 4.0 (body.w95, over the 98 look) =====
-     A folder is a plain window: menus, the icons, a two-part status bar; no toolbar, address bar or
-     web view (those came with Internet Explorer 4). The Explorer (body.exploring) is two panes under
-     raised headings, "All Folders" with the dotted tree and "Contents of '…'". */
+     No address bar, Go menu or web view (those came with Internet Explorer 4). Every window is the
+     Explorer (body.exploring, Maik): 95's toolbar over two panes under raised headings, "All
+     Folders" with the dotted tree and "Contents of '…'". */
   body.w95 #toolbar,body.w95 .addr,body.w95 #side,body.w95 #mgo,body.w95 #st3{display:none;}
   .pane95,.phead,#split95{display:none;}
   .rcol{flex:1;min-width:0;display:flex;flex-direction:column;}
@@ -87,6 +87,31 @@
   .tr .tg{position:absolute;top:4px;width:9px;height:9px;background:#fff;border:1px solid #808080;z-index:1;}
   .tr .tg::before,.tr .tg::after{content:"";position:absolute;background:#000;left:1px;top:3px;width:5px;height:1px;}
   .tr .tg:not(.op)::after{left:3px;top:1px;width:1px;height:5px;}
+  /* 95's Explorer toolbar: the folder list and raised buttons with the shell's glyphs (cells of
+     98's toolbar bitmap, which kept 95's drawings), the current view pressed in. */
+  #tb95{display:none!important;}
+  body.w95.exploring #tb95{display:flex!important;gap:0;padding:2px 2px 3px;}
+  .combo95{position:relative;width:210px;height:21px;margin-right:6px;
+    box-shadow:inset 1px 1px 0 #808080,inset -1px -1px 0 #fff,inset 2px 2px 0 #000,inset -2px -2px 0 #dfdfdf;background:#fff;}
+  .combo95 select{position:absolute;inset:0;opacity:0;font:inherit;}   /* the list; the field shows icon and name as 95 did */
+  #go95t{position:absolute;left:4px;right:22px;top:2px;bottom:2px;display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;}
+  #go95t img,#go95t svg{width:16px;height:16px;flex:0 0 16px;}
+  .combo95::after{content:"";position:absolute;right:2px;top:2px;width:16px;height:17px;pointer-events:none;background:#c0c0c0 no-repeat center/7px 4px;
+    background-image:linear-gradient(45deg,transparent 50%,#000 50%),linear-gradient(-45deg,transparent 50%,#000 50%);
+    background-size:4px 4px,4px 4px;background-position:4px 7px,8px 7px;
+    box-shadow:inset -1px -1px 0 #000,inset 1px 1px 0 #dfdfdf,inset -2px -2px 0 #808080,inset 2px 2px 0 #fff;}
+  .tb95{width:26px;height:24px;flex:0 0 26px;background:#c0c0c0 url(icons/tb98.png) no-repeat;
+    box-shadow:inset -1px -1px 0 #000,inset 1px 1px 0 #fff,inset -2px -2px 0 #808080;}
+  .tb95:active:not(.dis),.tb95.on{box-shadow:inset 1px 1px 0 #000,inset -1px -1px 0 #fff,inset 2px 2px 0 #808080;}
+  .tb95.on{background-image:url(icons/tb98.png),repeating-conic-gradient(#fff 0 25%,#c0c0c0 0 50%);background-size:auto,2px 2px;background-repeat:no-repeat,repeat;}
+  .tb95.dis{filter:grayscale(1) opacity(.5);}
+  #tb95 .sep{margin:2px 4px;}
+  /* Small Icons: 16 px icons in rows. */
+  #list.small{display:flex;flex-wrap:wrap;align-content:flex-start;gap:1px 6px;}
+  .small .it{display:flex;align-items:center;gap:4px;height:18px;width:150px;}
+  .small .it svg,.small .it img{width:16px;height:16px;flex:0 0 16px;}
+  .small .it .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px;}
+  .small .it .meta{display:none;}
   body.w95 .status span:first-child{flex:0 0 38%;}
   body.w95 #st2{flex:1!important;}
   /* ===== Windows XP ===== */
@@ -238,7 +263,7 @@
         <div class="mi" data-c="paste" id="mipaste">Paste<span>Ctrl+V</span></div><div class="msep"></div>
         <div class="mi" data-c="selectAll">Select All<span>Ctrl+A</span></div></div></div>
       <div class="m"><u>V</u>iew<div class="menu">
-        <div class="mi" data-c="view:icons">Large Icons</div><div class="mi" data-c="view:list">List</div><div class="mi" data-c="view:details">Details</div>
+        <div class="mi" data-c="view:icons">Large Icons</div><div class="mi" data-c="view:small">Small Icons</div><div class="mi" data-c="view:list">List</div><div class="mi" data-c="view:details">Details</div>
         <div class="msep"></div><div class="mi" data-c="refresh">Refresh<span>F5</span></div></div></div>
       <div class="m" id="mgo"><u>G</u>o<div class="menu">
         <div class="mi" data-c="back" id="miback">Back</div><div class="mi" data-c="forward" id="mifwd">Forward</div><div class="mi" data-c="up" id="miup">Up One Level</div>
@@ -252,6 +277,15 @@
       <div class="sep x98"></div><div class="tbtn x98" data-c="undo" id="tbundo"></div>
       <div class="sep x98"></div><div class="tbtn x98" data-c="delete" data-need="sel"></div><div class="tbtn x98" data-c="props" data-need="one"></div>
       <div class="sep"></div><div class="tbtn" data-c="views"></div>
+    </div>
+    <div class="bar" id="tb95">
+      <div class="combo95"><span id="go95t"></span><select id="go95" title="Go to a different folder"></select></div>
+      <div class="tb95" data-c="up" id="tb95up" data-cell="44" title="Up One Level"></div>
+      <div class="sep"></div><div class="tb95 dis" data-cell="45" title="Map Network Drive"></div><div class="tb95 dis" data-cell="46" title="Disconnect Net Drive"></div>
+      <div class="sep"></div><div class="tb95" data-c="cut" data-need="sel" data-cell="21" title="Cut"></div><div class="tb95" data-c="copy" data-need="sel" data-cell="22" title="Copy"></div><div class="tb95" data-c="paste" id="tb95paste" data-cell="23" title="Paste"></div>
+      <div class="sep"></div><div class="tb95" data-c="undo" id="tb95undo" data-cell="24" title="Undo"></div>
+      <div class="sep"></div><div class="tb95" data-c="delete" data-need="sel" data-cell="26" title="Delete"></div><div class="tb95" data-c="props" data-need="one" data-cell="31" title="Properties"></div>
+      <div class="sep"></div><div class="tb95" data-c="view:icons" data-cell="36" title="Large Icons"></div><div class="tb95" data-c="view:small" data-cell="37" title="Small Icons"></div><div class="tb95" data-c="view:list" data-cell="38" title="List"></div><div class="tb95" data-c="view:details" data-cell="39" title="Details"></div>
     </div>
     <div class="bar addr"><span>A<u>d</u>dress</span><input id="addr" spellcheck="false"><button id="go" style="min-width:40px">Go</button></div>
     <div class="body">
@@ -355,6 +389,14 @@ function drawTree(rows){
       +'<span class="ico16" style="left:'+ix+'px">'+iconHTML(r.icon,true)+'</span><span class="tn" style="left:'+(ix+19)+'px">'+esc(r.name)+'</span></div>'; }).join('');
   const c=document.querySelector('.tr.cur'); c&&c.scrollIntoView({block:'nearest'});
 }
+/* The toolbar's folder list: the tree as it stands, indented, the current folder chosen. */
+function fillGo95(rows){
+  $('go95').innerHTML=rows.map(r=>'<option value="'+esc(r.path)+'"'+(r.special?' data-special="'+r.special+'"':'')+(r.cur?' selected':'')+'>'
+    +'\u00a0'.repeat(r.depth*3)+esc(r.name)+'</option>').join('');
+  const c=rows.find(r=>r.cur); $('go95t').innerHTML=c?iconHTML(c.icon,true)+'<span>'+esc(c.name)+'</span>':''; }
+document.addEventListener('DOMContentLoaded',()=>$('go95').addEventListener('change',e=>{
+  const o=e.target.selectedOptions[0]; if(!o) return;
+  if(o.dataset.special) post({a:o.dataset.special}); else post({a:'nav',path:o.value}); }));
 document.addEventListener('DOMContentLoaded',()=>$('tree95').addEventListener('click',e=>{
   const t=e.target.closest('[data-t]'); if(t){ post({a:'tree',path:t.dataset.t,open:t.dataset.o==='1'}); return; }
   const r=e.target.closest('.tr'); if(!r) return;
@@ -369,13 +411,14 @@ window.render=function(p){
   const keep=new Set((p.select&&p.select.length)?p.select:[...sel].filter(x=>items.some(i=>i.path===x)));
   sel=keep;
   if(!dialog){ $('cap98').textContent=$('capxp').textContent=p.title; }
-  if(p.tree) drawTree(p.tree);
+  if(p.tree){ drawTree(p.tree); fillGo95(p.tree); }
   $('conthead').textContent='Contents of \''+(cur?p.address:'My Computer')+'\'';
   $('addr').value=p.address;
   const role=!cur?'computer':cur==='/'?'drive':(p.role||'folderopen');
   $('tico98').innerHTML=$('ticoxp').innerHTML=iconHTML(role,true); $('sideico').innerHTML=iconHTML(role==='folderopen'?'folder':role); $('sidetitle').textContent=p.title;
   setDis('tbback',!p.canBack); setDis('miback',!p.canBack); setDis('tbfwd',!p.canForward); setDis('mifwd',!p.canForward);
   setDis('tbup',!p.canUp); setDis('miup',!p.canUp); setDis('tbpaste',!canPaste); setDis('mipaste',!canPaste);
+  setDis('tb95up',!p.canUp); setDis('tb95paste',!canPaste); setDis('tb95undo',!p.undo.can);
   setDis('tbundo',!p.undo.can); setDis('miundo',!p.undo.can); $('miundo').firstChild.textContent=p.undo.title;
   $('st3').textContent=cur?'':'My Computer'; free=p.free;
   draw(); if(keep.size){ const f=document.querySelector('.it.selected'); f&&f.scrollIntoView({block:'nearest'}); }
@@ -385,7 +428,8 @@ let free='';
 function setDis(id,d){ const e=$(id); if(e) e.classList.toggle('dis',d); }
 function paintChrome(){ for(const [k,[label,cell]] of Object.entries(TB)){ document.querySelectorAll('.tbtn[data-c="'+k+'"]').forEach(b=>{
     b.innerHTML=(theme==='winxp'?(TBXP.has(k)?'<img src="icons/xp/tb-'+k+'-24.png">':''):'<div class="tb" style="background-position:'+(-cell*20)+'px 0"></div>')+'<span>'+label+'</span>'; }); }
-  document.querySelectorAll('[data-i]').forEach(s=>s.innerHTML=iconHTML(s.dataset.i,true)); }
+  document.querySelectorAll('[data-i]').forEach(s=>s.innerHTML=iconHTML(s.dataset.i,true));
+  document.querySelectorAll('.tb95').forEach(b=>b.style.backgroundPosition=(3-b.dataset.cell*20)+'px 2px,0 0'); }
 
 function sorted(){ if(!cur&&sortKey==='name'&&sortAsc) return [...items];   // My Computer: C:, D:… in order
   const f=(a,b)=>{ if(a.folder!==b.folder) return a.folder?-1:1;
@@ -393,6 +437,7 @@ function sorted(){ if(!cur&&sortKey==='name'&&sortAsc) return [...items];   // M
     return sortAsc?r:-r; }; return [...items].sort(f); }
 function draw(){
   const list=$('list'); list.className=view;
+  document.querySelectorAll('.tb95[data-c^="view:"]').forEach(b=>b.classList.toggle('on',b.dataset.c==='view:'+view));
   const rows=sorted();
   const head=view==='details'?'<div class="dhead"><span class="c0" data-s="name">Name</span><span class="c1" data-s="size">Size</span><span class="c2" data-s="type">Type</span><span class="c3" data-s="mod">Modified</span><span class="cf"></span></div>':'';
   list.style.setProperty('--c0','220px');

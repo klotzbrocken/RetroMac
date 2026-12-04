@@ -24,7 +24,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     /// My Documents from 2000 on.
     static func showDefault() {
         let classic = RetroFrameTheme.key() == "win98" && ThemeManager.shared.activeTheme?.config.id != "com.retromac.microsoft.windows2000"
-        show(classic ? URL(fileURLWithPath: "/") : FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents"), exploring: true)
+        show(classic ? URL(fileURLWithPath: "/") : FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents"))
     }
 
     /// The Finder's name where the Explorer stands in for it.
@@ -51,11 +51,10 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         w.present(at: url ?? URL(fileURLWithPath: "/"))
     }
 
-    /// Opens `url` in a new Explorer window; nil is My Computer. `exploring`: the Explorer itself
-    /// (Start ▸ Programs ▸ Windows Explorer), not a folder window, which on 95 shows the tree.
-    static func show(_ url: URL?, exploring: Bool = false) {
+    /// Opens `url` in a new Explorer window; nil is My Computer. On 95 and NT 4.0 every window is
+    /// the Explorer, with the tree and the toolbar.
+    static func show(_ url: URL?) {
         let w = ExplorerController(dialog: nil)
-        w.exploring = exploring
         windows.append(w)
         w.present(at: url)
     }
@@ -99,7 +98,6 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     private var title = "Explorer"
     private var minimized = false
     private var keyObservers: [NSObjectProtocol] = []
-    private var exploring = false
     private var treeOpened: Set<String> = [], treeClosed: Set<String> = []   // folders opened or closed by hand in 95's tree
 
     private init(dialog: Dialog?, fileManager: Bool = false) { self.dialog = dialog; self.fileManager = fileManager; super.init(); _ = Self.observer }
@@ -209,7 +207,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         webView.evaluateJavaScript(RetroFrameTheme.widgetThemeJS(RetroFrameTheme.widgetKey()))   // setTheme, and Longhorn's Slate
         webView.evaluateJavaScript(Win98Scheme.widgetOverrideJS())   // the theme's title colours, as on its other windows
-        webView.evaluateJavaScript("window.setEra95(\(Self.is95 && !fileManager), \(exploring && dialog == nil))")
+        webView.evaluateJavaScript("window.setEra95(\(Self.is95 && !fileManager), \(dialog == nil))")   // 95: every window explores (Maik)
         if let d = dialog { send("window.setDialog", ["save": d.save, "name": d.name, "types": d.extensions]) }
         let mode = UserDefaults.standard.string(forKey: "explorerView") ?? "icons"
         webView.evaluateJavaScript("window.setView('\(mode)')")
@@ -229,7 +227,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
             current = fileManager ? URL(fileURLWithPath: "/") : nil
         }
         let at = current, own = dialog?.extensions
-        let tree = Self.is95 && exploring && dialog == nil, opened = treeOpened, closed = treeClosed
+        let tree = Self.is95 && dialog == nil, opened = treeOpened, closed = treeClosed
         DispatchQueue.global(qos: .userInitiated).async {
             var listing = ExplorerListing.build(at, onlyExtensions: own)
             if tree {
