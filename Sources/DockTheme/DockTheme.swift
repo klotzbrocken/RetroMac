@@ -268,6 +268,9 @@ struct DockThemeConfig: Codable {
         var showLabels: Bool?        // show the app name above the magnified icon (Aqua dock)
         var showGrip: Bool?      // show grip dots handle (BeOS deskbar style)
         var startMenuStyle: String?  // "classic" (Win98-style), "xp" (Luna Blue two-column)
+        /// "classic": Windows 95, 98, Me and NT 4.0. Their size is one of three steps (Original,
+        /// Standard, Large) for taskbar, Start menu and desktop together instead of the icon slider.
+        var taskbarProfile: String?
         var showQuickLaunch: Bool?   // Windows Quick Launch (pinned tiles + Show Desktop); false = Win95, which had none
         /// Which classic Start menu: "win95" (no Windows Update, Favorites or Log Off), "nt4" (the same,
         /// with NT's program groups) or "win2000" (Search instead of Find, no Favorites or Log Off).

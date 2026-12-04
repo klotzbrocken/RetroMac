@@ -35,12 +35,12 @@ final class DesktopIconsController {
         let bs = NSScreen.main?.backingScaleFactor ?? 2.0
         return (bs >= 2.0 ? 64 : 48) * scale
     }
-    private var cellWidth: CGFloat { iconSize + 46 }      // breathing room between columns (fits longer labels like "My Computer")
+    private var cellWidth: CGFloat { iconSize + 46 * (Win9xText.isActive ? CGFloat(AppSettings.shared.effectiveDesktopIconScale) : 1) }      // breathing room between columns (fits longer labels like "My Computer")
     /// Windows stacks its desktop icons down the left edge, the Mac down the right.
     private var iconsFromLeft: Bool {
         ThemeManager.shared.activeTheme?.config.desktopIconsSide == "left"
     }
-    private var cellHeight: CGFloat { ThemeManager.shared.activeTheme?.config.desktopCellHeight ?? (iconSize + 66) }     // … and between rows (2-line labels + a comfortable gap)
+    private var cellHeight: CGFloat { ThemeManager.shared.activeTheme?.config.desktopCellHeight.map { Win9xText.isActive ? $0 * CGFloat(AppSettings.shared.effectiveDesktopIconScale) : $0 } ?? (iconSize + 66) }     // … and between rows (2-line labels + a comfortable gap)
     private var marginX: CGFloat { 16 }
     private var marginY: CGFloat { 8 }
     private var scaleObserver: AnyCancellable?

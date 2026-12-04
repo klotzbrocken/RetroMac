@@ -153,7 +153,11 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   letter widths (Tahoma in 2000), the Start menu's rows are 32 high with the label 6 after the
   icon, and the desktop's icons are 32 in a 75-pixel grid with their names in the same font.
   The text sits on its baseline, so Ä, Ö, Ü and É keep their dots and accents, and the button of
-  the window in front shows Windows' light checkerboard inside its pressed edge.
+  the window in front shows Windows' light checkerboard inside its pressed edge. Windows 95, 98,
+  Me and NT 4.0 have a Taskbar size of their own in place of the icon slider: Original (28
+  points, Windows' pixels one to one), Standard (35, the new default) and Large (42). The Start
+  menu and, while the sizes are linked, the desktop grow with it, so all three keep one size of
+  text; a size set earlier stays until another is picked.
   Windows 95, which had no Quick Launch, starts its task buttons right after Start, without a
   line. Documents in the Start menu of 95, NT 4.0, 98, Me and 2000
   shows the folder with a page in it instead of a folder with three pages.

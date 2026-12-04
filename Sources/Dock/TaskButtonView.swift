@@ -127,7 +127,7 @@ final class TaskButtonView: NSView {
     /// The window in front: inside the pressed bevel a 2x2 checkerboard of white and face, one
     /// Windows pixel per square (Bevel95, "Task buttons").
     private func drawActiveDither(_ ctx: CGContext, unit u: CGFloat) {
-        let p = Win9xText.pixel(u, scale: window?.backingScaleFactor ?? 2)
+        let p = Win9xText.devicePixel(u, scale: window?.backingScaleFactor ?? 2)
         let inner = bounds.insetBy(dx: 2, dy: 2)
         NSColor.white.setFill()
         let cols = Int(inner.width / p), rows = Int(inner.height / p)

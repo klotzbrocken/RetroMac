@@ -816,15 +816,32 @@ struct DockSettingsTab: View {
                             .frame(width: 36, alignment: .trailing)
                     }
                 }
-                RMRow(label: "Icon scale") {
-                    HStack(spacing: 8) {
-                        Slider(value: $settings.dockIconScale, in: 0.5...2.0, step: 0.1)
-                            .tint(.rmAccent)
-                            .frame(width: 140)
-                        Text("\(Int(settings.dockIconScale * 100))%")
-                            .font(.rmMono(size: 11))
-                            .foregroundColor(.rmTextSecondary)
-                            .frame(width: 36, alignment: .trailing)
+                if ThemeManager.shared.activeTheme?.config.dock.taskbarProfile == "classic" {
+                    // Windows 95 to NT 4.0: three sizes for taskbar, Start menu and (while linked) desktop.
+                    RMRow(label: "Taskbar size",
+                          hint: AppSettings.TaskbarSize.step(for: settings.dockIconScale) == nil
+                              ? String(format: L("Previous size · %d%%"), Int((settings.dockIconScale * 100).rounded()))
+                              : (settings.desktopIconScaleLinked ? "The desktop icons follow." : nil)) {
+                        Picker("", selection: Binding<AppSettings.TaskbarSize?>(
+                            get: { AppSettings.TaskbarSize.step(for: settings.dockIconScale) },
+                            set: { if let v = $0 { settings.dockIconScale = v.rawValue } })) {
+                            ForEach(AppSettings.TaskbarSize.allCases, id: \.self) {
+                                Text(L($0.title)).tag(Optional($0))
+                            }
+                        }
+                        .pickerStyle(.segmented).labelsHidden().frame(width: 200)
+                    }
+                } else {
+                    RMRow(label: "Icon scale") {
+                        HStack(spacing: 8) {
+                            Slider(value: $settings.dockIconScale, in: 0.5...2.0, step: 0.1)
+                                .tint(.rmAccent)
+                                .frame(width: 140)
+                            Text("\(Int(settings.dockIconScale * 100))%")
+                                .font(.rmMono(size: 11))
+                                .foregroundColor(.rmTextSecondary)
+                                .frame(width: 36, alignment: .trailing)
+                        }
                     }
                 }
                 RMRow(label: "Target display", isLast: true) {

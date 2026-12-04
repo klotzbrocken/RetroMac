@@ -74,6 +74,7 @@
     "startButtonLabel": "Start",
     "startButtonIcon": "start.png",
     "startMenuStyle": "classic",
+    "taskbarProfile": "classic",
     "showClock": true
   },
   "icon": {

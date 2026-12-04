@@ -143,7 +143,7 @@ final class StartMenuPanel: NSPanel {
         content.onDismiss = { [weak self] in self?.dismiss() }
         self.menuContentView = content
 
-        let size = content.fittingSize
+        let size = content.fittingSize.scaled(content.menuScale)
         content.frame = NSRect(origin: .zero, size: size)
         self.contentView = content
 
@@ -305,7 +305,7 @@ private func makeProgramsFlyout(items: [StartMenuPanel.MenuItem],
 
     let visible = (window.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
     var shown = items
-    let maxRows = max(6, Int((visible.height - 60) / itemHeight) - 1)
+    let maxRows = max(6, Int((visible.height / Win9xText.menuScale - 60) / itemHeight) - 1)
     if shown.count > maxRows {
         shown = Array(shown.prefix(maxRows - 1))
         shown.append(StartMenuPanel.MenuItem(title: "More Programs…", action: {
@@ -325,7 +325,7 @@ private func makeProgramsFlyout(items: [StartMenuPanel.MenuItem],
     let content = SubmenuContentView(items: shown, itemHeight: itemHeight, menuWidth: width,
                                      bevelWidth: 1, iconSize: iconSize, style: style)
     content.onDismiss = onDismiss
-    let size = NSSize(width: width, height: height)
+    let size = NSSize(width: width, height: height).scaled(content.menuScale)
     content.frame = NSRect(origin: .zero, size: size)
     let panel = StartMenuPanel()
     panel.title = "All Programs"
@@ -1379,6 +1379,10 @@ private func classicLabelWidth(_ title: String) -> CGFloat {
     return (title as NSString).size(withAttributes: [.font: NSFont(name: "Tahoma", size: 12) ?? NSFont.systemFont(ofSize: 12)]).width
 }
 
+private extension NSSize {
+    func scaled(_ k: CGFloat) -> NSSize { NSSize(width: width * k, height: height * k) }
+}
+
 // MARK: - Classic Win98-Style Content View
 
 private final class ClassicStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
@@ -1418,8 +1422,17 @@ private final class ClassicStartMenuContentView: NSView, StartMenuPanel.SubmenuH
     init(items: [StartMenuPanel.MenuItem], bannerText: String) {
         self.items = items
         self.bannerText = bannerText
+        self.menuScale = Win9xText.menuScale
         super.init(frame: .zero)
         wantsLayer = true
+    }
+
+    /// The taskbar size, applied as a bounds scale: everything inside keeps Windows' pixel
+    /// measures, the window on screen grows with the taskbar (Original, Standard, Large).
+    let menuScale: CGFloat
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        if menuScale != 1 { setBoundsSize(NSSize(width: newSize.width / menuScale, height: newSize.height / menuScale)) }
     }
 
     @available(*, unavailable)
@@ -1527,10 +1540,9 @@ private final class ClassicStartMenuContentView: NSView, StartMenuPanel.SubmenuH
         let subMenuWidth = Win9xText.isActive ? ceil(contentW) : max(150, ceil(contentW))
         var height: CGFloat = bevelWidth * 2 + 2
         for it in subItems { height += it.isSeparator ? separatorHeight : subItemHeight }
-        let size = NSSize(width: subMenuWidth + bevelWidth * 2, height: height)
-
         let subContent = SubmenuContentView(items: subItems, itemHeight: subItemHeight,
                                             menuWidth: subMenuWidth, bevelWidth: bevelWidth, iconSize: subIconSize)
+        let size = NSSize(width: subMenuWidth + bevelWidth * 2, height: height).scaled(subContent.menuScale)
         subContent.onDismiss = { [weak self] in self?.onDismiss?() }
         subContent.frame = NSRect(origin: .zero, size: size)
         let panel = StartMenuPanel()
@@ -1751,7 +1763,7 @@ private final class ClassicStartMenuContentView: NSView, StartMenuPanel.SubmenuH
             let textX = iconX + iconSize + iconTextGap
             if Win9xText.isActive {
                 Win9xText.drawMenuLabel(item.title, color: textColor, x: textX, in: itemRect,
-                                        scale: window?.backingScaleFactor ?? 2)
+                                        scale: (window?.backingScaleFactor ?? 2) * menuScale)
             } else {
             let font = NSFont(name: "Tahoma", size: 12) ?? NSFont.systemFont(ofSize: 12)
             let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: textColor]
@@ -1812,7 +1824,7 @@ private final class SubmenuContentView: NSView {
         let visible = (window.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         // No scrolling in these menus: a list taller than the screen ends in "More…".
         var shown = sub
-        let maxRows = max(6, Int((visible.height - 40) / itemHeight) - 1)
+        let maxRows = max(6, Int((visible.height / Win9xText.menuScale - 40) / itemHeight) - 1)
         if shown.count > maxRows {
             shown = Array(shown.prefix(maxRows - 1))
             shown.append(StartMenuPanel.MenuItem(title: "More\u{2026}", action: {
@@ -1828,9 +1840,9 @@ private final class SubmenuContentView: NSView {
         let width = Win9xText.isActive && style == .classic ? min(360, ceil(contentW)) : min(360, max(150, ceil(contentW)))
         var height = bevelWidth * 2 + 2
         for it in shown { height += it.isSeparator ? 9 : itemHeight }
-        let size = NSSize(width: width + bevelWidth * 2, height: height)
         let content = SubmenuContentView(items: shown, itemHeight: itemHeight, menuWidth: width,
                                          bevelWidth: bevelWidth, iconSize: iconSize, style: style)
+        let size = NSSize(width: width + bevelWidth * 2, height: height).scaled(content.menuScale)
         content.onDismiss = onDismiss
         content.frame = NSRect(origin: .zero, size: size)
         let panel = StartMenuPanel()
@@ -1871,8 +1883,17 @@ private final class SubmenuContentView: NSView {
         self.bevelWidth = bevelWidth
         self.iconSize = iconSize
         self.style = style
+        self.menuScale = style == .classic ? Win9xText.menuScale : 1
         super.init(frame: .zero)
         wantsLayer = true
+    }
+
+    /// The taskbar size, applied as a bounds scale: everything inside keeps Windows' pixel
+    /// measures, the window on screen grows with the taskbar (Original, Standard, Large).
+    let menuScale: CGFloat
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        if menuScale != 1 { setBoundsSize(NSSize(width: newSize.width / menuScale, height: newSize.height / menuScale)) }
     }
 
     @available(*, unavailable)
@@ -2075,7 +2096,7 @@ private final class SubmenuContentView: NSView {
             let textX = iconX + iconSize + (Win9xText.isActive ? 6 : 8)
             if Win9xText.isActive {
                 Win9xText.drawMenuLabel(item.title, color: textColor, x: textX, in: itemRect,
-                                        scale: window?.backingScaleFactor ?? 2)
+                                        scale: (window?.backingScaleFactor ?? 2) * menuScale)
             } else {
             let font = NSFont(name: "Tahoma", size: 12) ?? NSFont.systemFont(ofSize: 12)
             let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: textColor]

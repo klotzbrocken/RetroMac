@@ -261,7 +261,9 @@ final class ThemeManager {
     private func activate(name: String, bundle: ThemeBundle?, applyWallpaper applyWP: Bool) {
         let key = bundle?.stableID ?? name
         AppSettings.shared.dockTheme = key
-        AppSettings.shared.loadIconScales(forTheme: key)   // each theme remembers its icon sizes
+        // Each theme remembers its icon sizes; the classic Windows taskbar starts at Standard.
+        AppSettings.shared.loadIconScales(forTheme: key,
+            defaultDock: bundle?.config.dock.taskbarProfile == "classic" ? AppSettings.TaskbarSize.standard.rawValue : 1.0)
         activeTheme = bundle
         iconCache.removeAllObjects()
         registerThemeFonts()   // e.g. Chicago/Geneva for Mac OS 6 (process-scoped, idempotent)

@@ -754,15 +754,26 @@ final class AppSettings: ObservableObject {
     @Published var desktopIconScaleLinked: Bool {
         didSet { if !suppressIconScaleSave { defaults.set(desktopIconScaleLinked, forKey: iconScaleKey("linked")) } }
     }
+    /// The three sizes of the classic Windows taskbar (Audit 30): one Windows pixel is 1, 1.25 or
+    /// 1.5 points, for the taskbar, the Start menu and (while linked) the desktop alike.
+    enum TaskbarSize: Float, CaseIterable {
+        case original = 1.0, standard = 1.25, large = 1.5
+        var title: String {
+            switch self { case .original: return "Original"; case .standard: return "Standard"; case .large: return "Large" }
+        }
+        /// The step a stored scale stands for; nil for a size of its own, such as 120 %.
+        static func step(for scale: Float) -> TaskbarSize? { allCases.first { abs($0.rawValue - scale) < 0.01 } }
+    }
+
     /// Effective desktop-icon multiplier: the dock slider while linked, else its own.
     var effectiveDesktopIconScale: Float { desktopIconScaleLinked ? dockIconScale : desktopIconScale }
 
     /// Load the icon scales saved for `name` (falling back to the legacy global value, then
     /// 1.0). Suppresses the per-theme save while loading so it doesn't echo back.
-    func loadIconScales(forTheme name: String) {
+    func loadIconScales(forTheme name: String, defaultDock: Float = 1.0) {
         iconScaleTheme = name
         suppressIconScaleSave = true
-        let gDock = defaults.object(forKey: "dockIconScale") as? Float ?? 1.0
+        let gDock = defaults.object(forKey: "dockIconScale") as? Float ?? defaultDock
         let gDesk = defaults.object(forKey: "desktopIconScale") as? Float ?? 1.0
         dockIconScale = defaults.object(forKey: iconScaleKey("dock")) as? Float ?? gDock
         desktopIconScale = defaults.object(forKey: iconScaleKey("desktop")) as? Float ?? gDesk

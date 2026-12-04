@@ -93,6 +93,7 @@
     "startButtonLabel": "Start",
     "startButtonIcon": "start.png",
     "startMenuStyle": "classic",
+    "taskbarProfile": "classic",
     "showQuickLaunch": false,
     "showClock": true
   },

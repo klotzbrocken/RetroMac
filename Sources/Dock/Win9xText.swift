@@ -19,18 +19,30 @@ enum Win9xText {
         ThemeManager.shared.activeTheme?.config.id?.contains("windows2000") ?? false
     }
 
-    static func font(bold: Bool = false) -> NSFont {
-        if tahoma { return NSFont(name: bold ? "Tahoma-Bold" : "Tahoma", size: 11) ?? .systemFont(ofSize: 11) }
-        return NSFont(name: "MicrosoftSansSerif", size: 11) ?? .systemFont(ofSize: 11)
+    /// How many points one Windows pixel is in the Start menu: the taskbar size (Original,
+    /// Standard, Large) applies to the menu as well, so the two keep one size of text.
+    static var menuScale: CGFloat { isActive ? CGFloat(AppSettings.shared.dockIconScale) : 1 }
+
+    static func font(bold: Bool = false, size: CGFloat = 11) -> NSFont {
+        if tahoma { return NSFont(name: bold ? "Tahoma-Bold" : "Tahoma", size: size) ?? .systemFont(ofSize: size) }
+        return NSFont(name: "MicrosoftSansSerif", size: size) ?? .systemFont(ofSize: size)
     }
 
     /// GDI made the bitmap font bold by drawing it twice, one pixel apart; Tahoma has a real bold.
     private static func overstrikes(_ bold: Bool) -> Bool { bold && !tahoma }
 
-    /// One of the bar's pixels in points, rounded to whole device pixels.
-    static func pixel(_ unit: CGFloat, scale: CGFloat) -> CGFloat {
+    /// One of the bar's pixels in points. Not rounded: at Standard (1.25) the text is set in its
+    /// own size rather than jumping to 1 or 1.5 (Audit 30, S-03).
+    static func pixel(_ unit: CGFloat, scale: CGFloat) -> CGFloat { unit }
+
+    /// One Windows pixel in whole device pixels, for patterns that must stay a clean checkerboard.
+    static func devicePixel(_ unit: CGFloat, scale: CGFloat) -> CGFloat {
         max(1, (unit * scale).rounded()) / scale
     }
+
+    /// Whether a Windows pixel of `p` points covers whole device pixels, so the bitmap can be
+    /// enlarged without smearing.
+    static func isWhole(_ p: CGFloat, scale: CGFloat) -> Bool { abs(p * scale - (p * scale).rounded()) < 0.01 }
 
     /// Each letter's advance in whole pixels, as GDI set a bitmap font (no kerning, no fractions:
     /// macOS's fractional advances put gaps into words, "G utsche").
@@ -104,8 +116,21 @@ enum Win9xText {
     /// pixels `pixel` points wide.
     static func draw(_ text: String, bold: Bool = false, color: NSColor = .black,
                      x: CGFloat, baselineY: CGFloat, pixel p: CGFloat, scale: CGFloat) {
-        guard !text.isEmpty, let img = image(text, bold: bold, color: color) else { return }
+        guard !text.isEmpty else { return }
         func snap(_ v: CGFloat) -> CGFloat { (v * scale).rounded() / scale }
+        guard isWhole(p, scale: scale) else {
+            // Between whole device pixels: the same letters and advances, drawn smooth at their size.
+            let attrs: [NSAttributedString.Key: Any] = [.font: font(bold: bold, size: 11 * p), .foregroundColor: color]
+            let y = snap(baselineY) - (-font(bold: bold, size: 11 * p).descender)
+            var cx = snap(x)
+            for (ch, adv) in advances(text, bold: bold) {
+                (ch as NSString).draw(at: NSPoint(x: cx, y: y), withAttributes: attrs)
+                if overstrikes(bold) { (ch as NSString).draw(at: NSPoint(x: cx + p, y: y), withAttributes: attrs) }
+                cx += CGFloat(adv) * p
+            }
+            return
+        }
+        guard let img = image(text, bold: bold, color: color) else { return }
         let rect = NSRect(x: snap(x), y: snap(baselineY - CGFloat(cell - baseline) * p),
                           width: img.size.width * p, height: CGFloat(cell) * p)
         NSGraphicsContext.saveGraphicsState()
