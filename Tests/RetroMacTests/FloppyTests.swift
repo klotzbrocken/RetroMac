@@ -296,6 +296,20 @@ final class FloppyTests: XCTestCase {
         XCTAssertNoThrow(try FloppyDrive.restoreLeftover(disk), "nothing left, nothing to do")
     }
 
+    /// An empty drive searches first and says so once, however often it was asked meanwhile.
+    func testAnEmptyDriveAnswersAfterItsSearch() {
+        let was = FloppySound.emptySearch; FloppySound.emptySearch = 0.2; defer { FloppySound.emptySearch = was }
+        var answers = 0
+        let done = expectation(description: "answered")
+        let start = Date()
+        FloppySound.shared.searchEmpty(FloppySound.hourglass) { answers += 1; done.fulfill() }
+        FloppySound.shared.searchEmpty(FloppySound.hourglass) { answers += 1 }
+        wait(for: [done], timeout: 2)
+        XCTAssertGreaterThanOrEqual(Date().timeIntervalSince(start), 0.2)
+        XCTAssertEqual(answers, 1)
+        XCTAssertEqual(FloppySound.hourglass.count, 2)
+    }
+
     /// Lastenheft 25: the four passed recordings ship under the names FloppySound asks for.
     func testTheDriveSoundsShip() throws {
         let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Resources/Crashes")

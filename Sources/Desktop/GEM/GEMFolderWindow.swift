@@ -5,9 +5,12 @@ enum GEMFloppy {
     /// The disk in the drive opens in its window; an empty drive answers as TOS did, and Retry looks again.
     static func open(on screen: NSScreen?) {
         if FloppyDrive.shared.inserted != nil { FloppySound.shared.accessDisk(); GEMFolderWindowController.shared.show(on: screen); return }
-        // TOS's own critical-error alert, word for word (EmuTOS aes/gem.rsc): Cancel first and default.
-        GEMDialog.show([.text("Drive A: is not responding."), .text("Please check the disk drive,"), .text("or insert a disk.")],
-                       buttons: ["Cancel", "Retry"]) { if $0 == 1 { open(on: screen) } }
+        // The busy bee and the head searching first, then TOS's own critical-error alert, word for
+        // word (EmuTOS aes/gem.rsc): Cancel first and default.
+        FloppySound.shared.searchEmpty([GEMCursors.cursor(GEMCursors.busy)], rest: GEMCursors.cursor(GEMCursors.arrow)) {
+            GEMDialog.show([.text("Drive A: is not responding."), .text("Please check the disk drive,"), .text("or insert a disk.")],
+                           buttons: ["Cancel", "Retry"]) { if $0 == 1 { open(on: screen) } }
+        }
     }
 
     /// Into `folder` on the disk (its root when nil) only what fits, all of it or nothing; within

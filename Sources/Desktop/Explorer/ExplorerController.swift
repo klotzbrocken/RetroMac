@@ -441,7 +441,12 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
 
     /// A: with a disk opens it; without, Windows asks for one, and Retry looks again.
     private func openFloppy() {
-        if let disk = FloppyDrive.shared.inserted { FloppySound.shared.accessDisk(); go(disk.files); return }   // an empty drive stays silent
+        if let disk = FloppyDrive.shared.inserted { FloppySound.shared.accessDisk(); go(disk.files); return }
+        // An empty drive: the hourglass and the head searching first, then Windows says so.
+        FloppySound.shared.searchEmpty(FloppySound.hourglass) { [weak self] in self?.noDisk() }
+    }
+
+    private func noDisk() {
         if fileManager {   // Windows 3.x's system error (Microsoft KB Q46409, Q59664)
             msgBox("System Error", "Cannot read from drive A:", buttons: ["Cancel", "Retry"]) { [weak self] choice in
                 if choice == 1 { self?.openFloppy() }

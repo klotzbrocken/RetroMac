@@ -38,6 +38,34 @@ final class FloppySound {
         }
     }
 
+    /// How long an empty drive searches before the system says so.
+    nonisolated(unsafe) static var emptySearch: TimeInterval = 2.5
+    private var searching = false
+
+    /// A look into an empty drive, as it went: the busy pointer and the head searching for a
+    /// moment, then `then` (the system's message). A second look while one runs is ignored.
+    /// `pointer` turns at two frames a second; it is set again each frame because a web view
+    /// under the mouse puts its own back.
+    func searchEmpty(_ pointer: [NSCursor], rest: NSCursor = .arrow, then: @escaping () -> Void) {
+        guard !searching else { return }
+        searching = true
+        busy(true)
+        let start = Date()
+        let t = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self] t in
+            let s = Date().timeIntervalSince(start)
+            guard s >= Self.emptySearch else { if !pointer.isEmpty { pointer[Int(s * 2) % pointer.count].set() }; return }
+            t.invalidate()
+            self?.access?.stop()
+            self?.searching = false
+            rest.set()
+            then()
+        }
+        RunLoop.main.add(t, forMode: .common)
+    }
+
+    /// The Windows hourglass as a pointer, its two halves of a turn.
+    static let hourglass = CrashRenderer.hourglassFrames(scale: 2).map { NSCursor(image: $0.image, hotSpot: $0.hotSpot) }
+
     /// The disk leaves the drive it was in: a Mac's motor or a button. A running access is faded
     /// out first (80 ms), then the eject sounds; the eject itself has already happened.
     func eject(mac: Bool) {
