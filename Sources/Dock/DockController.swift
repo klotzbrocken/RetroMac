@@ -1037,7 +1037,9 @@ final class DockController {
             self?.repositionWindow()
         }.store(in: &settingsObservers)
 
-        s.$dockIconScale.dropFirst().sink { [weak self] _ in
+        // @Published announces the change before storing it: rebuild on the next turn, or the
+        // bar is built at the old size (the taskbar steps showed the one picked before).
+        s.$dockIconScale.dropFirst().receive(on: DispatchQueue.main).sink { [weak self] _ in
             ThemeManager.shared.clearCache()
             self?.recreateWindow()
         }.store(in: &settingsObservers)
