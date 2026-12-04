@@ -2,6 +2,8 @@ import XCTest
 @testable import RetroMac
 
 final class FloppyTests: XCTestCase {
+    override func setUp() { FloppyPace.enabled = false }
+    override func tearDown() { FloppyPace.enabled = true }
     private func e(_ name: String, _ size: Int64) -> FAT12.Node { .file(name, size) }
 
     func testGeometry() {

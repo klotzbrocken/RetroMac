@@ -143,6 +143,17 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### Fixed
 
+- **Windows 95 and NT 4.0 have 95's own Explorer.** A folder or My Computer is a plain window
+  again: the menus, the icons and a two-part status bar, with no toolbar, address bar or web view
+  (those came with Internet Explorer 4 and Windows 98). Windows Explorer from the Start menu is
+  "Exploring - C:\" with two panes under raised headings, All Folders with its dotted tree and
+  + and - boxes, and Contents of the folder beside it.
+- **An open Explorer takes the new theme.** Switching from one Windows theme to another (98 to
+  XP, say) left an open Explorer window in the old look until it was opened again.
+- **The floppy drive takes its time.** Copying to or from the disk runs at a 1.44 MB drive's pace,
+  about 30 KB a second written and 45 KB read, so a full disk takes the better part of a minute,
+  with the head's sound running and the progress bar going until it is done. Cancel stops it, and
+  a write to the disk is put back whole. Opening a folder on the disk takes a moment too.
 - **The room above the dock is yours again.** The dock keeps empty space above its bar for the
   magnified icons, and that space took every click: a window behind it could not be clicked,
   resized from its bottom edge or scrolled there. Now only the bar and its icons answer the

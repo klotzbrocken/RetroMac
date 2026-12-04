@@ -78,14 +78,24 @@ final class FileOps {
     func copy(_ items: [URL], to folder: URL, floppyChecked: Bool = false, done: ((OperationOutcome) -> Void)? = nil) {
         guard !items.isEmpty else { return }
         guard floppyChecked || Self.floppyTakes(items, into: folder) else { done?(OperationOutcome(failure: .cancelled)); return }
-        Self.readsFloppy(items, into: folder)
-        run(.copy, title: "Copying…", done: done) { ops, c, resolve, progress in ops.transfer(.copy, items, to: folder, control: c, resolve: resolve, progress: progress) }
+        let disk = FloppyPace.direction(items, into: folder)
+        run(.copy, title: "Copying…", done: done) { ops, c, resolve, progress in
+            let files = disk == nil ? [] : FloppyPace.measure(items)
+            var o = ops.transfer(.copy, items, to: folder, control: c, resolve: resolve, progress: progress)
+            if let write = disk, o.failure == nil, !FloppyPace.wait(files, write: write, control: c, progress: progress) { o.failure = .cancelled }
+            return o
+        }
     }
     func move(_ items: [URL], to folder: URL, floppyChecked: Bool = false, done: ((OperationOutcome) -> Void)? = nil) {
         guard !items.isEmpty else { return }
         guard floppyChecked || Self.floppyTakes(items, into: folder, moving: true) else { done?(OperationOutcome(failure: .cancelled)); return }
-        Self.readsFloppy(items, into: folder)
-        run(.move, title: "Moving…", done: done) { ops, c, resolve, progress in ops.transfer(.move, items, to: folder, control: c, resolve: resolve, progress: progress) }
+        let disk = FloppyPace.direction(items, into: folder)
+        run(.move, title: "Moving…", done: done) { ops, c, resolve, progress in
+            let files = disk == nil ? [] : FloppyPace.measure(items)   // before the move takes them away
+            var o = ops.transfer(.move, items, to: folder, control: c, resolve: resolve, progress: progress)
+            if let write = disk, o.failure == nil, !FloppyPace.wait(files, write: write, control: c, progress: progress) { o.failure = .cancelled }
+            return o
+        }
     }
     func trash(_ items: [URL], done: ((OperationOutcome) -> Void)? = nil) {
         guard !items.isEmpty else { return }
@@ -109,11 +119,6 @@ final class FileOps {
     }
 
     // MARK: Questions and errors
-
-    /// Copying off the disk reads it: one access for the job (writing onto it has its own).
-    private static func readsFloppy(_ items: [URL], into folder: URL) {
-        if !FloppyLibrary.isOnFloppy(folder), items.contains(where: FloppyLibrary.isOnFloppy) { FloppySound.shared.accessDisk() }
-    }
 
     /// The last guard of the virtual floppy: nothing lands on it that the FAT12 sums refuse. The
     /// file windows ask first and answer in their own system's words; this only catches the rest.
@@ -204,4 +209,57 @@ private final class ProgressWindow: NSObject {
     }
     @objc private func cancel() { control.cancel() }
     func close() { panel?.orderOut(nil); panel = nil }
+}
+
+/// The floppy drive's pace (Maik, 4 December 2026): a copy to or from the disk takes as long as a
+/// PC's 1.44 MB drive took, about 45 KB a second read and 30 KB written and a seek for every file,
+/// so a full disk is written in some 50 seconds. The copy itself is done first (its questions come
+/// at once); then the progress bar runs at the disk's pace with the head's sound, and the windows
+/// show the result when it ends. Cancel stops there: what was copied stays, and a write to the disk
+/// is put back whole by the drive.
+enum FloppyPace {
+    static let readPerSecond = 45_000.0, writePerSecond = 30_000.0, seekPerFile = 0.15
+    /// Off for the tests, which copy to the disk and would wait the drive's time.
+    nonisolated(unsafe) static var enabled = true
+
+    /// true: onto the disk, false: off it, nil: the disk has no part in it.
+    static func direction(_ items: [URL], into folder: URL) -> Bool? {
+        FloppyLibrary.isOnFloppy(folder) ? true : items.contains(where: FloppyLibrary.isOnFloppy) ? false : nil
+    }
+
+    static func seconds(bytes: Int64, files: Int, write: Bool) -> Double {
+        Double(bytes) / (write ? writePerSecond : readPerSecond) + Double(files) * seekPerFile
+    }
+
+    /// Every file in `items`, folders counted through, with its size.
+    static func measure(_ items: [URL]) -> [(url: URL, size: Int64)] {
+        let keys: [URLResourceKey] = [.isRegularFileKey, .fileSizeKey]
+        func size(_ u: URL) -> Int64 { Int64((try? u.resourceValues(forKeys: Set(keys)))?.fileSize ?? 0) }
+        return items.flatMap { item -> [(url: URL, size: Int64)] in
+            guard (try? item.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true else { return [(item, size(item))] }
+            let all = FileManager.default.enumerator(at: item, includingPropertiesForKeys: keys)?.compactMap { $0 as? URL } ?? []
+            return all.filter { (try? $0.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true }.map { ($0, size($0)) }
+        }
+    }
+
+    /// Blocks for the drive's time, reporting progress; false when cancelled. Off the main thread.
+    static func wait(_ files: [(url: URL, size: Int64)], write: Bool, control: OperationControl,
+                     progress: (OperationProgress) -> Void) -> Bool {
+        guard enabled, !files.isEmpty else { return true }
+        let total = files.reduce(Int64(0)) { $0 + $1.size }
+        let duration = seconds(bytes: total, files: files.count, write: write)
+        DispatchQueue.main.async { FloppySound.shared.busy(true) }
+        defer { DispatchQueue.main.async { FloppySound.shared.busy(false) } }
+        let start = Date()
+        while true {
+            if control.isCancelled { return false }
+            let frac = min(1, Date().timeIntervalSince(start) / duration)
+            let done = Int64(Double(total) * frac)
+            var sum: Int64 = 0
+            let item = files.first { sum += $0.size; return sum >= done }?.url ?? files[files.count - 1].url
+            progress(OperationProgress(item: item, completed: done, total: max(total, 1)))
+            if frac >= 1 { return true }
+            Thread.sleep(forTimeInterval: 0.05)
+        }
+    }
 }

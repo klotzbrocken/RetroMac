@@ -26,6 +26,18 @@ final class FloppySound {
         access?.play()
     }
 
+    /// A long read or write: the head's sound over and over until it ends (the last pass plays out).
+    func busy(_ on: Bool) {
+        if on {
+            access?.stop()
+            access = sound(.access)
+            access?.loops = true
+            access?.play()
+        } else {
+            access?.loops = false
+        }
+    }
+
     /// The disk leaves the drive it was in: a Mac's motor or a button. A running access is faded
     /// out first (80 ms), then the eject sounds; the eject itself has already happened.
     func eject(mac: Bool) {
