@@ -89,7 +89,9 @@ final class TaskButtonView: NSView {
         guard let ctx = NSGraphicsContext.current?.cgContext else { return }
         let sunken = isActive || pressed
         switch style {
-        case .win98: drawWin98(ctx, sunken: sunken)
+        case .win98:
+            drawWin98(ctx, sunken: sunken)
+            if isActive, let u = unit { drawActiveDither(ctx, unit: u) }
         case .winxp: drawXP(ctx, sunken: sunken, hovered: hovered && !sunken)
         case .win7:  drawWin7(ctx, sunken: sunken, hovered: hovered && !sunken)
         }
@@ -120,6 +122,20 @@ final class TaskButtonView: NSView {
         line(NSRect(x: b.width - 1, y: 0, width: 1, height: b.height), br1)          // right
         line(NSRect(x: 1, y: 1, width: b.width - 2, height: 1), br2)
         line(NSRect(x: b.width - 2, y: 1, width: 1, height: b.height - 2), br2)
+    }
+
+    /// The window in front: inside the pressed bevel a 2x2 checkerboard of white and face, one
+    /// Windows pixel per square (Bevel95, "Task buttons").
+    private func drawActiveDither(_ ctx: CGContext, unit u: CGFloat) {
+        let p = Win9xText.pixel(u, scale: window?.backingScaleFactor ?? 2)
+        let inner = bounds.insetBy(dx: 2, dy: 2)
+        NSColor.white.setFill()
+        let cols = Int(inner.width / p), rows = Int(inner.height / p)
+        for r in 0..<rows {
+            for c in 0..<cols where (r + c) % 2 == 1 {
+                ctx.fill(NSRect(x: inner.minX + CGFloat(c) * p, y: inner.maxY - CGFloat(r + 1) * p, width: p, height: p))
+            }
+        }
     }
 
     // MARK: - XP Luna glossy blue

@@ -76,7 +76,9 @@ enum Win9xText {
         ctx.cgContext.setAllowsFontSmoothing(false)
         ctx.cgContext.setShouldSmoothFonts(false)
         let attrs: [NSAttributedString.Key: Any] = [.font: font(bold: bold), .foregroundColor: color]
-        let y = CGFloat(cell - baseline)
+        // draw(at:) places the bottom of the line box, not the baseline: lift it by the font's
+        // descent only, or the baseline lands 2 rows high and Ä, Ö, Ü and É lose their tops.
+        let y = CGFloat(cell - baseline) - (-font(bold: bold).descender).rounded()
         var x = 0
         for (ch, adv) in advances(text, bold: bold) {
             (ch as NSString).draw(at: NSPoint(x: CGFloat(x), y: y), withAttributes: attrs)

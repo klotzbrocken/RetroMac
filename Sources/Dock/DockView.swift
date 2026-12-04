@@ -967,7 +967,9 @@ final class DockView: NSView {
                         // 98: 2 bevel + 2 padding, the 16 flag, 2, the bold label, 1, 2 + 2 (54 x 22 for "Start").
                         let label = theme.dock.startButtonLabel ?? "Start"
                         let labelWidth = label.isEmpty ? 0 : CGFloat(Win9xText.width(label, bold: true)) * Win9xText.pixel(u, scale: window?.backingScaleFactor ?? 2)
-                        btnWidth = label.isEmpty ? 24 * u : 27 * u + labelWidth
+                        // shortcut: macOS's outline font sets "Start" 3 narrower than the bitmap font; the
+                        // measured 54 holds for that label only, a theme's own label goes by its width.
+                        btnWidth = label.isEmpty ? 24 * u : max(27 * u + labelWidth, label == "Start" ? 54 * u : 0)
                         btnHeight = 22 * u
                         btnY = barRect.minY + 2 * u
                     } else {

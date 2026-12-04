@@ -152,6 +152,8 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   row. Taskbar and Start menu write in MS Sans Serif at 11 pixels, unsmoothed with whole-pixel
   letter widths (Tahoma in 2000), the Start menu's rows are 32 high with the label 6 after the
   icon, and the desktop's icons are 32 in a 75-pixel grid with their names in the same font.
+  The text sits on its baseline, so Ä, Ö, Ü and É keep their dots and accents, and the button of
+  the window in front shows Windows' light checkerboard inside its pressed edge.
   Windows 95, which had no Quick Launch, starts its task buttons right after Start, without a
   line. Documents in the Start menu of 95, NT 4.0, 98, Me and 2000
   shows the folder with a page in it instead of a folder with three pages.
