@@ -1,6 +1,6 @@
 # RetroMac · Offene Punkte
 
-Stand 30. November 2026. Seit 3.1.1 liegen 49 Commits lokal, nichts davon ist gepusht.
+Stand 4. Dezember 2026. Alles bis 22f86abc ist auf `main` gepusht. Für 3.2 gibt es noch keinen Tag, kein Release und keinen Appcast-Eintrag der Finalversion.
 
 ## 3.2 (Release um den 10. Dezember)
 
@@ -10,17 +10,19 @@ Intern heißt die Version nur 3.2. Einen Namen bekommt sie nur in der externen K
 
 - [x] **Neue Shader**: Water Damage, Broken LCD, CRT Damage, CRT Mattias, CRT Beam Simulator (ab 100 Hz), alle Premium
 - [x] **Atari TOS 4.04**: Abnahme der überarbeiteten Fassung (Lastenheft 19), von Maik abgenommen am 3. Dezember 2026.
+- [x] **Beta 1** (3. Dezember 2026, Build 3.2) und **Beta 2** (4. Dezember 2026, Build 3.2.1) im Beta-Kanal
 - [ ] **Release**:
-  - Version 3.2 mit einer Build-Nummer über 3.1.1
+  - Version 3.2 mit Build 3.2.2 (Sparkle vergleicht die Build-Nummer, Beta 2 hat 3.2.1; von Maik so bestätigt am 4. Dezember 2026)
   - What's-New-Text
-  - CHANGELOG-Abschnitt „Unreleased“ umbenennen
-  - Push, Release, Appcast
+  - Tag, GitHub-Release, Appcast (nur auf Maiks „push“)
 
 ## Japanisch (Anfrage maca1398, 30.11.)
 
 - [x] Grundlage: `L()`, `Resources/Localization/<lang>.lproj/Localizable.strings`, Sprachwahl in Einstellungen › Allgemein
 - [x] Übrige Einstellungs-Tabs übersetzen (Themes, Shader, Desktop, Sounds, Favourite, Kamera, Spiele, Crashes, Shortcuts, Health, About)
 - [x] Menüleisten-Menü, Setup-Assistent, What's New, Meldungen (NSAlert) in AppKit-Code
+- [x] Neue Texte bis 4. Dezember 2026 nachgezogen (Diskette, Nadeldrucker, Taskleistengröße); Abgleich Code gegen Tabelle ohne Lücken in Einstellungen, Menüs und Meldungen
+- [ ] **Entscheidung**: Danksagungen und Lizenzhinweise im About-Fenster (rund 50 Texte) sind Englisch. Übersetzen oder so lassen?
 - [ ] Japanische Texte von maca1398 gegenlesen lassen (1.572 Einträge, maschinell übersetzt)
 - [ ] Offen gebliebene Begriffe: „Control Strip“ als コントロールバー? „Active/Inactive“ einheitlich 有効/無効?
 - [ ] Theme-Beschreibungen aus theme.json und README-Fenster der Themes sind noch Englisch
@@ -28,43 +30,12 @@ Intern heißt die Version nur 3.2. Einen Namen bekommt sie nur in der externen K
 
 ## Stream-Player (Lastenheft Stream-Player)
 
+Alle sechs Player hat Maik am 3. Dezember 2026 abgenommen (Punkte 15 und 16 unten). Die bekannten Abweichungen stehen unter „Nach 3.2“.
+
 - [ ] **Entscheidung**: Die kleinen Symbole in WMP 6.4, 7 und 8 sind als Pixelfolgen aus den Referenzaufnahmen übernommen. Für die Aufnahmen ist keine Auslieferungslizenz belegt. Soll das selbst gezeichnet werden?
   - WMP 6.4: Symbole
   - WMP 7: Titelsymbol, Kugeln, Lautsprecher, Regler, Spultasten, Vollbild
   - WMP 8: Fensterknöpfe
-- [ ] Alle sechs Player in der laufenden App prüfen:
-  - Hover, Menüs, Ziehen, Größe ändern
-  - Wechsel normal ↔ Theme-Player während der Wiedergabe
-  - Theme-Wechsel bei offenem Fenster
-  - Vollbild
-  - Retina 2×
-  - VoiceOver
-- [ ] Live-Stream pausieren und später fortsetzen: Springt er an den Live-Punkt? (hängt davon ab, was der Stream als spulbaren Bereich meldet)
-- [ ] QuickTime 4 und 5: Ein Film, der schmaler als die Bildfläche ist, wird schwarz eingefasst statt mittig ins Metall gesetzt. Dafür `contentAspectRatio` für Theme-Player-Fenster setzen.
-- [ ] **Windows 95**:
-  - Menü ohne Tastenkürzel-Anzeige
-  - Markierungstasten ausgegraut (im Original aktiv)
-- [ ] **WMP 7**:
-  - Equalizer-, Playlist- und Shuffle-Kugeln tun nichts
-  - Stummschalt-Kreuz ist ein eigener Entwurf
-- [ ] **WMP 8**:
-  - Windows-Logo vereinfacht
-  - Hover/Druck der Fensterknöpfe nur getönt
-- [ ] **QuickTime 4**:
-  - Titel in Chicago statt Charcoal
-  - Ziffern 2 und 4–9 nachempfunden
-  - Breite des Metallrands bei großen Filmen nicht belegt
-- [ ] **QuickTime 5**:
-  - Inaktive Ampel grau statt durchscheinend
-  - Zeitziffern in Monaco
-  - Spulen springt ±10 s, statt beim Halten zu spulen
-- [ ] Alle Player: Schrift Tahoma statt MS Sans Serif.
-- [ ] **QuickTime 7 (Tiger)**: ebenfalls ohne Referenz aus dem Gedächtnis; Maße, Metallton, Knöpfe, Dauer rechts?
-- [ ] **QuickTime X (Snow Leopard, Mountain Lion, Mavericks)**: ohne Referenzaufnahme aus dem Gedächtnis gebaut, nicht vermessen.
-  - Maße, Farben, Glyphen von Controller und Titelleiste gegen ein laufendes QuickTime Player 10.0 prüfen
-  - Ecken unten rund oder eckig?
-  - Controller lässt sich nicht verschieben (im Original frei über dem Film)
-  - Spulen springt ±10 s
 
 ## Rhapsody DR2 (Lastenheft 18)
 
@@ -90,6 +61,14 @@ Intern heißt die Version nur 3.2. Einen Namen bekommt sie nur in der externen K
 
 - [ ] Bootsequenz (braucht eine identifizierte Falcon030/TOS-4.04-Aufzeichnung mit Hardwarekonfiguration)
 - [ ] Wartebiene: EmuTOS hat statt der Biene eine Sanduhr, die jetzt auf GEMs Flächen steht. Die Biene bräuchte eine frei verwendbare Vorlage, kein ROM.
+
+## Windows-Taskleiste und -Icons (Audits 29 und 30, 4. Dezember 2026)
+
+- [x] Audit 29: Programmordner in XP, Longhorn, Vista und 7, die NT-4.0-Desktop-Icons (16 Farben), Longhorn-Startmenü, Control Panel im klassischen Menü, Documents mit schrägem Blatt
+- [x] Windows 95 bis 2000 in einem Maßstab: Taskleiste, Startmenü und Desktop mit derselben 11-px-Schrift (MS Sans Serif, 2000 Tahoma), Maße nach Bevel95 und den Me-Screenshots
+- [x] Audit 30: Umlaute und Akzente vollständig (Grundlinie), Startknopf 54 breit, Schachbrett im aktiven Taskknopf
+- [x] Lastenheft Audit 30: „Taskbar size“ für 95, 98, Me und NT 4.0 (Original 28, Standard 35 als Vorgabe, Groß 42), Startmenü und Desktop wachsen mit (Maiks Entscheidung); Umschalten von Maik geprüft
+- [ ] Abnahme: Stufe Groß, 1×-Bildschirm, Desktop-Namen bei Standard einzeilig („My Computer“), Fettschrift bei Standard, offenes Startmenü beim Größenwechsel
 
 ## Feedback Version 3.2 (Maik, 3. Dezember 2026, beim Testen)
 
@@ -140,6 +119,7 @@ Intern heißt die Version nur 3.2. Einen Namen bekommt sie nur in der externen K
 - [x] 24 · Windows 95, fast volle Diskette: große Datei im selben Ordner duplizieren gibt die Platzmeldung
 - [x] 25 · Laufwerksgeräusche nach Lastenheft 25: Windows 95 (leeres A: still, Einlegen, je ein Zugriff für Öffnen und Kopieren, Tastenauswurf), System 6/7.1 (Motorauswurf über Box und Papierkorb, leeres Laufwerk still), TOS zu großer Drop ohne Zugriff, Pegel auf Lautsprechern und Kopfhörern
 - [x] 26 · Dock-Zoom (Nachaudit 27): unter Tiger und Snow Leopard ein Fenster bündig ans ruhende Dock, im Fenster knapp vor dem ersten Dock-Element markieren und scrollen ohne Zoom; über die Kante zoomt es, zurück ins Fenster endet es; links/rechts, Auto-Hide, zweiter Bildschirm unten
+- [ ] 27 · Windows 95, 98, Me, NT 4.0: Taskbar size in allen drei Stufen, Startmenü und Desktop gehen mit, Umlaute in Fenstertiteln
 
 ## Audit 24 (3. Dezember 2026)
 
@@ -162,3 +142,36 @@ Intern heißt die Version nur 3.2. Einen Namen bekommt sie nur in der externen K
 - [ ] **„Make the look complete“**: Der Hub bietet passende Apps zum aktiven Theme an und installiert sie, auch im Setup-Wizard. Für 3.2 geparkt, Lastenheft fehlt noch.
 - [ ] **Christmas-Theme**: Dock mit Schnee usw. Aus 3.2 genommen, Konzept bzw. Lastenheft fehlt noch.
 - [ ] **Caps Lock schaltet Themes um**: Aus 3.2 genommen, Lastenheft fehlt noch.
+- [ ] **Klassische Windows-Taskleiste** (Audit 30):
+  - Überlaufmenü, wenn nicht alle Fenster in die Leiste passen (heute fehlen die übrigen)
+  - geprüfter Bitmap-Zeichensatz mit den echten Breiten von MS Sans Serif (normal und fett) statt der nachgebauten Schrift
+  - Tray-Abstände wie im Original (1–3 px statt 6 pt)
+  - Japanische Fenstertitel mit eigener Ersatzschrift auf derselben Grundlinie
+- [ ] **Windows-Icons** (Audit 29): Office-Pins, Bildfläche beim Überfahren in Vista/7, NT-Verwaltungsprogramme, Pins in Windows 7, Network Neighborhood in 98, Me-Startmenü mit Search statt Find, Dokumentbild für Read Me und Recent Documents
+- [ ] **Stream-Player, bekannte Abweichungen**:
+  - [ ] Live-Stream pausieren und später fortsetzen: Springt er an den Live-Punkt? (hängt davon ab, was der Stream als spulbaren Bereich meldet)
+  - [ ] QuickTime 4 und 5: Ein Film, der schmaler als die Bildfläche ist, wird schwarz eingefasst statt mittig ins Metall gesetzt. Dafür `contentAspectRatio` für Theme-Player-Fenster setzen.
+  - [ ] **Windows 95**:
+    - Menü ohne Tastenkürzel-Anzeige
+    - Markierungstasten ausgegraut (im Original aktiv)
+  - [ ] **WMP 7**:
+    - Equalizer-, Playlist- und Shuffle-Kugeln tun nichts
+    - Stummschalt-Kreuz ist ein eigener Entwurf
+  - [ ] **WMP 8**:
+    - Windows-Logo vereinfacht
+    - Hover/Druck der Fensterknöpfe nur getönt
+  - [ ] **QuickTime 4**:
+    - Titel in Chicago statt Charcoal
+    - Ziffern 2 und 4–9 nachempfunden
+    - Breite des Metallrands bei großen Filmen nicht belegt
+  - [ ] **QuickTime 5**:
+    - Inaktive Ampel grau statt durchscheinend
+    - Zeitziffern in Monaco
+    - Spulen springt ±10 s, statt beim Halten zu spulen
+  - [ ] Alle Player: Schrift Tahoma statt MS Sans Serif.
+  - [ ] **QuickTime 7 (Tiger)**: ebenfalls ohne Referenz aus dem Gedächtnis; Maße, Metallton, Knöpfe, Dauer rechts?
+  - [ ] **QuickTime X (Snow Leopard, Mountain Lion, Mavericks)**: ohne Referenzaufnahme aus dem Gedächtnis gebaut, nicht vermessen.
+    - Maße, Farben, Glyphen von Controller und Titelleiste gegen ein laufendes QuickTime Player 10.0 prüfen
+    - Ecken unten rund oder eckig?
+    - Controller lässt sich nicht verschieben (im Original frei über dem Film)
+    - Spulen springt ±10 s
