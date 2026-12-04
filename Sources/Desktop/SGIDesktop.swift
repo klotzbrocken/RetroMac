@@ -69,7 +69,8 @@ final class SGIDesktopController {
     }
 
     private func show(cfg: DockThemeConfig.SGIDesktopConfig, theme: ThemeBundle) {
-        guard let screen = NSScreen.main else { return }
+        // The main display (the one with the menu bar), not the one that happens to have the key window.
+        guard let screen = NSScreen.screens.first else { return }
         let frame = screen.frame
         if window == nil {
             let panel = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -153,7 +154,7 @@ final class SGIDesktopView: NSView {
         let rep = SGIMinRep(title: win.group.name)
         rep.onRestore = { [weak self, weak win, weak rep] in
             win?.isHidden = false
-            if let w = win { self?.superview?.addSubview(w) ; self?.addSubview(w) }
+            if let w = win { self?.addSubview(w) }   // to the front, inside this view
             if let r = rep { self?.minReps.removeAll { $0 === r }; r.removeFromSuperview() }
             self?.layoutMinReps()
         }
@@ -218,7 +219,9 @@ final class SGIDesktopView: NSView {
     }
 
     private func reopenCatalog() {
-        for w in catalogWindows { w.isHidden = false; superview?.addSubview(w) }
+        // Back to the front of this view: hung on the superview, a window outlived the next rebuild
+        // (only this view is removed) as an orphan with an invisible hit area (Lastenheft 34).
+        for w in catalogWindows { w.isHidden = false; addSubview(w) }
     }
 }
 

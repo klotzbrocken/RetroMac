@@ -73,6 +73,11 @@ Alle sechs Player hat Maik am 3. Dezember 2026 abgenommen (Punkte 15 und 16 unte
 - [ ] Abnahme Überlauf: Fenster 10 minimieren und aus der Liste zurückholen, Tastatur (Leertaste, Pfeile, Esc), sehr lange Liste scrollt
 - [ ] Abnahme: Stufe Groß, 1×-Bildschirm, Desktop-Namen bei Standard einzeilig („My Computer“), Fettschrift bei Standard, offenes Startmenü beim Größenwechsel
 
+## SGI IRIX (Lastenheft 34, 4. Dezember 2026)
+
+- [x] Vor 3.2: verwaistes Katalogfenster behoben, Desktop auf dem Hauptbildschirm, Mail/Web/Console/Dumpster mit IRIX-6.5-Icons (FTI-Renderings, Herkunft in icon-sources.json), CPU mit Bild
+- [ ] Nach 3.2: dauerhafte Toolchest mit Selected und Find, Icon Catalog mit Seiten und installierten Apps, Desktop-Objekte (Laufwerk, Dumpster voll/leer), minimierte Fenster als Desktop-Icons, 4Dwm-Rahmen, Home-Icon im neuen Stil. Offen: was Selected, System und Help anbieten, womit Find Files sucht
+
 ## Feedback Version 3.2 (Maik, 3. Dezember 2026, beim Testen)
 
 - [x] Diskettenbox: **Rename** tut nichts

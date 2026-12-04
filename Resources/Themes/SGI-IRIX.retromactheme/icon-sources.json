@@ -1,0 +1,13 @@
+{
+ "set": "IRIX 6.5 FTI icons, rendered as PNG from an SGI O2 running IRIX 6.5.22 (Lastenheft 34)",
+ "sources": [
+  "https://www.tcl3d.org/poPkgs/ftiIcons/ftiIcons.html"
+ ],
+ "note": "Cut out of the rendering's grey backdrop and scaled to 64 px. The other icons of this theme predate Lastenheft 34. Not taken: netscape.fti (Netscape's logo); Web uses the URL file's globe instead.",
+ "icons": [
+  { "file": "mail.png", "sourceFile": "MailExecutable.fti.png" },
+  { "file": "web.png", "sourceFile": "NetscapeURL.fti.png" },
+  { "file": "console.png", "sourceFile": "TransferDev.shell.fti.png" },
+  { "file": "dumpster.png", "sourceFile": "Dumpster.closed.fti.png" }
+ ]
+}

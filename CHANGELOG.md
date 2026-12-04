@@ -165,6 +165,11 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   Windows 95, which had no Quick Launch, starts its task buttons right after Start, without a
   line. Documents in the Start menu of 95, NT 4.0, 98, Me and 2000
   shows the folder with a page in it instead of a folder with three pages.
+- **SGI IRIX: the Icon Catalog no longer leaves a dead window behind.** Reopened from the
+  Toolchest, it stayed on the screen as an invisible spot that took clicks after the next theme
+  change. The desktop sits on the main display, the one with the menu bar. Mail, Web, Console and
+  the new Dumpster on the shelf have IRIX 6.5's own pictures (Mail had the calendar, Web and
+  Console shared one), and CPU on the shelf has a picture instead of nothing.
 - **Windows icons where they were wrong or missing.** The program folders under All Programs in
   XP, Longhorn 4051, Vista and 7 have their folder again (they showed none), and the All Programs
   icon on the XP and 7 desktops is that program folder instead of My Documents. Windows NT 4.0's

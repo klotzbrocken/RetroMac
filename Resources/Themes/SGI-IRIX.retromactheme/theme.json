@@ -111,7 +111,7 @@
             "title": "Console",
             "item": {
               "name": "Console",
-              "icon": "display.png",
+              "icon": "console.png",
               "type": "app",
               "bundleID": "com.apple.Terminal"
             }
@@ -157,7 +157,7 @@
             "title": "Web",
             "item": {
               "name": "Web",
-              "icon": "display.png",
+              "icon": "web.png",
               "type": "app",
               "bundleID": "com.apple.Safari"
             }
@@ -166,7 +166,7 @@
             "title": "Mail",
             "item": {
               "name": "Mail",
-              "icon": "calendar.png",
+              "icon": "mail.png",
               "type": "app",
               "bundleID": "com.apple.mail"
             }
@@ -300,7 +300,7 @@
       },
       {
         "name": "Console",
-        "icon": "display.png",
+        "icon": "console.png",
         "type": "app",
         "bundleID": "com.apple.Terminal"
       },
@@ -316,8 +316,13 @@
       },
       {
         "name": "CPU",
-        "icon": "",
+        "icon": "display.png",
         "type": "cpumonitor"
+      },
+      {
+        "name": "Dumpster",
+        "icon": "dumpster.png",
+        "type": "trash"
       }
     ]
   },
