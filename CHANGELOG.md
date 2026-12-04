@@ -149,7 +149,8 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   channels join the list: 90s Throwback, That's 80s and Garfield and Friends.
 - **Windows 95 and NT 4.0 have 95's own Explorer.** Every Explorer window is "Exploring - C:\"
   as 95 drew it: its toolbar (the folder list, Up One Level, Map and Disconnect Network Drive, Cut,
-  Copy, Paste, Undo, Delete, Properties and the four views, the current one pressed in) over two
+  Copy, Paste, Undo, Delete, Properties and the four views, each with a 16-pixel glyph as 95 drew
+  them and the current view pressed in) over two
   panes under raised headings, All Folders with its dotted tree and + and - boxes, and Contents of
   the folder beside it; no address bar or web view (those came with Internet Explorer 4). Folders
   and My Computer wear 95's own icons, on the desktop too (95 and 98 had theirs swapped). The View

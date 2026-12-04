@@ -28,3 +28,9 @@ images/browse-ui-icons*.png). Cells used: 0 Back, 1 Forward, 44 Up, 21 Cut, 22 C
 95/folder.svg, 95/computer.svg: Windows 95's folder (48 x 40, Wikimedia "Windows Folder - SVG (1995-98)")
 and My Computer (48 x 48, "This PC 1995"), the SVGs Maik supplied, unchanged; the Explorer shows
 them for Windows 95 and NT 4.0 instead of the 2000 folder and computer.
+
+95/tb95.png: Windows 95's Explorer toolbar glyphs, 16 px each: Up One Level, Map Network Drive,
+Disconnect Net Drive, Cut, Copy, Paste, Undo, Delete, Properties, Large Icons, Small Icons, List,
+Details. Cut, Copy, Paste and Undo are Bevel95's (github.com/madkmedia/Bevel95, GPL-3.0,
+art/assets/mail/small-tools.rgb, cells 2, 3, 4 and 1); the others are drawn for RetroMac after the
+95 Explorer screenshot Maik supplied (W95Fig2), whose own pixels are scaled and can't be cut out.

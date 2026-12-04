@@ -87,11 +87,11 @@
   .tr .tg{position:absolute;top:4px;width:9px;height:9px;background:#fff;border:1px solid #808080;z-index:1;}
   .tr .tg::before,.tr .tg::after{content:"";position:absolute;background:#000;left:1px;top:3px;width:5px;height:1px;}
   .tr .tg:not(.op)::after{left:3px;top:1px;width:1px;height:5px;}
-  /* 95's Explorer toolbar: the folder list and raised buttons with the shell's glyphs (cells of
-     98's toolbar bitmap, which kept 95's drawings), the current view pressed in. */
+  /* 95's Explorer toolbar: the folder list and raised buttons with 16 px glyphs (icons/95/tb95.png:
+     Cut, Copy, Paste and Undo from Bevel95, the rest drawn after 95's), the current view pressed in. */
   #tb95{display:none!important;}
   body.w95.exploring #tb95{display:flex!important;gap:0;padding:2px 2px 3px;}
-  .combo95{position:relative;width:210px;height:21px;margin-right:6px;
+  .combo95{position:relative;width:210px;height:22px;margin-right:6px;
     box-shadow:inset 1px 1px 0 #808080,inset -1px -1px 0 #fff,inset 2px 2px 0 #000,inset -2px -2px 0 #dfdfdf;background:#fff;}
   .combo95 select{position:absolute;inset:0;opacity:0;font:inherit;}   /* the list; the field shows icon and name as 95 did */
   #go95t{position:absolute;left:4px;right:22px;top:2px;bottom:2px;display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;}
@@ -100,11 +100,13 @@
     background-image:linear-gradient(45deg,transparent 50%,#000 50%),linear-gradient(-45deg,transparent 50%,#000 50%);
     background-size:4px 4px,4px 4px;background-position:4px 7px,8px 7px;
     box-shadow:inset -1px -1px 0 #000,inset 1px 1px 0 #dfdfdf,inset -2px -2px 0 #808080,inset 2px 2px 0 #fff;}
-  .tb95{width:26px;height:24px;flex:0 0 26px;background:#c0c0c0 url(icons/tb98.png) no-repeat;
+  .tb95 i{display:block;width:16px;height:16px;margin:3px 4px;background:url(icons/95/tb95.png) no-repeat;image-rendering:pixelated;}
+  .tb95{width:24px;height:22px;flex:0 0 24px;background:#c0c0c0;
     box-shadow:inset -1px -1px 0 #000,inset 1px 1px 0 #fff,inset -2px -2px 0 #808080;}
   .tb95:active:not(.dis),.tb95.on{box-shadow:inset 1px 1px 0 #000,inset -1px -1px 0 #fff,inset 2px 2px 0 #808080;}
-  .tb95.on{background-image:url(icons/tb98.png),repeating-conic-gradient(#fff 0 25%,#c0c0c0 0 50%);background-size:auto,2px 2px;background-repeat:no-repeat,repeat;}
-  .tb95.dis{filter:grayscale(1) opacity(.5);}
+  .tb95.on{background:repeating-conic-gradient(#fff 0 25%,#c0c0c0 0 50%) 0 0/2px 2px;}
+  .tb95:active:not(.dis) i,.tb95.on i{margin:4px 3px 2px 5px;}
+  .tb95.dis i{filter:grayscale(1) opacity(.5);}
   #tb95 .sep{margin:2px 4px;}
   /* Small Icons: 16 px icons in rows. */
   #list.small{display:flex;flex-wrap:wrap;align-content:flex-start;gap:1px 6px;}
@@ -280,12 +282,12 @@
     </div>
     <div class="bar" id="tb95">
       <div class="combo95"><span id="go95t"></span><select id="go95" title="Go to a different folder"></select></div>
-      <div class="tb95" data-c="up" id="tb95up" data-cell="44" title="Up One Level"></div>
-      <div class="sep"></div><div class="tb95 dis" data-cell="45" title="Map Network Drive"></div><div class="tb95 dis" data-cell="46" title="Disconnect Net Drive"></div>
-      <div class="sep"></div><div class="tb95" data-c="cut" data-need="sel" data-cell="21" title="Cut"></div><div class="tb95" data-c="copy" data-need="sel" data-cell="22" title="Copy"></div><div class="tb95" data-c="paste" id="tb95paste" data-cell="23" title="Paste"></div>
-      <div class="sep"></div><div class="tb95" data-c="undo" id="tb95undo" data-cell="24" title="Undo"></div>
-      <div class="sep"></div><div class="tb95" data-c="delete" data-need="sel" data-cell="26" title="Delete"></div><div class="tb95" data-c="props" data-need="one" data-cell="31" title="Properties"></div>
-      <div class="sep"></div><div class="tb95" data-c="view:icons" data-cell="36" title="Large Icons"></div><div class="tb95" data-c="view:small" data-cell="37" title="Small Icons"></div><div class="tb95" data-c="view:list" data-cell="38" title="List"></div><div class="tb95" data-c="view:details" data-cell="39" title="Details"></div>
+      <div class="tb95" data-c="up" id="tb95up" data-cell="0" title="Up One Level"></div>
+      <div class="sep"></div><div class="tb95 dis" data-cell="1" title="Map Network Drive"></div><div class="tb95 dis" data-cell="2" title="Disconnect Net Drive"></div>
+      <div class="sep"></div><div class="tb95" data-c="cut" data-need="sel" data-cell="3" title="Cut"></div><div class="tb95" data-c="copy" data-need="sel" data-cell="4" title="Copy"></div><div class="tb95" data-c="paste" id="tb95paste" data-cell="5" title="Paste"></div>
+      <div class="sep"></div><div class="tb95" data-c="undo" id="tb95undo" data-cell="6" title="Undo"></div>
+      <div class="sep"></div><div class="tb95" data-c="delete" data-need="sel" data-cell="7" title="Delete"></div><div class="tb95" data-c="props" data-need="one" data-cell="8" title="Properties"></div>
+      <div class="sep"></div><div class="tb95" data-c="view:icons" data-cell="9" title="Large Icons"></div><div class="tb95" data-c="view:small" data-cell="10" title="Small Icons"></div><div class="tb95" data-c="view:list" data-cell="11" title="List"></div><div class="tb95" data-c="view:details" data-cell="12" title="Details"></div>
     </div>
     <div class="bar addr"><span>A<u>d</u>dress</span><input id="addr" spellcheck="false"><button id="go" style="min-width:40px">Go</button></div>
     <div class="body">
@@ -429,7 +431,7 @@ function setDis(id,d){ const e=$(id); if(e) e.classList.toggle('dis',d); }
 function paintChrome(){ for(const [k,[label,cell]] of Object.entries(TB)){ document.querySelectorAll('.tbtn[data-c="'+k+'"]').forEach(b=>{
     b.innerHTML=(theme==='winxp'?(TBXP.has(k)?'<img src="icons/xp/tb-'+k+'-24.png">':''):'<div class="tb" style="background-position:'+(-cell*20)+'px 0"></div>')+'<span>'+label+'</span>'; }); }
   document.querySelectorAll('[data-i]').forEach(s=>s.innerHTML=iconHTML(s.dataset.i,true));
-  document.querySelectorAll('.tb95').forEach(b=>b.style.backgroundPosition=(3-b.dataset.cell*20)+'px 2px,0 0'); }
+  document.querySelectorAll('.tb95').forEach(b=>b.innerHTML='<i style="background-position:'+(-b.dataset.cell*16)+'px 0"></i>'); }
 
 function sorted(){ if(!cur&&sortKey==='name'&&sortAsc) return [...items];   // My Computer: C:, D:… in order
   const f=(a,b)=>{ if(a.folder!==b.folder) return a.folder?-1:1;
