@@ -153,7 +153,8 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 - **The floppy drive takes its time.** Copying to or from the disk runs at a 1.44 MB drive's pace,
   about 30 KB a second written and 45 KB read, so a full disk takes the better part of a minute,
   with the head's sound running and the progress bar going until it is done. Cancel stops it, and
-  a write to the disk is put back whole. Opening a folder on the disk takes a moment too.
+  a write to the disk is put back whole; should that fail, RetroMac says so and puts it back before
+  the next write. Opening a folder on the disk takes a moment too.
 - **Print is the printer's main button.** It sits at the bottom right beside the other buttons,
   in green (Stop in red while it prints), and Return presses it; the window opens a little larger.
 - **The room above the dock is yours again.** The dock keeps empty space above its bar for the

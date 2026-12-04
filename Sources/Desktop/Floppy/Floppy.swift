@@ -386,7 +386,7 @@ final class FloppyDrive {
             }
             self.writing = true
             let snapshot: URL
-            do { snapshot = try Self.snapshot(disk) } catch {
+            do { try Self.restoreLeftover(disk); snapshot = try Self.snapshot(disk) } catch {
                 let a = NSAlert(); a.alertStyle = .warning
                 a.messageText = L("The disk could not be written to.")
                 a.informativeText = error.localizedDescription
@@ -395,10 +395,15 @@ final class FloppyDrive {
             }
             FloppySound.shared.accessDisk()   // one job, one access, after the check said yes
             let wrote: (OperationOutcome) -> Void = { o in
-                let restored = o.failure != nil && (try? Self.restore(disk, from: snapshot)) != nil
-                if !restored {
+                if o.failure == nil {
                     if dos { o.results.forEach(Self.makeDOSNames) }
                     try? FileManager.default.removeItem(at: snapshot)
+                } else if (try? Self.restore(disk, from: snapshot)) == nil {
+                    // The snapshot stays: the next write puts it back first or isn't done at all.
+                    let a = NSAlert(); a.alertStyle = .warning
+                    a.messageText = L("The disk could not be put back as it was.")
+                    a.informativeText = L("It is put back before anything else is written to it.")
+                    NSApp.activate(ignoringOtherApps: true); a.runModal()
                 }
                 finished(o)
             }
@@ -413,6 +418,17 @@ final class FloppyDrive {
         let u = disk.folder.appendingPathComponent(".snapshot-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.copyItem(at: disk.files, to: u)
         return u
+    }
+
+    /// A snapshot left by a write that failed and couldn't be put back, put back now; throws if
+    /// it still can't be, so nothing is written over a half-changed disk.
+    /// shortcut: with several left (only after a crash mid-restore) the first found wins.
+    static func restoreLeftover(_ disk: Floppy) throws {
+        let left = (try? FileManager.default.contentsOfDirectory(at: disk.folder, includingPropertiesForKeys: nil))?
+            .filter { $0.lastPathComponent.hasPrefix(".snapshot-") } ?? []
+        guard let first = left.first else { return }
+        try restore(disk, from: first)
+        left.dropFirst().forEach { try? FileManager.default.removeItem(at: $0) }
     }
 
     /// The files as the snapshot kept them.

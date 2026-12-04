@@ -283,6 +283,19 @@ final class FloppyTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: snap.path))
     }
 
+    /// A snapshot that couldn't be put back after a failed write is put back before the next one.
+    func testALeftSnapshotIsPutBackBeforeTheNextWrite() throws {
+        let (_, cleanup) = scratchLibrary(); defer { cleanup() }
+        let disk = try FloppyLibrary.create(label: "Left")
+        try Data("one".utf8).write(to: disk.files.appendingPathComponent("ONE.TXT"))
+        _ = try FloppyDrive.snapshot(disk)
+        try Data("half".utf8).write(to: disk.files.appendingPathComponent("TWO.TXT"))
+        try FloppyDrive.restoreLeftover(disk)
+        XCTAssertEqual(disk.contents(), [.file("ONE.TXT", 3)])
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: disk.folder.path).filter { $0.hasPrefix(".snapshot") }, [])
+        XCTAssertNoThrow(try FloppyDrive.restoreLeftover(disk), "nothing left, nothing to do")
+    }
+
     /// Lastenheft 25: the four passed recordings ship under the names FloppySound asks for.
     func testTheDriveSoundsShip() throws {
         let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Resources/Crashes")

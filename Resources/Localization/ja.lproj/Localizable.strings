@@ -1784,6 +1784,8 @@
 "The printout could not be made." = "プリントアウトを作成できませんでした。";
 "The disk is in use." = "このディスクは使用中です。";
 "The disk could not be written to." = "ディスクに書き込めませんでした。";
+"The disk could not be put back as it was." = "ディスクを元の状態に戻せませんでした。";
+"It is put back before anything else is written to it." = "次に書き込む前に元に戻します。";
 "Earlier" = "以前の書類";
 "Rhapsody, Longhorn, a floppy drive and a dot matrix printer" = "Rhapsody、Longhorn、フロッピードライブ、ドットマトリクスプリンタ";
 "Apple Rhapsody DR2" = "Apple Rhapsody DR2";
