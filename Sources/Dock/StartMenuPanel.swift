@@ -1704,11 +1704,14 @@ private final class ClassicStartMenuContentView: NSView, StartMenuPanel.SubmenuH
                 (NSColor.black, 1.0))
             grad?.draw(in: bannerRect, angle: 90)   // first colour at the bottom
         } else {
-            // Win98: default #00007B (bottom) → #1085D2 (top), or the active Plus! scheme's colours.
-            let (bannerBottom, bannerTop) = Win98Scheme.activeTitleColors()
-                ?? (NSColor(red: 0.0, green: 0.0, blue: 0.482, alpha: 1.0),
-                    NSColor(red: 0.063, green: 0.522, blue: 0.824, alpha: 1.0))
-            NSGradient(starting: bannerBottom, ending: bannerTop)?.draw(in: bannerRect, angle: 90)
+            // Win98: the active Plus! scheme's title colours, or the original's solid navy #00007B
+            // with the logo's bright blue field behind "Windows98" (drawn with the text below).
+            if let (bannerBottom, bannerTop) = Win98Scheme.activeTitleColors() {
+                NSGradient(starting: bannerBottom, ending: bannerTop)?.draw(in: bannerRect, angle: 90)
+            } else {
+                NSColor(red: 0, green: 0, blue: 0.482, alpha: 1).setFill()
+                bannerRect.fill()
+            }
         }
 
         if !bannerText.isEmpty {
@@ -1751,16 +1754,30 @@ private final class ClassicStartMenuContentView: NSView, StartMenuPanel.SubmenuH
                 let boldFont = NSFont(name: "Tahoma-Bold", size: size) ?? NSFont.boldSystemFont(ofSize: size)
                 let regFont  = NSFont(name: "Tahoma", size: size) ?? NSFont.systemFont(ofSize: size)
                 let bannerTextColor = Win98Scheme.activeTitleTextColor() ?? NSColor.white
+                let schemed = Win98Scheme.activeTitleColors() != nil
+                // Windows 98's logo: "Windows" white, "98" silver, on a blue field that is brightest
+                // across the middle of the word (measured off Maik's 98 screenshot, 4 December 2026).
+                let isPlain98 = !schemed && !isNT && !is2000 && !isWin95 && bannerText.lowercased().contains("98")
                 // "|" splits bold from regular, alternating: "Windows NT|Workstation", "Windows |2000| Professional".
                 let parts = bannerText.contains("|")
                     ? bannerText.split(separator: "|").map(String.init)
                     : bannerText.split(separator: " ", maxSplits: 1).map(String.init)
                 let text = NSMutableAttributedString()
                 for (i, part) in parts.enumerated() {
+                    let color = isPlain98 && !i.isMultiple(of: 2) ? NSColor(white: 0.75, alpha: 1) : bannerTextColor
                     text.append(NSAttributedString(string: part,
-                                                   attributes: [.font: i.isMultiple(of: 2) ? boldFont : regFont, .foregroundColor: bannerTextColor]))
+                                                   attributes: [.font: i.isMultiple(of: 2) ? boldFont : regFont, .foregroundColor: color]))
                 }
                 let textSize = text.size()
+                if isPlain98 {
+                    let field = NSRect(x: bannerRect.minX, y: bannerRect.minY, width: bannerRect.width,
+                                       height: min(bannerRect.height, textSize.width + 12))
+                    NSGradient(colorsAndLocations:
+                        (NSColor(red: 0, green: 0, blue: 0.70, alpha: 1), 0.0),
+                        (NSColor(red: 0, green: 0, blue: 1.00, alpha: 1), 0.35),
+                        (NSColor(red: 0, green: 0, blue: 1.00, alpha: 1), 0.55),
+                        (NSColor(red: 0, green: 0, blue: 0.77, alpha: 1), 1.0))?.draw(in: field, angle: 90)
+                }
                 ctx.translateBy(x: bannerRect.minX + (bannerRect.width + textSize.height) / 2, y: bannerRect.minY + 6)
                 ctx.rotate(by: CGFloat.pi / 2)
                 text.draw(at: .zero)

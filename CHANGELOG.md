@@ -161,7 +161,9 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   desktop at their size when its taskbar is made bigger. Windows 95, NT 4.0, 98, Me and
   2000 draw their Start menu's icons 24 across in their 32-pixel rows, with air above and below, as the
   original did; they were a third too big. The taskbar's and the menus' text is drawn smooth at
-  every size, Original and Large as well, instead of enlarged pixel by pixel. When the windows no longer fit at their
+  every size, Original and Large as well, instead of enlarged pixel by pixel. Windows 98's Start
+  menu banner is solid navy with the logo's bright blue field behind "Windows98" and "98" in
+  silver, as in the original, instead of a navy-to-light-blue gradient up the whole strip. When the windows no longer fit at their
   narrowest, a » button at the right end of the window buttons lists the rest in the classic
   menu style, with a check at the window in front; it is pressed while the list is open, shows
   the checkerboard when the window in front is in it, and works with the keyboard.
