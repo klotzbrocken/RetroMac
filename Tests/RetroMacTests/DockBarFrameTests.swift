@@ -20,4 +20,16 @@ final class DockBarFrameTests: XCTestCase {
         XCTAssertEqual(DockController.barFrame(window: NSRect(x: 0, y: 100, width: 150, height: 700), screen: screen, mag: 90, ends: 0),
                        NSRect(x: 0, y: 100, width: 60, height: 700))
     }
+
+    /// The 3D shelves listen only where drawn: the lower 55 %, the ends leaning in.
+    func testThe3DShelfIsOnlyWhereItIsDrawn() {
+        let bar = NSRect(x: 0, y: 0, width: 600, height: 80)
+        for frosted in [false, true] {
+            let shelf = DockView.shelfPath(bar, frosted: frosted)
+            XCTAssertTrue(shelf.contains(NSPoint(x: 300, y: 10)), "the shelf's front")
+            XCTAssertFalse(shelf.contains(NSPoint(x: 300, y: 60)), "above the shelf, between the icons")
+            XCTAssertFalse(shelf.contains(NSPoint(x: 3, y: 40)), "beside the slanted left end")
+            XCTAssertFalse(shelf.contains(NSPoint(x: 597, y: 40)), "beside the slanted right end")
+        }
+    }
 }

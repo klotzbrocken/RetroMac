@@ -599,9 +599,7 @@ final class DockView: NSView {
         layer?.masksToBounds = false
         registerForDraggedTypes([.fileURL, .retromacDockItem])
         setupObservers()
-        let t = Timer(timeInterval: 0.04, repeats: true) { [weak self] _ in self?.updatePassThrough() }
-        RunLoop.main.add(t, forMode: .common)
-        passThroughPoll = t
+        schedulePassThroughPoll(fast: false)
     }
 
     /// The window keeps empty room above the bar for magnified icons, and a transparent window
@@ -610,19 +608,70 @@ final class DockView: NSView {
     /// of it while it magnifies. With a button held it only starts listening (a file dragged
     /// in), never stops (an icon dragged out).
     private var passThroughPoll: Timer?
+    private var pollIsFast = false
+    private var lastPointer = NSPoint.zero
+    private var lastPointerMove = Date.distantPast
+
+    /// 25 times a second while the pointer moves near the dock (or it magnifies), twice a second
+    /// otherwise; the dock's own mouse-moved events check at once.
+    private func schedulePassThroughPoll(fast: Bool) {
+        passThroughPoll?.invalidate()
+        pollIsFast = fast
+        let t = Timer(timeInterval: fast ? 0.04 : 0.5, repeats: true) { [weak self] _ in self?.pollPassThrough() }
+        t.tolerance = fast ? 0.01 : 0.1
+        RunLoop.main.add(t, forMode: .common)
+        passThroughPoll = t
+    }
+
+    private func pollPassThrough() {
+        guard let win = window else { return }
+        let m = NSEvent.mouseLocation
+        if m != lastPointer { lastPointer = m; lastPointerMove = Date() }
+        let fast = isMagnifying || (win.frame.insetBy(dx: -48, dy: -48).contains(m) && Date().timeIntervalSince(lastPointerMove) < 1)
+        if fast != pollIsFast { schedulePassThroughPoll(fast: fast) }
+        updatePassThrough()
+    }
+
     private func updatePassThrough() {
         guard let win = window else { return }
         let local = convert(win.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil)
-        let listen = isMagnifying || !bounds.contains(local) || interactiveRect.contains(local)
+        let listen = isMagnifying || !bounds.contains(local) || listens(at: local)
         guard win.ignoresMouseEvents == listen, listen || NSEvent.pressedMouseButtons == 0 else { return }
         win.ignoresMouseEvents = !listen
+        // Deaf, the dock hears no mouse-moved events: watch closely until the pointer is on an icon again.
+        if !listen, !pollIsFast { lastPointerMove = Date(); schedulePassThroughPoll(fast: true) }
     }
 
-    /// The bar and every icon where it is drawn now (an icon may stand above the bar).
-    private var interactiveRect: NSRect {
-        itemViews.reduce(currentBarRect) { r, item in
-            r.union((item.layer?.presentation() ?? item.layer)?.frame ?? item.frame)
-        }.insetBy(dx: -2, dy: -2)
+    /// Over the bar as drawn or an icon where it stands now (an icon may stand above the bar);
+    /// the gaps between icons above a short 3D shelf and its slanted ends are not the dock's.
+    private func listens(at p: NSPoint) -> Bool {
+        onDrawnBar(p, currentBarRect.insetBy(dx: -2, dy: -2))
+            || itemViews.contains { ((($0.layer?.presentation() ?? $0.layer)?.frame ?? $0.frame).insetBy(dx: -2, dy: -2)).contains(p) }
+    }
+
+    /// The 3D shelves as drawn: only the lower 55 % of the bar, the ends leaning in toward the
+    /// back (Snow Leopard's glass, Mountain Lion's frost). Keep in sync with the 3D floorY in the layout.
+    static func shelfPath(_ rect: NSRect, frosted: Bool) -> NSBezierPath {
+        let shelfRect = NSRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height * 0.55)
+        if frosted { return frostedShelfPath(shelfRect) }
+        // Snow Leopard glass shelf: side walls converge toward the back (top).
+        // Target angles measured from the real dock (from vertical): left 26.7°,
+        // right 27.9°. inset = shelf height * tan(angle). Asymmetric on purpose.
+        let leftInset  = shelfRect.height * CGFloat(tan(26.7 * Double.pi / 180))
+        let rightInset = shelfRect.height * CGFloat(tan(27.9 * Double.pi / 180))
+        let path = NSBezierPath()
+        path.move(to: NSPoint(x: shelfRect.minX, y: shelfRect.minY))
+        path.line(to: NSPoint(x: shelfRect.maxX, y: shelfRect.minY))
+        path.line(to: NSPoint(x: shelfRect.maxX - rightInset, y: shelfRect.maxY))
+        path.line(to: NSPoint(x: shelfRect.minX + leftInset, y: shelfRect.maxY))
+        path.close()
+        return path
+    }
+
+    /// `p` on the bar `rect` as it is drawn: a 3D shelf's own outline, any other bar its rect.
+    private func onDrawnBar(_ p: NSPoint, _ rect: NSRect) -> Bool {
+        guard let t = ThemeManager.shared.activeTheme?.config, t.has3DShelf, !t.isVertical else { return rect.contains(p) }
+        return Self.shelfPath(rect, frosted: t.hasFrostedShelf).contains(p)
     }
 
     @available(*, unavailable)
@@ -2833,20 +2882,8 @@ final class DockView: NSView {
             let paths = verticalBarPaths(rect: rect, radius: cr)
             bgPath = paths.fill
             verticalBorderPath = paths.border
-        } else if theme.hasFrostedShelf {
-            bgPath = Self.frostedShelfPath(shelfRect)
         } else if theme.has3DShelf {
-            // Snow Leopard glass shelf: side walls converge toward the back (top).
-            // Target angles measured from the real dock (from vertical): left 26.7°,
-            // right 27.9°. inset = shelf height * tan(angle). Asymmetric on purpose.
-            let leftInset  = shelfRect.height * CGFloat(tan(26.7 * Double.pi / 180))
-            let rightInset = shelfRect.height * CGFloat(tan(27.9 * Double.pi / 180))
-            bgPath = NSBezierPath()
-            bgPath.move(to: NSPoint(x: shelfRect.minX, y: shelfRect.minY))
-            bgPath.line(to: NSPoint(x: shelfRect.maxX, y: shelfRect.minY))
-            bgPath.line(to: NSPoint(x: shelfRect.maxX - rightInset, y: shelfRect.maxY))
-            bgPath.line(to: NSPoint(x: shelfRect.minX + leftInset, y: shelfRect.maxY))
-            bgPath.close()
+            bgPath = Self.shelfPath(rect, frosted: theme.hasFrostedShelf)
         } else if flushBottom {
             // Sitting on the screen's bottom edge, as Mac OS X 10.0's did: rounded on top,
             // square where it meets the edge, and no border along that edge.
@@ -4311,6 +4348,7 @@ final class DockView: NSView {
 
     private func mouseMovedBody(with event: NSEvent) {
         let local = convert(event.locationInWindow, from: nil)
+        updatePassThrough()
 
         let overPeek = !peekFrame.isEmpty && peekFrame.contains(local)
         if overPeek != peekHovered {
@@ -4360,7 +4398,8 @@ final class DockView: NSView {
     private func isWithinMagnificationRegion(_ p: NSPoint) -> Bool {
         let active = isMagnifying
         let bar = active ? (magnifiedDockBarRect ?? dockBarRect) : dockBarRect
-        if bar.contains(p) || itemViews.contains(where: { $0.frame.contains(p) }) { return true }
+        // From rest a 3D shelf counts only where it is drawn, not its gaps or slanted ends.
+        if (active ? bar.contains(p) : onDrawnBar(p, bar)) || itemViews.contains(where: { $0.frame.contains(p) }) { return true }
         guard active else { return false }
         if isVertical {
             guard p.y >= bar.minY, p.y <= bar.maxY,

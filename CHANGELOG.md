@@ -166,7 +166,9 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 - **The room above the dock is yours again.** The dock keeps empty space above its bar for the
   magnified icons, and that space took every click: a window behind it could not be clicked,
   resized from its bottom edge or scrolled there. Now only the bar and its icons answer the
-  mouse, and the whole dock only while it magnifies.
+  mouse, and the whole dock only while it magnifies. On Snow Leopard's and Mountain Lion's 3D
+  shelf that is the shelf as drawn, so the gaps between icons above it and its slanted ends belong
+  to the window behind; and the dock looks for the pointer quickly only while it moves nearby.
 - **Rhapsody's desktop menu is the Workspace Manager's.** A right click on the desktop posts the
   Workspace Manager's application menu where the pointer is (Hide, Hide Others, Show All, the
   running applications, Hide Active App Name, Show Processes), as DR2 did, instead of a Mac menu.
