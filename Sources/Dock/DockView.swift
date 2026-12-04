@@ -5223,13 +5223,13 @@ final class DockView: NSView {
             MI(title: "My Documents", icon: icon("lh_documents.png"), action: folder(home), isBold: true),
             MI(title: "Recent Items", icon: icon("lh_recent.png"), action: { DockView.openRecentDocuments() }, isBold: true),
             MI(title: "Photos and Videos", icon: icon("lh_photos.png"), action: folder(home.appendingPathComponent("Pictures")), isBold: true),
-            MI(title: "Contacts", icon: icon("messenger.png"), action: app("/System/Applications/Contacts.app"), isBold: true),
-            MI(title: "Games", icon: icon("lh_folder.png"), action: { GameLibraryWindowController.shared.show(tab: .games) }, isBold: true),
+            MI(title: "Contacts", icon: icon("lh_contacts.png"), action: app("/System/Applications/Contacts.app"), isBold: true),
+            MI(title: "Games", icon: icon("lh_games.png"), action: { GameLibraryWindowController.shared.show(tab: .games) }, isBold: true),
             MI(title: "Music", icon: icon("lh_music.png"), submenuItems: Self.musicStreams(icon: icon("lh_music.png")), isBold: true),
             MI(title: "Computer", icon: icon("lh_computer.png"), action: folder(URL(fileURLWithPath: "/")), isBold: true),
             MI(separator: true),
             MI(title: "Control Panel", icon: icon("lh_controlpanel.png"), action: pane("")),
-            MI(title: "Set Program Access and Defaults", icon: icon("lh_controlpanel.png"), action: pane("com.apple.Desktop-Settings.extension")),
+            MI(title: "Set Program Access and Defaults", icon: icon("lh_programaccess.png"), action: pane("com.apple.Desktop-Settings.extension")),
             MI(title: "Printers and Faxes", icon: icon("lh_printers.png"), action: pane("com.apple.Print-Scan-Settings.extension")),
             MI(title: "Hardware and Devices", icon: icon("lh_hardware.png"), action: app("/System/Applications/Utilities/System Information.app")),
             MI(separator: true),
@@ -5366,7 +5366,7 @@ final class DockView: NSView {
             MI(title: a.name, icon: ThemeManager.shared.icon(for: a.bundleID, size: 20),
                action: { AppLauncher.launchOrActivate(bundleID: a.bundleID) }, bundleID: a.bundleID)
         }
-        let folderIcon = startMenuIcon("menu-programs.png")
+        let folderIcon = startMenuIcon("menu-programs.png") ?? startMenuIcon("generic.png")
         var items: [MI] = AllPrograms.Folder.allCases.compactMap { folder in
             let inside = apps.filter { $0.folder == folder }
             return inside.isEmpty ? nil : MI(title: folder.rawValue, icon: folderIcon, submenuItems: inside.map(row))
@@ -5486,7 +5486,7 @@ final class DockView: NSView {
             MI(title: "RetroMac Settings…", icon: win98Icon("menu-settings.png"), action: {
                 NSApp.sendAction(Selector(("openSettings")), to: nil, from: nil)
             }),
-            MI(title: "Control Panel", icon: win98Icon("menu-sysguard.png"), action: {
+            MI(title: "Control Panel", icon: win98Icon("menu-controlpanel.png") ?? win98Icon("menu-sysguard.png"), action: {
                 NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:")!)
             }),
         ]

@@ -94,7 +94,7 @@
     },
     {
       "name": "All Programs",
-      "icon": "xp_documents.png",
+      "icon": "win7_programs.png",
       "type": "appfolder",
       "gridX": 0,
       "gridY": 1

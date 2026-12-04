@@ -143,6 +143,16 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### Fixed
 
+- **Windows icons where they were wrong or missing.** The program folders under All Programs in
+  XP, Longhorn 4051, Vista and 7 have their folder again (they showed none), and the All Programs
+  icon on the XP and 7 desktops is that program folder instead of My Documents. Windows NT 4.0's
+  My Computer, Network Neighborhood, Inbox and Internet Explorer are the ones NT 4.0 shipped. In
+  Windows 95 Programs is the program group and My Documents a plain folder. Longhorn's Contacts,
+  Games and Set Program Access and Defaults have their own 4051 pictures. Control Panel in the
+  Settings menu of 95, 98, Me, 2000 and NT 4.0 shows the Control Panel, not the CPU monitor.
+  Windows 3.1's Minesweeper lets the desktop show around the mine, CPU has an icon, and Clock is
+  in Accessories once.
+
 - **Four streams play again.** Baywatch, XITE 80s Flashback, XITE 90s Throwback and RetroTV had
   stopped answering and now come from working addresses (RetroTV is TVS Nostalgia now). A list
   you arranged yourself keeps its order, names and presets; only the four addresses change. Three

@@ -166,7 +166,7 @@
     },
     {
       "name": "My Documents",
-      "icon": "documents.png",
+      "icon": "mydocs-folder.png",
       "type": "folder",
       "path": "~/Documents",
       "gridX": 0,

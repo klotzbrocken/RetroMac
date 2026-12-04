@@ -222,12 +222,6 @@
             "bundleID": "com.apple.AddressBook"
           },
           {
-            "name": "Clock",
-            "icon": "clock.png",
-            "type": "app",
-            "bundleID": "com.apple.clock"
-          },
-          {
             "name": "Character Map",
             "icon": "charmap.png",
             "type": "app",
@@ -257,7 +251,7 @@
           },
           {
             "name": "CPU",
-            "icon": "",
+            "icon": "cpu.png",
             "type": "cpumonitor"
           }
         ]

@@ -86,5 +86,89 @@
   "bundleIDs": [
    "com.adobe.Photoshop"
   ]
+ },
+ {
+  "appID": "my-computer",
+  "file": "computer.png",
+  "sha256": "54fc2a945cc09cc26c4721642e9dcd2a1cb4e7f8d5f557ffee476f17c0a4385a",
+  "kind": "historical-original",
+  "referenceVersion": "Windows NT Workstation 4.0 RTM (ohne Service Pack)",
+  "generated": false,
+  "sourceArchive": "en_winnt_4.0_wks_sp0_040bit_oem_19960809",
+  "sourceResource": "EXPLORER.EXE · RT_GROUP_ICON 100",
+  "nativeSize": [
+   32,
+   32
+  ],
+  "outputSize": [
+   32,
+   32
+  ],
+  "resampling": "none",
+  "provenanceType": "Historische Originalressource · native Auflösung",
+  "note": "Übernommen aus Audit 29 (2026-12-04)."
+ },
+ {
+  "appID": "network-neighborhood",
+  "file": "network.png",
+  "sha256": "83a86f6ce5266e357055d63de0ebc86b18ef48c5bec75505d5915b9e1b70882c",
+  "kind": "historical-original",
+  "referenceVersion": "Windows NT Workstation 4.0 RTM (ohne Service Pack)",
+  "generated": false,
+  "sourceArchive": "en_winnt_4.0_wks_sp0_040bit_oem_19960809",
+  "sourceResource": "SHELL32.DLL · RT_GROUP_ICON 18",
+  "nativeSize": [
+   32,
+   32
+  ],
+  "outputSize": [
+   32,
+   32
+  ],
+  "resampling": "none",
+  "provenanceType": "Historische Originalressource · native Auflösung",
+  "note": "Übernommen aus Audit 29 (2026-12-04)."
+ },
+ {
+  "appID": "inbox",
+  "file": "mail.png",
+  "sha256": "5a06575aa9772adae1aa8abbed9c2c2807e819cf9b94bde1b8875b8279dd99cd",
+  "kind": "historical-original",
+  "referenceVersion": "Windows NT Workstation 4.0 RTM (ohne Service Pack)",
+  "generated": false,
+  "sourceArchive": "en_winnt_4.0_wks_sp0_040bit_oem_19960809",
+  "sourceResource": "EXCHNG32.EXE · RT_GROUP_ICON 12950",
+  "nativeSize": [
+   32,
+   32
+  ],
+  "outputSize": [
+   32,
+   32
+  ],
+  "resampling": "none",
+  "provenanceType": "Historische Originalressource · native Auflösung",
+  "note": "Übernommen aus Audit 29 (2026-12-04)."
+ },
+ {
+  "appID": "internet-explorer",
+  "file": "ie.png",
+  "sha256": "3f8bba5837d795a482a5f0fe577c937537168e298f6d6ebcb95ea93053e7cf6f",
+  "kind": "historical-original",
+  "referenceVersion": "Windows NT Workstation 4.0 RTM (ohne Service Pack)",
+  "generated": false,
+  "sourceArchive": "en_winnt_4.0_wks_sp0_040bit_oem_19960809",
+  "sourceResource": "IEXPLORE.EXE · RT_GROUP_ICON 32528",
+  "nativeSize": [
+   32,
+   32
+  ],
+  "outputSize": [
+   32,
+   32
+  ],
+  "resampling": "none",
+  "provenanceType": "Historische Originalressource · native Auflösung",
+  "note": "Übernommen aus Audit 29 (2026-12-04)."
  }
 ]
