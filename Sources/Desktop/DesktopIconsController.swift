@@ -824,7 +824,19 @@ private final class DesktopIconsContentView: NSView {
         // This layer covers the real desktop and takes its click, so the Finder never came to
         // the front the way a click on the desktop brings it on the Mac.
         NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first?.activate()
+        if postRhapsodyMenu() { return }
         super.mouseDown(with: event)
+    }
+
+    /// Rhapsody: the Workspace Manager's application menu where the pointer is, on either button (Maik).
+    private func postRhapsodyMenu() -> Bool {
+        guard RetroFrameTheme.isRhapsody, let window else { return false }
+        if PlatinumMenuController.shared.isOpen { PlatinumMenuController.shared.dismissAll(); return true }   // a second click puts it away
+        controller?.deselectAll()
+        RhapsodyMenuBarController.shared.desktopClicked()
+        let p = NSEvent.mouseLocation
+        ApplicationMenuController.shared.openRhapsody(below: NSRect(x: p.x, y: p.y, width: 1, height: 1), window: window, workspace: true)
+        return true
     }
 
     override func rightMouseDown(with event: NSEvent) {
@@ -834,14 +846,7 @@ private final class DesktopIconsContentView: NSView {
         if KDEDesktopController.isActiveTheme {
             CDEMenu.show(KDEMenus.desktopMenu(), at: NSEvent.mouseLocation, look: .kde); return
         }
-        // Rhapsody: the Workspace Manager's application menu where the pointer is, as DR2 posted it.
-        if RetroFrameTheme.isRhapsody, let window {
-            controller?.deselectAll()
-            RhapsodyMenuBarController.shared.desktopClicked()
-            let p = NSEvent.mouseLocation
-            ApplicationMenuController.shared.openRhapsody(below: NSRect(x: p.x, y: p.y, width: 1, height: 1), window: window, workspace: true)
-            return
-        }
+        if postRhapsodyMenu() { return }
         controller?.showDesktopMenu(at: event, in: self)
     }
 }

@@ -319,7 +319,7 @@ final class ThemeManager {
             || n.contains("windows xp") || n.contains("windows 98") || n.contains("windows 95") || n.contains("windows me") || n.contains("windows nt") || n.contains("windows 2000")
             || (n.contains("beos") && n.contains("classic"))
             || n.contains("maiks favourite")
-            || n.contains("nextstep")
+            || n.contains("nextstep") || n.contains("rhapsody")
             || n.contains("futurama")
     }
 

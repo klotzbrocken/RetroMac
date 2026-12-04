@@ -172,9 +172,10 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   mouse, and the whole dock only while it magnifies. On Snow Leopard's and Mountain Lion's 3D
   shelf that is the shelf as drawn, so the gaps between icons above it and its slanted ends belong
   to the window behind; and the dock looks for the pointer quickly only while it moves nearby.
-- **Rhapsody's desktop menu is the Workspace Manager's.** A right click on the desktop posts the
-  Workspace Manager's application menu where the pointer is (Hide, Hide Others, Show All, the
-  running applications, Hide Active App Name, Show Processes), as DR2 did, instead of a Mac menu.
+- **Rhapsody's desktop menu is the Workspace Manager's.** A click on the desktop, with either
+  button, posts the Workspace Manager's application menu where the pointer is (Hide, Hide Others,
+  Show All, the running applications, Hide Active App Name, Show Processes), and a second click
+  puts it away. In the Themes menu Rhapsody wears the Apple logo like Apple's other systems.
 - **⌃Esc opens the main menu on Amiga and Rhapsody too.** On Amiga Workbench 4.1 it opens the
   screen bar's Workbench menu, on Rhapsody DR2 the Apple menu under the bar's own apple, where it
   only beeped before.

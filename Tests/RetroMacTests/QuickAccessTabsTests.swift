@@ -25,6 +25,7 @@ final class QuickAccessTabsTests: XCTestCase {
         let all = try themes()
         let xp = all.first { $0.name == "Windows XP" }!, tiger = all.first { $0.name == "Mac OS X Tiger" }!
         XCTAssertNotNil(ThemeManager.familyLogo(for: tiger))
+        XCTAssertNotNil(ThemeManager.familyLogo(for: all.first { $0.name.lowercased().contains("rhapsody") }!), "Rhapsody is Apple's too")
         XCTAssertEqual(ThemeManager.displayName(for: xp.name, marker: false), "Windows XP")
         if let futurama = all.first(where: { $0.name.lowercased().contains("futurama") }) {
             XCTAssertNil(ThemeManager.familyLogo(for: futurama), "the others keep the 💯")
