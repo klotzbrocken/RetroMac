@@ -321,7 +321,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
                         let url = path.isEmpty ? nil : URL(fileURLWithPath: path)
                         // Windows 3.1 has the File Manager where the others have My Computer.
-                        ExplorerController.isFileManager ? ExplorerController.showFileManager(url) : ExplorerController.show(url)
+                        // RETROMAC_EXPLORING=1: the Explorer itself (95's two panes) instead of a folder window.
+                        ExplorerController.isFileManager ? ExplorerController.showFileManager(url)
+                            : ExplorerController.show(url, exploring: ProcessInfo.processInfo.environment["RETROMAC_EXPLORING"] != nil)
                     }
                     // RETROMAC_EXPLORER_AT="x,y": its top-left corner, in points from the screen's top-left.
                     if let at = ProcessInfo.processInfo.environment["RETROMAC_EXPLORER_AT"]?.split(separator: ",").compactMap({ Double($0) }), at.count == 2 {

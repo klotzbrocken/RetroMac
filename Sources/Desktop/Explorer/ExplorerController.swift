@@ -11,6 +11,11 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     /// Windows 3.1 (`"finder": "winfile"`): the same window as its File Manager, a drive bar, the
     /// directory tree and the file list (FileManager.html), with every operation of the Explorer.
     static var isFileManager: Bool { ThemeManager.shared.activeTheme?.config.finder == "winfile" }
+    /// Windows 95 and NT 4.0, which had 95's shell: a folder is a plain window of icons (no toolbar,
+    /// address bar or web view), and the Explorer is "Exploring - C:\" with the All Folders tree.
+    static var is95: Bool {
+        ["com.retromac.microsoft.windows95", "com.retromac.microsoft.windows-nt4-workstation"].contains(ThemeManager.shared.activeTheme?.config.id ?? "")
+    }
     private static var windows: [ExplorerController] = []
     static let windowsChanged = Notification.Name("explorerWindowsChanged")
     static let finderBundleID = "com.apple.finder"
@@ -19,7 +24,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     /// My Documents from 2000 on.
     static func showDefault() {
         let classic = RetroFrameTheme.key() == "win98" && ThemeManager.shared.activeTheme?.config.id != "com.retromac.microsoft.windows2000"
-        show(classic ? URL(fileURLWithPath: "/") : FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents"))
+        show(classic ? URL(fileURLWithPath: "/") : FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents"), exploring: true)
     }
 
     /// The Finder's name where the Explorer stands in for it.
@@ -46,9 +51,11 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         w.present(at: url ?? URL(fileURLWithPath: "/"))
     }
 
-    /// Opens `url` in a new Explorer window; nil is My Computer.
-    static func show(_ url: URL?) {
+    /// Opens `url` in a new Explorer window; nil is My Computer. `exploring`: the Explorer itself
+    /// (Start ▸ Programs ▸ Windows Explorer), not a folder window, which on 95 shows the tree.
+    static func show(_ url: URL?, exploring: Bool = false) {
         let w = ExplorerController(dialog: nil)
+        w.exploring = exploring
         windows.append(w)
         w.present(at: url)
     }
@@ -67,8 +74,11 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         w.present(at: start ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents"))
     }
 
+    /// Windows of a theme that has no Explorer close; the others take the new theme's look (98 to
+    /// XP, say), which the page only reads when it loads.
     @objc private static func themeChanged() {
         windows.filter { $0.fileManager ? !isFileManager : !isEnabled }.forEach { $0.finish(nil) }
+        windows.forEach { $0.webView?.reload() }
     }
     private static let observer: Void = {
         NotificationCenter.default.addObserver(ExplorerController.self, selector: #selector(themeChanged), name: .dockThemeChanged, object: nil)
@@ -89,6 +99,8 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     private var title = "Explorer"
     private var minimized = false
     private var keyObservers: [NSObjectProtocol] = []
+    private var exploring = false
+    private var treeOpened: Set<String> = [], treeClosed: Set<String> = []   // folders opened or closed by hand in 95's tree
 
     private init(dialog: Dialog?, fileManager: Bool = false) { self.dialog = dialog; self.fileManager = fileManager; super.init(); _ = Self.observer }
 
@@ -197,6 +209,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         webView.evaluateJavaScript(RetroFrameTheme.widgetThemeJS(RetroFrameTheme.widgetKey()))   // setTheme, and Longhorn's Slate
         webView.evaluateJavaScript(Win98Scheme.widgetOverrideJS())   // the theme's title colours, as on its other windows
+        webView.evaluateJavaScript("window.setEra95(\(Self.is95 && !fileManager), \(exploring && dialog == nil))")
         if let d = dialog { send("window.setDialog", ["save": d.save, "name": d.name, "types": d.extensions]) }
         let mode = UserDefaults.standard.string(forKey: "explorerView") ?? "icons"
         webView.evaluateJavaScript("window.setView('\(mode)')")
@@ -216,8 +229,13 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
             current = fileManager ? URL(fileURLWithPath: "/") : nil
         }
         let at = current, own = dialog?.extensions
+        let tree = Self.is95 && exploring && dialog == nil, opened = treeOpened, closed = treeClosed
         DispatchQueue.global(qos: .userInitiated).async {
-            let listing = ExplorerListing.build(at, onlyExtensions: own)
+            var listing = ExplorerListing.build(at, onlyExtensions: own)
+            if tree {
+                listing["tree"] = ExplorerListing.tree95(for: at, opened: opened, closed: closed)
+                listing["title"] = "Exploring - " + (at.map(ExplorerListing.toWindows) ?? "My Computer")
+            }
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.current == at else { return }
                 let ops = FileOps.shared
@@ -248,6 +266,13 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     private func go(_ url: URL?, record: Bool = true) {
         let url = fileManager ? (url ?? URL(fileURLWithPath: "/")) : url   // File Manager always shows a drive
         if record, url != current { back.append(current); forward.removeAll() }
+        // Into a folder on the floppy: the head reads its directory first, as a drive took a moment.
+        if let u = url, u != current, FloppyLibrary.isOnFloppy(u) {
+            current = u
+            FloppySound.shared.accessDisk()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { [weak self] in self?.render() }
+            return
+        }
         current = url
         render()
     }
@@ -265,6 +290,10 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         case "max": toggleMaximize()
         case "view": UserDefaults.standard.set(b["mode"] as? String, forKey: "explorerView")
         case "nav": go(path)
+        case "tree":   // 95's tree: a folder's + or - box
+            let p = b["path"] as? String ?? ""
+            if b["open"] as? Bool == true { treeOpened.remove(p); treeClosed.insert(p) } else { treeClosed.remove(p); treeOpened.insert(p) }
+            render()
         case "up":
             if let c = current {
                 let top = c.path == "/" || c.deletingLastPathComponent().path == "/Volumes" || ExplorerListing.isInsertedFloppy(c)
@@ -615,6 +644,46 @@ enum ExplorerListing {
             }
         }
         add(root, 1)
+        return rows
+    }
+
+    /// Windows 95's All Folders: Desktop, My Computer and its drives, the folders of every folder
+    /// that is open (on the way to `folder`, or opened by hand and not closed), the Recycle Bin.
+    static func tree95(for folder: URL?, opened: Set<String>, closed: Set<String>) -> [[String: Any]] {
+        let here = folder?.standardizedFileURL.path
+        let keys: [URLResourceKey] = [.isDirectoryKey, .isPackageKey]
+        func subfolders(_ dir: URL) -> [URL] {
+            ((try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])) ?? [])
+                .filter { let v = try? $0.resourceValues(forKeys: Set(keys)); return v?.isDirectory == true && v?.isPackage != true }
+                .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+        }
+        func isOpen(_ p: String, way: Bool) -> Bool { !closed.contains(p) && (way || opened.contains(p)) }
+        var rows: [[String: Any]] = []
+        func add(_ dir: URL, _ depth: Int) {
+            for k in subfolders(dir) {
+                let p = k.standardizedFileURL.path
+                let open = isOpen(k.path, way: here == p || here?.hasPrefix(p + "/") == true)
+                rows.append(["name": k.lastPathComponent, "path": k.path, "depth": depth, "icon": open ? "folderopen" : "folder",
+                             "open": open, "kids": open || !subfolders(k).isEmpty, "cur": here == p])
+                if open { add(k, depth + 1) }
+            }
+        }
+        let desktop = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop")
+        rows.append(["name": "Desktop", "path": desktop.path, "depth": 0, "icon": "desktop", "fixed": true, "cur": here == desktop.standardizedFileURL.path])
+        rows.append(["name": "My Computer", "path": "", "depth": 1, "icon": "computer", "fixed": true, "cur": folder == nil])
+        let root = folder.map { driveRoot(of: $0).standardizedFileURL.path }
+        for item in myComputer()["items"] as? [[String: Any]] ?? [] {
+            var row = item.filter { ["name", "path", "icon", "special"].contains($0.key) }
+            row["depth"] = 2
+            let path = item["path"] as? String ?? ""
+            if item["special"] != nil || path.isEmpty { rows.append(row); continue }
+            let p = URL(fileURLWithPath: path).standardizedFileURL.path
+            let open = isOpen(path, way: root == p)
+            row["open"] = open; row["kids"] = true; row["cur"] = here == p
+            rows.append(row)
+            if open { add(URL(fileURLWithPath: path), 3) }
+        }
+        rows.append(["name": "Recycle Bin", "path": "", "special": "recycle", "depth": 1, "icon": "recycle"])
         return rows
     }
 

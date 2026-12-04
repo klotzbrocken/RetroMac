@@ -63,6 +63,31 @@
   body.theme-win98 .menu,body.theme-win98 #ctx{background:#c0c0c0;
     box-shadow:inset -1px -1px 0 #000,inset 1px 1px 0 #dfdfdf,inset -2px -2px 0 #808080,inset 2px 2px 0 #fff,2px 2px 3px rgba(0,0,0,.3);}
   body.theme-win98 .mi:hover:not(.dis){background:#000080;color:#fff;}
+  /* ===== Windows 95 and NT 4.0 (body.w95, over the 98 look) =====
+     A folder is a plain window: menus, the icons, a two-part status bar; no toolbar, address bar or
+     web view (those came with Internet Explorer 4). The Explorer (body.exploring) is two panes under
+     raised headings, "All Folders" with the dotted tree and "Contents of '…'". */
+  body.w95 #toolbar,body.w95 .addr,body.w95 #side,body.w95 #mgo,body.w95 #st3{display:none;}
+  .pane95,.phead,#split95{display:none;}
+  .rcol{flex:1;min-width:0;display:flex;flex-direction:column;}
+  .rcol .main{flex:1;}
+  body.w95.exploring .pane95{display:flex;flex-direction:column;width:32%;min-width:150px;flex:0 0 auto;}
+  body.w95.exploring #split95{display:block;flex:0 0 4px;}
+  body.w95.exploring .phead{display:block;height:19px;padding:2px 4px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    box-shadow:inset -1px -1px 0 #808080,inset 1px 1px 0 #fff;}
+  .tree95{flex:1;overflow:auto;background:#fff;padding:2px 0;
+    box-shadow:inset 1px 1px 0 #808080,inset -1px -1px 0 #fff,inset 2px 2px 0 #000,inset -2px -2px 0 #dfdfdf;}
+  .tr{position:relative;height:16px;display:flex;align-items:center;white-space:nowrap;}
+  .tr .ico16{position:absolute;top:0;}
+  .tr .tn{position:absolute;top:0;line-height:15px;padding:0 2px;}
+  .tr.cur .tn{background:#000080;color:#fff;outline:1px dotted #ff0;}
+  .tr .vl{position:absolute;width:0;border-left:1px dotted #808080;}
+  .tr .hl{position:absolute;top:8px;height:0;border-top:1px dotted #808080;}
+  .tr .tg{position:absolute;top:4px;width:9px;height:9px;background:#fff;border:1px solid #808080;z-index:1;}
+  .tr .tg::before,.tr .tg::after{content:"";position:absolute;background:#000;left:1px;top:3px;width:5px;height:1px;}
+  .tr .tg:not(.op)::after{left:3px;top:1px;width:1px;height:5px;}
+  body.w95 .status span:first-child{flex:0 0 38%;}
+  body.w95 #st2{flex:1!important;}
   /* ===== Windows XP ===== */
   body.theme-winxp{font:11px Tahoma,"Segoe UI",sans-serif;color:#000;}
   body.theme-winxp #win{background:#0831D9;border-radius:8px 8px 0 0;overflow:hidden;}
@@ -214,7 +239,7 @@
       <div class="m"><u>V</u>iew<div class="menu">
         <div class="mi" data-c="view:icons">Large Icons</div><div class="mi" data-c="view:list">List</div><div class="mi" data-c="view:details">Details</div>
         <div class="msep"></div><div class="mi" data-c="refresh">Refresh<span>F5</span></div></div></div>
-      <div class="m"><u>G</u>o<div class="menu">
+      <div class="m" id="mgo"><u>G</u>o<div class="menu">
         <div class="mi" data-c="back" id="miback">Back</div><div class="mi" data-c="forward" id="mifwd">Forward</div><div class="mi" data-c="up" id="miup">Up One Level</div>
         <div class="msep"></div><div class="mi" data-c="mycomputer">My Computer</div><div class="mi" data-c="mydocs">My Documents</div><div class="mi" data-c="desktop">Desktop</div></div></div>
       <div class="m"><u>H</u>elp<div class="menu"><div class="mi" data-c="about">About Windows</div></div></div>
@@ -243,7 +268,9 @@
           <a data-c="recycle"><span class="ico16" data-i="recycle"></span>Recycle Bin</a></div></div>
         <div class="xpbox"><h3>Details</h3><div class="det" id="xpdet"></div></div>
       </div>
-      <div class="main" id="main"><div id="list" class="icons"></div><div id="band"></div></div>
+      <div class="pane95"><div class="phead">All Folders</div><div class="tree95" id="tree95"></div></div><div id="split95"></div>
+      <div class="rcol"><div class="phead" id="conthead"></div>
+      <div class="main" id="main"><div id="list" class="icons"></div><div id="band"></div></div></div>
     </div>
     <div class="footer" id="footer">
       <label for="fname">File <u>n</u>ame:</label><input id="fname" spellcheck="false"><button id="accept">Open</button>
@@ -305,7 +332,29 @@ let sortKey='name', sortAsc=true;
 const fmtSize=n=>n<0?'':n<1024?n+' bytes':n<1048576?Math.ceil(n/1024)+'KB':n<1073741824?(n/1048576).toFixed(1)+'MB':(n/1073741824).toFixed(1)+'GB';
 const fmtDate=t=>t?new Date(t*1000).toLocaleString([], {year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
 
-window.setTheme=function(k){ theme=(k==='winxp'||k==='win7')?'winxp':'win98'; document.body.className='theme-'+theme+(dialog?' dialog':''); paintChrome(); };
+window.setTheme=function(k){ theme=(k==='winxp'||k==='win7')?'winxp':'win98'; document.body.className='theme-'+theme+(dialog?' dialog':'')+(era95?' w95':'')+(exploring?' exploring':''); paintChrome(); };
+let era95=false, exploring=false;
+window.setEra95=function(on,ex){ era95=on; exploring=on&&ex; document.body.classList.toggle('w95',era95); document.body.classList.toggle('exploring',exploring); };
+/* 95's tree: dotted lines from each folder down to its children, a + or - box where a folder has any. */
+function drawTree(rows){
+  const lastAt=[];
+  const last=rows.map((r,i)=>{ for(let j=i+1;j<rows.length;j++){ if(rows[j].depth<r.depth) return true; if(rows[j].depth===r.depth) return false; } return true; });
+  $('tree95').innerHTML=rows.map((r,i)=>{
+    lastAt[r.depth]=last[i];
+    let h='';
+    for(let L=1;L<r.depth;L++) if(!lastAt[L]) h+='<i class="vl" style="left:'+((L-1)*19+12)+'px;top:0;height:16px"></i>';
+    if(r.depth>=1){ const x=(r.depth-1)*19+12;
+      h+='<i class="vl" style="left:'+x+'px;top:0;height:'+(last[i]?8:16)+'px"></i><i class="hl" style="left:'+x+'px;width:'+(r.depth*19+3-x)+'px"></i>';
+      if(r.kids) h+='<span class="tg'+(r.open?' op':'')+'" data-t="'+esc(r.path)+'" data-o="'+(r.open?1:0)+'" style="left:'+(x-4)+'px"></span>'; }
+    const ix=r.depth*19+4;
+    return '<div class="tr'+(r.cur?' cur':'')+'" data-p="'+esc(r.path)+'"'+(r.special?' data-special="'+r.special+'"':'')+' style="width:'+(ix+30+r.name.length*7)+'px">'+h
+      +'<span class="ico16" style="left:'+ix+'px">'+iconHTML(r.icon,true)+'</span><span class="tn" style="left:'+(ix+19)+'px">'+esc(r.name)+'</span></div>'; }).join('');
+  const c=document.querySelector('.tr.cur'); c&&c.scrollIntoView({block:'nearest'});
+}
+document.addEventListener('DOMContentLoaded',()=>$('tree95').addEventListener('click',e=>{
+  const t=e.target.closest('[data-t]'); if(t){ post({a:'tree',path:t.dataset.t,open:t.dataset.o==='1'}); return; }
+  const r=e.target.closest('.tr'); if(!r) return;
+  if(r.dataset.special) post({a:r.dataset.special}); else post({a:'nav',path:r.dataset.p}); }));
 window.setView=function(m){ view=m||'icons'; draw(); };
 window.setDialog=function(d){ dialog=d; document.body.classList.add('dialog');
   $('accept').textContent=d.save?'Save':'Open'; $('fname').value=d.name||'';
@@ -316,6 +365,8 @@ window.render=function(p){
   const keep=new Set((p.select&&p.select.length)?p.select:[...sel].filter(x=>items.some(i=>i.path===x)));
   sel=keep;
   if(!dialog){ $('cap98').textContent=$('capxp').textContent=p.title; }
+  if(p.tree) drawTree(p.tree);
+  $('conthead').textContent='Contents of \''+(cur?p.address:'My Computer')+'\'';
   $('addr').value=p.address;
   const role=!cur?'computer':cur==='/'?'drive':(p.role||'folderopen');
   $('tico98').innerHTML=$('ticoxp').innerHTML=iconHTML(role,true); $('sideico').innerHTML=iconHTML(role==='folderopen'?'folder':role); $('sidetitle').textContent=p.title;
@@ -352,8 +403,9 @@ function draw(){
 function selected(){ return items.filter(i=>sel.has(i.path)&&!i.special); }
 function status(){
   const s=selected(); const n=items.length;
-  $('st1').textContent=s.length?s.length+' object(s) selected':n+' object(s)'+(cur&&free?' (Disk free space: '+free+')':'');
+  $('st1').textContent=s.length?s.length+' object(s) selected':n+' object(s)'+(!era95&&cur&&free?' (Disk free space: '+free+')':'');
   $('st2').textContent=!cur?'':s.length?fmtSize(s.reduce((a,b)=>a+Math.max(0,b.size),0)):fmtSize(items.reduce((a,b)=>a+Math.max(0,b.size),0));
+  if(era95&&cur&&free) $('st2').textContent+=' (Disk free space: '+free+')';   // 95 put it beside the size
   document.querySelectorAll('[data-need]').forEach(e=>e.classList.toggle('dis', e.dataset.need==='one'?s.length!==1:s.length===0));
   const one=s.length===1?s[0]:null;
   $('sideinfo').innerHTML=one?'<b>'+esc(one.name)+'</b><br>'+esc(one.type)+(one.size>=0?'<br><br>Size: '+fmtSize(one.size):'')+(one.mod?'<br>Modified: '+fmtDate(one.mod):'')
