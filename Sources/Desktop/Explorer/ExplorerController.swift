@@ -666,7 +666,8 @@ enum ExplorerListing {
             for k in subfolders(dir) {
                 let p = k.standardizedFileURL.path
                 let open = isOpen(k.path, way: here == p || here?.hasPrefix(p + "/") == true)
-                rows.append(["name": k.lastPathComponent, "path": k.path, "depth": depth, "icon": open ? "folderopen" : "folder",
+                // 95 drew the open folder for the selected one only, an expanded folder stays closed.
+                rows.append(["name": k.lastPathComponent, "path": k.path, "depth": depth, "icon": here == p ? "folderopen" : "folder",
                              "open": open, "kids": open || !subfolders(k).isEmpty, "cur": here == p])
                 if open { add(k, depth + 1) }
             }

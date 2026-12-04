@@ -355,13 +355,14 @@ const PNG=new Set(['folder','folderopen','drive','cd','removable','netdrive','co
   'desktop','network','doc','text','exe','image','audio','video','web','font','programs','floppy']);
 const PNGXP=new Set(['folder','folderopen','drive','cd','computer','control','mydocs','recycle','recyclefull','doc','text','exe','image','audio','web']);
 const ALIAS={archive:'doc',pdf:'doc'};
-/* Windows 95 and NT 4.0: 95's own folder and My Computer (icons/95, Maik's SVGs); the open folder too, 95's has no other drawing here. */
-const I95={folder:'folder',folderopen:'folder',computer:'computer'};
+/* Windows 95 and NT 4.0: 95's own closed and open folder (PNGs, 16 and 32 px) and My Computer (Maik's SVG); see icons/README.txt. */
+const I95={folder:'folder',folderopen:'folderopen',computer:'computer'};
 const ALIASXP={floppy:'drive',removable:'drive',netdrive:'drive',desktop:'computer',network:'computer',font:'doc',programs:'folder',video:'audio'};
 function iconHTML(key,small){
   if(key&&key.startsWith('app:')) return icons[key]?'<img src="'+icons[key]+'">':iconHTML('exe',small);
   let k=ALIAS[key]||key;
-  if(era95&&theme==='win98'&&I95[k]) return '<img class="i95" src="icons/95/'+I95[k]+'.svg">';
+  if(era95&&theme==='win98'&&I95[k]) return k==='computer'?'<img class="i95" src="icons/95/computer.svg">'
+    :'<img class="px" src="icons/95/'+I95[k]+'-'+(small?16:32)+'.png">';
   if(theme==='win98'&&PNG.has(k)) return '<img class="px" src="icons/'+k+'-'+(small?16:32)+'.png">';
   if(theme==='winxp'){ k=ALIASXP[k]||k; if(PNGXP.has(k)) return '<img src="icons/xp/'+k+'-'+(small?16:32)+'.png">'; }
   return ICONS[key]||ICONS.doc; }

@@ -153,7 +153,8 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   them and the current view pressed in) over two
   panes under raised headings, All Folders with its dotted tree and + and - boxes, and Contents of
   the folder beside it; no address bar or web view (those came with Internet Explorer 4). Folders
-  and My Computer wear 95's own icons, on the desktop too (95 and 98 had theirs swapped). The View
+  wear 95's own yellow-and-grey folder, the selected one open in the tree, and My Computer 95's
+  computer, on the desktop too (95 and 98 had theirs swapped). The View
   menu has Small Icons, on 98 too.
 - **The Details headings run to the window's edge.** In the Explorer's Details view the column
   headings stood off from their columns and stopped after Modified; they line up now, with an empty
