@@ -90,12 +90,12 @@
  {
   "appID": "my-computer",
   "file": "computer.png",
-  "sha256": "54fc2a945cc09cc26c4721642e9dcd2a1cb4e7f8d5f557ffee476f17c0a4385a",
+  "sha256": "c383fe9315d9617518804a1317f3ddec2d5ef09899a61051365c8730f3171374",
   "kind": "historical-original",
   "referenceVersion": "Windows NT Workstation 4.0 RTM (ohne Service Pack)",
   "generated": false,
   "sourceArchive": "en_winnt_4.0_wks_sp0_040bit_oem_19960809",
-  "sourceResource": "EXPLORER.EXE · RT_GROUP_ICON 100",
+  "sourceResource": "EXPLORER.EXE · RT_GROUP_ICON 100, 16-Farben-Bild",
   "nativeSize": [
    32,
    32
@@ -106,17 +106,18 @@
   ],
   "resampling": "none",
   "provenanceType": "Historische Originalressource · native Auflösung",
-  "note": "Übernommen aus Audit 29 (2026-12-04)."
+  "note": "16-Farben-Bild, wie es der NT-4.0-Desktop zeigte; Pixel aus Bevel95 (GPL-3.0, art/src/desktop.rs, W95_MY_COMPUTER), dieselbe Grafik wie in Windows 95.",
+  "nativeBitDepth": 4
  },
  {
   "appID": "network-neighborhood",
   "file": "network.png",
-  "sha256": "83a86f6ce5266e357055d63de0ebc86b18ef48c5bec75505d5915b9e1b70882c",
+  "sha256": "7a36742ff1f41e0cc2145a779d4f5c34f24adf086fa1263a43b97b9a4eecc640",
   "kind": "historical-original",
   "referenceVersion": "Windows NT Workstation 4.0 RTM (ohne Service Pack)",
   "generated": false,
   "sourceArchive": "en_winnt_4.0_wks_sp0_040bit_oem_19960809",
-  "sourceResource": "SHELL32.DLL · RT_GROUP_ICON 18",
+  "sourceResource": "SHELL32.DLL · RT_GROUP_ICON 18, 16-Farben-Bild",
   "nativeSize": [
    32,
    32
@@ -127,7 +128,8 @@
   ],
   "resampling": "none",
   "provenanceType": "Historische Originalressource · native Auflösung",
-  "note": "Übernommen aus Audit 29 (2026-12-04)."
+  "note": "16-Farben-Bild, wie es der NT-4.0-Desktop zeigte (dasselbe wie Windows 95); vorher im Theme fälschlich als My Computer eingesetzt.",
+  "nativeBitDepth": 4
  },
  {
   "appID": "inbox",

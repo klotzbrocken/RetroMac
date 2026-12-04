@@ -966,7 +966,7 @@ final class DockView: NSView {
                     } else if let u = win9xUnit {
                         // 98: 2 bevel + 2 padding, the 16 flag, 2, the bold label, 1, 2 + 2 (54 x 22 for "Start").
                         let label = theme.dock.startButtonLabel ?? "Start"
-                        let labelWidth = label.isEmpty ? 0 : (label as NSString).size(withAttributes: [.font: NSFont.boldSystemFont(ofSize: 11 * u)]).width
+                        let labelWidth = label.isEmpty ? 0 : CGFloat(Win9xText.width(label, bold: true)) * Win9xText.pixel(u, scale: window?.backingScaleFactor ?? 2)
                         btnWidth = label.isEmpty ? 24 * u : 27 * u + labelWidth
                         btnHeight = 22 * u
                         btnY = barRect.minY + 2 * u
@@ -1028,7 +1028,7 @@ final class DockView: NSView {
             // theme saved under a new name keeps its tray.
             if ["win98", "winxp", "win7"].contains(RetroFrameTheme.key()) {
                 hasTrayIcon = true
-                traySize = max(14, iconSize * 0.55)
+                traySize = win9xUnit.map { 16 * $0 } ?? max(14, iconSize * 0.55)
             } else {
                 hasTrayIcon = false
                 traySize = 0
@@ -1050,7 +1050,8 @@ final class DockView: NSView {
                 let isXP = theme.isXPStartMenu
                 let clockFontSize = theme.dock.clockFontSize ?? max(11, iconSize * 0.45)
                 let clockFont = NSFont.monospacedDigitSystemFont(ofSize: clockFontSize, weight: .regular)
-                let clockTextWidth = (clockString as NSString).size(withAttributes: [.font: clockFont]).width
+                let clockTextWidth = win9xUnit.map { CGFloat(Win9xText.width(clockString)) * Win9xText.pixel($0, scale: window?.backingScaleFactor ?? 2) }
+                    ?? (clockString as NSString).size(withAttributes: [.font: clockFont]).width
                 var clockWidth = clockTextWidth + (isXP ? 20 : 16)
                 // Widen systray for the tray icons. Adding the speaker without widening here is
                 // what put it on top of the clock's first digit.
@@ -1076,8 +1077,12 @@ final class DockView: NSView {
                 if isXP || isSunkenClock {
                     clockFrame = NSRect(x: rightEdge - clockWidth, y: barRect.minY, width: clockWidth, height: barRect.height)
                 } else {
+                    if let u = win9xUnit {   // the well: in the 22-pixel button row, 2 from the edge
+                        clockFrame = NSRect(x: rightEdge - clockWidth - 2 * u, y: barRect.minY + 2 * u, width: clockWidth, height: 22 * u)
+                    } else {
                     let clockHeight = barRect.height - 6
                     clockFrame = NSRect(x: rightEdge - clockWidth - 3, y: 3, width: clockWidth, height: clockHeight)
+                    }
                 }
                 rightEdge = clockFrame.minX
             } else {
@@ -1401,7 +1406,7 @@ final class DockView: NSView {
             // theme saved under a new name keeps its tray.
             if ["win98", "winxp", "win7"].contains(RetroFrameTheme.key()) {
                 hasTrayIcon = true
-                traySize = max(14, iconSize * 0.55)
+                traySize = win9xUnit.map { 16 * $0 } ?? max(14, iconSize * 0.55)
             } else {
                 hasTrayIcon = false
                 traySize = 0
@@ -1423,7 +1428,8 @@ final class DockView: NSView {
                 let isXP = theme.isXPStartMenu
                 let clockFontSize = theme.dock.clockFontSize ?? max(11, iconSize * 0.45)
                 let clockFont = NSFont.monospacedDigitSystemFont(ofSize: clockFontSize, weight: .regular)
-                let clockTextWidth = (clockString as NSString).size(withAttributes: [.font: clockFont]).width
+                let clockTextWidth = win9xUnit.map { CGFloat(Win9xText.width(clockString)) * Win9xText.pixel($0, scale: window?.backingScaleFactor ?? 2) }
+                    ?? (clockString as NSString).size(withAttributes: [.font: clockFont]).width
                 var clockWidth = clockTextWidth + (isXP ? 20 : 16)
                 // Widen systray for the tray icons. Adding the speaker without widening here is
                 // what put it on top of the clock's first digit.
@@ -1449,8 +1455,12 @@ final class DockView: NSView {
                 if isXP || isSunkenClock {
                     clockFrame = NSRect(x: rightEdge - clockWidth, y: barRect.minY, width: clockWidth, height: barRect.height)
                 } else {
+                    if let u = win9xUnit {   // the well: in the 22-pixel button row, 2 from the edge
+                        clockFrame = NSRect(x: rightEdge - clockWidth - 2 * u, y: barRect.minY + 2 * u, width: clockWidth, height: 22 * u)
+                    } else {
                     let clockHeight = barRect.height - 6
                     clockFrame = NSRect(x: rightEdge - clockWidth - 3, y: 3, width: clockWidth, height: clockHeight)
+                    }
                 }
                 rightEdge = clockFrame.minX
             } else {
@@ -3516,8 +3526,13 @@ final class DockView: NSView {
                     }
 
                     let label = theme.dock.startButtonLabel ?? "Start"
-                    if !label.isEmpty {
-                        let font = NSFont.boldSystemFont(ofSize: u.map { 11 * $0 } ?? max(13, iconSize * 0.55))
+                    if !label.isEmpty, let u {
+                        let scale = window?.backingScaleFactor ?? 2
+                        Win9xText.draw(label, bold: true, x: startButtonFrame.minX + iconPad + iconSz + iconGap + pressOffset,
+                                       baselineY: startButtonFrame.maxY - 15 * u - pressOffset,
+                                       pixel: Win9xText.pixel(u, scale: scale), scale: scale)
+                    } else if !label.isEmpty {
+                        let font = NSFont.boldSystemFont(ofSize: max(13, iconSize * 0.55))
                         let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.black]
                         let labelSize = (label as NSString).size(withAttributes: attrs)
                         let labelX = startButtonFrame.minX + iconPad + iconSz + iconGap + pressOffset
@@ -3667,6 +3682,13 @@ final class DockView: NSView {
                     bevelLine.stroke()
                 }
 
+                if let u = win9xUnit {
+                    // The clock's baseline is one row lower than the labels' (Bevel95, "Text").
+                    let bs = window?.backingScaleFactor ?? 2, px = Win9xText.pixel(u, scale: bs)
+                    let tw = CGFloat(Win9xText.width(clockString)) * px
+                    Win9xText.draw(clockString, x: clockFrame.maxX - tw - 8, baselineY: clockFrame.midY - 5 * u,
+                                   pixel: px, scale: bs)
+                } else {
                 let clockFontSize = theme.dock.clockFontSize ?? max(11, theme.dock.iconSize * scale * 0.45)
                 let font = NSFont.monospacedDigitSystemFont(ofSize: clockFontSize, weight: .regular)
                 let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.black]
@@ -3674,6 +3696,7 @@ final class DockView: NSView {
                 let tx = clockFrame.maxX - timeSize.width - 8
                 let ty = clockFrame.midY - timeSize.height / 2
                 (clockString as NSString).draw(at: NSPoint(x: tx, y: ty), withAttributes: attrs)
+                }
             }
         }
 

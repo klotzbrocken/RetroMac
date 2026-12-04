@@ -51,7 +51,7 @@
     { "name": "Waves (tiled)", "file": "tile-waves.png", "tiled": true }
   ],
   "dock": {
-    "height": 40,
+    "height": 28,
     "iconSize": 28,
     "padding": 4,
     "spacing": 4,
@@ -272,7 +272,8 @@
     },
     { "name": "ZIP 100 (D:)", "icon": "", "type": "zipdrive", "gridX": 1, "gridY": 6 }
   ],
-  "desktopIconSize": 40,
+  "desktopIconSize": 32,
+  "desktopCellHeight": 75,
   "splashVideo": "boot.mp4",
   "screensaver": "flowerbox",
   "appearance": "light",

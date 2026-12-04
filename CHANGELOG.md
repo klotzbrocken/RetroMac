@@ -143,17 +143,23 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### Fixed
 
-- **The Windows 95 to 2000 taskbar in its own proportions.** Start, Quick Launch and the task
-  buttons are measured off Windows 98 now (Bevel95's measurements, scaled to RetroMac's bar):
-  Start is 54 by 22 of the bar's 28 with a 16-pixel flag, an etched line and a grip follow it and
-  the Quick Launch band, its icons are 16 in touching 23-pixel buttons, and a task button has a
-  16-pixel icon and 11-pixel text. Windows 95, which had no Quick Launch, starts its task buttons
-  right after Start, without a line. Documents in the Start menu of 95, NT 4.0, 98, Me and 2000
+- **Windows 95 to 2000 in one scale, as on the screen of the time.** Taskbar, Start menu and
+  desktop now use one Windows pixel per point, so the taskbar's text is no longer bigger than the
+  menu's and the desktop's. The bar is 28 high, measured off Windows 98 and the Me screenshots
+  (Bevel95's measurements): Start is 54 by 22 with a 16-pixel flag, an etched line and a grip
+  follow it and the Quick Launch band, its icons are 16 in touching 23-pixel buttons, a task
+  button has a 16-pixel icon, and the clock's well and the tray icons sit in the same 22-pixel
+  row. Taskbar and Start menu write in MS Sans Serif at 11 pixels, unsmoothed with whole-pixel
+  letter widths (Tahoma in 2000), the Start menu's rows are 32 high with the label 6 after the
+  icon, and the desktop's icons are 32 in a 75-pixel grid with their names in the same font.
+  Windows 95, which had no Quick Launch, starts its task buttons right after Start, without a
+  line. Documents in the Start menu of 95, NT 4.0, 98, Me and 2000
   shows the folder with a page in it instead of a folder with three pages.
 - **Windows icons where they were wrong or missing.** The program folders under All Programs in
   XP, Longhorn 4051, Vista and 7 have their folder again (they showed none), and the All Programs
   icon on the XP and 7 desktops is that program folder instead of My Documents. Windows NT 4.0's
-  My Computer, Network Neighborhood, Inbox and Internet Explorer are the ones NT 4.0 shipped. In
+  My Computer, Network Neighborhood, Inbox and Internet Explorer are the ones NT 4.0 shipped (My
+  Computer and Network Neighborhood in their 16 colours, drawn pixel for pixel). In
   Windows 95 Programs is the program group and My Documents a plain folder. Longhorn's Contacts,
   Games and Set Program Access and Defaults have their own 4051 pictures. Control Panel in the
   Settings menu of 95, 98, Me, 2000 and NT 4.0 shows the Control Panel, not the CPU monitor.

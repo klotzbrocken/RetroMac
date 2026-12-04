@@ -300,9 +300,8 @@ private func makeProgramsFlyout(items: [StartMenuPanel.MenuItem],
                                 in view: NSView,
                                 onDismiss: (() -> Void)?) -> StartMenuPanel? {
     guard !items.isEmpty, let window = view.window else { return nil }
-    let itemHeight: CGFloat = 24
+    let itemHeight: CGFloat = Win9xText.isActive ? 22 : 24
     let iconSize: CGFloat = 16
-    let font = NSFont(name: "Tahoma", size: 12) ?? NSFont.systemFont(ofSize: 12)
 
     let visible = (window.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
     var shown = items
@@ -316,8 +315,8 @@ private func makeProgramsFlyout(items: [StartMenuPanel.MenuItem],
 
     var contentW: CGFloat = 0
     for it in shown where !it.isSeparator {
-        let tw = (it.title as NSString).size(withAttributes: [.font: font]).width
-        contentW = max(contentW, 6 + iconSize + 8 + tw + 16)
+        let tw = classicLabelWidth(it.title)
+        contentW = max(contentW, Win9xText.isActive ? 28 + tw + 25 : 6 + iconSize + 8 + tw + 16)
     }
     let width = min(360, max(170, ceil(contentW)))
     var height: CGFloat = 4
@@ -1374,27 +1373,36 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
     }
 }
 
+/// A classic menu label's width: Windows' bitmap text where the Win9x look is on, else Tahoma 12.
+private func classicLabelWidth(_ title: String) -> CGFloat {
+    if Win9xText.isActive { return CGFloat(Win9xText.width(title)) }
+    return (title as NSString).size(withAttributes: [.font: NSFont(name: "Tahoma", size: 12) ?? NSFont.systemFont(ofSize: 12)]).width
+}
+
 // MARK: - Classic Win98-Style Content View
 
 private final class ClassicStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
     private let items: [StartMenuPanel.MenuItem]
     private let bannerText: String
     private let bannerWidth: CGFloat = 24
-    private let itemHeight: CGFloat = 34         // taller top-level rows for the large (32px) icons
+    /// Taller top-level rows for the large (32px) icons: Windows' 32 where its pixels are drawn 1:1.
+    private var itemHeight: CGFloat { Win9xText.isActive ? 32 : 34 }
     private let iconSize: CGFloat = 32           // Win95: first-level icons are large; submenus use 16
     private let separatorHeight: CGFloat = 9
     private let bevelWidth: CGFloat = 2
     /// Space between a first-level item's icon and its label. Measured off the original, where
     /// the gap is about a third of the icon's width rather than the quarter this used to leave.
     /// Submenus keep their own tighter spacing: their icons are half the size.
-    private let iconTextGap: CGFloat = 12
+    private var iconTextGap: CGFloat { Win9xText.isActive ? 6 : 12 }
     /// First-level menu width. Snug against its (short) titles, then widened to the proportions
     /// of the real Me menu, which carries noticeably more empty space right of its labels.
     private var menuWidth: CGFloat {
-        let font = NSFont(name: "Tahoma", size: 12) ?? NSFont.systemFont(ofSize: 12)
+        if Win9xText.isActive {   // Bevel95: 44 to the label, the longest label, 31 after it
+            return 44 + (items.filter { !$0.isSeparator }.map { classicLabelWidth($0.title) }.max() ?? 0) + 31
+        }
         var w: CGFloat = 0
         for item in items where !item.isSeparator {
-            let tw = (item.title as NSString).size(withAttributes: [.font: font]).width
+            let tw = classicLabelWidth(item.title)
             let arrow: CGFloat = (item.submenuItems?.isEmpty == false) ? 24 : 12
             w = max(w, 6 + iconSize + iconTextGap + tw + arrow + 8)
         }
@@ -1510,14 +1518,13 @@ private final class ClassicStartMenuContentView: NSView, StartMenuPanel.SubmenuH
         // (longer) titles — so a submenu ends up WIDER than the narrow first-level menu.
         let subItemHeight: CGFloat = 22
         let subIconSize: CGFloat = 16
-        let font = NSFont(name: "Tahoma", size: 12) ?? NSFont.systemFont(ofSize: 12)
         var contentW: CGFloat = 0
         for it in subItems where !it.isSeparator {
-            let tw = (it.title as NSString).size(withAttributes: [.font: font]).width
+            let tw = classicLabelWidth(it.title)
             let arrow: CGFloat = (it.submenuItems?.isEmpty == false) ? 24 : 12
-            contentW = max(contentW, 6 + subIconSize + 8 + tw + arrow + 8)
+            contentW = max(contentW, Win9xText.isActive ? 28 + tw + 25 : 6 + subIconSize + 8 + tw + arrow + 8)
         }
-        let subMenuWidth = max(150, ceil(contentW))
+        let subMenuWidth = Win9xText.isActive ? ceil(contentW) : max(150, ceil(contentW))
         var height: CGFloat = bevelWidth * 2 + 2
         for it in subItems { height += it.isSeparator ? separatorHeight : subItemHeight }
         let size = NSSize(width: subMenuWidth + bevelWidth * 2, height: height)
@@ -1742,11 +1749,16 @@ private final class ClassicStartMenuContentView: NSView, StartMenuPanel.SubmenuH
             }
 
             let textX = iconX + iconSize + iconTextGap
+            if Win9xText.isActive {
+                Win9xText.drawMenuLabel(item.title, color: textColor, x: textX, in: itemRect,
+                                        scale: window?.backingScaleFactor ?? 2)
+            } else {
             let font = NSFont(name: "Tahoma", size: 12) ?? NSFont.systemFont(ofSize: 12)
             let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: textColor]
             let textSize = (item.title as NSString).size(withAttributes: attrs)
             let textY = itemRect.midY - textSize.height / 2
             (item.title as NSString).draw(at: NSPoint(x: textX, y: textY), withAttributes: attrs)
+            }
 
             if item.submenuItems != nil && !(item.submenuItems?.isEmpty ?? true) {
                 let arrowFont = NSFont.systemFont(ofSize: 10)
@@ -1797,7 +1809,6 @@ private final class SubmenuContentView: NSView {
         guard openIndex != i else { return }
         dismissSubmenu()
         guard let sub = items[i].submenuItems, !sub.isEmpty, let window else { return }
-        let font = NSFont(name: "Tahoma", size: 12) ?? NSFont.systemFont(ofSize: 12)
         let visible = (window.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         // No scrolling in these menus: a list taller than the screen ends in "More…".
         var shown = sub
@@ -1810,10 +1821,11 @@ private final class SubmenuContentView: NSView {
         }
         var contentW: CGFloat = 0
         for it in shown where !it.isSeparator {
-            let tw = (it.title as NSString).size(withAttributes: [.font: font]).width
-            contentW = max(contentW, 6 + iconSize + 8 + tw + (it.submenuItems?.isEmpty == false ? 24 : 12) + 8)
+            let tw = classicLabelWidth(it.title)
+            contentW = max(contentW, Win9xText.isActive && style == .classic ? 28 + tw + 25
+                           : 6 + iconSize + 8 + tw + (it.submenuItems?.isEmpty == false ? 24 : 12) + 8)
         }
-        let width = min(360, max(150, ceil(contentW)))
+        let width = Win9xText.isActive && style == .classic ? min(360, ceil(contentW)) : min(360, max(150, ceil(contentW)))
         var height = bevelWidth * 2 + 2
         for it in shown { height += it.isSeparator ? 9 : itemHeight }
         let size = NSSize(width: width + bevelWidth * 2, height: height)
@@ -2060,12 +2072,17 @@ private final class SubmenuContentView: NSView {
                 icon.draw(in: NSRect(x: iconX, y: iconY, width: iconSize, height: iconSize))
             }
 
-            let textX = iconX + iconSize + 8
+            let textX = iconX + iconSize + (Win9xText.isActive ? 6 : 8)
+            if Win9xText.isActive {
+                Win9xText.drawMenuLabel(item.title, color: textColor, x: textX, in: itemRect,
+                                        scale: window?.backingScaleFactor ?? 2)
+            } else {
             let font = NSFont(name: "Tahoma", size: 12) ?? NSFont.systemFont(ofSize: 12)
             let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: textColor]
             let textSize = (item.title as NSString).size(withAttributes: attrs)
             let textY = itemRect.midY - textSize.height / 2
             (item.title as NSString).draw(at: NSPoint(x: textX, y: textY), withAttributes: attrs)
+            }
 
             if item.submenuItems?.isEmpty == false {
                 let arrowAttrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 10), .foregroundColor: textColor]

@@ -224,6 +224,14 @@ final class TaskButtonView: NSView {
             let sh = NSShadow(); sh.shadowColor = NSColor.black.withAlphaComponent(0.5)
             sh.shadowOffset = NSSize(width: 0, height: -1); attrs[.shadow] = sh
         }
+        if let u {
+            // 98: the label's baseline 15 below the button's top, cut with "..." before the bevel; bold when active.
+            let scale = window?.backingScaleFactor ?? 2
+            let px = Win9xText.pixel(u, scale: scale)
+            let fit = Win9xText.fitted(title, bold: isActive, maxWidth: Int((b.width - textX - 3 * u - off) / px))
+            Win9xText.draw(fit, bold: isActive, color: color, x: textX, baselineY: b.maxY - 15 * u - off, pixel: px, scale: scale)
+            return
+        }
         let th = font.ascender - font.descender
         let textRect = NSRect(x: textX, y: (b.height - th) / 2 - off,
                               width: max(0, b.width - textX - 5 - off), height: th + 2)

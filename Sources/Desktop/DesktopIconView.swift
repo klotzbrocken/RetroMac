@@ -50,7 +50,8 @@ final class DesktopIconView: NSView {
 
         // Label
         label = NSTextField(labelWithString: entry.name)
-        label.font = NSFont.systemFont(ofSize: 11, weight: .medium)
+        // Windows 95 to 2000 named their icons in the same 8-point font as the taskbar and menus.
+        label.font = Win9xText.isActive ? Win9xText.font() : NSFont.systemFont(ofSize: 11, weight: .medium)
         label.textColor = .white
         label.alignment = .center
         label.lineBreakMode = .byWordWrapping     // wrap to a second line instead of clipping
@@ -111,7 +112,9 @@ final class DesktopIconView: NSView {
         // than shadowed text, or it touches the icon. (`gap` counts from the cell's 2 pt top margin.)
         let gap: CGFloat = labelGap.map { $0 + 2 } ?? (labelPlate == nil ? 4 : 9)
         let labelY = max(0, bounds.height - iconSize - gap - labelH)
-        label.frame = NSRect(x: -8, y: labelY, width: w + 16, height: labelH)
+        // Windows wrapped a name at the icon grid's width; elsewhere it may spill 8 pt each side.
+        let spill: CGFloat = Win9xText.isActive ? 2 : 8
+        label.frame = NSRect(x: -spill, y: labelY, width: w + 2 * spill, height: labelH)
         if RetroFrameTheme.isRhapsody { fitMiddle() }
     }
 
