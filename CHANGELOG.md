@@ -167,6 +167,9 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   magnified icons, and that space took every click: a window behind it could not be clicked,
   resized from its bottom edge or scrolled there. Now only the bar and its icons answer the
   mouse, and the whole dock only while it magnifies.
+- **Rhapsody's desktop menu is the Workspace Manager's.** A right click on the desktop posts the
+  Workspace Manager's application menu where the pointer is (Hide, Hide Others, Show All, the
+  running applications, Hide Active App Name, Show Processes), as DR2 did, instead of a Mac menu.
 - **⌃Esc opens the main menu on Amiga and Rhapsody too.** On Amiga Workbench 4.1 it opens the
   screen bar's Workbench menu, on Rhapsody DR2 the Apple menu under the bar's own apple, where it
   only beeped before.

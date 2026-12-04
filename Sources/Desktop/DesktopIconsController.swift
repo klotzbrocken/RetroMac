@@ -834,6 +834,14 @@ private final class DesktopIconsContentView: NSView {
         if KDEDesktopController.isActiveTheme {
             CDEMenu.show(KDEMenus.desktopMenu(), at: NSEvent.mouseLocation, look: .kde); return
         }
+        // Rhapsody: the Workspace Manager's application menu where the pointer is, as DR2 posted it.
+        if RetroFrameTheme.isRhapsody, let window {
+            controller?.deselectAll()
+            RhapsodyMenuBarController.shared.desktopClicked()
+            let p = NSEvent.mouseLocation
+            ApplicationMenuController.shared.openRhapsody(below: NSRect(x: p.x, y: p.y, width: 1, height: 1), window: window, workspace: true)
+            return
+        }
         controller?.showDesktopMenu(at: event, in: self)
     }
 }
