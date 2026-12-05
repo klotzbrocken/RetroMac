@@ -20,8 +20,12 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   printer did, after the Epson LX-350's 144 dots per inch: the page's layout, type and graphics
   kept, grey halftoned into dots, each dot a soft round strike through the ribbon, the head's passes
   showing as bands, optionally on continuous paper with tractor holes; saved as a PDF or a page as
-  PNG, or sent on to a real printer with Print on Paper…. The page fills the window's width, in
-  full screen too. It is a real printer as well: while RetroMac runs, RetroMac Dot Matrix stands in
+  PNG, or sent on to a real printer with Print on paper…. Its window is built in the look of Settings:
+  the printer drawn as one with the name it has in the Print dialogs, the paper coming out of it,
+  beside it the queue (how far the job is, what waits, each waiting job to be taken out), the
+  documents shown before with their times, and the switches in two groups, those for the printout
+  and those for where the printer shows up on the Mac; an empty printer says the three ways to
+  give it paper. It is a real printer as well: while RetroMac runs, RetroMac Dot Matrix stands in
   every app's Print dialog beside the Mac's own printers and is chosen like one, with paper size and
   pages set there; macOS drives it with its own AirPrint driver, nothing is installed, and it is
   reachable from this Mac only. Turned on in the window, Print as Dot Matrix (RetroMac) also sits in
