@@ -199,10 +199,15 @@ too is stored per theme `id`. The `type` decides what a double-click does:
 | `screensaver` | Starts the theme's screensaver |
 | `defrag`, `zipdrive`, `funstuff`, `pacman`, `sheep`, `expose`, `dashboard` | Era toys: Defrag, the Iomega Zip (click of death), the Windows 95 Fun Stuff CD, Pac-Man, the desktop pet, Exposé, Dashboard |
 | `clock`, `cpumonitor`, `calculator`, `notepad`, `nyanochrome`, `tictactoe` | Widgets, as windows on the desktop |
+| `printqueue`, `clipboard`, `setup` | Windows 3.1's Main group: the default printer's queue, a Clipboard Viewer, RetroMac's Setup Assistant |
+| `unavailable` | A historical program with nothing to start on the Mac, drawn greyed |
 
 Two themes replace the desktop wholesale: `programManager` (Windows 3.1's groups, each a list
 of these same entries) and `sgiDesktop` (IRIX's Toolchest, Icon Catalog and Shelf). Copy the
-bundled manifest if you need either; the shapes are in `DockTheme.swift`.
+bundled manifest if you need either; the shapes are in `DockTheme.swift`. A program group with
+`"installedOnly": true` shows its `app` entries only when the app is installed, gives an entry
+with an empty `name` the app's own name, and merges a shortcut the user added for an app it
+already lists; `"minimized": true` starts the group as an icon.
 
 ```json
 "sidebar": { "gadgets": ["clock", "calendar", "cpu"] }

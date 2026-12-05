@@ -11,17 +11,31 @@ final class ProgramItemView: NSView {
     /// Icon size scales with the Settings desktop-icon slider (dock slider while linked).
     static var scale: CGFloat { max(0.5, min(2.5, CGFloat(AppSettings.shared.effectiveDesktopIconScale))) }
     static var iconSize: CGFloat { (32 * scale).rounded() }
-    static var cellWidth: CGFloat { max(72, iconSize + 44).rounded() }
-    static var cellHeight: CGFloat { (iconSize + 32).rounded() }
+    // Wide enough for "Microsoft 365" and "Erinnerungen" on one line (Lastenheft 35's group view).
+    static var cellWidth: CGFloat { max(128, iconSize + 96).rounded() }
+    static var cellHeight: CGFloat { (iconSize + 48).rounded() }
 
     private let iconSize: CGFloat = ProgramItemView.iconSize
 
     override var isFlipped: Bool { true }
 
+    /// A historical program with nothing on the Mac to start (PIF Editor): drawn greyed, a
+    /// double-click only beeps.
+    var isUnavailable: Bool { entry.type == "unavailable" }
+    /// Told after a program item started something (Program Manager's Minimize on Use).
+    static var didLaunch: (() -> Void)?
+
     init(entry: DockThemeConfig.DesktopIconEntry, image: NSImage?) {
         self.entry = entry
         self.image = image
         super.init(frame: NSRect(x: 0, y: 0, width: Self.cellWidth, height: Self.cellHeight))
+        if isUnavailable { toolTip = L("Not available on the Mac") }
+    }
+
+    private func launch() {
+        guard !isUnavailable else { NSSound.beep(); return }
+        DesktopLauncher.launch(entry)
+        Self.didLaunch?()
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -32,7 +46,7 @@ final class ProgramItemView: NSView {
         if let image = image {
             NSGraphicsContext.current?.imageInterpolation = .none
             image.draw(in: iconRect, from: .zero, operation: .sourceOver,
-                       fraction: 1.0, respectFlipped: true, hints: nil)
+                       fraction: isUnavailable ? 0.4 : 1.0, respectFlipped: true, hints: nil)
         }
 
         // Label
@@ -41,8 +55,8 @@ final class ProgramItemView: NSView {
         style.lineBreakMode = .byWordWrapping
         // Black text on the gray group interior; white-on-navy when selected (Win 3.1).
         let attrs: [NSAttributedString.Key: Any] = [
-            .font: Win31Chrome.font(size: 11, bold: false),
-            .foregroundColor: selected ? NSColor.white : NSColor.black,
+            .font: Win31Chrome.font(size: 13, bold: false),
+            .foregroundColor: selected ? NSColor.white : isUnavailable ? Win31Chrome.darkGray : NSColor.black,
             .paragraphStyle: style
         ]
         let attr = NSAttributedString(string: entry.name, attributes: attrs)
@@ -83,7 +97,7 @@ final class ProgramItemView: NSView {
             let m = parent.convert(event.locationInWindow, from: nil)
             dragOrigin = NSPoint(x: m.x - frame.minX, y: m.y - frame.minY)
         }
-        if event.clickCount >= 2 { DesktopLauncher.launch(entry) }
+        if event.clickCount >= 2 { launch() }
     }
 
     override func mouseDragged(with event: NSEvent) {
@@ -109,7 +123,8 @@ final class ProgramItemView: NSView {
     override func isAccessibilityElement() -> Bool { true }
     override func accessibilityRole() -> NSAccessibility.Role? { .button }
     override func accessibilityLabel() -> String? { entry.name }
-    override func accessibilityPerformPress() -> Bool { DesktopLauncher.launch(entry); return true }
+    override func isAccessibilityEnabled() -> Bool { !isUnavailable }
+    override func accessibilityPerformPress() -> Bool { launch(); return !isUnavailable }
     override func accessibilityPerformShowMenu() -> Bool {
         guard onContextMenu != nil, let e = syntheticRightClick() else { return false }
         onContextMenu?(self, e); return true

@@ -250,12 +250,12 @@ enum Win31Chrome {
 
     /// Draw text in the Win 3.1 UI font, left-aligned, vertically centered, no antialiasing for crispness.
     static func drawText(_ string: String, in rect: NSRect, size: CGFloat,
-                         color: NSColor, centered: Bool = false) {
+                         color: NSColor, centered: Bool = false, bold: Bool = true) {
         let style = NSMutableParagraphStyle()
         style.alignment = centered ? .center : .left
         style.lineBreakMode = .byTruncatingTail
         let attrs: [NSAttributedString.Key: Any] = [
-            .font: font(size: size),
+            .font: font(size: size, bold: bold),
             .foregroundColor: color,
             .paragraphStyle: style
         ]

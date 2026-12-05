@@ -145,10 +145,10 @@
     "groups": [
       {
         "name": "Main",
-        "x": 16,
-        "y": 12,
-        "width": 300,
-        "height": 200,
+        "x": 24,
+        "y": 18,
+        "width": 940,
+        "height": 352,
         "items": [
           {
             "name": "File Manager",
@@ -165,8 +165,12 @@
           {
             "name": "Print Manager",
             "icon": "printmanager.png",
-            "type": "app",
-            "bundleID": "com.apple.systempreferences"
+            "type": "printqueue"
+          },
+          {
+            "name": "Clipboard Viewer",
+            "icon": "clipboard.png",
+            "type": "clipboard"
           },
           {
             "name": "MS-DOS Prompt",
@@ -175,25 +179,29 @@
             "bundleID": "com.apple.Terminal"
           },
           {
-            "name": "Clipboard Viewer",
-            "icon": "clipboard.png",
-            "type": "app",
-            "bundleID": "com.apple.Notes"
+            "name": "Windows Setup",
+            "icon": "setup.png",
+            "type": "setup"
+          },
+          {
+            "name": "PIF Editor",
+            "icon": "pifedit.png",
+            "type": "unavailable"
           },
           {
             "name": "Read Me",
             "icon": "write.png",
-            "type": "app",
-            "bundleID": "com.apple.TextEdit"
+            "type": "readme"
           }
         ]
       },
       {
         "name": "Accessories",
-        "x": 332,
-        "y": 12,
-        "width": 320,
-        "height": 240,
+        "x": 48,
+        "y": 44,
+        "width": 520,
+        "height": 260,
+        "minimized": true,
         "items": [
           {
             "name": "Write",
@@ -248,7 +256,161 @@
             "icon": "recorder.png",
             "type": "app",
             "bundleID": "com.apple.VoiceMemos"
+          }
+        ]
+      },
+      {
+        "name": "Games",
+        "x": 76,
+        "y": 72,
+        "width": 320,
+        "height": 180,
+        "minimized": true,
+        "items": [
+          {
+            "name": "Solitaire",
+            "icon": "solitaire.png",
+            "type": "app",
+            "bundleID": "com.apple.Chess"
           },
+          {
+            "name": "Minesweeper",
+            "icon": "minesweeper.png",
+            "type": "app",
+            "bundleID": "com.apple.Chess"
+          }
+        ]
+      },
+      {
+        "name": "StartUp",
+        "x": 104,
+        "y": 100,
+        "width": 320,
+        "height": 180,
+        "minimized": true,
+        "items": []
+      },
+      {
+        "name": "Applications",
+        "x": 24,
+        "y": 18,
+        "width": 940,
+        "height": 352,
+        "minimized": true,
+        "installedOnly": true,
+        "items": [
+          {
+            "name": "Microsoft 365",
+            "icon": "m365-32.png",
+            "type": "app",
+            "bundleID": "com.microsoft.m365copilot"
+          },
+          {
+            "name": "Word",
+            "icon": "word-32.png",
+            "type": "app",
+            "bundleID": "com.microsoft.Word"
+          },
+          {
+            "name": "Excel",
+            "icon": "excel-32.png",
+            "type": "app",
+            "bundleID": "com.microsoft.Excel"
+          },
+          {
+            "name": "PowerPoint",
+            "icon": "powerpoint-32.png",
+            "type": "app",
+            "bundleID": "com.microsoft.Powerpoint"
+          },
+          {
+            "name": "Outlook",
+            "icon": "mail.png",
+            "type": "app",
+            "bundleID": "com.microsoft.Outlook"
+          },
+          {
+            "name": "OneNote",
+            "icon": "onenote-32.png",
+            "type": "app",
+            "bundleID": "com.microsoft.onenote.mac"
+          },
+          {
+            "name": "Keynote",
+            "icon": "keynote-32.png",
+            "type": "app",
+            "bundleID": "com.apple.iWork.Keynote"
+          },
+          {
+            "name": "Pages",
+            "icon": "write.png",
+            "type": "app",
+            "bundleID": "com.apple.iWork.Pages"
+          },
+          {
+            "name": "Numbers",
+            "icon": "numbers-32.png",
+            "type": "app",
+            "bundleID": "com.apple.iWork.Numbers"
+          },
+          {
+            "name": "",
+            "icon": "reminders-32.png",
+            "type": "app",
+            "bundleID": "com.apple.reminders"
+          },
+          {
+            "name": "",
+            "icon": "app3.png",
+            "type": "app",
+            "bundleID": "com.apple.MobileSMS"
+          },
+          {
+            "name": "ChatGPT",
+            "icon": "chatgpt-32.png",
+            "type": "app",
+            "bundleID": "com.openai.chat"
+          },
+          {
+            "name": "Claude",
+            "icon": "claude-32.png",
+            "type": "app",
+            "bundleID": "com.anthropic.claudefordesktop"
+          },
+          {
+            "name": "Safari",
+            "icon": "app1.png",
+            "type": "app",
+            "bundleID": "com.apple.Safari"
+          },
+          {
+            "name": "Mail",
+            "icon": "mail.png",
+            "type": "app",
+            "bundleID": "com.apple.mail"
+          },
+          {
+            "name": "",
+            "icon": "app2.png",
+            "type": "app",
+            "bundleID": "com.apple.Photos"
+          },
+          {
+            "name": "",
+            "icon": "sound.png",
+            "type": "app",
+            "bundleID": "com.apple.Music"
+          }
+        ]
+      },
+      {
+        "name": "RetroMac",
+        "x": 132,
+        "y": 128,
+        "width": 420,
+        "height": 200,
+        "minimized": true,
+        "items": [
           {
             "name": "TV",
             "icon": "mediaplayer.png",
@@ -263,27 +425,6 @@
             "name": "CPU",
             "icon": "cpu.png",
             "type": "cpumonitor"
-          }
-        ]
-      },
-      {
-        "name": "Games",
-        "x": 80,
-        "y": 232,
-        "width": 280,
-        "height": 170,
-        "items": [
-          {
-            "name": "Solitaire",
-            "icon": "solitaire.png",
-            "type": "app",
-            "bundleID": "com.apple.Chess"
-          },
-          {
-            "name": "Minesweeper",
-            "icon": "minesweeper.png",
-            "type": "app",
-            "bundleID": "com.apple.Chess"
           },
           {
             "name": "Chess",
@@ -306,45 +447,6 @@
             "icon": "app6.png",
             "type": "app",
             "bundleID": "com.macsourceports.ioquake3"
-          }
-        ]
-      },
-      {
-        "name": "Applications",
-        "x": 372,
-        "y": 268,
-        "width": 280,
-        "height": 150,
-        "items": [
-          {
-            "name": "Safari",
-            "icon": "app1.png",
-            "type": "app",
-            "bundleID": "com.apple.Safari"
-          },
-          {
-            "name": "Mail",
-            "icon": "mail.png",
-            "type": "app",
-            "bundleID": "com.apple.mail"
-          },
-          {
-            "name": "Photos",
-            "icon": "app2.png",
-            "type": "app",
-            "bundleID": "com.apple.Photos"
-          },
-          {
-            "name": "Messages",
-            "icon": "app3.png",
-            "type": "app",
-            "bundleID": "com.apple.MobileSMS"
-          },
-          {
-            "name": "Music",
-            "icon": "sound.png",
-            "type": "app",
-            "bundleID": "com.apple.Music"
           }
         ]
       }

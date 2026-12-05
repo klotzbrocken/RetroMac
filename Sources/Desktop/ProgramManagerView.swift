@@ -8,8 +8,9 @@ final class ProgramManagerView: NSView {
     private let config: DockThemeConfig.ProgramManagerConfig
     private let themeBundle: ThemeBundle?
 
-    private let titleBarHeight: CGFloat = 22
-    private let menuBarHeight: CGFloat = 20
+    // Lastenheft 35's template: 28-px title and menu bars at 1280 points, a little less here.
+    private let titleBarHeight: CGFloat = 26
+    private let menuBarHeight: CGFloat = 26
     private let borderWidth: CGFloat = 4
     private let captionButtonW: CGFloat = 20
 
@@ -18,15 +19,20 @@ final class ProgramManagerView: NSView {
     private weak var activeGroup: ProgramGroupView?
 
     // Minimized group slot scales with the icon-size slider.
-    private var minIconW: CGFloat { max(90, ProgramItemView.iconSize + 28) }
-    private var minIconH: CGFloat { ProgramItemView.iconSize + 22 }
+    private var minIconW: CGFloat { max(103, ProgramItemView.iconSize + 28) }
+    private var minIconH: CGFloat { ProgramItemView.iconSize + 26 }
 
     private var dragOffset: NSPoint?
     private var didPosition = false
 
     // PM self-minimize state (#6)
     private var isMinimized = false
+    private var isMaximized = false
     private var savedPMFrame: NSRect = .zero
+    private var restoredFrame: NSRect = .zero   // the frame before Maximize
+    private var pendingSystemMenu: DispatchWorkItem?
+    /// The Program Manager went to or came back from its desktop icon.
+    var onMinimizedChange: ((Bool) -> Void)?
     private let pmIcon: NSImage?
     private let animator = ZoomRectAnimator()
 
@@ -50,6 +56,9 @@ final class ProgramManagerView: NSView {
             gv.onActivateNext = { [weak self] grp in self?.activateNext(after: grp) }
             workspace.addSubview(gv)
             groups.append(gv)
+        }
+        ProgramItemView.didLaunch = { [weak self] in
+            if ProgramManagerStore.minimizeOnUse { self?.minimizePM() }
         }
     }
 
@@ -163,6 +172,7 @@ final class ProgramManagerView: NSView {
             self.workspace.isHidden = true
             self.frame = self.pmIconSlot
             self.needsDisplay = true
+            self.onMinimizedChange?(true)
         }
     }
 
@@ -175,7 +185,42 @@ final class ProgramManagerView: NSView {
             self.frame = target
             self.workspace.isHidden = false
             self.needsDisplay = true
+            self.onMinimizedChange?(false)
         }
+    }
+
+    /// Switch To on the Task List's Program Manager row.
+    func restoreFromTaskList() { if isMinimized { restorePM() } }
+
+    /// Maximize fills the screen's visible area; again (or Restore) goes back to the frame before.
+    private func toggleMaximizePM() {
+        guard !isMinimized, let parent = superview, let win = window, let screen = win.screen ?? NSScreen.main else { return }
+        if isMaximized {
+            frame = restoredFrame
+        } else {
+            restoredFrame = frame
+            let vf = screen.visibleFrame
+            frame = parent.convert(win.convertFromScreen(vf), from: nil).integral
+        }
+        isMaximized.toggle()
+        needsDisplay = true
+    }
+
+    /// Restore / Move / Size / Minimize / Maximize / Close / Switch To, from the system box.
+    private func showSystemMenu() {
+        guard let host = window?.contentView else { return }
+        let tl = convert(NSPoint(x: systemBoxRect.minX, y: systemBoxRect.minY), to: host)
+        Win31Menu.present(items: [
+            Win31MenuItem("&Restore", enabled: isMaximized) { [weak self] in self?.toggleMaximizePM() },
+            Win31MenuItem("&Move", enabled: !isMaximized),
+            Win31MenuItem("&Size", enabled: !isMaximized),
+            Win31MenuItem("Mi&nimize") { [weak self] in self?.minimizePM() },
+            Win31MenuItem("Ma&ximize", enabled: !isMaximized) { [weak self] in self?.toggleMaximizePM() },
+            .separator,
+            Win31MenuItem("&Close", accelerator: "Alt+F4") { [weak self] in self?.confirmExit() },
+            .separator,
+            Win31MenuItem("S&witch To...", accelerator: "Ctrl+Esc") { Win31TaskList.shared.show() },
+        ], topLeft: tl, in: host)
     }
 
     // MARK: - Drawing
@@ -190,8 +235,8 @@ final class ProgramManagerView: NSView {
                 img.draw(in: iconRect, from: .zero, operation: .sourceOver,
                          fraction: 1.0, respectFlipped: true, hints: nil)
             }
-            Win31Chrome.drawText(config.title, in: NSRect(x: 0, y: 2, width: bounds.width, height: 14),
-                                 size: 11, color: .white, centered: true)
+            Win31Chrome.drawText(config.title, in: NSRect(x: 0, y: 2, width: bounds.width, height: 16),
+                                 size: 13, color: .black, centered: true, bold: false)
             return
         }
 
@@ -202,25 +247,21 @@ final class ProgramManagerView: NSView {
         let tb = titleBarRect
         Win31Chrome.drawTitleBar(tb, active: true)
         Win31Chrome.drawSystemBox(systemBoxRect)
-        let textRect = NSRect(x: systemBoxRect.maxX + 5, y: tb.minY,
-                              width: pmMinimizeRect.minX - systemBoxRect.maxX - 10, height: tb.height)
-        Win31Chrome.drawText(config.title, in: textRect, size: 13, color: Win31Chrome.titleText)
+        Win31Chrome.drawText(config.title, in: tb, size: 14, color: Win31Chrome.titleText, centered: true)
         Win31Chrome.drawCaptionButton(pmMinimizeRect, glyph: .minimize)
-        Win31Chrome.drawCaptionButton(pmMaximizeRect, glyph: .maximize)
+        Win31Chrome.drawCaptionButton(pmMaximizeRect, glyph: isMaximized ? .restore : .maximize)
 
-        // Menu bar
+        // Menu bar: white, a black line under it (Win 3.1's window colour, not the face grey).
         let mb = menuBarRect
-        Win31Chrome.face.setFill(); mb.fill()
-        Win31Chrome.darkGray.setFill()
+        NSColor.white.setFill(); mb.fill()
+        NSColor.black.setFill()
         NSRect(x: mb.minX, y: mb.minY, width: mb.width, height: 1).fill()
-        Win31Chrome.white.setFill()
-        NSRect(x: mb.minX, y: mb.minY + 1, width: mb.width, height: 1).fill()
         menuRects.removeAll()
-        var mx = mb.minX + 10
+        var mx = mb.minX + 4
         for label in ["File", "Options", "Window", "Help"] {
-            let w: CGFloat = label.count <= 4 ? 42 : 56
-            let r = NSRect(x: mx, y: mb.minY, width: w, height: mb.height)
-            Win31Chrome.drawText(label, in: r.insetBy(dx: 2, dy: 0), size: 12, color: .black)
+            let w = (label as NSString).size(withAttributes: [.font: Win31Chrome.font(size: 14, bold: false)]).width.rounded(.up) + 22
+            let r = NSRect(x: mx, y: mb.minY + 1, width: w, height: mb.height - 1)
+            Win31Chrome.drawText(label, in: r, size: 14, color: .black, centered: true, bold: false)
             menuRects.append((label, r))
             mx += w
         }
@@ -266,7 +307,7 @@ final class ProgramManagerView: NSView {
 
         // Resize from border edges/corners (PM is non-flipped in a non-flipped parent)
         let e = pmResizeEdges(at: p)
-        if e.any {
+        if e.any, !isMaximized {
             resizeEdges = e
             resizeStartFrame = frame
             return
@@ -274,9 +315,15 @@ final class ProgramManagerView: NSView {
 
         // Caption buttons
         if pmMinimizeRect.contains(p) { minimizePM(); return }
-        if pmMaximizeRect.contains(p) { return }   // PM maximize: no-op (already large)
+        if pmMaximizeRect.contains(p) { toggleMaximizePM(); return }
         if systemBoxRect.contains(p) {
-            if event.clickCount >= 2 { minimizePM() }
+            // A double-click is Exit Windows; the menu waits out the double-click time so the
+            // second click does not land on it.
+            pendingSystemMenu?.cancel()
+            if event.clickCount >= 2 { confirmExit(); return }
+            let work = DispatchWorkItem { [weak self] in self?.showSystemMenu() }
+            pendingSystemMenu = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + NSEvent.doubleClickInterval, execute: work)
             return
         }
 
@@ -287,6 +334,8 @@ final class ProgramManagerView: NSView {
         }
 
         if titleBarRect.contains(p) {
+            if event.clickCount >= 2 { toggleMaximizePM(); return }
+            guard !isMaximized else { return }
             let pParent = superview?.convert(event.locationInWindow, from: nil) ?? .zero
             dragOffset = NSPoint(x: pParent.x - frame.minX, y: pParent.y - frame.minY)
         }
@@ -347,15 +396,18 @@ final class ProgramManagerView: NSView {
                 Win31MenuItem("E&xit Windows…") { [weak self] in self?.menuExit() },
             ]
         case "Options":
-            items = [
-                Win31MenuItem("&Arrange Icons") { [weak self] in self?.menuArrange() },
-                Win31MenuItem("&Cascade") { [weak self] in self?.menuCascade() },
-                Win31MenuItem("&Tile") { [weak self] in self?.menuTile() },
-            ]
+            var auto = Win31MenuItem("&Auto Arrange") { [weak self] in
+                ProgramManagerStore.autoArrange.toggle()
+                self?.groups.forEach { $0.relayout() }
+            }
+            auto.checked = ProgramManagerStore.autoArrange
+            var minimize = Win31MenuItem("&Minimize on Use") { ProgramManagerStore.minimizeOnUse.toggle() }
+            minimize.checked = ProgramManagerStore.minimizeOnUse
+            items = [auto, minimize]
         case "Window":
             items = [
-                Win31MenuItem("&Cascade") { [weak self] in self?.menuCascade() },
-                Win31MenuItem("&Tile") { [weak self] in self?.menuTile() },
+                Win31MenuItem("&Cascade", accelerator: "Shift+F5") { [weak self] in self?.menuCascade() },
+                Win31MenuItem("&Tile", accelerator: "Shift+F4") { [weak self] in self?.menuTile() },
                 Win31MenuItem("&Arrange Icons") { [weak self] in self?.menuArrange() },
                 .separator,
             ]
@@ -379,6 +431,8 @@ final class ProgramManagerView: NSView {
         // Authentic "Run…" — open Finder so the user can pick/launch anything
         NSWorkspace.shared.open(URL(fileURLWithPath: NSHomeDirectory()))
     }
+    func confirmExit() { menuExit() }
+
     @objc private func menuExit() {
         let a = NSAlert()
         a.messageText = "This will end your Windows session."

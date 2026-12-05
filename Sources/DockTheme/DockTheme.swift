@@ -196,6 +196,10 @@ struct DockThemeConfig: Codable {
         var height: Int? = nil
         var minimized: Bool? = nil        // Start collapsed to a group icon
         var items: [DesktopIconEntry]     // Program items (reuses DesktopIconEntry)
+        /// Win 3.1's Applications: app items show only when the app is installed, an empty name
+        /// takes the app's own (localized) name, and a shortcut the user added for an app
+        /// already listed is merged into it.
+        var installedOnly: Bool? = nil
     }
 
     /// SGI IRIX (4Dwm) desktop — the Toolchest, the Icon Catalog's pages and the desktop's objects.

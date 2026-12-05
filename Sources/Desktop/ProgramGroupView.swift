@@ -15,9 +15,9 @@ final class ProgramGroupView: NSView {
     private(set) var isMaximized = false
     var savedFrame: NSRect = .zero          // frame before maximize/minimize (top-left coords)
 
-    private let titleBarHeight: CGFloat = 20
+    private let titleBarHeight: CGFloat = 24
     private let borderWidth: CGFloat = 4
-    private let captionButtonW: CGFloat = 18
+    private let captionButtonW: CGFloat = 22
 
     private let clientContainer = FlippedClip(frame: .zero)
     private var itemViews: [ProgramItemView] = []
@@ -59,9 +59,34 @@ final class ProgramGroupView: NSView {
 
     /// Effective entries = config items (minus deleted) + user-added shortcuts.
     private func effectiveEntries() -> [DockThemeConfig.DesktopIconEntry] {
-        let base = group.items.filter { !custom.deleted.contains($0.name) }
-        let added = custom.added.filter { !custom.deleted.contains($0.name) }
-        let castaway = group.name == "Games"
+        Self.entries(of: group, custom: custom)
+    }
+
+    /// A group's entries as its window shows them; the StartUp group's are what runs.
+    static func entries(of group: DockThemeConfig.ProgramGroup, theme: String) -> [DockThemeConfig.DesktopIconEntry] {
+        entries(of: group, custom: ProgramManagerStore.load(theme: theme, group: group.name))
+    }
+
+    static func entries(of group: DockThemeConfig.ProgramGroup, custom: ProgramManagerStore.GroupCustom,
+                        appURL: (String) -> URL? = { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) })
+        -> [DockThemeConfig.DesktopIconEntry] {
+        var base = group.items
+        if group.installedOnly == true {
+            // No dead starter for an app that is not installed; a nameless one takes the app's name.
+            base = base.compactMap { e in
+                guard e.type == "app", let bid = e.bundleID else { return e }
+                guard let url = appURL(bid) else { return nil }
+                var e = e
+                if e.name.isEmpty { e.name = FileManager.default.displayName(atPath: url.path).replacingOccurrences(of: ".app", with: "") }
+                return e
+            }
+        }
+        base = base.filter { !custom.deleted.contains($0.name) }
+        // A shortcut added for an app the group already lists is the same starter.
+        let listed = Set(base.compactMap(\.bundleID))
+        let added = custom.added.filter { !custom.deleted.contains($0.name) && !(group.installedOnly == true && $0.bundleID.map(listed.contains) == true) }
+        // RetroMac's own additions (Johnny Castaway with them) keep apart from Windows' groups.
+        let castaway = group.name == "RetroMac"
             ? JohnnyCastaway.desktopEntry(themeID: ThemeManager.shared.activeTheme?.config.id).map { [$0] } ?? [] : []
         return base + added + castaway
     }
@@ -122,13 +147,15 @@ final class ProgramGroupView: NSView {
         clientContainer.isHidden = false
         let t = Win31Chrome.scrollbarThickness
         let cellW = ProgramItemView.cellWidth, cellH = ProgramItemView.cellHeight
-        let padX: CGFloat = 6, padY: CGFloat = 6
+        let padX: CGFloat = 12, padY: CGFloat = 24   // the template's first row sits well below the title
         let full = clientFullRect
 
         // Fixed "natural" column count from the group's configured width — the icon grid
         // does NOT reflow when the window shrinks, so a HORIZONTAL scrollbar appears once
         // the window is narrower than this fixed content (authentic Win 3.1 behavior).
-        let baseW = CGFloat(group.width ?? 280) - borderWidth * 2
+        // Auto Arrange (Options) reflows the icons to the window's width and drops moved positions.
+        let auto = ProgramManagerStore.autoArrange
+        let baseW = auto ? full.width - Win31Chrome.scrollbarThickness : CGFloat(group.width ?? 280) - borderWidth * 2
         let cols = max(1, Int((baseW - padX) / cellW))
         let rows = Int(ceil(Double(max(1, itemViews.count)) / Double(cols)))
         contentW = CGFloat(cols) * cellW + padX * 2
@@ -148,7 +175,7 @@ final class ProgramGroupView: NSView {
         clientContainer.frame = NSRect(x: borderWidth, y: full.minY + (showH ? t : 0),
                                        width: viewW, height: viewH)
         for (i, item) in itemViews.enumerated() {
-            if let pos = custom.positions[item.entry.name] {   // user-dragged free position
+            if !auto, let pos = custom.positions[item.entry.name] {   // user-dragged free position
                 item.frame = NSRect(x: pos[0] - scrollX, y: pos[1] - scrollY, width: cellW, height: cellH)
             } else {
                 let col = i % cols, row = i / cols
@@ -185,7 +212,7 @@ final class ProgramGroupView: NSView {
         guard let host = window?.contentView else { return }
         let tl = convert(convert(event.locationInWindow, from: nil), to: host)
         Win31Menu.present(items: [
-            Win31MenuItem("&Open") { DesktopLauncher.launch(v.entry) },
+            Win31MenuItem("&Open", enabled: !v.isUnavailable) { DesktopLauncher.launch(v.entry); ProgramItemView.didLaunch?() },
             Win31MenuItem("Change &Icon…") { [weak self] in self?.changeIcon(v.entry) },
             .separator,
             Win31MenuItem("&Delete") { [weak self] in self?.deleteItem(v.entry) },
@@ -218,7 +245,10 @@ final class ProgramGroupView: NSView {
 
     private func deleteItem(_ entry: DockThemeConfig.DesktopIconEntry) {
         custom.added.removeAll { $0.name == entry.name }
-        if group.items.contains(where: { $0.name == entry.name }) { custom.deleted.append(entry.name) }
+        // A configured starter stays deleted (by the name it showed, the app's own for a nameless one).
+        if group.items.contains(where: { $0.name == entry.name || ($0.name.isEmpty && $0.bundleID == entry.bundleID) }) {
+            custom.deleted.append(entry.name)
+        }
         custom.positions[entry.name] = nil
         custom.iconOverrides[entry.name] = nil
         persist(); rebuildItems(); needsDisplay = true
@@ -229,10 +259,11 @@ final class ProgramGroupView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         if isMinimized { drawMinimized(); return }
 
-        // Gray (button-face) client area + thick raised sizing border with corner marks —
-        // Win 3.1 program-group windows are silver inside, not white.
+        // White client area (Lastenheft 35's template) inside the thick raised sizing border.
         Win31Chrome.face.setFill()
         bounds.fill()
+        NSColor.white.setFill()
+        clientFullRect.fill()
         Win31Chrome.drawWindowFrame(bounds, border: borderWidth)
 
         // Title bar (inside the border)
@@ -240,7 +271,7 @@ final class ProgramGroupView: NSView {
         Win31Chrome.drawTitleBar(tb, active: isActive)
         Win31Chrome.drawSystemBox(systemBoxRect)
         // Centered title across the full title bar
-        Win31Chrome.drawText(group.name, in: tb, size: 12,
+        Win31Chrome.drawText(group.name, in: tb, size: 14,
                              color: isActive ? Win31Chrome.titleText : Win31Chrome.inactiveTitleText,
                              centered: true)
         Win31Chrome.drawCaptionButton(minimizeButtonRect, glyph: .minimize)
@@ -328,17 +359,17 @@ final class ProgramGroupView: NSView {
         }
         // Label: black on transparent normally; when selected, a navy highlight box
         // behind white text (classic Win 3.1 icon-title selection).
-        let labelRect = NSRect(x: 0, y: 2, width: bounds.width, height: 14)
+        let labelRect = NSRect(x: 0, y: 2, width: bounds.width, height: 17)
         if minimizedSelected {
             let attr = NSAttributedString(string: group.name, attributes: [
-                .font: Win31Chrome.font(size: 11, bold: false)
+                .font: Win31Chrome.font(size: 13, bold: false)
             ])
             let tw = min(attr.size().width + 6, bounds.width)
             Win31Chrome.activeTitle.setFill()
             NSRect(x: (bounds.width - tw) / 2, y: labelRect.minY, width: tw, height: labelRect.height).integral.fill()
         }
-        Win31Chrome.drawText(group.name, in: labelRect, size: 11,
-                             color: minimizedSelected ? .white : .black, centered: true)
+        Win31Chrome.drawText(group.name, in: labelRect, size: 13,
+                             color: minimizedSelected ? .white : .black, centered: true, bold: false)
     }
 
     func setMinimizedSelected(_ s: Bool) {

@@ -1852,3 +1852,6 @@
 
 /* Taskbar » button for windows without room (Audit 30) */
 "More windows (%d)" = "その他のウィンドウ (%d)";
+
+/* Windows 3.1 Program Manager: tooltip of a greyed historical entry (PIF Editor, Lastenheft 35) */
+"Not available on the Mac" = "Macでは使用できません";

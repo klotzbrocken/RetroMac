@@ -14,6 +14,20 @@ enum DesktopLauncher {
         else { NSWorkspace.shared.open(url) }
     }
 
+    /// Print Manager: the default printer's queue (the app macOS keeps for each printer in
+    /// ~/Library/Printers), else Printers & Scanners when there is no printer yet.
+    static func openPrintQueue() {
+        let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Printers")
+        let queues = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil))?
+            .filter { $0.pathExtension == "app" } ?? []
+        let name = NSPrintInfo.shared.printer.name
+        let pick = queues.first { $0.deletingPathExtension().lastPathComponent == name }
+            ?? queues.first { $0.deletingPathExtension().lastPathComponent.replacingOccurrences(of: "_", with: " ") == name }
+            ?? queues.first
+        if let pick { NSWorkspace.shared.open(pick); return }
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Print-Scanner-Settings.extension") { NSWorkspace.shared.open(url) }
+    }
+
     static func launch(_ entry: DockThemeConfig.DesktopIconEntry) {
         switch entry.type {
         case "trash":
@@ -123,6 +137,16 @@ enum DesktopLauncher {
 
         case "readme":
             ThemeReadmeController.shared.showForActiveTheme()
+
+        case "printqueue":
+            openPrintQueue()
+
+        case "clipboard":
+            Win31ClipboardViewer.shared.show()
+
+        case "setup":
+            // Windows Setup set up Windows itself; RetroMac's own setup is the nearest thing.
+            (NSApp.delegate as? AppDelegate)?.openSetupWizard()
 
         case "warp":
             // OS/2 Warp 4's desktop objects: OS/2 System, Templates, WebExplorer.

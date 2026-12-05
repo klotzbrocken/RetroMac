@@ -248,7 +248,9 @@ final class ThemeManager {
         }
     }
 
-    private var userPickedAt: TimeInterval?
+    private var userPickedAt: TimeInterval? { didSet { if let userPickedAt { lastUserPick = userPickedAt } } }
+    /// When the user last picked a theme (system uptime); unlike `consumeUserPick` it stays.
+    private(set) var lastUserPick: TimeInterval?
 
     /// Whether the user picked a theme in the last half minute (the boot screen included), once
     /// per pick: what the offer to restart the open apps waits for.

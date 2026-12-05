@@ -15,6 +15,8 @@ struct Win31MenuItem {
     var isSeparator: Bool
     var submenu: [Win31MenuItem]?
     var action: (() -> Void)?
+    /// A ticked option (Program Manager's Auto Arrange, Minimize on Use).
+    var checked = false
 
     init(_ title: String, accelerator: String? = nil, enabled: Bool = true,
          submenu: [Win31MenuItem]? = nil, action: (() -> Void)? = nil) {
@@ -204,6 +206,11 @@ final class Win31MenuOverlay: NSView {
             // IRIX marks a cascade with the small raised box the Toolchest rows wear.
             let hasDrawer = style == .sgi && it.submenu?.isEmpty == false
             drawTitle(it.title, in: rect, color: color, drawer: hasDrawer)
+            if it.checked {
+                let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
+                let mark = "✓" as NSString, sz = mark.size(withAttributes: attrs)
+                mark.draw(at: NSPoint(x: rect.minX + 6, y: rect.midY - sz.height / 2), withAttributes: attrs)
+            }
             if let a = it.accelerator {
                 let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
                 let s = a as NSString; let sz = s.size(withAttributes: attrs)

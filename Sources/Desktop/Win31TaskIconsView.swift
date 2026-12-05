@@ -1,17 +1,18 @@
 import AppKit
 
-/// Windows 3.1-style row of *running programs* shown as minimized program icons along the
-/// bottom of the desktop (the Program Manager theme hides the macOS Dock, so this is how you
-/// see and switch to open apps — exactly like minimized programs in real Win 3.x).
-/// Click an icon to bring that app to the front; drag it anywhere on the desktop, as Win 3.1's
-/// icons could be, and it stays there (per app, across launches).
+/// Windows 3.1's minimized programs (Lastenheft 35): one icon on the desktop for each program
+/// with at least one minimized window (a hidden program, without Accessibility), gone again
+/// once its last minimized window is restored. A click selects an icon, a double-click
+/// restores the program's windows and brings it forward; an icon can be dragged anywhere and
+/// stays there (per app, across launches). A double-click on the free desktop opens the Task
+/// List, as in Windows 3.1.
 ///
-/// The view covers the whole desktop so an icon can be put anywhere; `hitTest` claims only the
-/// icons, so every other click falls through.
+/// The view covers the whole desktop: the Program Manager's panel takes every click on it, so
+/// the free desktop's double-click lands here.
 final class Win31TaskIconsView: NSView {
     private var apps: [NSRunningApplication] = []
-    private let cellW: CGFloat = 84
-    private let cellH: CGFloat = 62
+    private let cellW: CGFloat = 110
+    private let cellH: CGFloat = 68
     private static let positionsKey = "win31TaskIconPositions"
     /// Where the user put each app's icon, by bundle id, in this view's coordinates.
     private var positions: [String: [CGFloat]] =
@@ -19,6 +20,10 @@ final class Win31TaskIconsView: NSView {
     private var dragIndex: Int?
     private var dragOffset = NSPoint.zero
     private var didDrag = false
+    private var selectedID: String?
+    /// Slots at the start of the bottom row kept free, for the minimized Program Manager.
+    var reservedSlots = 0 { didSet { if reservedSlots != oldValue { needsDisplay = true } } }
+    var onDesktopDoubleClick: (() -> Void)?
 
     override var isFlipped: Bool { false }   // bottom-up: icon on top, label at the bottom
 
@@ -42,25 +47,41 @@ final class Win31TaskIconsView: NSView {
         return nil
     }
 
-    /// Rebuild from the current set of regular (Dock-worthy) running apps, excluding RetroMac.
+    /// The programs with a minimized window, in the order their first one was minimized.
+    static func minimizedApps(entries: [MinimizedWindowTracker.Entry] = MinimizedWindowTracker.shared.entries,
+                              running: [NSRunningApplication] = NSWorkspace.shared.runningApplications) -> [NSRunningApplication] {
+        var seen = Set<String>()
+        return entries.compactMap { e in
+            guard seen.insert(e.bundleID).inserted else { return nil }
+            return running.first { $0.processIdentifier == e.pid && !$0.isTerminated }
+        }
+    }
+
+    /// Rebuild from the tracker's minimized windows (RetroMac and screenshot filtering are
+    /// already applied there).
     func reload() {
-        let own = Bundle.main.bundleIdentifier
-        apps = NSWorkspace.shared.runningApplications
-            .filter { $0.activationPolicy == .regular && !$0.isTerminated && ShowcaseFilter.allows($0) && $0.bundleIdentifier != own }
-            .sorted { ($0.localizedName ?? "") .localizedCaseInsensitiveCompare($1.localizedName ?? "") == .orderedAscending }
+        apps = Self.minimizedApps()
+        if let s = selectedID, !apps.contains(where: { $0.bundleIdentifier == s }) { selectedID = nil }
+        needsDisplay = true
+    }
+
+    /// Arrange Icons: back into the row along the bottom.
+    func arrange() {
+        positions.removeAll()
+        UserDefaults.standard.removeObject(forKey: Self.positionsKey)
         needsDisplay = true
     }
 
     /// Each app's cell: where it was put, else the next free slot of the row along the bottom.
     private func cells() -> [NSRect] {
-        var slot = 0
+        var slot = reservedSlots
         return apps.map { app in
             if let p = positions[app.bundleIdentifier ?? ""], p.count == 2 {
                 return NSRect(x: min(max(0, p[0]), bounds.width - cellW), y: min(max(0, p[1]), bounds.height - cellH),
                               width: cellW, height: cellH)
             }
             defer { slot += 1 }
-            return NSRect(x: 8 + CGFloat(slot) * cellW, y: 6, width: cellW, height: cellH)
+            return NSRect(x: 11 + CGFloat(slot) * cellW, y: 12, width: cellW, height: cellH)
         }
     }
 
@@ -83,21 +104,30 @@ final class Win31TaskIconsView: NSView {
                       fraction: 1.0, respectFlipped: true, hints: nil)
 
             let name = app.localizedName ?? app.bundleIdentifier ?? "App"
-            let labelRect = NSRect(x: cell.minX + 2, y: cell.minY + 2, width: cellW - 4, height: 26)
-            // Active app gets the navy selection box (white text); others black-on-teal.
-            if app.isActive {
-                let attr = NSAttributedString(string: name, attributes: [.font: Win31Chrome.font(size: 11, bold: false)])
+            let labelRect = NSRect(x: cell.minX + 2, y: cell.minY + 2, width: cellW - 4, height: 17)
+            // The selected icon gets the navy selection box (white text); others white on teal.
+            if app.bundleIdentifier == selectedID {
+                let attr = NSAttributedString(string: name, attributes: [.font: Win31Chrome.font(size: 13, bold: false)])
                 let tw = min(attr.size().width + 6, cellW)
                 Win31Chrome.selection.setFill()
-                NSRect(x: cell.midX - tw / 2, y: labelRect.minY, width: tw, height: 14).integral.fill()
+                NSRect(x: cell.midX - tw / 2, y: labelRect.minY, width: tw, height: labelRect.height).integral.fill()
             }
-            Win31Chrome.drawText(name, in: labelRect, size: 11, color: .white, centered: true)
+            // Black on the desktop as in the template; white on the navy selection.
+            let selected = app.bundleIdentifier == selectedID
+            Win31Chrome.drawText(name, in: labelRect, size: 13, color: selected ? .white : .black, centered: true, bold: false)
         }
     }
 
     override func mouseDown(with event: NSEvent) {
         let p = convert(event.locationInWindow, from: nil)
-        guard let i = index(at: p) else { return }
+        guard let i = index(at: p) else {
+            selectedID = nil; needsDisplay = true
+            if event.clickCount == 2 { onDesktopDoubleClick?() }
+            return
+        }
+        selectedID = apps[i].bundleIdentifier
+        needsDisplay = true
+        if event.clickCount >= 2 { dragIndex = nil; bringToFront(apps[i]); return }
         let cell = cells()[i]
         dragIndex = i
         dragOffset = NSPoint(x: p.x - cell.minX, y: p.y - cell.minY)
@@ -112,24 +142,17 @@ final class Win31TaskIconsView: NSView {
         needsDisplay = true
     }
 
-    /// A click that did not move brings the app forward; a drag only moves its icon.
+    /// A drag only moves the icon; it is kept where it was let go.
     override func mouseUp(with event: NSEvent) {
         defer { dragIndex = nil }
-        guard let i = dragIndex else { return }
-        if didDrag {
-            UserDefaults.standard.set(positions, forKey: Self.positionsKey)
-        } else {
-            bringToFront(apps[i])
-        }
+        if dragIndex != nil, didDrag { UserDefaults.standard.set(positions, forKey: Self.positionsKey) }
     }
 
     /// A plain `activate` is ignored for a background app since macOS 14, so this takes the
     /// Dock's path: restore minimized windows, then raise the front window via the window server.
     private func bringToFront(_ app: NSRunningApplication) {
-        app.unhide()
-        guard let bid = app.bundleIdentifier else { app.activate(options: [.activateAllWindows]); return }
-        MinimizedWindowTracker.shared.restoreWindows(for: bid)
-        AppLauncher.launchOrActivate(bundleID: bid)
+        guard let bid = app.bundleIdentifier else { app.unhide(); app.activate(options: [.activateAllWindows]); return }
+        Win31TaskList.restore(bundleID: bid)
     }
 
     /// VoiceOver gets each drawn icon as a button named after its app; pressing it brings the
@@ -147,8 +170,8 @@ final class Win31TaskIconsView: NSView {
         return axParts
     }
 
-    /// Only claim clicks that land on an actual icon — empty desktop clicks fall through.
+    /// The whole desktop below the Program Manager: icons and the free desktop's double-click.
     override func hitTest(_ point: NSPoint) -> NSView? {
-        index(at: convert(point, from: superview)) == nil ? nil : self
+        frame.contains(point) ? self : nil
     }
 }

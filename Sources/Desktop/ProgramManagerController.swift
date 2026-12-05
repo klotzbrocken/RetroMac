@@ -11,6 +11,9 @@ final class ProgramManagerController {
     private var pmView: ProgramManagerView?
     private var tasksView: Win31TaskIconsView?
     private var wsObservers: [NSObjectProtocol] = []
+    private var trackerObserver: NSObjectProtocol?
+    /// The theme pick whose StartUp group has already run, so a rebuild does not run it again.
+    private var startupRunFor: TimeInterval?
     private var isVisible = false
 
     private init() {}
@@ -33,6 +36,11 @@ final class ProgramManagerController {
     func hide() {
         wsObservers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
         wsObservers = []
+        if let trackerObserver { NotificationCenter.default.removeObserver(trackerObserver) }
+        trackerObserver = nil
+        Win31TaskList.shared.stop()
+        Win31ClipboardViewer.shared.close()
+        ProgramItemView.didLaunch = nil
         window?.orderOut(nil)
         window = nil
         pmView = nil
@@ -91,11 +99,11 @@ final class ProgramManagerController {
         // Remove old PM view
         pmView?.removeFromSuperview()
 
-        // Center the Program Manager frame in the visible area (relative to screen frame origin)
-        let pmW = min(visible.width * 0.78, 980)
-        let pmH = min(visible.height * 0.78, 680)
-        let originX = (screenFrame.width - pmW) / 2
-        let originY = (screenFrame.height - pmH) / 2 - 20
+        // Centred in the visible area at the template's share of it, so it grows with the monitor.
+        let pmW = (visible.width * 0.79).rounded()
+        let pmH = (visible.height * 0.79).rounded()
+        let originX = (visible.minX - screenFrame.minX + (visible.width - pmW) / 2).rounded()
+        let originY = (visible.minY - screenFrame.minY + (visible.height - pmH) / 2).rounded()
         let pmFrame = NSRect(x: originX, y: max(0, originY), width: pmW, height: pmH)
 
         let view = ProgramManagerView(config: config, themeBundle: themeBundle, frame: pmFrame)
@@ -103,18 +111,30 @@ final class ProgramManagerController {
         view.performInitialLayout()
         self.pmView = view
 
-        // Running-apps row along the bottom of the desktop (Win 3.1 minimized-program icons),
-        // since this theme hides the macOS Dock. Click to bring an app to the front.
+        // Minimized programs as icons on the desktop, since this theme hides the macOS Dock.
         tasksView?.removeFromSuperview()
         // The whole desktop, so an icon can be dragged anywhere; below the Program Manager, as
         // Win 3.1's icons lay under its windows.
         let tasks = Win31TaskIconsView(frame: content.bounds)
         tasks.autoresizingMask = [.width, .height]
         content.addSubview(tasks, positioned: .below, relativeTo: view)
+        tasks.onDesktopDoubleClick = { Win31TaskList.shared.show() }
+        view.onMinimizedChange = { [weak tasks] minimized in tasks?.reservedSlots = minimized ? 1 : 0 }
         tasks.reload()
         self.tasksView = tasks
 
-        // Refresh the row as apps launch / quit / activate.
+        let list = Win31TaskList.shared
+        list.onSwitchToManager = { [weak view] in view?.restoreFromTaskList() }
+        list.onExitWindows = { [weak view] in view?.confirmExit() }
+        list.onArrangeIcons = { [weak tasks] in tasks?.arrange() }
+        list.setHotKey(true)
+        if let trackerObserver { NotificationCenter.default.removeObserver(trackerObserver) }
+        trackerObserver = NotificationCenter.default.addObserver(forName: .minimizedWindowsChanged, object: nil, queue: .main) { [weak self] _ in
+            self?.tasksView?.reload()
+        }
+        runStartUpGroup(config)
+
+        // Refresh the icons as apps launch / quit / hide.
         wsObservers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
         wsObservers = []
         let wsnc = NSWorkspace.shared.notificationCenter
@@ -126,10 +146,21 @@ final class ProgramManagerController {
                      NSWorkspace.didUnhideApplicationNotification] {
             wsObservers.append(wsnc.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 self?.tasksView?.reload()
+                MinimizedWindowTracker.shared.refreshSoon()
             })
         }
 
         window?.orderFront(nil)
         isVisible = true
+    }
+
+    /// The StartUp group's programs, once per theme the user picks (not at every launch of
+    /// RetroMac or rebuild of the desktop), as Windows ran them once per session.
+    private func runStartUpGroup(_ config: DockThemeConfig.ProgramManagerConfig) {
+        guard let pick = ThemeManager.shared.lastUserPick, pick != startupRunFor,
+              ProcessInfo.processInfo.systemUptime - pick < 60 else { return }
+        startupRunFor = pick
+        guard let group = config.groups.first(where: { $0.name == "StartUp" }) else { return }
+        ProgramGroupView.entries(of: group, theme: ThemeManager.shared.activeTheme?.config.name ?? "?").forEach(DesktopLauncher.launch)
     }
 }

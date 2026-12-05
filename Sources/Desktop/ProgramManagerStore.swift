@@ -25,4 +25,14 @@ enum ProgramManagerStore {
             UserDefaults.standard.set(data, forKey: key(theme, group))
         }
     }
+
+    /// Options ▸ Auto Arrange and Minimize on Use, for every Program Manager theme.
+    static var autoArrange: Bool {
+        get { UserDefaults.standard.bool(forKey: "pmAutoArrange") }
+        set { UserDefaults.standard.set(newValue, forKey: "pmAutoArrange") }
+    }
+    static var minimizeOnUse: Bool {
+        get { UserDefaults.standard.bool(forKey: "pmMinimizeOnUse") }
+        set { UserDefaults.standard.set(newValue, forKey: "pmMinimizeOnUse") }
+    }
 }

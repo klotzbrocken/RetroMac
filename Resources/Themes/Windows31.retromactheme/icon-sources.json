@@ -324,5 +324,45 @@
   "bundleIDs": [
    "com.apple.iWork.Pages"
   ]
+ },
+ {
+  "appID": "windows-setup",
+  "file": "setup.png",
+  "sha256": "4f941d144baa0abf78560883cc7812616a8edc93755f48cd3c700f26b0e74608",
+  "kind": "retromac-drawing",
+  "generated": false,
+  "motif": "Rechner aus controlpanel.png mit Diskette statt Uhr und Windows-Fenster auf dem Bildschirm",
+  "nativeSize": [
+   32,
+   32
+  ],
+  "outputSize": [
+   32,
+   32
+  ],
+  "resampling": "none",
+  "provenanceType": "Neuzeichnung für RetroMac im Win-3.1-Raster (Lastenheft 35)",
+  "note": "Kein Windows-3.1-Original; steht für den Main-Eintrag Windows Setup, der den RetroMac-Einrichtungsassistenten öffnet.",
+  "bundleIDs": []
+ },
+ {
+  "appID": "pif-editor",
+  "file": "pifedit.png",
+  "sha256": "96d74f27bbad6d3d3f352803b4c05c3215159911ab7d90facc37756907b368de",
+  "kind": "retromac-drawing",
+  "generated": false,
+  "motif": "Blatt mit Eselsohr, PIF-Schriftzug und Einstellungszeilen",
+  "nativeSize": [
+   32,
+   32
+  ],
+  "outputSize": [
+   32,
+   32
+  ],
+  "resampling": "none",
+  "provenanceType": "Neuzeichnung für RetroMac im Win-3.1-Raster (Lastenheft 35)",
+  "note": "Kein Windows-3.1-Original; der Eintrag ist auf dem Mac deaktiviert.",
+  "bundleIDs": []
  }
 ]
