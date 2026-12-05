@@ -546,7 +546,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             || GEMDesktopController.isActiveTheme
         // Not under VoiceOver: its Screen Curtain leaves every window occluded, so the icon read
         // as missing while the blind tester was using it.
-        guard !AppSettings.shared.dockModeEnabled, !barHides, !NSWorkspace.shared.isVoiceOverEnabled,
+        // Nor in a screenshot run (RETROMAC_ONLY_APPS): the modal alert blocked its quit, and each
+        // next theme started one more copy over it.
+        guard ProcessInfo.processInfo.environment["RETROMAC_ONLY_APPS"] == nil,
+              !AppSettings.shared.dockModeEnabled, !barHides, !NSWorkspace.shared.isVoiceOverEnabled,
               let window = statusItem?.button?.window else { return }
         let onScreen = window.occlusionState.contains(.visible)
             && NSScreen.screens.contains { $0.frame.intersects(window.frame) }

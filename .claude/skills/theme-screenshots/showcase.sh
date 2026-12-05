@@ -9,7 +9,12 @@ THEMES_DIR="$(cd "$SK/../../.." && pwd)/Resources/Themes"
 BIN="${TMPDIR:-/tmp}/retromac-capture"
 [ "$BIN" -nt "$SK/capture.swift" ] || swiftc -O "$SK/capture.swift" -o "$BIN" 2>/dev/null || { echo "capture did not compile"; exit 1; }
 front() { osascript -e 'tell application "System Events" to get name of first process whose frontmost is true' 2>/dev/null; }
-quit_app() { osascript -e 'quit app "RetroMac Dev"' >/dev/null 2>&1; sleep 4; }
+quit_app() {
+  osascript -e 'quit app "RetroMac Dev"' >/dev/null 2>&1; sleep 4
+  # A copy that did not quit (a modal alert holds it) would stack under the next theme's shot.
+  pgrep -f "RetroMac Dev.app/Contents/MacOS/RetroMac$" >/dev/null && { echo "RetroMac Dev did not quit, stopping"; exit 1; }
+  return 0
+}
 manifest() { grep -l "\"id\": \"$1\"" "$THEMES_DIR"/*/theme.json 2>/dev/null | head -1; }
 OLD_THEME=$(defaults read $DOMAIN dockTheme 2>/dev/null); OLD_BOOT=$(defaults read $DOMAIN bootPhaseMode 2>/dev/null)
 TEXTEDIT_RAN=$(pgrep -xq TextEdit && echo 1 || echo 0)
