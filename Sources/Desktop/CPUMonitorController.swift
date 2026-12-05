@@ -27,7 +27,6 @@ final class CPUMonitorController: NSObject, WKScriptMessageHandler, WKNavigation
     /// Rebuild the widget fresh on theme switch (correct chrome, no stale collapsed/zoom state).
     @objc private func themeChanged() { destroy() }
 
-    var isOpen: Bool { panel?.isVisible == true }
     func toggle() {
         if panel?.isVisible == true { close() } else { show() }
     }

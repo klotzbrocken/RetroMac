@@ -13,12 +13,10 @@ struct BeOSMenuItem {
     var kind: Kind
     /// App bundle id — enables the right-click "Set Custom Icon…" context menu.
     var bundleID: String? = nil
-    /// Dimmed and passed over, as R5 showed Show All while nothing was hidden.
-    var enabled = true
 
     static func separator() -> BeOSMenuItem { BeOSMenuItem(title: "", icon: nil, kind: .separator) }
-    static func action(_ title: String, icon: NSImage? = nil, bundleID: String? = nil, enabled: Bool = true, _ run: @escaping () -> Void) -> BeOSMenuItem {
-        BeOSMenuItem(title: title, icon: icon, kind: .action(run), bundleID: bundleID, enabled: enabled)
+    static func action(_ title: String, icon: NSImage? = nil, bundleID: String? = nil, _ run: @escaping () -> Void) -> BeOSMenuItem {
+        BeOSMenuItem(title: title, icon: icon, kind: .action(run), bundleID: bundleID)
     }
     static func submenu(_ title: String, icon: NSImage? = nil, _ items: [BeOSMenuItem]) -> BeOSMenuItem {
         BeOSMenuItem(title: title, icon: icon, kind: .submenu(items))
@@ -47,16 +45,29 @@ final class BeOSMenuController {
 
     var isOpen: Bool { !panels.isEmpty }
 
-    /// `title` is what VoiceOver calls the menu; nothing shows it. The Deskbar sits bottom left,
-    /// so the menu opens above its button, left-aligned with it, first entry on top.
-    func show(_ items: [BeOSMenuItem], title: String = "Menu", above anchor: NSRect) {
+    /// Show the root menu. `openUp` opens above the anchor (deskbar at the bottom),
+    /// `openLeft` makes the root left-aligned to the anchor's right edge (right-side corners).
+    private var openUpState = false
+
+    /// `title` is what VoiceOver calls the menu; nothing shows it.
+    func show(_ items: [BeOSMenuItem], title: String = "Menu", anchor: NSRect, openUp: Bool, openLeft: Bool) {
         dismissAll()
-        let screen = NSScreen.screens.first(where: { $0.frame.intersects(anchor) }) ?? NSScreen.screens.first!
-        let vf = screen.visibleFrame
-        let panel = makePanel(items: items, title: title, level: 0, maxHeight: vf.height - 4)
+        openUpState = openUp
+        // Growing upward (bottom corners) → reverse so the first entry sits nearest the logo.
+        let display = openUp ? Array(items.reversed()) : items
+        let panel = makePanel(items: display, title: title, level: 0, openLeft: openLeft)
         let size = panel.contentSize
-        let x = min(max(anchor.minX, vf.minX + 2), vf.maxX - size.width - 2)
-        let y = max(vf.minY + 2, min(anchor.maxY, vf.maxY - size.height - 2))
+        let screen = NSScreen.screens.first(where: { $0.frame.intersects(anchor) }) ?? NSScreen.main!
+        let vf = screen.visibleFrame
+        // Open BESIDE the Be logo (flyout), not over it: left corners → to the right,
+        // right corners → to the left, flipping if it would run off-screen.
+        var x = openLeft ? (anchor.minX - size.width) : anchor.maxX
+        if x + size.width > vf.maxX - 2 { x = anchor.minX - size.width }
+        if x < vf.minX + 2 { x = anchor.maxX }
+        x = min(max(x, vf.minX + 2), vf.maxX - size.width - 2)
+        // Grow upward from the logo for bottom corners, downward for top corners.
+        var y = openUp ? anchor.minY : (anchor.maxY - size.height)
+        y = max(vf.minY + 2, min(y, vf.maxY - size.height - 2))
         panel.setFrameOrigin(NSPoint(x: x, y: y))
         panel.orderFrontRegardless()
         panels = [panel]
@@ -68,17 +79,20 @@ final class BeOSMenuController {
         })
     }
 
-    /// A submenu opens right of its parent (left if the screen ends), its bottom on the parent row's bottom.
-    fileprivate func openSubmenu(_ items: [BeOSMenuItem], title: String, from parent: BeOSMenuPanel, rowRectInScreen: NSRect, level: Int) {
+    fileprivate func openSubmenu(_ items: [BeOSMenuItem], title: String, from parent: BeOSMenuPanel, rowRectInScreen: NSRect, level: Int, openLeft: Bool) {
+        // Close any deeper panels first.
         while panels.count > level { panels.removeLast().orderOut(nil) }
-        let screen = NSScreen.screens.first(where: { $0.frame.intersects(rowRectInScreen) }) ?? NSScreen.screens.first!
-        let vf = screen.visibleFrame
-        let panel = makePanel(items: items, title: title, level: level, maxHeight: vf.height - 4)
+        let display = openUpState ? Array(items.reversed()) : items
+        let panel = makePanel(items: display, title: title, level: level, openLeft: openLeft)
         let size = panel.contentSize
-        var x = parent.frame.maxX - 2
-        if x + size.width > vf.maxX - 2 { x = parent.frame.minX - size.width + 2 }
-        x = max(x, vf.minX + 2)
-        let y = max(vf.minY + 2, min(rowRectInScreen.minY, vf.maxY - size.height - 2))
+        let screen = NSScreen.screens.first(where: { $0.frame.intersects(rowRectInScreen) }) ?? NSScreen.main!
+        let vf = screen.visibleFrame
+        var x = openLeft ? (parent.frame.minX - size.width + 2) : (parent.frame.maxX - 2)
+        if x + size.width > vf.maxX - 2 { x = parent.frame.minX - size.width + 2 }   // flip
+        if x < vf.minX + 2 { x = parent.frame.maxX - 2 }
+        // Grow upward (reversed) → bottom-align the submenu with the parent row; else top-align.
+        var y = openUpState ? rowRectInScreen.minY : (rowRectInScreen.maxY - size.height)
+        y = max(vf.minY + 2, min(y, vf.maxY - size.height - 2))
         panel.setFrameOrigin(NSPoint(x: x, y: y))
         panel.orderFrontRegardless()
         panels.append(panel)
@@ -98,9 +112,8 @@ final class BeOSMenuController {
         if wasOpen { let cb = onDismiss; onDismiss = nil; cb?() }
     }
 
-    private func makePanel(items: [BeOSMenuItem], title: String, level: Int, maxHeight: CGFloat) -> BeOSMenuPanel {
-        let view = BeOSMenuView(items: items, level: level, controller: self)
-        view.maxHeight = maxHeight
+    private func makePanel(items: [BeOSMenuItem], title: String, level: Int, openLeft: Bool) -> BeOSMenuPanel {
+        let view = BeOSMenuView(items: items, level: level, openLeft: openLeft, controller: self)
         let panel = BeOSMenuPanel(contentRect: NSRect(origin: .zero, size: view.intrinsicSize),
                                   styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = NSWindow.Level(rawValue: 26)
@@ -139,19 +152,16 @@ final class BeOSMenuPanel: NSPanel {
 private final class BeOSMenuView: NSView {
     private let items: [BeOSMenuItem]
     private let level: Int
+    private let openLeft: Bool
     private weak var controller: BeOSMenuController?
     weak var ownerPanel: BeOSMenuPanel?
     private var hovered = -1
     private var trackingArea: NSTrackingArea?
-    /// Taller than the screen's work area: the menu stops there and scrolls (wheel, or the keyboard highlight).
-    var maxHeight: CGFloat = .greatestFiniteMagnitude
-    private var scroll: CGFloat = 0
-    private var contentHeight: CGFloat { pad * 2 + items.reduce(0) { $0 + (isSeparator($1) ? 6 : rowH) } }
 
     private let rowH = BeOSMenuController.rowHeight
     private let pad: CGFloat = 2
     private let face = NSColor(calibratedWhite: 0.855, alpha: 1)
-    private let hi   = NSColor(calibratedWhite: 0.60, alpha: 1)   // R5 marks the entry in a darker grey
+    private let hi   = NSColor(calibratedRed: 0.27, green: 0.45, blue: 0.78, alpha: 1)   // BeOS-blue selection
     private let light = NSColor(calibratedWhite: 1.0, alpha: 1)
     private let dark  = NSColor(calibratedWhite: 0.45, alpha: 1)
 
@@ -162,11 +172,12 @@ private final class BeOSMenuView: NSView {
             let w = it.title.size(withAttributes: [.font: font]).width
             maxW = max(maxW, w + 64)
         }
-        return NSSize(width: min(max(maxW, 180), 320), height: min(contentHeight, maxHeight))
+        let h = pad * 2 + items.reduce(0) { $0 + (isSeparator($1) ? 6 : rowH) }
+        return NSSize(width: min(max(maxW, 180), 320), height: h)
     }
 
-    init(items: [BeOSMenuItem], level: Int, controller: BeOSMenuController) {
-        self.items = items; self.level = level; self.controller = controller
+    init(items: [BeOSMenuItem], level: Int, openLeft: Bool, controller: BeOSMenuController) {
+        self.items = items; self.level = level; self.openLeft = openLeft; self.controller = controller
         super.init(frame: NSRect(origin: .zero, size: NSSize(width: 200, height: 200)))
     }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
@@ -174,17 +185,15 @@ private final class BeOSMenuView: NSView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     private func isSeparator(_ it: BeOSMenuItem) -> Bool { if case .separator = it.kind { return true }; return false }
-    private func isChoosable(_ i: Int) -> Bool { !isSeparator(items[i]) && items[i].enabled }
 
     private func rowRect(_ i: Int) -> NSRect {
-        var y = pad - scroll
+        var y = pad
         for j in 0..<i { y += isSeparator(items[j]) ? 6 : rowH }
         let h = isSeparator(items[i]) ? 6 : rowH
         return NSRect(x: pad, y: y, width: bounds.width - pad * 2, height: h)
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        NSGraphicsContext.current?.imageInterpolation = .none   // the 16-px menu pictures stay pixels
         face.setFill(); bounds.fill()
         // Outer chiselled border.
         light.setFill()
@@ -204,7 +213,7 @@ private final class BeOSMenuView: NSView {
             }
             let selected = i == hovered
             if selected { hi.setFill(); r.insetBy(dx: 1, dy: 0).fill() }
-            let textColor = it.enabled ? NSColor(calibratedWhite: 0.08, alpha: 1) : NSColor(calibratedWhite: 0.61, alpha: 1)
+            let textColor = selected ? NSColor.white : NSColor(calibratedWhite: 0.08, alpha: 1)
             if let icon = it.icon {
                 icon.draw(in: NSRect(x: r.minX + 5, y: r.midY - 9, width: 18, height: 18),
                           from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
@@ -212,12 +221,11 @@ private final class BeOSMenuView: NSView {
             let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: textColor]
             let ts = it.title.size(withAttributes: attrs)
             it.title.draw(at: NSPoint(x: r.minX + 28, y: r.midY - ts.height / 2), withAttributes: attrs)
-            if case .submenu = it.kind {   // R5's triangle: hollow, filled black once its entry is marked
-                let ax = r.maxX - 14, ay = r.midY
+            if case .submenu = it.kind {   // right-pointing triangle
+                let ax = r.maxX - 12, ay = r.midY
                 let p = NSBezierPath()
-                p.move(to: NSPoint(x: ax, y: ay - 5)); p.line(to: NSPoint(x: ax + 8, y: ay)); p.line(to: NSPoint(x: ax, y: ay + 5)); p.close()
-                if selected { NSColor.black.setFill(); p.fill() }
-                else { NSColor(calibratedWhite: 0.96, alpha: 1).setFill(); p.fill(); NSColor(calibratedWhite: 0.45, alpha: 1).setStroke(); p.lineWidth = 1; p.stroke() }
+                p.move(to: NSPoint(x: ax, y: ay - 4)); p.line(to: NSPoint(x: ax + 6, y: ay)); p.line(to: NSPoint(x: ax, y: ay + 4)); p.close()
+                (selected ? NSColor.white : NSColor.black).setFill(); p.fill()
             }
         }
     }
@@ -233,7 +241,7 @@ private final class BeOSMenuView: NSView {
         let p = convert(event.locationInWindow, from: nil)
         let old = hovered
         hovered = -1
-        for i in items.indices where isChoosable(i) && rowRect(i).contains(p) { hovered = i }
+        for i in items.indices where !isSeparator(items[i]) && rowRect(i).contains(p) { hovered = i }
         if old != hovered {
             needsDisplay = true
             controller?.closeDeeperThan(level)
@@ -259,23 +267,7 @@ private final class BeOSMenuView: NSView {
         if let i = items.indices.first(where: { rowRect($0).contains(p) }) { choose(i) }
     }
 
-    override func scrollWheel(with event: NSEvent) {
-        let limit = max(0, contentHeight - bounds.height)
-        guard limit > 0 else { return }
-        scroll = min(max(scroll - event.scrollingDeltaY, 0), limit)
-        controller?.closeDeeperThan(level)
-        needsDisplay = true
-    }
-
-    /// Brings row `i` into the part of a scrolling menu that shows.
-    private func reveal(_ i: Int) {
-        let r = rowRect(i)
-        if r.minY < pad { scroll += r.minY - pad }
-        else if r.maxY > bounds.height - pad { scroll += r.maxY - (bounds.height - pad) }
-    }
-
     private func choose(_ i: Int) {
-        guard items[i].enabled else { return }
         switch items[i].kind {
         case .action(let run): controller?.dismissAll(); run()
         case .submenu(let sub): openChild(sub, rowIndex: i)
@@ -304,7 +296,7 @@ private final class BeOSMenuView: NSView {
         // row rect → screen coords
         let inWindow = convert(rr, to: nil)
         let inScreen = panel.convertToScreen(inWindow)
-        controller?.openSubmenu(sub, title: items[rowIndex].title, from: panel, rowRectInScreen: inScreen, level: level + 1)
+        controller?.openSubmenu(sub, title: items[rowIndex].title, from: panel, rowRectInScreen: inScreen, level: level + 1, openLeft: openLeft)
     }
 }
 
@@ -312,14 +304,13 @@ extension BeOSMenuView: KeyMenuLevel {
     var keyRows: [KeyMenuRow] {
         items.map { it in
             if case .submenu = it.kind { return KeyMenuRow(label: it.title, submenu: true) }
-            return KeyMenuRow(label: it.title, selectable: !isSeparator(it) && it.enabled)
+            return KeyMenuRow(label: it.title, selectable: !isSeparator(it))
         }
     }
     var keyHighlight: Int? { hovered >= 0 ? hovered : nil }
     func setKeyHighlight(_ i: Int) {
         controller?.closeDeeperThan(level)
         hovered = i
-        reveal(i)
         needsDisplay = true
     }
     func activateKeyRow(_ i: Int) { choose(i) }

@@ -78,8 +78,6 @@ final class DesktopIconsController {
         var entries = ThemeManager.shared.activeTheme?.config.desktopIcons ?? []
         // "{user}": the account's short name, as Rhapsody labelled the home folder.
         for i in entries.indices where entries[i].name == "{user}" { entries[i].name = NSUserName() }
-        // "{bootvolume}": the startup disk's own name, as BeOS labelled its boot volume.
-        for i in entries.indices where entries[i].name == "{bootvolume}" { entries[i].name = FileManager.default.displayName(atPath: "/") }
         // Johnny Castaway, once installed from RetroHub, on the desktops of the Windows he ran on.
         if !entries.isEmpty, var e = JohnnyCastaway.desktopEntry(themeID: ThemeManager.shared.activeTheme?.config.id) {
             e.gridX = 0

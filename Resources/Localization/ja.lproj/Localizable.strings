@@ -1284,7 +1284,13 @@
 "Medium is one and a half times the strip of a 1× screen, in step with the desktop icons and the menus." = "「中」は1×画面のバーの1.5倍で、デスクトップアイコンやメニューと揃います。";
 "Small" = "小";
 "Large" = "大";
-"The Deskbar in the bottom-left corner, or a regular dock along the bottom." = "左下隅のDeskbarか、画面下に沿った通常のDock。";
+"The Deskbar in a corner, or a regular dock along the bottom." = "隅のDeskbarか、画面下に沿った通常のDock。";
+"Deskbar corner" = "Deskbarの位置";
+"Bottom left" = "左下";
+"Bottom right" = "右下";
+"Top left" = "左上";
+"Top right" = "右上";
+"Show %@" = "%@を表示";
 "Badges on icons" = "アイコンのバッジ";
 "Unread counts and other numbers, as this system showed them: Mac OS X 10.0 only on Mail, 10.5 and later on every app, Windows 7 as an overlay on the taskbar button. Needs Accessibility." = "未読数などの数字を、このシステムと同じ形で表示します。Mac OS X 10.0ではMailだけ、10.5以降はすべてのアプリケーション、Windows 7ではタスクバーのボタンに重ねて表示します。アクセシビリティが必要です。";
 "Show Downloads folder" = "ダウンロードフォルダを表示";
