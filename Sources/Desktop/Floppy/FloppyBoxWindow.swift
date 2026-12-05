@@ -26,8 +26,7 @@ final class FloppyBoxWindow {
 
 private func bytes(_ n: Int64) -> String { ByteCountFormatter.string(fromByteCount: n, countStyle: .file) }
 
-/// The front of a 3.5" drive: slot, LED, eject key. The slot shows a disk's edge and the LED is
-/// green while one is in.
+/// The front of a 3.5" drive: slot and eject key. The slot shows a disk's edge while one is in.
 private struct DriveFace: View {
     var loaded: Bool
     var dimmed: Bool
@@ -40,8 +39,6 @@ private struct DriveFace: View {
             if loaded {
                 RoundedRectangle(cornerRadius: 1).fill(Color.rmTextSecondary).frame(width: 124, height: 6).offset(x: 22, y: 23)
             }
-            RoundedRectangle(cornerRadius: 1).fill(loaded ? Color.rmAccent : Color.rmBorderStrong)
-                .frame(width: 12, height: 6).offset(x: 16, y: 52)
             RoundedRectangle(cornerRadius: 2).fill(Color.rmBorder)
                 .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(Color.rmBorderStrong, lineWidth: 1))
                 .frame(width: 26, height: 14).offset(x: 126, y: 48)
@@ -164,11 +161,11 @@ private struct FloppyBoxView: View {
                 } else if let d = inserted {
                     HStack(spacing: 8) {
                         Text(d.label).font(.system(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.middle)
-                        RMChip(text: "In the drive", tone: .on)
+                        RMChip(text: "In the drive", tone: .on, showDot: false)
                     }
                     UsageBar(usage: used(d), tint: .rmAccent, height: 6)
                     Text(String(format: L("%@ used, %@ free"), bytes(used(d).used), bytes(used(d).free)))
-                        .font(.rmMono(size: 11)).foregroundColor(.rmTextSecondary)
+                        .font(.rmSecondary).foregroundColor(.rmTextSecondary)
                     hint(letter.map { String(format: L("It is drive %@: on this theme's computer."), $0) }
                          ?? L("It sits on the desktop, under the hard disk."))
                 } else {
@@ -237,11 +234,11 @@ private struct FloppyBoxView: View {
             VStack(spacing: 8) {
                 DiskArt(label: d.label, faded: isIn)
                 if isIn {
-                    RMChip(text: "In the drive", tone: .on)
+                    RMChip(text: "In the drive", tone: .on, showDot: false)
                 } else {
                     VStack(spacing: 4) {
                         UsageBar(usage: used(d), tint: .rmTextSecondary, height: 4)
-                        Text(free(d)).font(.rmMono(size: 10.5)).foregroundColor(.rmTextSecondary)
+                        Text(free(d)).font(.rmCaption).foregroundColor(.rmTextSecondary)
                     }
                 }
             }
@@ -274,7 +271,7 @@ private struct FloppyBoxView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(d.label).font(.system(size: 13, weight: .semibold)).foregroundColor(.rmTextPrimary)
                         .lineLimit(1).truncationMode(.middle)
-                    Text(isIn ? L("In the drive") : free(d)).font(.rmMono(size: 11)).foregroundColor(.rmTextSecondary)
+                    Text(isIn ? L("In the drive") : free(d)).font(.rmSecondary).foregroundColor(.rmTextSecondary)
                 }
             } else {
                 hint(L("Select a disk to insert, rename, copy or delete it."))
