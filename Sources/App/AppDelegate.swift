@@ -297,10 +297,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if ProcessInfo.processInfo.environment["RETROMAC_OPEN_START_MENU"] != nil {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 2 + qaDelay) { ThemeLauncher.open() }
                 }
+                // QA: the open BeOS menu's entry of that name opens its submenu (Applications, an app's windows).
+                if let entry = ProcessInfo.processInfo.environment["RETROMAC_OPEN_SUBMENU"] {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 4 + qaDelay) { BeOSMenuController.shared.openSubmenu(named: entry) }
+                }
                 if ProcessInfo.processInfo.environment["RETROMAC_OPEN_TASK_OVERFLOW"] != nil {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 3 + qaDelay) {
                         // Warp has no overflow: its Window List holds every window.
-                        if let warp = WarpCenterController.shared.view { warp.open(.windowList) } else { DockController.shared.openTaskOverflow() }
+                        if let warp = WarpCenterController.shared.view { warp.open(.windowList) } else if BeOSDeskbarController.shared.openAppList() {} else { DockController.shared.openTaskOverflow() }
                     }
                 }
                 // QA for screenshot sets: the theme's Read Me, and the pointer resting on dock item N.

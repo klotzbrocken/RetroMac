@@ -67,7 +67,37 @@
       "type": "folder",
       "path": "/",
       "gridX": 0,
+      "gridY": 0
+    },
+    {
+      "name": "home",
+      "icon": "home.png",
+      "type": "folder",
+      "path": "~",
+      "gridX": 1,
+      "gridY": 0
+    },
+    {
+      "name": "Trash",
+      "icon": "trash.png",
+      "iconFull": "trash_full.png",
+      "type": "trash",
+      "gridX": 2,
+      "gridY": 0
+    },
+    {
+      "name": "Clock",
+      "icon": "clock.png",
+      "type": "clock",
+      "gridX": 0,
       "gridY": 1
+    },
+    {
+      "name": "Pulse",
+      "icon": "pulse.png",
+      "type": "cpumonitor",
+      "gridX": 0,
+      "gridY": 2
     },
     {
       "name": "Applications",
@@ -77,50 +107,41 @@
       "gridY": 3
     },
     {
-      "name": "Trash",
-      "icon": "trash.png",
-      "iconFull": "trash_full.png",
-      "type": "trash",
+      "name": "TV",
+      "icon": "beos_tv.png",
+      "type": "tvfolder",
       "gridX": 0,
-      "gridY": 5
+      "gridY": 4
     },
     {
       "name": "Notepad",
       "icon": "notes.png",
       "type": "notepad",
       "gridX": 0,
-      "gridY": 6
-    },
-    {
-      "name": "CPU",
-      "icon": "cpu.png",
-      "type": "cpumonitor",
-      "gridX": 0,
-      "gridY": 7
-    },
-    {
-      "name": "TV",
-      "icon": "beos_tv.png",
-      "type": "tvfolder",
-      "gridX": 0,
-      "gridY": 0
-    },
-    {
-      "name": "Clock",
-      "icon": "calendar.png",
-      "type": "clock",
-      "gridX": 0,
-      "gridY": 2
+      "gridY": 5
     }
   ],
+  "desktopIconsSide": "left",
   "fallbackIcon": "generic.png",
   "defaultPreset": "lcd-retro-lite",
   "iconMappings": {
+    "com.anthropic.claudefordesktop": "beos_claude.png",
+    "com.openai.codex": "beos_chatgpt.png",
+    "com.openai.chat": "beos_chatgpt.png",
+    "com.apple.iWork.Numbers": "beos_numbers.png",
+    "com.apple.iWork.Pages": "beos_pages.png",
+    "com.apple.iWork.Keynote": "beos_keynote.png",
+    "com.microsoft.onenote.mac": "beos_onenote.png",
+    "com.microsoft.Outlook": "beos_outlook.png",
+    "com.microsoft.Powerpoint": "beos_powerpoint.png",
+    "com.microsoft.Excel": "beos_excel.png",
+    "com.microsoft.Word": "beos_word.png",
+    "com.microsoft.m365copilot": "beos_m365.png",
     "com.apple.finder": "finder.png",
     "com.apple.Safari": "safari.png",
     "com.apple.mail": "mail.png",
     "com.apple.Photos": "photos.png",
-    "com.apple.MobileSMS": "messages.png",
+    "com.apple.MobileSMS": "beos_messages.png",
     "com.apple.Notes": "notes.png",
     "com.apple.iCal": "calendar.png",
     "com.apple.systempreferences": "settings.png",
@@ -151,7 +172,7 @@
     "com.apple.Preview": "eyeball.png",
     "com.apple.AppStore": "studiodisplay.png",
     "com.apple.FaceTime": "codycam.png",
-    "com.apple.reminders": "menu.png",
+    "com.apple.reminders": "beos_reminders.png",
     "org.videolan.vlc": "video.png",
     "com.apple.dt.Xcode": "blocks.png",
     "com.adobe.Photoshop": "paint.png",

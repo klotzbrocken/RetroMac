@@ -354,7 +354,7 @@ struct DockSettingsTab: View {
                 }
                 if selectedThemeConfig?.name == "BeOS" {
                     RMRow(label: "Dock style",
-                          hint: "The Deskbar in a corner, or a regular dock along the bottom.",
+                          hint: "The Deskbar in the bottom-left corner, or a regular dock along the bottom.",
                           stacked: true) {
                         Picker("", selection: $settings.beosUseDock) {
                             Text("Deskbar").tag(false)
@@ -362,32 +362,6 @@ struct DockSettingsTab: View {
                         }
                         .pickerStyle(.segmented).labelsHidden()
                         .onChange(of: settings.beosUseDock) { _, _ in reapplySelectedTheme() }
-                    }
-                }
-                if selectedThemeConfig?.isDeskbar == true {
-                    RMRow(label: "Deskbar corner") {
-                        Picker("", selection: $settings.deskbarCorner) {
-                            Text("Bottom left").tag("bottomLeft")
-                            Text("Bottom right").tag("bottomRight")
-                            Text("Top left").tag("topLeft")
-                            Text("Top right").tag("topRight")
-                        }
-                        .labelsHidden().frame(width: 160)
-                    }
-                    ForEach(BeOSDeskbarView.availableShortcuts.indices, id: \.self) { i in
-                        let sc = BeOSDeskbarView.availableShortcuts[i]
-                        RMRow(label: String(format: L("Show %@"), sc.label)) {
-                            Toggle("", isOn: Binding(
-                                get: { settings.deskbarShortcuts.contains(sc.bundleID) },
-                                set: { on in
-                                    var list = settings.deskbarShortcuts
-                                    if on { if !list.contains(sc.bundleID) { list.append(sc.bundleID) } }
-                                    else { list.removeAll { $0 == sc.bundleID } }
-                                    settings.deskbarShortcuts = list
-                                }
-                            ))
-                            .toggleStyle(.switch).tint(.rmAccent)
-                        }
                     }
                 }
                 if DockBadges.style(forThemeID: selectedThemeConfig?.id) != nil {

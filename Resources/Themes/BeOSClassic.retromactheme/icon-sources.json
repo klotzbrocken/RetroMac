@@ -198,6 +198,111 @@
    "bundleIDs": [
     "com.apple.archiveutility"
    ]
+  },
+  {
+   "file": "beos_m365.png",
+   "mini": "mini/beos_m365.png",
+   "derived": "Modern app in the BeOS style (Lastenheft 33), not an R5 original; motif: library.png",
+   "bundleIDs": [
+    "com.microsoft.m365copilot"
+   ]
+  },
+  {
+   "file": "beos_word.png",
+   "mini": "mini/beos_word.png",
+   "derived": "Modern app in the BeOS style (Lastenheft 33), not an R5 original; motif: drawn for RetroMac: typewriter",
+   "bundleIDs": [
+    "com.microsoft.Word"
+   ]
+  },
+  {
+   "file": "beos_excel.png",
+   "mini": "mini/beos_excel.png",
+   "derived": "Modern app in the BeOS style (Lastenheft 33), not an R5 original; motif: drawn for RetroMac: spreadsheet with check mark",
+   "bundleIDs": [
+    "com.microsoft.Excel"
+   ]
+  },
+  {
+   "file": "beos_powerpoint.png",
+   "mini": "mini/beos_powerpoint.png",
+   "derived": "Modern app in the BeOS style (Lastenheft 33), not an R5 original; motif: drawn for RetroMac: slide projector",
+   "bundleIDs": [
+    "com.microsoft.Powerpoint"
+   ]
+  },
+  {
+   "file": "beos_outlook.png",
+   "mini": "mini/beos_outlook.png",
+   "derived": "Modern app in the BeOS style (Lastenheft 33), not an R5 original; motif: mail.png",
+   "bundleIDs": [
+    "com.microsoft.Outlook"
+   ]
+  },
+  {
+   "file": "beos_onenote.png",
+   "mini": "mini/beos_onenote.png",
+   "derived": "Modern app in the BeOS style (Lastenheft 33), not an R5 original; motif: notes.png",
+   "bundleIDs": [
+    "com.microsoft.onenote.mac"
+   ]
+  },
+  {
+   "file": "beos_keynote.png",
+   "mini": "mini/beos_keynote.png",
+   "derived": "Modern app in the BeOS style (Lastenheft 33), not an R5 original; motif: drawn for RetroMac: lectern",
+   "bundleIDs": [
+    "com.apple.iWork.Keynote"
+   ]
+  },
+  {
+   "file": "beos_pages.png",
+   "mini": "mini/beos_pages.png",
+   "derived": "Modern app in the BeOS style (Lastenheft 33), not an R5 original; motif: write.png",
+   "bundleIDs": [
+    "com.apple.iWork.Pages"
+   ]
+  },
+  {
+   "file": "beos_numbers.png",
+   "mini": "mini/beos_numbers.png",
+   "derived": "Modern app in the BeOS style (Lastenheft 33), not an R5 original; motif: drawn for RetroMac: bar chart",
+   "bundleIDs": [
+    "com.apple.iWork.Numbers"
+   ]
+  },
+  {
+   "file": "beos_reminders.png",
+   "mini": "mini/beos_reminders.png",
+   "derived": "Modern app in the BeOS style (Lastenheft 33), not an R5 original; motif: menu.png",
+   "bundleIDs": [
+    "com.apple.reminders"
+   ]
+  },
+  {
+   "file": "beos_messages.png",
+   "mini": "mini/beos_messages.png",
+   "derived": "Modern app in the BeOS style (Lastenheft 33), not an R5 original; motif: messages.png",
+   "bundleIDs": [
+    "com.apple.MobileSMS"
+   ]
+  },
+  {
+   "file": "beos_chatgpt.png",
+   "mini": "mini/beos_chatgpt.png",
+   "derived": "Modern app in the BeOS style (Lastenheft 33), not an R5 original; motif: drawn for RetroMac: speech bubbles",
+   "bundleIDs": [
+    "com.openai.chat",
+    "com.openai.codex"
+   ]
+  },
+  {
+   "file": "beos_claude.png",
+   "mini": "mini/beos_claude.png",
+   "derived": "Modern app in the BeOS style (Lastenheft 33), not an R5 original; motif: drawn for RetroMac: open book with bookmark ribbon",
+   "bundleIDs": [
+    "com.anthropic.claudefordesktop"
+   ]
   }
  ]
 }

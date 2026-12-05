@@ -37,6 +37,7 @@ final class ClockWidgetController: NSObject, WKScriptMessageHandler, WKNavigatio
         set { UserDefaults.standard.set(newValue, forKey: "clockWidgetHidden") }
     }
 
+    var isOpen: Bool { panel?.isVisible == true }
     func toggle() { if panel?.isVisible == true { close() } else { userShow() } }
 
     /// Explicit user open (deskbar/taskbar/desktop shortcut) — clears the closed flag.
