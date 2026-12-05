@@ -146,6 +146,7 @@ final class TitleBarOverlayController {
         case "macos9":      return .platinum
         case "win31":       return .win31
         case "cde":         return .cde        // Solaris 8
+        case "irix":        return .cde        // IRIX 6.5's 4Dwm: dtwm's Motif layout in Indigo Magic grey
         case "photon":      return .photon     // QNX 6.2.1
         case "kde":         return .kde        // KDE 1.0
         case "os2":         return .os2        // OS/2 Warp 4
@@ -2718,9 +2719,12 @@ final class TitleBarOverlayView: NSView {
     }
 
     private func drawCDE(_ b: NSRect) {
-        let face = NSColor.fromHex(isFront ? "#B54A7B" : "#ADB5C6")
-        let light = NSColor.fromHex(isFront ? "#DEADC6" : "#DEDEE7")
-        let dark = NSColor.fromHex(isFront ? "#522139" : "#5A636B")
+        // IRIX's 4Dwm wears the same boxes in the template's greys, its title left in Helvetica
+        // oblique; the window in front has the light bar and dark lettering (Lastenheft 34).
+        let irix = RetroFrameTheme.key() == "irix"
+        let face = NSColor.fromHex(irix ? (isFront ? "#BEBEB9" : "#9E9E9A") : (isFront ? "#B54A7B" : "#ADB5C6"))
+        let light = NSColor.fromHex(irix ? (isFront ? "#F5F5EC" : "#C8C8C2") : (isFront ? "#DEADC6" : "#DEDEE7"))
+        let dark = NSColor.fromHex(irix ? "#454548" : (isFront ? "#522139" : "#5A636B"))
         face.setFill(); b.fill()
         dark.setFill(); NSRect(x: 0, y: 0, width: b.width, height: 1).fill()   // the frame's inner edge
         func raised(_ r: NSRect, pressed: Bool = false) {
@@ -2745,6 +2749,11 @@ final class TitleBarOverlayView: NSView {
         let right = (buttonRects.first { $0.0 == .minimize }?.1.minX ?? b.width)
         let title = NSRect(x: left, y: bar.minY, width: max(0, right - left), height: bar.height)
         raised(title)
+        if irix {
+            SGIChrome.drawText(self.title, in: title.insetBy(dx: 8, dy: 0), font: SGIChrome.font(14),
+                               color: isFront ? SGIChrome.text : NSColor.fromHex("#4E4E4C"))
+            return
+        }
         drawCentredTitle(in: title, font: font, color: isFront ? .white : .black)
     }
 

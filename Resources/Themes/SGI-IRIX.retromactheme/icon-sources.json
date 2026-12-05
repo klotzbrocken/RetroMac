@@ -3,11 +3,103 @@
  "sources": [
   "https://www.tcl3d.org/poPkgs/ftiIcons/ftiIcons.html"
  ],
- "note": "Cut out of the rendering's grey backdrop and scaled to 64 px. The other icons of this theme predate Lastenheft 34. Not taken: netscape.fti (Netscape's logo); Web uses the URL file's globe instead.",
+ "note": "The rendering's light outer edge cut off, its grey square kept as the object's backdrop, scaled to 128 px. The pairing of motifs to today's apps follows Lastenheft 34's asset table (the catalog template). Calculator, Calendar, Colors, Desktop, Disk, Display, File Manager (old), Fonts, Media and Paint predate Lastenheft 34. Not taken: netscape.fti (Netscape's logo); Web uses the URL file's globe instead. Redistribution rights of the renderings are still open.",
  "icons": [
-  { "file": "mail.png", "sourceFile": "MailExecutable.fti.png" },
-  { "file": "web.png", "sourceFile": "NetscapeURL.fti.png" },
-  { "file": "console.png", "sourceFile": "TransferDev.shell.fti.png" },
-  { "file": "dumpster.png", "sourceFile": "Dumpster.closed.fti.png" }
+  {
+   "file": "iconbook.png",
+   "sourceFile": "iconbook.fti.png"
+  },
+  {
+   "file": "jot.png",
+   "sourceFile": "jotExecutable.fti.png"
+  },
+  {
+   "file": "xcalc.png",
+   "sourceFile": "xcalc.fti.png"
+  },
+  {
+   "file": "showcase.png",
+   "sourceFile": "ShowCase.doc.fti.png"
+  },
+  {
+   "file": "mail.png",
+   "sourceFile": "MailExecutable.fti.png"
+  },
+  {
+   "file": "annotator.png",
+   "sourceFile": "annotator.closed.fti.png"
+  },
+  {
+   "file": "flip.png",
+   "sourceFile": "Flip.fti.png"
+  },
+  {
+   "file": "nedit.png",
+   "sourceFile": "nedit.exec.closed.fti.png"
+  },
+  {
+   "file": "demograph.png",
+   "sourceFile": "demograph.fti.png"
+  },
+  {
+   "file": "task.png",
+   "sourceFile": "task.fti.png"
+  },
+  {
+   "file": "sgimeeting.png",
+   "sourceFile": "sgimeeting.fti.png"
+  },
+  {
+   "file": "infosearch.png",
+   "sourceFile": "infosearch.closed.fti.png"
+  },
+  {
+   "file": "insightbook.png",
+   "sourceFile": "insightbook.closed.fti.png"
+  },
+  {
+   "file": "web.png",
+   "sourceFile": "NetscapeURL.fti.png"
+  },
+  {
+   "file": "console.png",
+   "sourceFile": "TransferDev.shell.fti.png"
+  },
+  {
+   "file": "dumpster.png",
+   "sourceFile": "Dumpster.closed.fti.png"
+  },
+  {
+   "file": "dumpster_full.png",
+   "sourceFile": "Dumpster.open.fti.png"
+  },
+  {
+   "file": "home.png",
+   "sourceFile": "generic.folder.closed.fti.png"
+  },
+  {
+   "file": "systemdisk.png",
+   "sourceFile": "Disks.RawDisk.fti.png"
+  },
+  {
+   "file": "clock.png",
+   "sourceFile": "Clock.fti.png"
+  },
+  {
+   "file": "cpu.png",
+   "sourceFile": "Confidence.monitor.fti.png"
+  },
+  {
+   "file": "iconview.png",
+   "sourceFile": "IconView.fti.png"
+  },
+  {
+   "file": "search.png",
+   "sourceFile": "infosearch.open.fti.png"
+  },
+  {
+   "file": "cdrom.png",
+   "sourceFile": "Disks.RawCDRom.fti.png"
+  }
  ]
 }

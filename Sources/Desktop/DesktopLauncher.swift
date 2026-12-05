@@ -88,6 +88,9 @@ enum DesktopLauncher {
             // Windows 95 CD-ROM "Fun Stuff" explorer (videos, wallpapers, Hover game).
             AppFolderController.funStuff.show()
 
+        case "search":
+            NSWorkspace.shared.showSearchResults(forQueryString: "")   // a Finder search window
+
         case "cpumonitor":
             CPUMonitorController.shared.show()
 

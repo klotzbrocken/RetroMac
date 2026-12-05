@@ -12,7 +12,7 @@
   },
   "experienceLevel": "partial",
   "chrome": {
-    "style": "default"
+    "style": "irix"
   },
   "name": "SGI IRIX",
   "version": "1.0",
@@ -89,96 +89,108 @@
   "fallbackIcon": "desktop.png",
   "defaultPreset": "lcd-sharp-lite",
   "hideMenuBarDefault": true,
-  "iconMappings": {},
+  "iconMappings": {
+    "com.microsoft.m365copilot": "iconbook.png",
+    "com.microsoft.Word": "jot.png",
+    "com.microsoft.Excel": "xcalc.png",
+    "com.microsoft.Powerpoint": "showcase.png",
+    "com.microsoft.Outlook": "mail.png",
+    "com.microsoft.onenote.mac": "annotator.png",
+    "com.apple.iWork.Keynote": "flip.png",
+    "com.apple.iWork.Pages": "nedit.png",
+    "com.apple.iWork.Numbers": "demograph.png",
+    "com.apple.reminders": "task.png",
+    "com.apple.MobileSMS": "sgimeeting.png",
+    "com.openai.chat": "infosearch.png",
+    "com.anthropic.claudefordesktop": "insightbook.png",
+    "com.apple.mail": "mail.png",
+    "com.apple.Safari": "web.png",
+    "com.apple.Terminal": "console.png",
+    "com.apple.ActivityMonitor": "cpu.png",
+    "com.apple.calculator": "calc.png",
+    "com.apple.clock": "clock.png",
+    "com.apple.iCal": "calendar.png",
+    "com.apple.FontBook": "fonts.png",
+    "com.apple.DiskUtility": "disk.png",
+    "com.apple.finder": "iconview.png"
+  },
   "sgiDesktop": {
     "toolchest": [
       {
         "title": "Desktop",
         "submenu": [
           {
-            "title": "Icon Catalog"
-          },
-          {
-            "title": "File Manager",
+            "title": "Home Directory",
             "item": {
-              "name": "File Manager",
-              "icon": "filemanager.png",
+              "name": "Home",
+              "icon": "home.png",
               "type": "folder",
-              "path": "/"
+              "path": "~"
             }
           },
           {
-            "title": "Console",
+            "title": "Open Unix Shell",
             "item": {
               "name": "Console",
               "icon": "console.png",
               "type": "app",
               "bundleID": "com.apple.Terminal"
             }
+          },
+          {
+            "title": "Desks Overview",
+            "item": {
+              "name": "Desks Overview",
+              "icon": "desktop.png",
+              "type": "app",
+              "bundleID": "com.apple.exposelauncher"
+            }
+          },
+          {
+            "title": "Customize",
+            "item": {
+              "name": "Customize",
+              "icon": "desktop.png",
+              "type": "url",
+              "url": "x-apple.systempreferences:com.apple.Wallpaper-Settings.extension"
+            }
           }
         ]
+      },
+      {
+        "title": "Selected",
+        "role": "selected"
       },
       {
         "title": "Find",
         "submenu": [
           {
-            "title": "Find Files",
-            "item": {
-              "name": "Find",
-              "icon": "filemanager.png",
-              "type": "folder",
-              "path": "~"
-            }
-          }
-        ]
-      },
-      {
-        "title": "Applications",
-        "submenu": [
-          {
-            "title": "Calculator",
-            "item": {
-              "name": "Calculator",
-              "icon": "calc.png",
-              "type": "app",
-              "bundleID": "com.apple.calculator"
-            }
+            "title": "File QuickFind",
+            "role": "search"
           },
           {
-            "title": "Clock",
-            "item": {
-              "name": "Clock",
-              "icon": "clock.png",
-              "type": "app",
-              "bundleID": "com.apple.clock"
-            }
+            "title": "Search For Files",
+            "role": "search"
           },
           {
-            "title": "Web",
-            "item": {
-              "name": "Web",
-              "icon": "web.png",
-              "type": "app",
-              "bundleID": "com.apple.Safari"
-            }
+            "title": "Icon Catalog",
+            "role": "catalog"
           },
           {
-            "title": "Mail",
-            "item": {
-              "name": "Mail",
-              "icon": "mail.png",
-              "type": "app",
-              "bundleID": "com.apple.mail"
-            }
+            "title": "Applications",
+            "role": "catalog:0"
           },
           {
-            "title": "Media",
-            "item": {
-              "name": "Media",
-              "icon": "media.png",
-              "type": "app",
-              "bundleID": "com.apple.Music"
-            }
+            "title": "Collaboration",
+            "role": "catalog:1"
+          },
+          {
+            "title": "Control Panels",
+            "role": "catalog:2"
+          },
+          {
+            "title": "Desktop Tools",
+            "role": "catalog:3"
           }
         ]
       },
@@ -202,6 +214,23 @@
               "type": "app",
               "bundleID": "com.apple.DiskUtility"
             }
+          },
+          {
+            "title": "System Activity",
+            "item": {
+              "name": "System Activity",
+              "icon": "cpu.png",
+              "type": "cpumonitor"
+            }
+          },
+          {
+            "title": "Software Manager",
+            "item": {
+              "name": "Software Manager",
+              "icon": "iconbook.png",
+              "type": "app",
+              "bundleID": "com.apple.AppStore"
+            }
           }
         ]
       },
@@ -209,12 +238,11 @@
         "title": "Help",
         "submenu": [
           {
-            "title": "Release Notes",
+            "title": "Desktop Help",
             "item": {
-              "name": "Release Notes",
-              "icon": "fonts.png",
-              "type": "folder",
-              "path": "~"
+              "name": "Desktop Help",
+              "icon": "insightbook.png",
+              "type": "readme"
             }
           }
         ]
@@ -222,17 +250,104 @@
     ],
     "iconCatalog": [
       {
-        "name": "Icon Catalog",
-        "x": 70,
-        "y": 70,
-        "width": 400,
-        "height": 300,
+        "name": "Applications",
+        "width": 868,
+        "height": 515,
         "items": [
           {
-            "name": "Calculator",
-            "icon": "calc.png",
+            "name": "Microsoft 365",
+            "icon": "iconbook.png",
             "type": "app",
-            "bundleID": "com.apple.calculator"
+            "bundleID": "com.microsoft.m365copilot"
+          },
+          {
+            "name": "Word",
+            "icon": "jot.png",
+            "type": "app",
+            "bundleID": "com.microsoft.Word"
+          },
+          {
+            "name": "Excel",
+            "icon": "xcalc.png",
+            "type": "app",
+            "bundleID": "com.microsoft.Excel"
+          },
+          {
+            "name": "PowerPoint",
+            "icon": "showcase.png",
+            "type": "app",
+            "bundleID": "com.microsoft.Powerpoint"
+          },
+          {
+            "name": "Outlook",
+            "icon": "mail.png",
+            "type": "app",
+            "bundleID": "com.microsoft.Outlook"
+          },
+          {
+            "name": "OneNote",
+            "icon": "annotator.png",
+            "type": "app",
+            "bundleID": "com.microsoft.onenote.mac"
+          },
+          {
+            "name": "Keynote",
+            "icon": "flip.png",
+            "type": "app",
+            "bundleID": "com.apple.iWork.Keynote"
+          },
+          {
+            "name": "Pages",
+            "icon": "nedit.png",
+            "type": "app",
+            "bundleID": "com.apple.iWork.Pages"
+          },
+          {
+            "name": "Numbers",
+            "icon": "demograph.png",
+            "type": "app",
+            "bundleID": "com.apple.iWork.Numbers"
+          },
+          {
+            "name": "Reminders",
+            "icon": "task.png",
+            "type": "app",
+            "bundleID": "com.apple.reminders"
+          },
+          {
+            "name": "Messages",
+            "icon": "sgimeeting.png",
+            "type": "app",
+            "bundleID": "com.apple.MobileSMS"
+          },
+          {
+            "name": "ChatGPT",
+            "icon": "infosearch.png",
+            "type": "app",
+            "bundleID": "com.openai.chat"
+          },
+          {
+            "name": "Claude",
+            "icon": "insightbook.png",
+            "type": "app",
+            "bundleID": "com.anthropic.claudefordesktop"
+          }
+        ]
+      },
+      {
+        "name": "Collaboration",
+        "items": [
+          {
+            "name": "Mail",
+            "icon": "mail.png",
+            "type": "app",
+            "bundleID": "com.apple.mail"
+          },
+          {
+            "name": "Web",
+            "icon": "web.png",
+            "type": "app",
+            "bundleID": "com.apple.Safari"
           },
           {
             "name": "Calendar",
@@ -241,16 +356,57 @@
             "bundleID": "com.apple.iCal"
           },
           {
-            "name": "Clock",
-            "icon": "clock.png",
+            "name": "Contacts",
+            "icon": "",
             "type": "app",
-            "bundleID": "com.apple.clock"
+            "bundleID": "com.apple.AddressBook"
           },
           {
-            "name": "File Manager",
-            "icon": "filemanager.png",
-            "type": "folder",
-            "path": "/"
+            "name": "FaceTime",
+            "icon": "",
+            "type": "app",
+            "bundleID": "com.apple.FaceTime"
+          },
+          {
+            "name": "Notes",
+            "icon": "",
+            "type": "app",
+            "bundleID": "com.apple.Notes"
+          }
+        ]
+      },
+      {
+        "name": "Control Panels",
+        "items": [
+          {
+            "name": "System Settings",
+            "icon": "",
+            "type": "app",
+            "bundleID": "com.apple.systempreferences"
+          },
+          {
+            "name": "Displays",
+            "icon": "display.png",
+            "type": "url",
+            "url": "x-apple.systempreferences:com.apple.Displays-Settings.extension"
+          },
+          {
+            "name": "Colors",
+            "icon": "colors.png",
+            "type": "url",
+            "url": "x-apple.systempreferences:com.apple.Appearance-Settings.extension"
+          },
+          {
+            "name": "Desktop",
+            "icon": "desktop.png",
+            "type": "url",
+            "url": "x-apple.systempreferences:com.apple.Wallpaper-Settings.extension"
+          },
+          {
+            "name": "Sound",
+            "icon": "media.png",
+            "type": "url",
+            "url": "x-apple.systempreferences:com.apple.Sound-Settings.extension"
           },
           {
             "name": "Fonts",
@@ -259,22 +415,53 @@
             "bundleID": "com.apple.FontBook"
           },
           {
-            "name": "Display",
-            "icon": "display.png",
+            "name": "Disks",
+            "icon": "disk.png",
             "type": "app",
-            "bundleID": "com.apple.systempreferences"
+            "bundleID": "com.apple.DiskUtility"
+          }
+        ]
+      },
+      {
+        "name": "Desktop Tools",
+        "items": [
+          {
+            "name": "Console",
+            "icon": "console.png",
+            "type": "app",
+            "bundleID": "com.apple.Terminal"
           },
           {
-            "name": "Colors",
-            "icon": "colors.png",
-            "type": "app",
-            "bundleID": "com.apple.systempreferences"
+            "name": "Desk Clock",
+            "icon": "clock.png",
+            "type": "clock"
           },
           {
-            "name": "Media",
+            "name": "System Activity",
+            "icon": "cpu.png",
+            "type": "cpumonitor"
+          },
+          {
+            "name": "TV",
             "icon": "media.png",
+            "type": "tvfolder"
+          },
+          {
+            "name": "Calculator",
+            "icon": "calc.png",
             "type": "app",
-            "bundleID": "com.apple.Music"
+            "bundleID": "com.apple.calculator"
+          },
+          {
+            "name": "File Manager",
+            "icon": "iconview.png",
+            "type": "folder",
+            "path": "/"
+          },
+          {
+            "name": "Search",
+            "icon": "search.png",
+            "type": "search"
           },
           {
             "name": "Paint",
@@ -283,45 +470,31 @@
             "bundleID": "com.apple.Preview"
           },
           {
-            "name": "Disk",
-            "icon": "disk.png",
+            "name": "Media Player",
+            "icon": "cdrom.png",
             "type": "app",
-            "bundleID": "com.apple.DiskUtility"
+            "bundleID": "com.apple.Music"
           }
         ]
       }
     ],
     "shelf": [
       {
+        "name": "System Disk",
+        "icon": "systemdisk.png",
+        "type": "folder",
+        "path": "/"
+      },
+      {
         "name": "Home",
-        "icon": "desktop.png",
+        "icon": "home.png",
         "type": "folder",
         "path": "~"
       },
       {
-        "name": "Console",
-        "icon": "console.png",
-        "type": "app",
-        "bundleID": "com.apple.Terminal"
-      },
-      {
-        "name": "TV",
-        "icon": "media.png",
-        "type": "tvfolder"
-      },
-      {
-        "name": "Clock",
-        "icon": "clock.png",
-        "type": "clock"
-      },
-      {
-        "name": "CPU",
-        "icon": "display.png",
-        "type": "cpumonitor"
-      },
-      {
         "name": "Dumpster",
         "icon": "dumpster.png",
+        "iconFull": "dumpster_full.png",
         "type": "trash"
       }
     ]

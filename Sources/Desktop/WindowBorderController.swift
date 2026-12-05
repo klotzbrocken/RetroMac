@@ -538,6 +538,10 @@ final class WindowBorderController {
             // front, so it wears the inactive colours and the bar shows the active one.
             return .bevel(hiOuter: NSColor.fromHex("#DEDEE7"), hiInner: NSColor.fromHex("#ADB5C6"),
                           loInner: NSColor.fromHex("#ADB5C6"), loOuter: NSColor.fromHex("#5A636B"), width: 5, radius: 0)
+        case "irix":
+            // 4Dwm's frame in the Icon Catalog template's greys: #F5F5EC lit, #C4C4BF face, #454548 edge.
+            return .bevel(hiOuter: NSColor.fromHex("#F5F5EC"), hiInner: NSColor.fromHex("#C4C4BF"),
+                          loInner: NSColor.fromHex("#C4C4BF"), loOuter: NSColor.fromHex("#454548"), width: 5, radius: 0)
         case "amiga":
             // AmigaOS 4.1's 5 pt sides in the inactive silver: #424242 edges, #DCDCDB lit,
             // #8C8D90 shade. The window in front wears `frontStyle`'s blue.

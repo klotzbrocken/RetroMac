@@ -198,11 +198,11 @@ struct DockThemeConfig: Codable {
         var items: [DesktopIconEntry]     // Program items (reuses DesktopIconEntry)
     }
 
-    /// SGI IRIX (4Dwm) desktop — Toolchest menu, Icon Catalog window(s), and Shelf icons.
+    /// SGI IRIX (4Dwm) desktop — the Toolchest, the Icon Catalog's pages and the desktop's objects.
     struct SGIDesktopConfig: Codable {
         var toolchest: [ToolchestEntry]
-        var iconCatalog: [ProgramGroup]    // reuse ProgramGroup as catalog pages/windows
-        var shelf: [DesktopIconEntry]      // icons placed directly on the desktop
+        var iconCatalog: [ProgramGroup]    // the Icon Catalog's pages, in order; the first one's size is the window's
+        var shelf: [DesktopIconEntry]      // the objects down the right edge of the desktop
     }
 
     /// A Toolchest menu entry — either a submenu or a leaf that launches something.
@@ -210,6 +210,9 @@ struct DockThemeConfig: Codable {
         var title: String
         var submenu: [ToolchestEntry]? = nil
         var item: DesktopIconEntry? = nil
+        /// What the row does, whatever its title says: "selected" (the selection's actions),
+        /// "search", "catalog" (the last page) or "catalog:N" (page N).
+        var role: String? = nil
     }
 
     /// A desktop icon defined by the theme — shown on the wallpaper overlay.

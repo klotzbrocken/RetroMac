@@ -3,7 +3,7 @@ import AppKit
 /// Visual style for a retro dropdown menu.
 enum RetroMenuStyle {
     case win31   // white background, black 1px border, navy selection bar
-    case sgi     // gray raised menu, italic font, per-item drawer icon, dark selection
+    case sgi     // IRIX 6.5: 4Dwm bevel, Helvetica oblique, a sunken bar under the pointer
 }
 
 /// A single entry in a retro dropdown menu.
@@ -58,11 +58,17 @@ final class Win31MenuOverlay: NSView {
     private var menuRect: NSRect = .zero
     private var hovered: Int? = nil
 
-    private let itemH: CGFloat = 22
+    /// IRIX's rows are 27 pt apart, measured off the Find flyout of Lastenheft 34's template.
+    private var itemH: CGFloat { style == .sgi ? 27 : 22 }
     private let sepH: CGFloat = 7
     private let headerH: CGFloat = 22
-    private var padL: CGFloat { 24 }
-    private var padR: CGFloat { style == .sgi ? 30 : 18 }
+    private var padL: CGFloat { style == .sgi ? 14 : 24 }
+    private var padR: CGFloat { style == .sgi ? 40 : 18 }
+    /// Above the first row and below the last: the bevel and its gap.
+    private var padTop: CGFloat { style == .sgi ? 4 : 2 }
+
+    /// However the menu goes (a choice, a click outside, a submenu taking its place).
+    var onDismiss: (() -> Void)?
     private let accelGap: CGFloat = 28
     private let font: NSFont
 
@@ -70,8 +76,7 @@ final class Win31MenuOverlay: NSView {
          style: RetroMenuStyle, header: String?) {
         self.items = items; self.style = style; self.header = header; self.topLeft = topLeft
         if style == .sgi {
-            self.font = NSFontManager.shared.convert(.systemFont(ofSize: 13, weight: .semibold),
-                                                     toHaveTrait: .italicFontMask)
+            self.font = SGIChrome.font(15)
         } else {
             self.font = Win31Chrome.font(size: 13, bold: false)
         }
@@ -119,6 +124,7 @@ final class Win31MenuOverlay: NSView {
             Win31Menu.current = nil
             MenuKeyboard.detach("win31")
         }
+        if newSuperview == nil { onDismiss?(); onDismiss = nil }
     }
 
     /// Left in a submenu: the menu it came from, with its row highlighted again (a submenu
@@ -129,7 +135,7 @@ final class Win31MenuOverlay: NSView {
 
     private func measure() -> NSSize {
         var maxText: CGFloat = 0, maxAccel: CGFloat = 0
-        var h: CGFloat = 4
+        var h: CGFloat = padTop * 2 - (style == .sgi ? 1 : 0)
         if header != nil { h += headerH }
         for it in items {
             if it.isSeparator { h += sepH; continue }
@@ -140,13 +146,13 @@ final class Win31MenuOverlay: NSView {
         }
         if let head = header { maxText = max(maxText, (head as NSString).size(withAttributes: [.font: font]).width) }
         let w = padL + maxText + (maxAccel > 0 ? accelGap + maxAccel : 0) + padR
-        return NSSize(width: ceil(max(w, 130)), height: ceil(h))
+        return NSSize(width: ceil(max(w, style == .sgi ? 196 : 130)), height: ceil(h))
     }
 
     /// Returns item row rects (index -1 = header).
     private func rows() -> [(rect: NSRect, index: Int)] {
         var result: [(NSRect, Int)] = []
-        var y = menuRect.maxY - 2
+        var y = menuRect.maxY - padTop
         if header != nil {
             y -= headerH
             result.append((NSRect(x: menuRect.minX + 2, y: y, width: menuRect.width - 4, height: headerH), -1))
@@ -163,8 +169,7 @@ final class Win31MenuOverlay: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         if style == .sgi {
-            SGIChrome.face.setFill(); menuRect.fill()
-            SGIChrome.drawRaised(menuRect, t: 2)
+            SGIChrome.bevel(menuRect, fill: SGIChrome.face, flipped: false)
         } else {
             NSColor.white.setFill(); menuRect.fill()
             NSColor.black.setStroke()
@@ -173,37 +178,36 @@ final class Win31MenuOverlay: NSView {
 
         for (rect, i) in rows() {
             if i == -1 {   // header
-                SGIChrome.dark.setFill(); rect.fill()
-                drawTitle(header ?? "", in: rect, color: .white, drawer: false)
+                SGIChrome.bevel(rect, fill: SGIChrome.headFace, flipped: false)   // the Toolchest's title box
+                drawTitle(header ?? "", in: rect, color: SGIChrome.text, drawer: false)
                 continue
             }
             let it = items[i]
             if it.isSeparator {
                 let midY = rect.midY
-                (style == .sgi ? SGIChrome.dark : Win31Chrome.darkGray).setFill()
+                (style == .sgi ? SGIChrome.shadow : Win31Chrome.darkGray).setFill()
                 NSRect(x: rect.minX + 2, y: midY, width: rect.width - 4, height: 1).fill()
                 (style == .sgi ? SGIChrome.light : Win31Chrome.white).setFill()
                 NSRect(x: rect.minX + 2, y: midY - 1, width: rect.width - 4, height: 1).fill()
                 continue
             }
             let isHi = (hovered == i) && it.enabled
-            if isHi {
-                (style == .sgi ? SGIChrome.activeTitle : Win31Chrome.activeTitle).setFill()
+            if isHi, style == .sgi {
+                SGIChrome.bevel(NSRect(x: rect.minX + 2, y: rect.minY, width: rect.width - 3, height: rect.height - 1),
+                                fill: SGIChrome.menuHi, sunken: true, flipped: false)
+            } else if isHi {
+                Win31Chrome.activeTitle.setFill()
                 rect.fill()
             }
-            let color: NSColor = !it.enabled ? (style == .sgi ? SGIChrome.dark : Win31Chrome.darkGray)
-                                             : (isHi ? .white : .black)
-            let hasDrawer = (style == .sgi)
+            let color: NSColor = style == .sgi ? (it.enabled ? SGIChrome.text : SGIChrome.disabled)
+                : !it.enabled ? Win31Chrome.darkGray : (isHi ? .white : .black)
+            // IRIX marks a cascade with the small raised box the Toolchest rows wear.
+            let hasDrawer = style == .sgi && it.submenu?.isEmpty == false
             drawTitle(it.title, in: rect, color: color, drawer: hasDrawer)
             if let a = it.accelerator {
                 let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
                 let s = a as NSString; let sz = s.size(withAttributes: attrs)
                 s.draw(at: NSPoint(x: rect.maxX - padR - sz.width + 6, y: rect.midY - sz.height / 2), withAttributes: attrs)
-            }
-            // SGI: thin etched line under each item
-            if style == .sgi {
-                SGIChrome.dark.withAlphaComponent(0.4).setFill()
-                NSRect(x: rect.minX, y: rect.minY, width: rect.width, height: 1).fill()
             }
         }
     }
@@ -219,18 +223,7 @@ final class Win31MenuOverlay: NSView {
         }
         let sz = attr.size()
         attr.draw(at: NSPoint(x: rect.minX + padL - 2, y: rect.midY - sz.height / 2))
-        if drawer { drawDrawerIcon(at: NSRect(x: rect.maxX - 22, y: rect.midY - 7, width: 13, height: 14)) }
-    }
-
-    /// Small SGI "drawer" glyph (a 3D filing-drawer box).
-    private func drawDrawerIcon(at r: NSRect) {
-        NSColor.white.setFill(); r.fill()
-        SGIChrome.dark.setStroke()
-        let b = NSBezierPath(rect: r); b.lineWidth = 1; b.stroke()
-        // drawer front line + handle
-        SGIChrome.dark.setFill()
-        NSRect(x: r.minX, y: r.minY + r.height * 0.35, width: r.width, height: 1).fill()
-        NSRect(x: r.midX - 2, y: r.minY + r.height * 0.16, width: 4, height: 1).fill()
+        if drawer { SGIChrome.cascadeBox(NSRect(x: rect.maxX - 22, y: (rect.midY - 5).rounded(), width: 11, height: 10), flipped: false) }
     }
 
     // MARK: Interaction

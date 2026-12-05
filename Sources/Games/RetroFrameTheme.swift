@@ -83,6 +83,7 @@ enum RetroFrameTheme {
         if name.contains("halloween") { return "halloween" }   // fireballs for the lights
         if name.contains("amiga") || name.contains("workbench") { return "amiga" }   // AmigaOS 4.1
         if name.contains("atari") { return "gem" }   // TOS 4.04, GEM on the Falcon030
+        if name.contains("irix") { return "irix" }   // IRIX 6.5, 4Dwm
         return "default"
     }
 

@@ -6,6 +6,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 ## Unreleased
 
 ### New
+- SGI IRIX 6.5 is rebuilt after Lastenheft 34 and its two templates: the Toolchest stands at the top left for good (Desktop, Selected, Find, System, Help), its menus open beside their row in IRIX's greys and Helvetica oblique, Selected stays grey until an object is chosen and then offers what that object can do, and Find holds File QuickFind and Search For Files (a Finder search) plus the Icon Catalog and its four pages; the Icon Catalog is one 4Dwm window (title, menu box, minimize and maximize, a menu bar with Page, Selected, Sort, View and Help, coloured page buttons, scroll bar, page tabs, an item count) that keeps its page and place, comes forward when opened again and lists every installed app under Applications, the thirteen standard apps first; System Disk, Home and the Dumpster (empty and full) stand down the right edge and can be moved, each minimized window joins them as its own object that restores that window alone, real windows wear a 4Dwm title bar and frame, and the theme gets 24 FTI objects from IRIX 6.5.22, mapped to Word, Excel, PowerPoint, Outlook, OneNote, Keynote, Pages, Numbers, Reminders, Messages, ChatGPT, Claude, Microsoft 365, Mail, Safari, Terminal and more.
 
 - **Windows 3.1 knows thirteen of today's apps by their icon.** Microsoft 365, Keynote,
   Numbers, ChatGPT and Claude get new 32-pixel drawings in Windows 3.1's palette, OneNote the

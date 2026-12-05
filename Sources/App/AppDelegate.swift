@@ -299,7 +299,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
                 // QA: the open BeOS menu's entry of that name opens its submenu (Applications, an app's windows).
                 if let entry = ProcessInfo.processInfo.environment["RETROMAC_OPEN_SUBMENU"] {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 4 + qaDelay) { BeOSMenuController.shared.openSubmenu(named: entry) }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 4 + qaDelay) {
+                        if !SGIDesktopController.shared.qaOpen(entry) { BeOSMenuController.shared.openSubmenu(named: entry) }
+                    }
                 }
                 if ProcessInfo.processInfo.environment["RETROMAC_OPEN_TASK_OVERFLOW"] != nil {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 3 + qaDelay) {
