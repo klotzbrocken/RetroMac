@@ -5,7 +5,7 @@
   "http://mc.clintock.com/first_floor/study_1/desk/computer_projects/icons/index.php"
  ],
  "license": "Design Science License, http://www.dsl.org/copyleft/dsl.txt",
- "note": "Also the source of the theme's earlier app icons (finder, safari, mail, photos, messages, notes, calendar, settings, music, terminal, trash, generic). Not from this set: appfolder.png, beos_tv.png, cpu.png.",
+ "note": "Also the source of the theme's earlier app icons (finder, safari, mail, photos, messages, notes, calendar, settings, music, terminal, trash, generic). Not from this set: appfolder.png, beos_tv.png, cpu.png. Not from this set either: the beos_* files, listed with their origin (original R5 cut-out, derived, or a RetroMac stylistic derivation for modern apps).",
  "icons": [
   {
    "file": "acrobat.png",
@@ -197,6 +197,144 @@
    "sourceFile": "png/128/BeOS_Zip_archive.png",
    "bundleIDs": [
     "com.apple.archiveutility"
+   ]
+  },
+  {
+   "file": "beos_volume.png",
+   "origin": "original",
+   "source": "BeOS R5 Personal Edition desktop, boot volume icon (guidebookgallery.org/pics/gui/desktop/firstrun/beos5.png), 32 px cut-out, 4x nearest"
+  },
+  {
+   "file": "beos_home.png",
+   "origin": "original",
+   "source": "BeOS R5 Personal Edition desktop, home folder icon (guidebookgallery.org/pics/gui/desktop/firstrun/beos5.png), 32 px cut-out, 4x nearest"
+  },
+  {
+   "file": "beos_trash.png",
+   "origin": "original",
+   "source": "BeOS R5 Personal Edition desktop, Trash icon (guidebookgallery.org/pics/gui/desktop/firstrun/beos5.png), 32 px cut-out, 4x nearest",
+   "bundleIDs": [
+    "__trash__"
+   ]
+  },
+  {
+   "file": "beos_trash_full.png",
+   "origin": "derived",
+   "source": "trash_full.png (StudioTwentyEight) brought down to the 32 px grid with hard alpha, 4x nearest; no R5 capture of a full Trash was at hand",
+   "bundleIDs": [
+    "__trash_full__"
+   ]
+  },
+  {
+   "file": "beos_word.png",
+   "mini": "mini/beos_word.png",
+   "origin": "stylistic derivation",
+   "source": "RetroMac drawing in the BeOS style (Lastenheft 33, Standard-Apps), 32 px and 16 px, 4x nearest: Word, a typewriter",
+   "bundleIDs": [
+    "com.microsoft.Word"
+   ]
+  },
+  {
+   "file": "beos_excel.png",
+   "mini": "mini/beos_excel.png",
+   "origin": "stylistic derivation",
+   "source": "RetroMac drawing in the BeOS style (Lastenheft 33, Standard-Apps), 32 px and 16 px, 4x nearest: Excel, sheet grid with a check mark",
+   "bundleIDs": [
+    "com.microsoft.Excel"
+   ]
+  },
+  {
+   "file": "beos_powerpoint.png",
+   "mini": "mini/beos_powerpoint.png",
+   "origin": "stylistic derivation",
+   "source": "RetroMac drawing in the BeOS style (Lastenheft 33, Standard-Apps), 32 px and 16 px, 4x nearest: PowerPoint, a slide projector",
+   "bundleIDs": [
+    "com.microsoft.Powerpoint"
+   ]
+  },
+  {
+   "file": "beos_outlook.png",
+   "mini": "mini/beos_outlook.png",
+   "origin": "stylistic derivation",
+   "source": "RetroMac drawing in the BeOS style (Lastenheft 33, Standard-Apps), 32 px and 16 px, 4x nearest: Outlook, built on mail.png",
+   "bundleIDs": [
+    "com.microsoft.Outlook"
+   ]
+  },
+  {
+   "file": "beos_onenote.png",
+   "mini": "mini/beos_onenote.png",
+   "origin": "stylistic derivation",
+   "source": "RetroMac drawing in the BeOS style (Lastenheft 33, Standard-Apps), 32 px and 16 px, 4x nearest: OneNote",
+   "bundleIDs": [
+    "com.microsoft.onenote.mac"
+   ]
+  },
+  {
+   "file": "beos_keynote.png",
+   "mini": "mini/beos_keynote.png",
+   "origin": "stylistic derivation",
+   "source": "RetroMac drawing in the BeOS style (Lastenheft 33, Standard-Apps), 32 px and 16 px, 4x nearest: Keynote, a lectern",
+   "bundleIDs": [
+    "com.apple.iWork.Keynote",
+    "com.apple.Keynote"
+   ]
+  },
+  {
+   "file": "beos_pages.png",
+   "mini": "mini/beos_pages.png",
+   "origin": "stylistic derivation",
+   "source": "RetroMac drawing in the BeOS style (Lastenheft 33, Standard-Apps), 32 px and 16 px, 4x nearest: Pages, built on write.png",
+   "bundleIDs": [
+    "com.apple.iWork.Pages",
+    "com.apple.Pages"
+   ]
+  },
+  {
+   "file": "beos_numbers.png",
+   "mini": "mini/beos_numbers.png",
+   "origin": "stylistic derivation",
+   "source": "RetroMac drawing in the BeOS style (Lastenheft 33, Standard-Apps), 32 px and 16 px, 4x nearest: Numbers, free-standing chart bars",
+   "bundleIDs": [
+    "com.apple.iWork.Numbers",
+    "com.apple.Numbers"
+   ]
+  },
+  {
+   "file": "beos_reminders.png",
+   "mini": "mini/beos_reminders.png",
+   "origin": "stylistic derivation",
+   "source": "RetroMac drawing in the BeOS style (Lastenheft 33, Standard-Apps), 32 px and 16 px, 4x nearest: Reminders, built on menu.png",
+   "bundleIDs": [
+    "com.apple.reminders"
+   ]
+  },
+  {
+   "file": "beos_messages.png",
+   "mini": "mini/beos_messages.png",
+   "origin": "stylistic derivation",
+   "source": "RetroMac drawing in the BeOS style (Lastenheft 33, Standard-Apps), 32 px and 16 px, 4x nearest: Messages, built on messages.png",
+   "bundleIDs": [
+    "com.apple.MobileSMS"
+   ]
+  },
+  {
+   "file": "beos_chatgpt.png",
+   "mini": "mini/beos_chatgpt.png",
+   "origin": "stylistic derivation",
+   "source": "RetroMac drawing in the BeOS style (Lastenheft 33, Standard-Apps), 32 px and 16 px, 4x nearest: ChatGPT",
+   "bundleIDs": [
+    "com.openai.chat",
+    "com.openai.codex"
+   ]
+  },
+  {
+   "file": "beos_claude.png",
+   "mini": "mini/beos_claude.png",
+   "origin": "stylistic derivation",
+   "source": "RetroMac drawing in the BeOS style (Lastenheft 33, Standard-Apps), 32 px and 16 px, 4x nearest: Claude",
+   "bundleIDs": [
+    "com.anthropic.claudefordesktop"
    ]
   }
  ]

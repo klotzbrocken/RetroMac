@@ -7,6 +7,19 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### New
 
+- **BeOS R5's Deskbar sits in the bottom-left corner, compact, as R5 placed it there.** The Be
+  button opens the Be menu above it: About BeOS, Find, Show or Hide Replicants (the clock and
+  Pulse widgets), Restart, Shut Down, recent documents and applications, and Applications with
+  every installed app, Demos with RetroMac's extras and Preferences with R5's panels opened as
+  their macOS settings. The blackboard beside it lists Tracker and the running apps once each.
+  An app's submenu holds its windows, minimized ones included, with Hide All, Show All and Close
+  All. Without Accessibility a row switches to the app. Long menus scroll. The desktop now has
+  the boot volume under its own name, home and the Trash across the top as on an R5 desktop,
+  with the TV, Clock, Pulse and Notepad starters below. The clock, Notepad, calculator, CPU
+  monitor and Applications widgets wear the windows' square yellow tab with its zoom box, grey
+  behind other windows. Word, Excel, PowerPoint, Outlook, OneNote, Keynote, Pages, Numbers,
+  Reminders, Messages, ChatGPT and Claude get BeOS-style icons, large and in the menus. The
+  setting for the Deskbar's corner and its shortcuts is gone.
 - **OS/2 Warp 4 gets its desktop objects and Presentation Manager windows.** OS/2 System,
   Assistance Center, Connections, Programs and WebExplorer stand down the left, with TV, Clock and
   CPU as Warp-style objects beside them and the Shredder at the bottom right. A selected object

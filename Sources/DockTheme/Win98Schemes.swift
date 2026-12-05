@@ -147,6 +147,7 @@ struct Win98Scheme {
         if key == "photon" { return PhotonWidgetChrome.js }   // QNX: Photon over the Win98 furniture
         if key == "kde" { return KDEWidgetChrome.js }         // KDE 1.0: kwm over the Win98 furniture
         if key == "os2" { return OS2WidgetChrome.js }         // OS/2 Warp 4: PM over the Win98 furniture
+        if key == "beos" { return BeOSWidgetChrome.js }       // BeOS R5: the real windows' yellow tab
         if key == "macos9" && PlatinumBar.isCopland { return CoplandWidgetChrome.js }   // D11E4's parts over Platinum
         guard key == "win98" else { return remove }
         // Win98 Plus! scheme (Windows 98 only), else the active theme's own palette (e.g. Windows Me).
