@@ -66,6 +66,8 @@ final class DotMatrixModel: ObservableObject {
     @Published var doc: PDFDocument?
     @Published var name = ""
     @Published var pageIndex = 0
+    /// The page Print started at, so the queue's percentage starts at 0 from any page.
+    private(set) var startPage = 0
     @Published var preview: CGImage?
     /// The page `preview` was struck for; it can lag behind `pageIndex` while one is computed.
     @Published var previewPage = 0
@@ -171,6 +173,7 @@ final class DotMatrixModel: ObservableObject {
     /// printer's sound; the picture is the same with the sound off.
     func printPages() {
         guard let page = doc?.page(at: pageIndex) else { return }
+        if !printing { startPage = pageIndex }   // not when the next sheet feeds in
         halt()
         let this = run, withSound = sound
         printing = true; printed = 0
@@ -340,7 +343,7 @@ private struct DotMatrixView: View {
         .frame(minWidth: 640, minHeight: 520)
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             _ = providers.first?.loadObject(ofClass: URL.self) { url, _ in
-                if let url, url.pathExtension.lowercased() == "pdf" { DispatchQueue.main.async { if model.printing { NSSound.beep() } else { model.load(url) } } }
+                if let url, url.pathExtension.lowercased() == "pdf" { DispatchQueue.main.async { if model.printing { model.enqueue(url) } else { model.load(url) } } }
             }
             return true
         }
@@ -484,7 +487,7 @@ private struct DotMatrixView: View {
     /// What prints, how far it is, and what waits behind it, each to be taken out again.
     @ViewBuilder private var queue: some View {
         if model.printing, let doc = model.doc {
-            let done = (Double(model.pageIndex) + Double(model.printed)) / Double(max(1, doc.pageCount))
+            let done = (Double(model.pageIndex - model.startPage) + Double(model.printed)) / Double(max(1, doc.pageCount - model.startPage))
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     Text(model.name).font(.system(size: 13, weight: .medium)).foregroundColor(.rmTextPrimary)

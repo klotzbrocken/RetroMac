@@ -301,7 +301,7 @@ private struct FloppyBoxView: View {
     private func reload() {
         disks = FloppyLibrary.all(); inserted = FloppyDrive.shared.inserted; available = FloppyDrive.isAvailable
         letter = FloppyDrive.driveLetter(forThemeID: ThemeManager.shared.activeTheme?.config.id)
-        usage = Dictionary(uniqueKeysWithValues: disks.map { ($0.id, $0.usage) })
+        usage = Dictionary(disks.map { ($0.id, $0.usage) }, uniquingKeysWith: { a, _ in a })   // a disk folder duplicated in the Finder shares its id
     }
 
     private func cancelNew() { creating = false; newLabel = ""; createError = nil }

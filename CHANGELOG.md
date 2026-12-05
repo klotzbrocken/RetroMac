@@ -25,7 +25,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   beside it the queue (how far the job is, what waits, each waiting job to be taken out), the
   documents shown before with their times, and the switches in two groups, those for the printout
   and those for where the printer shows up on the Mac; an empty printer says the three ways to
-  give it paper. It is a real printer as well: while RetroMac runs, RetroMac Dot Matrix stands in
+  give it paper; a PDF dropped on the window or chosen while a page prints waits its turn. It is a real printer as well: while RetroMac runs, RetroMac Dot Matrix stands in
   every app's Print dialog beside the Mac's own printers and is chosen like one, with paper size and
   pages set there; macOS drives it with its own AirPrint driver, nothing is installed, and it is
   reachable from this Mac only. Turned on in the window, Print as Dot Matrix (RetroMac) also sits in
