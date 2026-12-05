@@ -169,5 +169,160 @@
   "bundleIDs": [
    "com.adobe.Photoshop"
   ]
+ },
+ {
+  "appID": "microsoft-365",
+  "file": "m365-32.png",
+  "sha256": "7fd2d08e9025b3f390ed17e2f956ec62f69db1c4bc9b5da41b07a5be8a3fb99c",
+  "kind": "retromac-drawing",
+  "generated": false,
+  "motif": "Drei farbige Büroordner im Schuber",
+  "nativeSize": [
+   32,
+   32
+  ],
+  "outputSize": [
+   32,
+   32
+  ],
+  "resampling": "none",
+  "provenanceType": "Neuzeichnung für RetroMac im Win-3.1-Raster (Lastenheft 35)",
+  "note": "Stilistische Ableitung für eine moderne App, kein Windows-3.1-Original.",
+  "bundleIDs": [
+   "com.microsoft.m365copilot"
+  ]
+ },
+ {
+  "appID": "keynote",
+  "file": "keynote-32.png",
+  "sha256": "a94cc0ed742ad3d4488007ec405251716051448938f4de7ca68c1ca8651fd4f5",
+  "kind": "retromac-drawing",
+  "generated": false,
+  "motif": "Tageslichtprojektor mit Folie und Linsenarm",
+  "nativeSize": [
+   32,
+   32
+  ],
+  "outputSize": [
+   32,
+   32
+  ],
+  "resampling": "none",
+  "provenanceType": "Neuzeichnung für RetroMac im Win-3.1-Raster (Lastenheft 35)",
+  "note": "Stilistische Ableitung für eine moderne App, kein Windows-3.1-Original.",
+  "bundleIDs": [
+   "com.apple.iWork.Keynote"
+  ]
+ },
+ {
+  "appID": "numbers",
+  "file": "numbers-32.png",
+  "sha256": "bd3ff16ca597ad071cfe52cd67ff05b73971297e09043225372152ca205543d3",
+  "kind": "retromac-drawing",
+  "generated": false,
+  "motif": "Tabellenblatt mit Säulendiagramm",
+  "nativeSize": [
+   32,
+   32
+  ],
+  "outputSize": [
+   32,
+   32
+  ],
+  "resampling": "none",
+  "provenanceType": "Neuzeichnung für RetroMac im Win-3.1-Raster (Lastenheft 35)",
+  "note": "Stilistische Ableitung für eine moderne App, kein Windows-3.1-Original.",
+  "bundleIDs": [
+   "com.apple.iWork.Numbers"
+  ]
+ },
+ {
+  "appID": "chatgpt",
+  "file": "chatgpt-32.png",
+  "sha256": "669e1b82a45e45160c46600365d15f244315d8d203fb9edd70f45ca78ea25962",
+  "kind": "retromac-drawing",
+  "generated": false,
+  "motif": "Zwei Dialogblasen",
+  "nativeSize": [
+   32,
+   32
+  ],
+  "outputSize": [
+   32,
+   32
+  ],
+  "resampling": "none",
+  "provenanceType": "Neuzeichnung für RetroMac im Win-3.1-Raster (Lastenheft 35)",
+  "note": "Stilistische Ableitung für eine moderne App, kein Windows-3.1-Original.",
+  "bundleIDs": [
+   "com.openai.chat",
+   "com.openai.codex"
+  ]
+ },
+ {
+  "appID": "claude",
+  "file": "claude-32.png",
+  "sha256": "77d09a582004dae1b9ca01e02c8fac29e5e6eb1387f3e04359fb44e832c7cf68",
+  "kind": "retromac-drawing",
+  "generated": false,
+  "motif": "Aufgeschlagenes Nachschlagewerk mit Leseband",
+  "nativeSize": [
+   32,
+   32
+  ],
+  "outputSize": [
+   32,
+   32
+  ],
+  "resampling": "none",
+  "provenanceType": "Neuzeichnung für RetroMac im Win-3.1-Raster (Lastenheft 35)",
+  "note": "Stilistische Ableitung für eine moderne App, kein Windows-3.1-Original.",
+  "bundleIDs": [
+   "com.anthropic.claudefordesktop"
+  ]
+ },
+ {
+  "appID": "onenote",
+  "file": "onenote-32.png",
+  "sha256": "8d889cee74973930d655de9111f56af875d6bba879e48fd41150bbb6712becf0",
+  "kind": "historical-theme-asset",
+  "generated": false,
+  "motif": "Notizblock, historischer Notepad-Export aus Audit 29",
+  "nativeSize": [
+   32,
+   32
+  ],
+  "outputSize": [
+   32,
+   32
+  ],
+  "resampling": "none",
+  "provenanceType": "Windows-Äquivalent · Notepad (Audit 29)",
+  "note": "Funktionsannäherung; kein vollständiger Ersatz für die heutige Mac-App.",
+  "bundleIDs": [
+   "com.microsoft.onenote.mac"
+  ]
+ },
+ {
+  "appID": "outlook",
+  "file": "mail.png",
+  "kind": "historical-theme-asset",
+  "generated": false,
+  "motif": "Theme-Bestand mail.png",
+  "provenanceLimitation": "Ursprüngliche Programmressource nicht unabhängig belegt (Lastenheft 35).",
+  "bundleIDs": [
+   "com.microsoft.Outlook"
+  ]
+ },
+ {
+  "appID": "pages",
+  "file": "write.png",
+  "kind": "historical-theme-asset",
+  "generated": false,
+  "motif": "Theme-Bestand write.png",
+  "provenanceLimitation": "Ursprüngliche Programmressource nicht unabhängig belegt (Lastenheft 35).",
+  "bundleIDs": [
+   "com.apple.iWork.Pages"
+  ]
  }
 ]

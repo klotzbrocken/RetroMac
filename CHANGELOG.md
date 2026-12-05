@@ -7,6 +7,10 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### New
 
+- **Windows 3.1 knows thirteen of today's apps by their icon.** Microsoft 365, Keynote,
+  Numbers, ChatGPT and Claude get new 32-pixel drawings in Windows 3.1's palette, OneNote the
+  old Notepad pad, Outlook the mail and Pages the Write icon; Word, Excel, PowerPoint, Reminders
+  and Messages keep theirs.
 - **BeOS R5's Deskbar stays bottom left, compact, as in R5's left-bottom position.** The tray
   with Mailbox, Processor, Pac-Man and the clock is on top, the yellow grip below it, then the
   Be logo and a newly drawn blackboard. The Be logo opens the Be menu above it: Find… opens a
