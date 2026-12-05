@@ -50,11 +50,7 @@ final class DotMatrixWindow {
             w.collectionBehavior.insert(.fullScreenPrimary)   // RetroMac is a menu-bar app: full screen is not offered by itself
             w.appearance = NSAppearance(named: .aqua)   // the rm colours are light only, as in Settings
             w.contentViewController = NSHostingController(rootView: DotMatrixView(model: model).preferredColorScheme(.light))
-            // The hosting controller starts at the view's minimum. Tall enough that a job printing, one
-            // waiting, three earlier documents and the switches stand without scrolling; never taller
-            // than the screen has room for under the title bar.
-            let room = (NSScreen.main?.visibleFrame.height ?? 880) - 28
-            w.setContentSize(NSSize(width: 760, height: min(880, room)))
+            w.setContentSize(NSSize(width: 760, height: 760))   // the hosting controller starts at the view's minimum
             w.center()
             // Closing the window switches the printer off: what prints and what waits is cancelled.
             NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { _ in model.cancelAll() }
