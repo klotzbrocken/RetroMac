@@ -33,7 +33,7 @@ final class Win31TaskIconsView: NSView {
 
     /// Win 3.1 glyph for a running app: the mapped theme icon if the theme has one, else the
     /// theme's default program icon (never the real macOS app icon, which breaks the look).
-    private static func win31Icon(for bundleID: String, size: CGFloat) -> NSImage? {
+    static func win31Icon(for bundleID: String, size: CGFloat) -> NSImage? {
         let theme = ThemeManager.shared.activeTheme
         if ThemeManager.shared.hasThemedIcon(for: bundleID) {
             return ThemeManager.shared.icon(for: bundleID, size: size)

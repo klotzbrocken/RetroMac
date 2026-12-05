@@ -43,8 +43,10 @@ enum Win31Chrome {
         if let name = fontFamilyName, let f = NSFont(name: name, size: size) {
             return f
         }
-        // Fallback — bold system font approximates MS Sans Serif weight
-        return bold ? NSFont.boldSystemFont(ofSize: size) : NSFont.systemFont(ofSize: size)
+        // Arial, as Lastenheft 35's templates approximate the system font: one face for the
+        // Program Manager, the title bars, the menus and the File Manager's page.
+        return NSFont(name: bold ? "Arial-BoldMT" : "ArialMT", size: size)
+            ?? (bold ? NSFont.boldSystemFont(ofSize: size) : NSFont.systemFont(ofSize: size))
     }
 
     // MARK: - Bevels

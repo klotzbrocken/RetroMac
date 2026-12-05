@@ -14,26 +14,27 @@
   img{image-rendering:pixelated;}
   #win{position:absolute;inset:0;display:flex;flex-direction:column;background:#c0c0c0;border:1px solid #000;padding:3px;}
   #frame{flex:1;display:flex;flex-direction:column;border:1px solid #000;background:#fff;min-height:0;}
-  #title{display:flex;align-items:stretch;height:20px;flex:0 0 20px;background:#0000a8;color:#fff;border-bottom:1px solid #000;}
+  /* Caption and menu bar at the Program Manager's measure (26 pt) and face: Arial as the native UI. */
+  #title{display:flex;align-items:stretch;height:26px;flex:0 0 26px;font:bold 14px Arial,sans-serif;background:#0000a8;color:#fff;border-bottom:1px solid #000;}
   body.inactive #title{background:#fff;color:#000;}
-  #cap{flex:1;text-align:center;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .box{width:20px;flex:0 0 20px;background:#c0c0c0;position:relative;}
+  #cap{flex:1;text-align:center;line-height:25px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .box{width:24px;flex:0 0 24px;background:#c0c0c0;position:relative;}
   #ctl{border-right:1px solid #000;}
-  #ctl::before{content:"";position:absolute;left:4px;top:8px;width:11px;height:2px;background:#fff;border:1px solid #000;box-shadow:1px 1px 0 #808080;}
+  #ctl::before{content:"";position:absolute;left:5px;top:10px;width:11px;height:2px;background:#fff;border:1px solid #000;box-shadow:1px 1px 0 #808080;}
   .arrow{border-left:1px solid #000;box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #808080;}
   .arrow:active{box-shadow:inset 1px 1px 0 #808080;}
-  .arrow::before{content:"";position:absolute;left:5px;border:4px solid transparent;border-left-width:5px;border-right-width:5px;}
-  #min::before{top:7px;border-top:5px solid #000;border-bottom:0;}
-  #max::before{top:6px;border-bottom:5px solid #000;border-top:0;}
-  #menubar{display:flex;height:19px;flex:0 0 19px;border-bottom:1px solid #000;padding-left:2px;}
-  .m{position:relative;padding:2px 7px;}
-  .m.open{background:#000;color:#fff;}
+  .arrow::before{content:"";position:absolute;left:7px;border:4px solid transparent;border-left-width:5px;border-right-width:5px;}
+  #min::before{top:10px;border-top:5px solid #000;border-bottom:0;}
+  #max::before{top:9px;border-bottom:5px solid #000;border-top:0;}
+  #menubar{display:flex;height:26px;flex:0 0 26px;border-bottom:1px solid #000;padding-left:4px;font:14px Arial,sans-serif;}
+  .m{position:relative;padding:4px 11px;}
+  .m.open{background:#0000a8;color:#fff;}
   .menu{display:none;position:absolute;left:0;top:100%;min-width:190px;background:#fff;color:#000;border:1px solid #000;box-shadow:2px 2px 0 rgba(0,0,0,.6);z-index:50;padding:1px 0;}
   .m.open .menu{display:block;}
-  .mi{display:flex;justify-content:space-between;gap:18px;padding:2px 14px 2px 16px;white-space:nowrap;position:relative;}
-  .mi:hover:not(.dis){background:#000;color:#fff;}
+  .mi{display:flex;justify-content:space-between;gap:18px;padding:4px 18px 4px 24px;white-space:nowrap;position:relative;}
+  .mi:hover:not(.dis){background:#0000a8;color:#fff;}
   .mi.dis{color:#808080;}
-  .mi .chk{position:absolute;left:4px;}
+  .mi .chk{position:absolute;left:7px;}
   .msep{height:0;margin:2px 0;border-top:1px solid #000;}
   #drives{display:flex;align-items:center;gap:6px;height:24px;flex:0 0 24px;padding:0 6px;border-bottom:1px solid #000;}
   .drv{display:flex;align-items:center;gap:2px;padding:1px 2px;border:1px solid transparent;}
@@ -76,8 +77,8 @@
   #mshade{display:none;position:fixed;inset:0;z-index:300;}
   #mbox{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);min-width:260px;max-width:460px;background:#fff;border:1px solid #000;padding:0;
     outline:3px solid #c0c0c0;box-shadow:0 0 0 4px #000;}
-  #mtitle{display:flex;height:20px;background:#0000a8;color:#fff;border-bottom:1px solid #000;}
-  #mcap{flex:1;text-align:center;line-height:19px;}
+  #mtitle{display:flex;height:26px;line-height:25px;font:bold 14px Arial,sans-serif;background:#0000a8;color:#fff;border-bottom:1px solid #000;}
+  #mcap{flex:1;text-align:center;line-height:25px;}
   #mbody{display:flex;gap:14px;align-items:flex-start;padding:14px 16px 6px 14px;}
   #mico svg{width:32px;height:32px;flex:0 0 32px;}
   #mtext{white-space:pre-line;padding-top:2px;line-height:1.4;}

@@ -8,6 +8,9 @@ final class ProgramManagerController {
     static let shared = ProgramManagerController()
 
     private var window: NSPanel?
+    /// The Program Manager's own window: a normal window once clicked, so it comes in front of
+    /// other programs as Windows' did; the desktop panel below keeps the icons on the desktop.
+    private var pmWindow: ProgramManagerPanel?
     private var pmView: ProgramManagerView?
     private var tasksView: Win31TaskIconsView?
     private var wsObservers: [NSObjectProtocol] = []
@@ -43,6 +46,8 @@ final class ProgramManagerController {
         ProgramItemView.didLaunch = nil
         window?.orderOut(nil)
         window = nil
+        pmWindow?.orderOut(nil)
+        pmWindow = nil
         pmView = nil
         tasksView = nil
         isVisible = false
@@ -66,35 +71,22 @@ final class ProgramManagerController {
         let visible = screen.visibleFrame
 
         if window == nil {
-            let panel = NSPanel(
-                contentRect: screenFrame,
-                styleMask: [.borderless, .nonactivatingPanel],
-                backing: .buffered,
-                defer: false
-            )
-            panel.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)))
-            panel.isOpaque = false
-            panel.backgroundColor = .clear
-            panel.hasShadow = false
-            panel.title = "Program Manager"   // what VoiceOver calls it; nothing shows it
-            panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
-            panel.ignoresMouseEvents = false
-            panel.isMovableByWindowBackground = false
-            panel.hidesOnDeactivate = false
-            panel.acceptsMouseMovedEvents = false
-
-            // NOTE: intentionally NOT layer-backed. A layer-backed content view forces
-            // implicit layer-backing on the whole subtree, and re-ordering group windows
-            // (bring-to-front) then clears their layers → transparent title bars / white
-            // fills. Classic draw(_:)-based rendering is reliable here.
-            let content = NSView(frame: NSRect(origin: .zero, size: screenFrame.size))
-            panel.contentView = content
+            let panel = makePanel(NSPanel.self, frame: screenFrame, title: "Desktop")
+            panel.ignoresMouseEvents = false   // the whole desktop: its icons and the free desktop's double-click
             self.window = panel
         }
+        if pmWindow == nil {
+            // Left to the window server's default: clicks on its transparent part fall through
+            // to the programs and the desktop behind it.
+            let panel = makePanel(ProgramManagerPanel.self, frame: screenFrame, title: "Program Manager")
+            panel.onMouseDown = { [weak self] in self?.raiseManager() }
+            self.pmWindow = panel
+        }
 
-        guard let content = window?.contentView else { return }
-        window?.setFrame(screenFrame, display: false)
+        guard let content = window?.contentView, let pmContent = pmWindow?.contentView else { return }
+        for w in [window, pmWindow] { w?.setFrame(screenFrame, display: false) }
         content.frame = NSRect(origin: .zero, size: screenFrame.size)
+        pmContent.frame = content.frame
 
         // Remove old PM view
         pmView?.removeFromSuperview()
@@ -107,7 +99,7 @@ final class ProgramManagerController {
         let pmFrame = NSRect(x: originX, y: max(0, originY), width: pmW, height: pmH)
 
         let view = ProgramManagerView(config: config, themeBundle: themeBundle, frame: pmFrame)
-        content.addSubview(view)
+        pmContent.addSubview(view)
         view.performInitialLayout()
         self.pmView = view
 
@@ -117,14 +109,17 @@ final class ProgramManagerController {
         // Win 3.1's icons lay under its windows.
         let tasks = Win31TaskIconsView(frame: content.bounds)
         tasks.autoresizingMask = [.width, .height]
-        content.addSubview(tasks, positioned: .below, relativeTo: view)
+        content.addSubview(tasks)
         tasks.onDesktopDoubleClick = { Win31TaskList.shared.show() }
-        view.onMinimizedChange = { [weak tasks] minimized in tasks?.reservedSlots = minimized ? 1 : 0 }
+        view.onMinimizedChange = { [weak tasks, weak self] minimized in
+            tasks?.reservedSlots = minimized ? 1 : 0
+            if minimized { self?.lowerManager() }   // its icon lies on the desktop, under the windows
+        }
         tasks.reload()
         self.tasksView = tasks
 
         let list = Win31TaskList.shared
-        list.onSwitchToManager = { [weak view] in view?.restoreFromTaskList() }
+        list.onSwitchToManager = { [weak view, weak self] in view?.restoreFromTaskList(); self?.raiseManager() }
         list.onExitWindows = { [weak view] in view?.confirmExit() }
         list.onArrangeIcons = { [weak tasks] in tasks?.arrange() }
         list.setHotKey(true)
@@ -151,7 +146,42 @@ final class ProgramManagerController {
         }
 
         window?.orderFront(nil)
+        lowerManager()
         isVisible = true
+    }
+
+    private func makePanel<P: NSPanel>(_ type: P.Type, frame: NSRect, title: String) -> P {
+        let panel = P(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.level = Self.desktopLevel
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.title = title   // what VoiceOver calls it; nothing shows it
+        panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+        panel.isMovableByWindowBackground = false
+        panel.hidesOnDeactivate = false
+        panel.acceptsMouseMovedEvents = false
+        // NOTE: intentionally NOT layer-backed. A layer-backed content view forces
+        // implicit layer-backing on the whole subtree, and re-ordering group windows
+        // (bring-to-front) then clears their layers → transparent title bars / white
+        // fills. Classic draw(_:)-based rendering is reliable here.
+        panel.contentView = NSView(frame: NSRect(origin: .zero, size: frame.size))
+        return panel
+    }
+
+    private static let desktopLevel = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)))
+
+    /// A click into the Program Manager brings it in front of the programs, among the normal windows.
+    private func raiseManager() {
+        guard let pmWindow else { return }
+        if pmWindow.level != .normal { pmWindow.level = .normal }
+        pmWindow.orderFrontRegardless()
+    }
+
+    /// Back onto the desktop, above the desktop's icons.
+    private func lowerManager() {
+        pmWindow?.level = Self.desktopLevel
+        pmWindow?.orderFront(nil)
     }
 
     /// The StartUp group's programs, once per theme the user picks (not at every launch of
@@ -162,5 +192,14 @@ final class ProgramManagerController {
         startupRunFor = pick
         guard let group = config.groups.first(where: { $0.name == "StartUp" }) else { return }
         ProgramGroupView.entries(of: group, theme: ThemeManager.shared.activeTheme?.config.name ?? "?").forEach(DesktopLauncher.launch)
+    }
+}
+
+/// The Program Manager's window: tells its controller about every click before handling it.
+final class ProgramManagerPanel: NSPanel {
+    var onMouseDown: (() -> Void)?
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .leftMouseDown || event.type == .rightMouseDown { onMouseDown?() }
+        super.sendEvent(event)
     }
 }

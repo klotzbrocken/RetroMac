@@ -15,9 +15,10 @@ final class ProgramGroupView: NSView {
     private(set) var isMaximized = false
     var savedFrame: NSRect = .zero          // frame before maximize/minimize (top-left coords)
 
-    private let titleBarHeight: CGFloat = 24
+    // The Program Manager's caption: 26 pt with 20-pt boxes.
+    private let titleBarHeight: CGFloat = 26
     private let borderWidth: CGFloat = 4
-    private let captionButtonW: CGFloat = 22
+    private let captionButtonW: CGFloat = 20
 
     private let clientContainer = FlippedClip(frame: .zero)
     private var itemViews: [ProgramItemView] = []
@@ -68,7 +69,8 @@ final class ProgramGroupView: NSView {
     }
 
     static func entries(of group: DockThemeConfig.ProgramGroup, custom: ProgramManagerStore.GroupCustom,
-                        appURL: (String) -> URL? = { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) })
+                        appURL: (String) -> URL? = { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) },
+                        installed: () -> [KDEApps.App] = { KDEApps.apps() })
         -> [DockThemeConfig.DesktopIconEntry] {
         var base = group.items
         if group.installedOnly == true {
@@ -88,7 +90,18 @@ final class ProgramGroupView: NSView {
         // RetroMac's own additions (Johnny Castaway with them) keep apart from Windows' groups.
         let castaway = group.name == "RetroMac"
             ? JohnnyCastaway.desktopEntry(themeID: ThemeManager.shared.activeTheme?.config.id).map { [$0] } ?? [] : []
-        return base + added + castaway
+        // Every other installed program after them, so all of them can be reached from here.
+        var rest: [DockThemeConfig.DesktopIconEntry] = []
+        if group.installedOnly == true {
+            let taken = listed.union(added.compactMap(\.bundleID))
+            rest = installed().compactMap { a in
+                guard let bid = a.bundleID, !taken.contains(bid), !custom.deleted.contains(a.title) else { return nil }
+                var e = DockThemeConfig.DesktopIconEntry(name: a.title, icon: "", type: "app")
+                e.bundleID = bid
+                return e
+            }
+        }
+        return base + added + rest + castaway
     }
 
     private func rebuildItems() {
@@ -124,7 +137,7 @@ final class ProgramGroupView: NSView {
             if let img = NSImage(contentsOf: url) { return img }
         }
         if entry.type == "app", let bid = entry.bundleID {
-            return ThemeManager.shared.icon(for: bid, size: 32)
+            return Win31TaskIconsView.win31Icon(for: bid, size: 32)   // never the Mac's own icon
         }
         return nil
     }
@@ -244,11 +257,10 @@ final class ProgramGroupView: NSView {
     }
 
     private func deleteItem(_ entry: DockThemeConfig.DesktopIconEntry) {
+        let wasAdded = custom.added.contains { $0.name == entry.name }
         custom.added.removeAll { $0.name == entry.name }
-        // A configured starter stays deleted (by the name it showed, the app's own for a nameless one).
-        if group.items.contains(where: { $0.name == entry.name || ($0.name.isEmpty && $0.bundleID == entry.bundleID) }) {
-            custom.deleted.append(entry.name)
-        }
+        // A configured or listed starter stays deleted (by the name it showed).
+        if !wasAdded { custom.deleted.append(entry.name) }
         custom.positions[entry.name] = nil
         custom.iconOverrides[entry.name] = nil
         persist(); rebuildItems(); needsDisplay = true
@@ -385,16 +397,16 @@ final class ProgramGroupView: NSView {
                width: bounds.width - borderWidth * 2, height: titleBarHeight)
     }
     private var systemBoxRect: NSRect {
-        NSRect(x: titleBarRect.minX + 1, y: titleBarRect.minY + 2,
-               width: titleBarHeight - 4, height: titleBarHeight - 4)
+        NSRect(x: titleBarRect.minX + 2, y: titleBarRect.minY + 3,
+               width: titleBarHeight - 6, height: titleBarHeight - 6)
     }
     private var maximizeButtonRect: NSRect {
-        NSRect(x: titleBarRect.maxX - captionButtonW - 1, y: titleBarRect.minY + 2,
-               width: captionButtonW, height: titleBarHeight - 4)
+        NSRect(x: titleBarRect.maxX - captionButtonW - 2, y: titleBarRect.minY + 3,
+               width: captionButtonW, height: titleBarHeight - 6)
     }
     private var minimizeButtonRect: NSRect {
-        NSRect(x: maximizeButtonRect.minX - captionButtonW - 1, y: titleBarRect.minY + 2,
-               width: captionButtonW, height: titleBarHeight - 4)
+        NSRect(x: maximizeButtonRect.minX - captionButtonW - 1, y: titleBarRect.minY + 3,
+               width: captionButtonW, height: titleBarHeight - 6)
     }
 
     // MARK: - Mouse

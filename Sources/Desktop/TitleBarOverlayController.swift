@@ -912,7 +912,7 @@ final class TitleBarOverlayController {
         case .system6:  return 20
         case .system7:  return System7Chrome.barHeight
         case .platinum: return 22
-        case .win31:    return 20
+        case .win31:    return 28   // the Program Manager's 26-pt caption and 2 pt of face
         case .cde:      return 20   // measured off Solaris 8: a 1 pt edge and a 19 pt bar
         case .photon:   return 21   // measured off QNX 6.2.1: black and #3F3F3F, then a 19 pt bar
         case .kde:      return 28   // kwm, KDE 1.1's 24 px a sixth up to sit with the taller taskbar
@@ -2243,8 +2243,9 @@ final class TitleBarOverlayView: NSView {
         case .win31:
             // The system-menu box on the left (a double-click closed the window; here one
             // click does), minimise and maximise on the right.
-            let bw: CGFloat = 18, bh: CGFloat = 18
-            let y = ((h - bh) / 2).rounded()
+            // The Program Manager's 20-pt boxes, centred on the caption (the strip's last 2 pt are face).
+            let bw: CGFloat = 20, bh: CGFloat = 20
+            let y = ((h - 2 - bh) / 2).rounded()
             let sys = NSRect(x: 1, y: y, width: bw, height: bh)
             let max = NSRect(x: w - 1 - bw, y: y, width: bw, height: bh)
             let min = NSRect(x: max.minX - bw, y: y, width: bw, height: bh)
@@ -2499,7 +2500,7 @@ final class TitleBarOverlayView: NSView {
                 } else { triangle(in: r, pointingDown: false) }
             }
         }
-        let font = Win31Chrome.font(size: 12)
+        let font = Win31Chrome.font(size: 14)
         let color = isFront ? Win31Chrome.titleText : Win31Chrome.inactiveTitleText
         let left = (buttonRects.first { $0.0 == .close }?.1.maxX ?? 0) + 6
         let right = (buttonRects.first { $0.0 == .minimize }?.1.minX ?? b.width) - 6

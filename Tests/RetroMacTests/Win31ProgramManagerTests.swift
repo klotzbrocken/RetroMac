@@ -49,7 +49,13 @@ final class Win31ProgramManagerTests: XCTestCase {
         custom.deleted = ["Mail"]
         let urls = ["w": "/Applications/Microsoft Word.app", "r": "/System/Applications/Reminders.app",
                     "m": "/System/Applications/Mail.app", "o": "/Applications/Other.app"]
-        let names = ProgramGroupView.entries(of: group, custom: custom) { urls[$0].map(URL.init(fileURLWithPath:)) }.map(\.name)
+        let installed = [KDEApps.App(title: "Word", path: "/Applications/Microsoft Word.app", bundleID: "w", group: ""),
+                         KDEApps.App(title: "Pixelmator", path: "/Applications/Pixelmator.app", bundleID: "p", group: ""),
+                         KDEApps.App(title: "Mail", path: "/System/Applications/Mail.app", bundleID: "m", group: "")]
+        let names = ProgramGroupView.entries(of: group, custom: custom, appURL: { urls[$0].map(URL.init(fileURLWithPath:)) },
+                                             installed: { installed }).map(\.name)
+        XCTAssertTrue(names.contains("Pixelmator"), "every other installed program is reachable")
+        XCTAssertEqual(names.filter { $0 == "Word" }.count, 1)
         XCTAssertEqual(names.first, "Word")
         XCTAssertFalse(names.contains("Gone"), "no dead starter for an app that is not installed")
         XCTAssertFalse(names.contains("Microsoft Word"), "a shortcut for a listed app is the same starter")

@@ -61,7 +61,7 @@ final class Win31MenuOverlay: NSView {
     private var hovered: Int? = nil
 
     /// IRIX's rows are 27 pt apart, measured off the Find flyout of Lastenheft 34's template.
-    private var itemH: CGFloat { style == .sgi ? 27 : 22 }
+    private var itemH: CGFloat { style == .sgi ? 27 : 24 }
     private let sepH: CGFloat = 7
     private let headerH: CGFloat = 22
     private var padL: CGFloat { style == .sgi ? 14 : 24 }
@@ -80,7 +80,7 @@ final class Win31MenuOverlay: NSView {
         if style == .sgi {
             self.font = SGIChrome.font(15)
         } else {
-            self.font = Win31Chrome.font(size: 13, bold: false)
+            self.font = Win31Chrome.font(size: 14, bold: false)   // the Program Manager's menu bar
         }
         super.init(frame: hostBounds)
         let size = measure()
@@ -170,6 +170,9 @@ final class Win31MenuOverlay: NSView {
     // MARK: Drawing
 
     override func draw(_ dirtyRect: NSRect) {
+        // A breath of colour over the host, so a click beside the menu lands here (and closes it)
+        // in a window whose clear parts let clicks through (the Program Manager's).
+        NSColor(white: 0, alpha: 0.01).setFill(); dirtyRect.fill()
         if style == .sgi {
             SGIChrome.bevel(menuRect, fill: SGIChrome.face, flipped: false)
         } else {
