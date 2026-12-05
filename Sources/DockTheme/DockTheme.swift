@@ -80,6 +80,9 @@ struct DockThemeConfig: Codable {
         /// the room under the icon), and the points from the icon's square down to the plate.
         var lineHeight: CGFloat? = nil
         var gap: CGFloat? = nil
+        /// A hard 1 pt drop shadow, for light lettering without a plate over a wallpaper with
+        /// light parts (OS/2's white logo).
+        var shadow: Bool? = nil
     }
     var desktopLabel: DesktopLabelStyle? = nil
     var programManager: ProgramManagerConfig? = nil

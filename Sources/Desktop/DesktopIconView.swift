@@ -67,6 +67,13 @@ final class DesktopIconView: NSView {
             // behind the text (drawn in `draw`) is what keeps it readable.
             if let name = style.font, let f = RetroFonts.named(name, size: style.size ?? 16) { label.font = f }
             label.textColor = style.color.map { NSColor.fromHex($0) } ?? .black
+            if style.shadow == true {
+                let shadow = NSShadow()
+                shadow.shadowColor = .black
+                shadow.shadowOffset = NSSize(width: 1, height: -1)
+                shadow.shadowBlurRadius = 0
+                label.shadow = shadow
+            }
             if let pitch = style.lineHeight {
                 let para = NSMutableParagraphStyle()
                 para.alignment = .center; para.lineBreakMode = .byWordWrapping

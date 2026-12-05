@@ -509,6 +509,10 @@ final class TitleBarOverlayController {
         let icon: NSImage?
         if drawStyle == .platinum {
             icon = Self.classicIcon(for: info.pid)   // the theme's icon, or its generic one
+        } else if drawStyle == .os2 {
+            // as the WarpCenter's tray: the theme's small drawing, else the Mac's own icon
+            let pid = info.pid
+            icon = KDEMenus.miniIcon(bundleID: NSRunningApplication(processIdentifier: pid)?.bundleIdentifier, pid: pid)
         } else if drawStyle.isWindows && drawStyle != .win31 && drawStyle != .cde {
             icon = Self.icon(for: info.pid)
         } else {

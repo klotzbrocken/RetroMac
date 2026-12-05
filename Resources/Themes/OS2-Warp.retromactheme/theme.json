@@ -68,7 +68,7 @@
   "fallbackIcon": "generic.png",
   "desktopIconsSide": "left",
   "desktopIconSize": 48,
-  "desktopLabel": { "font": "Helvetica", "size": 13, "color": "#FFFFFF" },
+  "desktopLabel": { "font": "Helvetica", "size": 15, "color": "#FFFFFF", "shadow": true },
   "defaultPreset": "crt-lite",
   "iconMappings": {
     "com.apple.finder": "finder.png",
