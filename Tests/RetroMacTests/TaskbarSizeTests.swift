@@ -15,7 +15,11 @@ final class TaskbarSizeTests: XCTestCase {
         XCTAssertEqual(Size.step(for: 1.5), .large)
     }
 
-    func testASizeOfItsOwnIsKeptAsItIs() {
-        XCTAssertNil(Size.step(for: 1.2))   // shown as "Previous size · 120%" until a step is picked
+    func testAThemeOpensAtAStoredStepElseStandard() {
+        XCTAssertNil(Size.step(for: 1.2))
+        XCTAssertEqual(Size.initial(stored: nil), 1.25)
+        XCTAssertEqual(Size.initial(stored: 1.2), 1.25)   // an old size of its own, e.g. from the icon slider
+        XCTAssertEqual(Size.initial(stored: 1.5), 1.5)
+        XCTAssertEqual(Size.initial(stored: 1.0), 1.0)
     }
 }

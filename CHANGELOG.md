@@ -157,7 +157,8 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   Me and NT 4.0 have a Taskbar size of their own in place of the icon slider: Original (28
   points, Windows' pixels one to one), Standard (35, the new default) and Large (42). The Start
   menu and, while the sizes are linked, the desktop grow with it, so all three keep one size of
-  text; a size set earlier stays until another is picked. Windows 2000 keeps its Start menu and
+  text; each of these themes opens at Standard until another step is picked for it, even
+  where an older version had stored a size of its own. Windows 2000 keeps its Start menu and
   desktop at their size when its taskbar is made bigger. Windows 95, NT 4.0, 98, Me and
   2000 draw their Start menu's icons 24 across in their 32-pixel rows, with air above and below, as the
   original did; they were a third too big. The taskbar's and the menus' text is drawn smooth at

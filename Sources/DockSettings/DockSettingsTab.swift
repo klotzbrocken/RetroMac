@@ -819,9 +819,7 @@ struct DockSettingsTab: View {
                 if ThemeManager.shared.activeTheme?.config.dock.taskbarProfile == "classic" {
                     // Windows 95 to NT 4.0: three sizes for taskbar, Start menu and (while linked) desktop.
                     RMRow(label: "Taskbar size",
-                          hint: AppSettings.TaskbarSize.step(for: settings.dockIconScale) == nil
-                              ? String(format: L("Previous size · %d%%"), Int((settings.dockIconScale * 100).rounded()))
-                              : (settings.desktopIconScaleLinked ? "The desktop icons follow." : nil)) {
+                          hint: settings.desktopIconScaleLinked ? "The desktop icons follow." : nil) {
                         Picker("", selection: Binding<AppSettings.TaskbarSize?>(
                             get: { AppSettings.TaskbarSize.step(for: settings.dockIconScale) },
                             set: { if let v = $0 { settings.dockIconScale = v.rawValue } })) {

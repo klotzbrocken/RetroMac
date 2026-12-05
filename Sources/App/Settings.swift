@@ -763,6 +763,8 @@ final class AppSettings: ObservableObject {
         }
         /// The step a stored scale stands for; nil for a size of its own, such as 120 %.
         static func step(for scale: Float) -> TaskbarSize? { allCases.first { abs($0.rawValue - scale) < 0.01 } }
+        /// The size a theme opens with: a stored step, else Standard (never an old size of its own).
+        static func initial(stored: Float?) -> Float { stored.flatMap { step(for: $0) }?.rawValue ?? standard.rawValue }
     }
 
     /// Effective desktop-icon multiplier: the dock slider while linked, else its own.
@@ -770,12 +772,14 @@ final class AppSettings: ObservableObject {
 
     /// Load the icon scales saved for `name` (falling back to the legacy global value, then
     /// 1.0). Suppresses the per-theme save while loading so it doesn't echo back.
-    func loadIconScales(forTheme name: String, defaultDock: Float = 1.0) {
+    /// `sizeSteps` (95, 98, Me, NT 4.0): only a stored step counts, else Standard (Maik, 5 December 2026).
+    func loadIconScales(forTheme name: String, sizeSteps: Bool = false) {
         iconScaleTheme = name
         suppressIconScaleSave = true
-        let gDock = defaults.object(forKey: "dockIconScale") as? Float ?? defaultDock
+        let gDock = defaults.object(forKey: "dockIconScale") as? Float ?? 1.0
         let gDesk = defaults.object(forKey: "desktopIconScale") as? Float ?? 1.0
-        dockIconScale = defaults.object(forKey: iconScaleKey("dock")) as? Float ?? gDock
+        let stored = defaults.object(forKey: iconScaleKey("dock")) as? Float
+        dockIconScale = sizeSteps ? TaskbarSize.initial(stored: stored) : stored ?? gDock
         desktopIconScale = defaults.object(forKey: iconScaleKey("desktop")) as? Float ?? gDesk
         desktopIconScaleLinked = defaults.object(forKey: iconScaleKey("linked")) as? Bool ?? true
         suppressIconScaleSave = false

@@ -22,7 +22,7 @@ Intern heißt die Version nur 3.2. Einen Namen bekommt sie nur in der externen K
 - [x] Übrige Einstellungs-Tabs übersetzen (Themes, Shader, Desktop, Sounds, Favourite, Kamera, Spiele, Crashes, Shortcuts, Health, About)
 - [x] Menüleisten-Menü, Setup-Assistent, What's New, Meldungen (NSAlert) in AppKit-Code
 - [x] Neue Texte bis 4. Dezember 2026 nachgezogen (Diskette, Nadeldrucker, Taskleistengröße); Abgleich Code gegen Tabelle ohne Lücken in Einstellungen, Menüs und Meldungen
-- [ ] **Entscheidung**: Danksagungen und Lizenzhinweise im About-Fenster (rund 50 Texte) sind Englisch. Übersetzen oder so lassen?
+- [x] **Entscheidung**: Danksagungen und Lizenzhinweise im About-Fenster (rund 50 Texte) sind Englisch. Bleiben Englisch (Maik, 5.12.2026).
 - [ ] Japanische Texte von maca1398 gegenlesen lassen (1.572 Einträge, maschinell übersetzt)
 - [ ] Offen gebliebene Begriffe: „Control Strip“ als コントロールバー? „Active/Inactive“ einheitlich 有効/無効?
 - [ ] Theme-Beschreibungen aus theme.json und README-Fenster der Themes sind noch Englisch

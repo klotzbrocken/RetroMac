@@ -262,8 +262,7 @@ final class ThemeManager {
         let key = bundle?.stableID ?? name
         AppSettings.shared.dockTheme = key
         // Each theme remembers its icon sizes; the classic Windows taskbar starts at Standard.
-        AppSettings.shared.loadIconScales(forTheme: key,
-            defaultDock: bundle?.config.dock.taskbarProfile == "classic" ? AppSettings.TaskbarSize.standard.rawValue : 1.0)
+        AppSettings.shared.loadIconScales(forTheme: key, sizeSteps: bundle?.config.dock.taskbarProfile == "classic")
         activeTheme = bundle
         iconCache.removeAllObjects()
         registerThemeFonts()   // e.g. Chicago/Geneva for Mac OS 6 (process-scoped, idempotent)
