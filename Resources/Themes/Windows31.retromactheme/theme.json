@@ -21,6 +21,7 @@
   "wallpaper": "wallpaper-teal.png",
   "boot": { "firmware": "ami92" },
   "splashScreen": "splash.png",
+  "hideMenuBarDefault": true,
   "wallpapers": [
     {
       "name": "Teal (Default)",

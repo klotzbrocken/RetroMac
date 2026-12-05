@@ -44,6 +44,8 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### Fixed
 
+- **Windows 3.1's running-program icons hold together and open their program again, and the Mac menu bar hides.** A moved icon left its name behind at the bottom of the screen, because the label was placed on the screen's bottom edge rather than under its icon; a click brought nothing forward since macOS 14 ignores a background app's plain activation, so the icons now take the Dock's path (minimized windows restored, front window raised); and the theme never asked for the menu bar to hide, unlike every other Windows theme.
+
 - **QNX's taskbar and Solaris's Front Panel sit on the bottom edge again.** They took their place
   from the room the Mac's Dock left, measured before RetroMac had put that Dock away, and could
   stay 45 points up with the desktop showing underneath.

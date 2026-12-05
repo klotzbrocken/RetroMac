@@ -83,7 +83,7 @@ final class Win31TaskIconsView: NSView {
                       fraction: 1.0, respectFlipped: true, hints: nil)
 
             let name = app.localizedName ?? app.bundleIdentifier ?? "App"
-            let labelRect = NSRect(x: cell.minX + 2, y: 2, width: cellW - 4, height: 26)
+            let labelRect = NSRect(x: cell.minX + 2, y: cell.minY + 2, width: cellW - 4, height: 26)
             // Active app gets the navy selection box (white text); others black-on-teal.
             if app.isActive {
                 let attr = NSAttributedString(string: name, attributes: [.font: Win31Chrome.font(size: 11, bold: false)])
@@ -123,9 +123,13 @@ final class Win31TaskIconsView: NSView {
         }
     }
 
+    /// A plain `activate` is ignored for a background app since macOS 14, so this takes the
+    /// Dock's path: restore minimized windows, then raise the front window via the window server.
     private func bringToFront(_ app: NSRunningApplication) {
         app.unhide()
-        app.activate(options: [.activateIgnoringOtherApps, .activateAllWindows])
+        guard let bid = app.bundleIdentifier else { app.activate(options: [.activateAllWindows]); return }
+        MinimizedWindowTracker.shared.restoreWindows(for: bid)
+        AppLauncher.launchOrActivate(bundleID: bid)
     }
 
     /// VoiceOver gets each drawn icon as a button named after its app; pressing it brings the
