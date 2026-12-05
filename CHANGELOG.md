@@ -7,6 +7,14 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### New
 
+- **OS/2 Warp 4 gets its desktop objects and Presentation Manager windows.** OS/2 System,
+  Assistance Center, Connections, Programs and WebExplorer stand down the left, with TV, Clock and
+  CPU as Warp-style objects beside them and the Shredder at the bottom right. A selected object
+  shows the halftone behind it. OS/2 System and Templates open as Warp menus, and a right-click
+  on the desktop opens the desktop's menu. Windows get PM's title bar as Warp 4 drew it: the
+  app's icon as the system menu at the left (a double-click closes), the title in a sunken
+  blue box, and Hide, Restore and Maximize at the right. The clock, calculator, Notepad and CPU
+  monitor wear the same frame.
 - **OS/2 Warp 4 gets its WarpCenter.** A bar of its own along the bottom, measured off a Warp 4
   desktop pixel for pixel: the Warp button with the desktop's objects (Assistance Center,
   Connections, OS/2 System with Drives and System Setup, Programs with every installed app,

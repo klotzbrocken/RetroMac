@@ -93,7 +93,8 @@ final class DesktopIconsController {
         // Add a "Read Me" shortcut that opens the theme's About readme, for any theme that both
         // ships a readme.html AND shows a themed desktop (skips NeXT, whose desktop has no icons).
         // Not on Rhapsody's: DR2's desktop had none (its Read Me is Help › Rhapsody Help).
-        if !entries.isEmpty, !RetroFrameTheme.isRhapsody, let theme = ThemeManager.shared.activeTheme, ThemeReadmeController.activeThemeHasReadme() {
+        // Nor where the theme has its own (OS/2's Assistance Center).
+        if !entries.isEmpty, !RetroFrameTheme.isRhapsody, !entries.contains(where: { $0.type == "readme" }), let theme = ThemeManager.shared.activeTheme, ThemeReadmeController.activeThemeHasReadme() {
             let col0Rows = entries.compactMap { ($0.gridX ?? 0) == 0 ? ($0.gridY ?? 0) : nil }
             var e = DockThemeConfig.DesktopIconEntry(name: "Read Me", icon: readmeIconName(for: theme), type: "readme")
             e.gridX = 0
@@ -276,6 +277,7 @@ final class DesktopIconsController {
     /// above the Dock too.
     /// ponytail: a bar along the bottom only; side docks still overlap the outer column.
     static func iconArea(of screen: NSScreen, bar: NSRect?) -> NSRect {
+        let bar = bar ?? WarpCenterController.shared.frame
         var area = screen.visibleFrame
         if let top = AmigaScreenBarController.reservedFrame(on: screen) { area.size.height = top.minY - area.minY }
         if let bar, bar.width > bar.height, bar.minY <= area.minY + 1, bar.maxY > area.minY, bar.maxY < area.maxY {
@@ -380,9 +382,12 @@ final class DesktopIconsController {
         let cw = cellWidth, ch = cellHeight
         /// The frame of grid cell (`col`, `row`) in the panel.
         func cellFrame(_ col: Int, _ row: Int, middle: Bool = false) -> NSRect {
-            let x = iconsFromLeft
-                ? visibleFrame.minX + marginX + (CGFloat(col) * cw) - screenFrame.origin.x
-                : visibleFrame.maxX - marginX - cw - (CGFloat(col) * cw) - screenFrame.origin.x
+            // A negative column counts from the other side (-1 its outermost): OS/2's Shredder
+            // stood in the bottom right corner, its other objects down the left.
+            let c = CGFloat(col < 0 ? -col - 1 : col)
+            let x = iconsFromLeft != (col < 0)
+                ? visibleFrame.minX + marginX + (c * cw) - screenFrame.origin.x
+                : visibleFrame.maxX - marginX - cw - (c * cw) - screenFrame.origin.x
             // A negative row counts from the bottom edge instead of the top (-1 is the
             // bottom row): the Trash sat down there whatever the screen's size was.
             // "middle": row 0 starts a cell and a half above the middle, so three sit centred on it.
@@ -845,6 +850,10 @@ private final class DesktopIconsContentView: NSView {
         // KDE: kfm's own menu, posted at once, not a Mac menu.
         if KDEDesktopController.isActiveTheme {
             CDEMenu.show(KDEMenus.desktopMenu(), at: NSEvent.mouseLocation, look: .kde); return
+        }
+        if WarpCenterController.isActiveTheme {   // the Workplace Shell's Desktop menu
+            controller?.deselectAll()
+            CDEMenu.show(WarpMenus.desktopMenu(), at: NSEvent.mouseLocation, look: .warp); return
         }
         if postRhapsodyMenu() { return }
         controller?.showDesktopMenu(at: event, in: self)

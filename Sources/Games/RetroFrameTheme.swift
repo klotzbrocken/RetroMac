@@ -33,10 +33,10 @@ enum RetroFrameTheme {
     }
 
     /// The chrome a widget page draws. The pages have none for CDE, Photon, KDE or GEM: they draw
-    /// their Windows 98 furniture and `CDEWidgetChrome` / `PhotonWidgetChrome` / `KDEWidgetChrome` /
+    /// their Windows 98 furniture and `CDEWidgetChrome` / `PhotonWidgetChrome` / `KDEWidgetChrome` / `OS2WidgetChrome` /
     /// `GEMWidgetChrome` repaint it.
     static func widgetKey(_ key: String = key()) -> String {
-        ["cde", "photon", "kde", "gem"].contains(key) ? "win98" : key
+        ["cde", "photon", "kde", "gem", "os2"].contains(key) ? "win98" : key
     }
 
     static func key() -> String {
@@ -78,6 +78,7 @@ enum RetroFrameTheme {
         if name.contains("solaris") { return "cde" }   // Solaris 8, the Common Desktop Environment
         if name.contains("qnx") { return "photon" }    // QNX 6.2.1, Photon
         if name.hasPrefix("kde") { return "kde" }       // KDE 1.0
+        if name.contains("os/2") { return "os2" }      // OS/2 Warp 4, Presentation Manager
         if name.contains("futurama") { return "futurama" }
         if name.contains("halloween") { return "halloween" }   // fireballs for the lights
         if name.contains("amiga") || name.contains("workbench") { return "amiga" }   // AmigaOS 4.1

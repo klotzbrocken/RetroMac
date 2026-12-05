@@ -65,6 +65,9 @@ final class WarpCenterController {
         bar?.setFrame(NSRect(x: f.minX, y: f.minY, width: f.width, height: WarpCenterView.height), display: true)
     }
 
+    /// The bar on screen, so the desktop's objects stand above it.
+    var frame: NSRect? { bar?.isVisible == true ? bar?.frame : nil }
+
     /// The height the bar keeps free at the bottom, for maximised windows.
     var reserved: CGFloat? { bar == nil ? nil : WarpCenterView.height }
 }
@@ -501,25 +504,9 @@ enum WarpMenus {
         return [
             CDEMenuItem(title: "Assistance Center", icon: icon("obj_assist.png"), action: { ThemeReadmeController.shared.showForActiveTheme() }),
             CDEMenuItem(title: "Connections", icon: icon("obj_connect.png"), action: settings("com.apple.Network-Settings.extension")),
-            CDEMenuItem(title: "OS/2 System", icon: icon("obj_system.png"), submenu: [
-                CDEMenuItem(title: "Drives", icon: icon("wc_drive.png"), submenu: drives()),
-                CDEMenuItem(title: "System Setup", icon: icon("obj_system.png"), submenu: [
-                    CDEMenuItem(title: "System", action: CDEActions.app("com.apple.systempreferences")),
-                    CDEMenuItem(title: "Display", action: settings("com.apple.Displays-Settings.extension")),
-                    CDEMenuItem(title: "Sound", action: settings("com.apple.Sound-Settings.extension")),
-                    CDEMenuItem(title: "Keyboard", action: settings("com.apple.Keyboard-Settings.extension")),
-                    CDEMenuItem(title: "Mouse", action: settings("com.apple.Mouse-Settings.extension")),
-                    CDEMenuItem(title: "System Clock", action: settings("com.apple.Date-Time-Settings.extension")),
-                ]),
-                CDEMenuItem(title: "Command Prompts", submenu: [
-                    CDEMenuItem(title: "OS/2 Window", action: CDEActions.app("com.apple.Terminal")),
-                ]),
-            ]),
+            CDEMenuItem(title: "OS/2 System", icon: icon("obj_system.png"), submenu: systemFolder()),
             CDEMenuItem(title: "Programs", icon: icon("obj_programs.png"), submenu: programs()),
-            CDEMenuItem(title: "Templates", submenu: [
-                CDEMenuItem(title: "Folder", action: { newOnDesktop("Folder", folder: true) }),
-                CDEMenuItem(title: "Data File", action: { newOnDesktop("Data File.txt", folder: false) }),
-            ]),
+            CDEMenuItem(title: "Templates", submenu: templates()),
             CDEMenuItem(title: "WebExplorer", icon: icon("obj_web.png"), action: CDEActions.defaultApp(for: "https://")),
             CDEMenuItem(title: "Shredder", icon: icon("obj_shredder.png"), action: CDEActions.open(CDEActions.trash)),
             .separator,
@@ -528,6 +515,55 @@ enum WarpMenus {
             CDEMenuItem(title: "Find...", icon: icon("wc_find.png"), action: find),
             CDEMenuItem(title: "Shut down...", icon: icon("wc_shutdown.png"), action: shutDown),
         ]
+    }
+
+    /// The OS/2 System folder: Drives, System Setup and the command prompts.
+    static func systemFolder() -> [CDEMenuItem] {
+        let settings = CDEActions.settings
+        return [
+            CDEMenuItem(title: "Drives", icon: icon("wc_drive.png"), submenu: drives()),
+            CDEMenuItem(title: "System Setup", icon: icon("obj_system.png"), submenu: [
+                CDEMenuItem(title: "System", action: CDEActions.app("com.apple.systempreferences")),
+                CDEMenuItem(title: "Display", action: settings("com.apple.Displays-Settings.extension")),
+                CDEMenuItem(title: "Sound", action: settings("com.apple.Sound-Settings.extension")),
+                CDEMenuItem(title: "Keyboard", action: settings("com.apple.Keyboard-Settings.extension")),
+                CDEMenuItem(title: "Mouse", action: settings("com.apple.Mouse-Settings.extension")),
+                CDEMenuItem(title: "System Clock", icon: icon("os2_clock.png"), action: settings("com.apple.Date-Time-Settings.extension")),
+            ]),
+            CDEMenuItem(title: "Command Prompts", submenu: [
+                CDEMenuItem(title: "OS/2 Window", action: CDEActions.app("com.apple.Terminal")),
+            ]),
+        ]
+    }
+
+    /// A desktop object opened (`type: "warp"`, its id in `args`). A folder opens as the
+    /// cascade the Warp button shows for it, where the pointer is.
+    /// shortcut: folders open as a menu, not as a Workplace Shell icon view; build the window if Maik wants it.
+    static func openObject(_ id: String?) {
+        switch id {
+        case "system": CDEMenu.show(systemFolder(), at: NSEvent.mouseLocation, look: .warp)
+        case "templates": CDEMenu.show(templates(), at: NSEvent.mouseLocation, look: .warp)
+        case "web": CDEActions.defaultApp(for: "https://")()
+        default: NSSound.beep()
+        }
+    }
+
+    static func templates() -> [CDEMenuItem] {
+        [CDEMenuItem(title: "Folder", action: { newOnDesktop("Folder", folder: true) }),
+         CDEMenuItem(title: "Data File", action: { newOnDesktop("Data File.txt", folder: false) })]
+    }
+
+    /// The Desktop's pop-up menu, what the Mac can do of it: arrange and refresh the objects,
+    /// find, lock up and shut down, and the properties, which are RetroMac's settings.
+    static func desktopMenu() -> [CDEMenuItem] {
+        [CDEMenuItem(title: "Refresh", action: { DesktopIconsController.shared.update() }),
+         CDEMenuItem(title: "Arrange", action: { DesktopIconsController.shared.snapToGrid() }),
+         .separator,
+         CDEMenuItem(title: "Find...", icon: icon("wc_find.png"), action: find),
+         CDEMenuItem(title: "Lockup now", icon: icon("wc_lockup.png"), action: { ScreensaverController.shared.start() }),
+         CDEMenuItem(title: "Shut down...", icon: icon("wc_shutdown.png"), action: shutDown),
+         .separator,
+         CDEMenuItem(title: "Properties", action: { AppDelegate.shared?.launcherOpenSettings() })]
     }
 
     /// Every installed Mac app, A to Z, each with its picture.

@@ -5,7 +5,7 @@
   "https://hobbes.os2voice.org/sw/graphics/icons/m-r/os2icon4.zip",
   "https://hobbes.os2voice.org/sw/graphics/icons/m-r/os2-icon.zip"
  ],
- "note": "wc_*: cut 1:1 out of a 640 x 22 WarpCenter strip of a Warp 4 desktop, the button faces between their bevels (wc_drive: the 16 px drive picture). obj_*: desktop objects of the same desktop, the blue desktop pattern keyed out (obj_shredder: the selection halftone). os2_*: the collections' ICO files as PNG, white backdrop keyed out; mini/os2_*: drawn anew on a 16 px grid for the WarpCenter tray (Lastenheft 32, WarpCenter-16). The other icons of this theme predate Lastenheft 32.",
+ "note": "wc_*: cut 1:1 out of a 640 x 22 WarpCenter strip of a Warp 4 desktop, the button faces between their bevels (wc_drive: the 16 px drive picture). obj_*: desktop objects of the same desktop, the blue desktop pattern keyed out (obj_shredder: the selection halftone). os2_*: the collections' ICO files as PNG, white backdrop keyed out; mini/os2_*: drawn anew on a 16 px grid for the WarpCenter tray (Lastenheft 32, WarpCenter-16). os2_clock, os2_cpu, os2_tv: drawn for RetroMac on a 32 px grid in the style of the Warp 4 objects. *-sel.png: the same pictures over Warp's selection halftone. The other icons of this theme predate Lastenheft 32.",
  "icons": [
   { "file": "os2_word.png", "sourceFile": "os2icon4.zip S-Z-ICON/WORD4WIN.ICO" },
   { "file": "os2_excel.png", "sourceFile": "os2icon4.zip D-F-ICON/EXCEL.ICO" },

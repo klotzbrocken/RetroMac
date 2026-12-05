@@ -12,7 +12,7 @@
   },
   "experienceLevel": "partial",
   "chrome": {
-    "style": "default"
+    "style": "os2"
   },
   "name": "OS/2 Warp 4",
   "version": "1.2",
@@ -66,6 +66,9 @@
     "offset": 2
   },
   "fallbackIcon": "generic.png",
+  "desktopIconsSide": "left",
+  "desktopIconSize": 48,
+  "desktopLabel": { "font": "Helvetica", "size": 13, "color": "#FFFFFF" },
   "defaultPreset": "crt-lite",
   "iconMappings": {
     "com.apple.finder": "finder.png",
@@ -97,26 +100,14 @@
   "appearance": "light",
   "accentColor": "blue",
   "desktopIcons": [
-    {
-      "name": "TV",
-      "icon": "",
-      "type": "tvfolder",
-      "gridX": 0,
-      "gridY": 0
-    },
-    {
-      "name": "Clock",
-      "icon": "",
-      "type": "clock",
-      "gridX": 0,
-      "gridY": 1
-    },
-    {
-      "name": "CPU",
-      "icon": "",
-      "type": "cpumonitor",
-      "gridX": 0,
-      "gridY": 2
-    }
+    {"name": "OS/2 System", "icon": "obj_system.png", "type": "warp", "args": ["system"], "gridX": 0, "gridY": 0},
+    {"name": "Assistance Center", "icon": "obj_assist.png", "type": "readme", "gridX": 0, "gridY": 1},
+    {"name": "Connections", "icon": "obj_connect.png", "type": "url", "url": "x-apple.systempreferences:com.apple.Network-Settings.extension", "gridX": 0, "gridY": 2},
+    {"name": "Programs", "icon": "obj_programs.png", "type": "appfolder", "gridX": 0, "gridY": 3},
+    {"name": "WebExplorer", "icon": "obj_web.png", "type": "warp", "args": ["web"], "gridX": 0, "gridY": 4},
+    {"name": "TV", "icon": "os2_tv.png", "type": "tvfolder", "gridX": 1, "gridY": 0},
+    {"name": "Clock", "icon": "os2_clock.png", "type": "clock", "gridX": 1, "gridY": 1},
+    {"name": "CPU", "icon": "os2_cpu.png", "type": "cpumonitor", "gridX": 1, "gridY": 2},
+    {"name": "Shredder", "icon": "obj_shredder.png", "iconFull": "obj_shredder.png", "type": "trash", "gridX": -1, "gridY": -1}
   ]
 }

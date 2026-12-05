@@ -121,6 +121,10 @@ enum DesktopLauncher {
         case "readme":
             ThemeReadmeController.shared.showForActiveTheme()
 
+        case "warp":
+            // OS/2 Warp 4's desktop objects: OS/2 System, Templates, WebExplorer.
+            WarpMenus.openObject(entry.args?.first)
+
         case "screensaver":
             ScreensaverController.shared.start()
 

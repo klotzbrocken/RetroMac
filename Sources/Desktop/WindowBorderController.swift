@@ -553,6 +553,11 @@ final class WindowBorderController {
             // white and #808080 inside.
             return .bevel(hiOuter: NSColor.fromHex("#C0C0C0"), hiInner: NSColor.fromHex("#FFFFFF"),
                           loInner: NSColor.fromHex("#808080"), loOuter: NSColor.fromHex("#000000"), width: 4, radius: 0)
+        case "os2":
+            // PM's sizing border, measured off Warp 4: grey and white along the top and left,
+            // black and grey along the bottom and right.
+            return .bevel(hiOuter: NSColor.fromHex("#828282"), hiInner: NSColor.fromHex("#FFFFFF"),
+                          loInner: NSColor.fromHex("#828282"), loOuter: NSColor.fromHex("#000000"), width: 4, radius: 0)
         case "snowleopard":
             // 10.6 windows have no bevel and no glow, just a hairline contour around the
             // rounded frame. Anything thicker immediately reads as Leopard-era Aqua.

@@ -43,6 +43,7 @@ final class TitleBarOverlayController {
         case cde                               // Solaris 8's CDE (dtwm): menu box left, minimise and maximise right
         case photon                            // QNX 6.2.1's Photon: menu box left, minimise, maximise, then close right
         case kde                               // KDE 1.0's kwm: icon and pin left, iconify, maximise and close right
+        case os2                               // OS/2 Warp 4's Presentation Manager: system menu left, hide, restore and maximise right
         case gem                               // Atari TOS 4.04's GEM: close box left, MultiTOS's iconify and the full box right
         case beos                              // BeOS R5: the yellow tab, only as wide as its title, close box left, zoom box right
         case nextstep                          // NeXTSTEP: miniaturize left, close right, the bar black on the key window
@@ -51,7 +52,7 @@ final class TitleBarOverlayController {
         case fireLights                        // three glowing fireballs in place of the lights (Halloween)
         var isBar: Bool { self != .snowLights && self != .fireLights }
         /// Windows caption buttons cluster on the right; the Mac's close box sits on the left.
-        var isWindows: Bool { self == .win31 || self == .win98 || self == .luna || self == .aero || self == .cde || self == .photon || self == .kde }
+        var isWindows: Bool { self == .win31 || self == .win98 || self == .luna || self == .aero || self == .cde || self == .photon || self == .kde || self == .os2 }
         /// What a double-click on the bar did in each era: Mac OS 8/9 rolled the window up, and
         /// so did System 7.5 with its WindowShade control panel (the System 7.1 theme wears 7.5's
         /// Control Strip too); System 6 did nothing, Windows maximised, Mac OS X minimised.
@@ -60,7 +61,7 @@ final class TitleBarOverlayController {
             case .platinum, .system7: return .collapse
             case .system6, .nextstep, .gem: return nil
             case .amiga: return .zoom
-            case .win31, .win98, .luna, .aero, .cde, .photon, .kde: return .zoom
+            case .win31, .win98, .luna, .aero, .cde, .photon, .kde, .os2: return .zoom
             case .aqua, .snowLights, .fireLights, .beos: return .minimize   // BeOS: a double-click on the tab hid the window
             }
         }
@@ -147,6 +148,7 @@ final class TitleBarOverlayController {
         case "cde":         return .cde        // Solaris 8
         case "photon":      return .photon     // QNX 6.2.1
         case "kde":         return .kde        // KDE 1.0
+        case "os2":         return .os2        // OS/2 Warp 4
         case "gem":         return .gem        // Atari TOS 4.04
         case "beos":        return .beos
         case "nextstep":    return .nextstep
@@ -582,6 +584,7 @@ final class TitleBarOverlayController {
                        deadZoneWidth: deadZoneWidth, zoomed: zoomed)
         view.onAction = { [weak self] kind in
             if style == .cde, kind == .close { self?.showCDEWindowMenu(info.id, pid: info.pid); return }
+            if style == .os2, kind == .close { self?.showPMWindowMenu(info.id, pid: info.pid); return }
             self?.perform(kind, on: info.id, pid: info.pid)
         }
         view.onActivate = { [weak self] in self?.activate(info.id, pid: info.pid) }
@@ -908,6 +911,7 @@ final class TitleBarOverlayController {
         case .cde:      return 20   // measured off Solaris 8: a 1 pt edge and a 19 pt bar
         case .photon:   return 21   // measured off QNX 6.2.1: black and #3F3F3F, then a 19 pt bar
         case .kde:      return 28   // kwm, KDE 1.1's 24 px a sixth up to sit with the taller taskbar
+        case .os2:      return OS2Bar.rows * OS2Bar.u   // Warp 4's 18-pixel bar at the WarpCenter's scale
         case .gem:      return GEMOverlayBar.units * GEMChrome.scale   // the APPS window's 20-unit gadgets, at the desktop's resolution
         case .beos:     return 22
         case .nextstep: return 22
@@ -1755,6 +1759,18 @@ final class TitleBarOverlayController {
                      at: NSPoint(x: box.minX, y: box.minY), anchor: box, onAnchorDoubleClick: act(.close))
     }
 
+    /// Presentation Manager's system menu, from the box at the left of the bar, opening under
+    /// it; a double-click on the box closes the window, as it did on OS/2.
+    private func showPMWindowMenu(_ wid: CGWindowID, pid: pid_t) {
+        guard let f = overlays[wid]?.panel.frame else { return }
+        let box = NSRect(x: f.minX, y: f.maxY - Self.stripHeight(.os2), width: 22 * OS2Bar.u, height: Self.stripHeight(.os2))
+        let zoomed = zoomedTo[wid] != nil
+        let act = { [weak self] (k: ChromeButtonKind) -> () -> Void in { self?.perform(k, on: wid, pid: pid) } }
+        CDEMenu.show(WarpMenus.windowMenu(restore: zoomed ? act(.restore) : nil, minimize: act(.minimize),
+                                          maximize: zoomed ? nil : act(.maximize), close: act(.close)),
+                     at: NSPoint(x: box.minX, y: box.minY), look: .warp, anchor: box, onAnchorDoubleClick: act(.close))
+    }
+
     /// A button on the bar. What it needs to know about the real window (the element, full
     /// screen or not, the real button) is asked on that app's Accessibility queue, so a slow app
     /// costs the click a moment but never the main thread; the rest happens back on main.
@@ -2284,6 +2300,18 @@ final class TitleBarOverlayView: NSView {
                 tracker.add(k, r, interactive: true)
                 buttonRects.append((k, r))
             }
+        case .os2:
+            // PM, measured off Warp 4's System Setup window: the system menu at the left, hide,
+            // restore and maximise at the right, 14 pixels square. Restore works on a maximised
+            // window only and is drawn without its frame otherwise, as Warp drew it.
+            let u = OS2Bar.u, wr = w / u
+            func r(_ x: CGFloat, _ y: CGFloat, _ s: CGFloat) -> NSRect { NSRect(x: x * u, y: y * u, width: s * u, height: s * u) }
+            var parts = [(ChromeButtonKind.close, r(3, 0, 18)), (.minimize, r(wr - 56, 2, 14)), (.maximize, r(wr - 20, 2, 14))]
+            if zoomed { parts.append((.restore, r(wr - 38, 2, 14))) }
+            for (k, rect) in parts {
+                tracker.add(k, rect, interactive: true)
+                buttonRects.append((k, rect))
+            }
         case .gem:
             // GEM's window: the close box at the left end, the full box at the right; between it
             // and the title MultiTOS's iconify box (AES 4.1, 1993), the one way a window left.
@@ -2344,6 +2372,7 @@ final class TitleBarOverlayView: NSView {
         case .cde:        drawCDE(b)
         case .photon:     drawPhoton(b)
         case .kde:        drawKDE(b)
+        case .os2:        drawOS2(b)
         case .gem:        GEMOverlayBar.draw(b, title: title, front: isFront, buttons: buttonRects, pressed: { [tracker] in tracker.state(for: $0) == .pressed })
         case .beos:       drawBeOS(b)
         case .amiga:      drawAmiga(b)
@@ -2566,6 +2595,55 @@ final class TitleBarOverlayView: NSView {
                     x.move(to: NSPoint(x: r.minX + 3.5 + o + d, y: r.minY + 3.5 + o + d)); x.line(to: NSPoint(x: r.maxX - 3.5 + o + d, y: r.maxY - 3.5 + o + d))
                     x.move(to: NSPoint(x: r.maxX - 3.5 + o + d, y: r.minY + 3.5 + o + d)); x.line(to: NSPoint(x: r.minX + 3.5 + o + d, y: r.maxY - 3.5 + o + d))
                     x.stroke()
+                }
+            }
+        }
+    }
+
+    /// Presentation Manager's title bar, measured off Warp 4 (32-Assets-OS2-Warp): the frame's
+    /// grey face; the app's icon as the system menu; the title in a sunken box, #2800AA with white
+    /// bold text in front, PM's halftone grey behind; the buttons raised in white and grey with
+    /// their glyphs etched. Reference pixels times `OS2Bar.u`.
+    private func drawOS2(_ b: NSRect) {
+        let u = OS2Bar.u, wr = b.width / u
+        func px(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) { NSRect(x: x * u, y: y * u, width: w * u, height: h * u).fill() }
+        func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ tl: NSColor, _ br: NSColor) {
+            tl.setFill(); px(x, y, w, 1); px(x, y, 1, h)
+            br.setFill(); px(x, y + h - 1, w, 1); px(x + w - 1, y, 1, h)
+        }
+        let grey = WarpColors.shade, white = NSColor.white
+        WarpColors.face.setFill(); b.fill()
+        icon?.draw(in: NSRect(x: 4 * u, y: 1 * u, width: 16 * u, height: 16 * u), from: .zero, operation: .sourceOver,
+                   fraction: 1, respectFlipped: true, hints: nil)
+        let title = NSRect(x: 22 * u, y: 0, width: max(0, wr - 58 - 22) * u, height: 18 * u)
+        (isFront ? NSColor.fromHex("#2800AA") : NSColor.fromHex("#808080")).setFill(); title.fill()
+        box(22, 0, max(0, wr - 58 - 22), 18, grey, white)
+        let font = NSFont(name: "Helvetica-Bold", size: 15) ?? .boldSystemFont(ofSize: 15)
+        let para = NSMutableParagraphStyle(); para.lineBreakMode = .byTruncatingTail
+        let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.white, .paragraphStyle: para]
+        let th = (self.title as NSString).size(withAttributes: attrs).height
+        (self.title as NSString).draw(in: NSRect(x: title.minX + 10 * u, y: title.midY - th / 2, width: max(0, title.width - 14 * u), height: th),
+                                      withAttributes: attrs)
+        let restore = NSRect(x: (wr - 38) * u, y: 2 * u, width: 14 * u, height: 14 * u)
+        var buttons = buttonRects.filter { $0.0 != .close }
+        if !buttons.contains(where: { $0.0 == .restore }) { buttons.append((.restore, restore)) }
+        for (k, r) in buttons {
+            let x = r.minX / u, y = r.minY / u
+            let pressed = tracker.state(for: k) == .pressed, framed = k != .restore || zoomed
+            let d: CGFloat = pressed ? 1 : 0
+            if framed { box(x, y, 14, 14, pressed ? grey : white, pressed ? white : grey) }
+            switch k {
+            case .minimize:   // hide: a sunk square crossed by a diagonal
+                box(x + 2 + d, y + 2 + d, 9, 9, grey, white)
+                grey.setFill(); for i in 0..<7 { px(x + 9 - CGFloat(i) + d, y + 3 + CGFloat(i) + d, 1, 1) }
+                white.setFill(); for i in 0..<6 { px(x + 9 - CGFloat(i) + d, y + 4 + CGFloat(i) + d, 1, 1) }
+            case .maximize:   // a sunk square the size of the button's face
+                box(x + 2 + d, y + 2 + d, 9, 10, grey, white)
+            default:          // restore: the corners of a square, etched
+                for (cx, cy) in [(2.0, 2.0), (8.0, 2.0), (2.0, 8.0), (8.0, 8.0)] {
+                    let ox = x + CGFloat(cx) + d, oy = y + CGFloat(cy) + d
+                    white.setFill(); px(ox, oy, 3, 1); px(ox, oy, 1, 3)
+                    grey.setFill(); px(ox + 1, oy + 1, 2, 1); px(ox + 1, oy + 1, 1, 2)
                 }
             }
         }
