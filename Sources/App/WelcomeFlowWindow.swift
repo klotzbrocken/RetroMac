@@ -133,8 +133,12 @@ struct WelcomeFlowView: View {
                             "Drive A: on Windows 3.1 to 2000, the Atari and System 6 and 7.1: label disks in the disk box, insert one, copy files onto it as 1.44 MB allow, and hear the drive. Windows 3.1 gets its File Manager.")
                     feature("printer.dotmatrix.fill", .purple, "A dot matrix printer (Premium)",
                             "RetroMac Dot Matrix stands in every Print dialog: whatever you print comes out struck by nine pins, band by band and with the sound, to save as a PDF or print on paper.")
-                    feature("sparkles.tv.fill", .pink, "Six new shaders and the media players",
-                            "Water damage, broken LCDs and CRTs, CRT Mattias and the CRT Beam Simulator (Premium); and streams play in the desktop\u{2019}s own Media Player or QuickTime.")
+                    feature("sparkles.tv.fill", .pink, "Six new shaders (Premium)",
+                            "Water Damage, Broken LCD, CRT Damage, Broken CRT, CRT Mattias and the CRT Beam Simulator.")
+                    feature("music.note.tv.fill", .indigo, "Streams on the desktop",
+                            "Streams sit under My Music in the Start menu and play in the theme\u{2019}s own Media Player or QuickTime.")
+                    feature("menubar.dock.rectangle", .cyan, "Windows 95 to NT 4.0 in one scale",
+                            "Taskbar size Original, Standard or Large, with the Start menu and the desktop growing along. Windows that no longer fit wait behind a \u{00BB} button.")
                     feature("character.ja", .red, "\u{65E5}\u{672C}\u{8A9E}",
                             "RetroMac speaks Japanese: Settings \u{203A} General \u{203A} Language.")
 

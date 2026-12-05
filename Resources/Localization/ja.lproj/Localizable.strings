@@ -1801,8 +1801,12 @@
 "Drive A: on Windows 3.1 to 2000, the Atari and System 6 and 7.1: label disks in the disk box, insert one, copy files onto it as 1.44 MB allow, and hear the drive. Windows 3.1 gets its File Manager." = "Windows 3.1〜2000、Atari、System 6と7.1にドライブA:：ディスクボックスでディスクにラベルを付けて挿入し、1.44 MBの範囲でファイルをコピー、ドライブの音も鳴ります。Windows 3.1にはファイルマネージャも。";
 "A dot matrix printer (Premium)" = "ドットマトリクスプリンタ（Premium）";
 "RetroMac Dot Matrix stands in every Print dialog: whatever you print comes out struck by nine pins, band by band and with the sound, to save as a PDF or print on paper." = "RetroMac Dot Matrixがすべてのプリントダイアログに登場：プリントしたものは9本のピンで1行ずつ音とともに打ち出され、PDFとして保存したり紙にプリントしたりできます。";
-"Six new shaders and the media players" = "6つの新しいシェーダとメディアプレーヤー";
-"Water damage, broken LCDs and CRTs, CRT Mattias and the CRT Beam Simulator (Premium); and streams play in the desktop’s own Media Player or QuickTime." = "水濡れ、壊れた液晶とブラウン管、CRT Mattias、CRT Beam Simulator（Premium）。ストリームはデスクトップ固有のMedia PlayerやQuickTimeで再生されます。";
+"Six new shaders (Premium)" = "6つの新しいシェーダ（Premium）";
+"Water Damage, Broken LCD, CRT Damage, Broken CRT, CRT Mattias and the CRT Beam Simulator." = "Water Damage、Broken LCD、CRT Damage、Broken CRT、CRT Mattias、CRT Beam Simulator。";
+"Streams on the desktop" = "デスクトップでストリーム";
+"Streams sit under My Music in the Start menu and play in the theme’s own Media Player or QuickTime." = "ストリームはスタートメニューのMy Musicにあり、テーマ固有のMedia PlayerまたはQuickTimeで再生されます。";
+"Windows 95 to NT 4.0 in one scale" = "Windows 95〜NT 4.0を統一スケールで";
+"Taskbar size Original, Standard or Large, with the Start menu and the desktop growing along. Windows that no longer fit wait behind a » button." = "タスクバーのサイズはOriginal、Standard、Largeの3段階。スタートメニューとデスクトップも一緒に拡大します。収まりきらないウィンドウは»ボタンの後ろにまとまります。";
 "RetroMac speaks Japanese: Settings › General › Language." = "RetroMacが日本語に対応：設定 › 一般 › 言語。";
 "Also in 3.1" = "3.1でも追加";
 "Three desktops of their own: KDE’s panel and K menu of 1998, the Falcon030’s colour GEM desktop, and 10.9 of 2013 with the wave and the glass dock." = "3つの新しいデスクトップ：1998年のKDEのパネルとKメニュー、Falcon030のカラーGEMデスクトップ、波の壁紙とガラスのDockを備えた2013年の10.9。";
