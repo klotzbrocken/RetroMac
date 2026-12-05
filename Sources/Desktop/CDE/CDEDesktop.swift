@@ -68,7 +68,7 @@ final class CDEDesktop {
     private func reload() {
         guard let view = panel?.contentView as? CDEDesktopView, let screen = NSScreen.screens.first else { return }
         view.top = screen.frame.maxY - screen.visibleFrame.maxY
-        view.bottom = screen.frame.height - (screen.visibleFrame.minY - screen.frame.minY) - CDEFrontPanelView.size.height
+        view.bottom = screen.frame.height - CDEFrontPanelView.size.height   // the physical bottom, as Photon's taskbar
         view.entries = mode == .cde ? MinimizedWindowTracker.shared.entries : []
     }
 

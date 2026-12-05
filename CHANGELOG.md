@@ -3,6 +3,14 @@
 All notable changes to RetroMac are documented here. For older releases and the
 downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/RetroMac/releases).
 
+## Unreleased
+
+### Fixed
+
+- **QNX's taskbar and Solaris's Front Panel sit on the bottom edge again.** They took their place
+  from the room the Mac's Dock left, measured before RetroMac had put that Dock away, and could
+  stay 45 points up with the desktop showing underneath.
+
 ## 3.2
 
 ### New

@@ -72,11 +72,13 @@ final class PhotonDesktopController {
     /// area down to the clock, at the right edge.
     private func layout() {
         guard let screen = NSScreen.screens.first else { return }
-        let f = screen.visibleFrame
+        // The physical bottom, as the dock themes: the Mac's Dock is put away a moment after the
+        // theme starts, and the visible frame taken before that left the taskbar 45 pt up.
+        let f = screen.frame, top = screen.visibleFrame.maxY
         let barH = PhotonTaskbarView.height, shelfW = PhotonShelfView.width, clockH = barH - 6
         taskbar?.setFrame(NSRect(x: f.minX, y: f.minY, width: f.width, height: barH), display: true)
         // The shelf comes down to the clock, over the taskbar's 6 pt top edge, as on 6.2.1.
-        shelf?.setFrame(NSRect(x: f.maxX - shelfW, y: f.minY + clockH, width: shelfW, height: f.height - clockH), display: true)
+        shelf?.setFrame(NSRect(x: f.maxX - shelfW, y: f.minY + clockH, width: shelfW, height: top - f.minY - clockH), display: true)
     }
 
     /// The area the two leave free, for maximised windows.

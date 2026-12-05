@@ -69,7 +69,9 @@ final class CDEFrontPanelController {
     /// Bottom centre of the main display (CDE-01), at its natural width.
     private func reposition() {
         guard let panel, let screen = NSScreen.screens.first else { return }
-        let f = screen.visibleFrame
+        // The physical bottom: the Mac's Dock is put away a moment after the theme starts, and the
+        // visible frame taken before that left the panel 45 pt up.
+        let f = screen.frame
         let s = CDEFrontPanelView.size
         panel.setFrame(NSRect(x: (f.midX - s.width / 2).rounded(), y: f.minY, width: s.width, height: s.height), display: true)
     }
