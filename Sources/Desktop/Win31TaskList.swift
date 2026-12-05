@@ -271,6 +271,7 @@ final class Win31TaskListView: Win31DialogView {
     private(set) var selected: Int
     private var scroll = 0
     private var pressed: Int?
+    private var thumbGrab: CGFloat?
 
     var onSwitch: ((Win31TaskList.Task) -> Void)?
     var onEndTask: ((Win31TaskList.Task) -> Void)?
@@ -296,7 +297,7 @@ final class Win31TaskListView: Win31DialogView {
     private var needsScroll: Bool { tasks.count > visibleRows }
     private var scrollBar: NSRect {
         let t = Win31Chrome.scrollbarThickness
-        return NSRect(x: listRect.maxX - t - 1, y: listRect.minY + 1, width: t, height: listRect.height - 2)
+        return NSRect(x: listRect.maxX - t, y: listRect.minY, width: t, height: listRect.height)   // on the list's own border
     }
     private func buttonRect(_ i: Int) -> NSRect {
         NSRect(x: 19 + CGFloat(i % 3) * 140, y: i < 3 ? 187 : 232, width: 130, height: 34)
@@ -319,7 +320,7 @@ final class Win31TaskListView: Win31DialogView {
         NSColor.black.setFill(); listRect.frame(withWidth: 1)
         NSGraphicsContext.saveGraphicsState()
         NSRect(x: listRect.minX + 1, y: listRect.minY + 1, width: listRect.width - 2, height: listRect.height - 2).clip()
-        for i in tasks.indices where i >= scroll && i < scroll + visibleRows + 1 {
+        for i in tasks.indices where i >= scroll && i < scroll + visibleRows {
             let r = rowRect(i)
             if i == selected { Win31Chrome.selection.setFill(); r.fill() }
             Win31Chrome.drawText(tasks[i].title, in: r.insetBy(dx: 6, dy: 0), size: 14, color: i == selected ? .white : .black, bold: false)
@@ -356,14 +357,29 @@ final class Win31TaskListView: Win31DialogView {
         Win31Chrome.drawText(label, in: text, size: 14, color: enabled ? .black : Win31Chrome.darkGray, centered: true, bold: false)
     }
 
+    private var thumbTravel: CGFloat { scrollBar.height - 3 * Win31Chrome.scrollbarThickness }
+    /// The square thumb, in this (flipped) view: its top moves from under the up arrow down.
+    private var thumbRect: NSRect {
+        let t = Win31Chrome.scrollbarThickness
+        let frac = CGFloat(scroll) / CGFloat(max(1, tasks.count - visibleRows))
+        return NSRect(x: scrollBar.minX, y: scrollBar.minY + t + (frac * thumbTravel).rounded(), width: t, height: t)
+    }
+
+    /// Win31Chrome draws for views with y up; the scroll bar is drawn mirrored about its middle
+    /// so its arrows point the right way and its bevels light from the top left.
     private func drawScrollBar() {
         let sb = scrollBar, t = Win31Chrome.scrollbarThickness
+        NSGraphicsContext.saveGraphicsState()
+        let flip = NSAffineTransform()
+        flip.translateX(by: 0, yBy: sb.minY + sb.maxY)
+        flip.scaleX(by: 1, yBy: -1)
+        flip.concat()
         Win31Chrome.drawScrollTrack(sb)
-        Win31Chrome.drawScrollArrow(NSRect(x: sb.minX, y: sb.minY, width: t, height: t), dir: .up)
-        Win31Chrome.drawScrollArrow(NSRect(x: sb.minX, y: sb.maxY - t, width: t, height: t), dir: .down)
-        let track = sb.height - 2 * t, thumb: CGFloat = t
-        let frac = CGFloat(scroll) / CGFloat(max(1, tasks.count - visibleRows))
-        Win31Chrome.drawScrollThumb(NSRect(x: sb.minX, y: sb.minY + t + frac * (track - thumb), width: t, height: thumb))
+        Win31Chrome.drawScrollArrow(NSRect(x: sb.minX, y: sb.maxY - t, width: t, height: t), dir: .up)
+        Win31Chrome.drawScrollArrow(NSRect(x: sb.minX, y: sb.minY, width: t, height: t), dir: .down)
+        let th = thumbRect
+        Win31Chrome.drawScrollThumb(NSRect(x: th.minX, y: sb.minY + sb.maxY - th.maxY, width: t, height: t))
+        NSGraphicsContext.restoreGraphicsState()
     }
 
     // MARK: Interaction
@@ -402,7 +418,10 @@ final class Win31TaskListView: Win31DialogView {
         let p = convert(event.locationInWindow, from: nil)
         if needsScroll, scrollBar.contains(p) {
             let t = Win31Chrome.scrollbarThickness
-            scrollBy(p.y < scrollBar.minY + t ? -1 : p.y > scrollBar.maxY - t ? 1 : p.y < scrollBar.midY ? -visibleRows : visibleRows)
+            if p.y < scrollBar.minY + t { scrollBy(-1) }
+            else if p.y > scrollBar.maxY - t { scrollBy(1) }
+            else if thumbRect.contains(p) { thumbGrab = p.y - thumbRect.minY }
+            else { scrollBy(p.y < thumbRect.minY ? -visibleRows : visibleRows) }   // a page
             return
         }
         if listRect.contains(p) {
@@ -417,16 +436,30 @@ final class Win31TaskListView: Win31DialogView {
         }
     }
 
+    override func mouseDragged(with event: NSEvent) {
+        guard let grab = thumbGrab else { super.mouseDragged(with: event); return }
+        let y = convert(event.locationInWindow, from: nil).y - grab - scrollBar.minY - Win31Chrome.scrollbarThickness
+        let frac = max(0, min(1, y / max(1, thumbTravel)))
+        let target = Int((frac * CGFloat(tasks.count - visibleRows)).rounded())
+        if target != scroll { scroll = target; needsDisplay = true }
+    }
+
     override func mouseUp(with event: NSEvent) {
+        thumbGrab = nil
         super.mouseUp(with: event)
         guard let i = pressed else { return }
         pressed = nil; needsDisplay = true
         if buttonRect(i).contains(convert(event.locationInWindow, from: nil)) { perform(i) }
     }
 
+    private var wheel: CGFloat = 0
+    /// A row per row's height of trackpad travel (a mouse wheel's notch is one row).
     override func scrollWheel(with event: NSEvent) {
-        guard needsScroll, abs(event.scrollingDeltaY) > 0.5 else { return }
-        scrollBy(event.scrollingDeltaY > 0 ? -1 : 1)
+        guard needsScroll else { return }
+        wheel -= event.hasPreciseScrollingDeltas ? event.scrollingDeltaY : event.scrollingDeltaY * rowH
+        let rows = Int(wheel / rowH)
+        if rows != 0 { scrollBy(rows); wheel -= CGFloat(rows) * rowH }
+        if event.phase == .ended || event.momentumPhase == .ended { wheel = 0 }
     }
 
     override func keyDown(with event: NSEvent) {
