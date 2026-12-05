@@ -73,6 +73,12 @@ Alle sechs Player hat Maik am 3. Dezember 2026 abgenommen (Punkte 15 und 16 unte
 - [ ] Abnahme Überlauf: Fenster 10 minimieren und aus der Liste zurückholen, Tastatur (Leertaste, Pfeile, Esc), sehr lange Liste scrollt
 - [ ] Abnahme: Stufe Groß, 1×-Bildschirm, Desktop-Namen bei Standard einzeilig („My Computer“), Fettschrift bei Standard, offenes Startmenü beim Größenwechsel
 
+## OS/2 Warp 4 (Lastenheft 32, 4. Dezember 2026)
+
+- [x] Vor 3.2 (Maiks Entscheidung: nur P1): Laufwerksanzeige mit eigenem Platz vor dem Objekt-Tray, keine Überlappung mit den Fensterknöpfen
+- [ ] Nach 3.2: WarpCenter **nur unten** (Maik: keine Option oben), vermessene Bereiche, Window List statt Fensterknöpfen, Objekt-Trays mit Wechsler, Objektmenü (OS/2 System, Programs, Templates, Drives, Shredder), Desktop-Objekte, Widget-Icons, PM-Fensterrahmen
+- [ ] Nach 3.2: die 13 historischen App-Icons und die vier 16-px-Neuzeichnungen ausliefern (Maik: ja), Herkunft in icon-sources.json
+
 ## SGI IRIX (Lastenheft 34, 4. Dezember 2026)
 
 - [x] Vor 3.2: verwaistes Katalogfenster behoben, Desktop auf dem Hauptbildschirm, Mail/Web/Console/Dumpster mit IRIX-6.5-Icons (FTI-Renderings, Herkunft in icon-sources.json), CPU mit Bild

@@ -1146,15 +1146,12 @@ final class DockView: NSView {
                 let dfWidth: CGFloat = 8 + labelW + 6 + valueW + 8 + 6 + unitW + 8
                 let isSunkenDF = theme.dock.startButtonStyle == "sunken"
                 if isSunkenDF {
-                    // OS/2 WarpCenter: the drive/free-space gauge sits in the MIDDLE area
-                    // of the bar (between the program tabs and the clock), not glued to
-                    // the far-right clock. Anchor its right edge partway between the bar
-                    // centre and the clock, leaving a clear separator gap before the clock.
-                    let clockLeft = clockFrame.isEmpty ? barRect.maxX : clockFrame.minX
-                    let dfRight = barRect.midX + (clockLeft - barRect.midX) * 0.42
-                    let dfX = max(startButtonFrame.maxX + spacing, dfRight - dfWidth)
-                    diskFreeFrame = NSRect(x: dfX, y: barRect.minY, width: dfWidth, height: barRect.height)
-                    // rightEdge stays at the clock — gauge no longer consumes right tray space
+                    // OS/2 WarpCenter: the drive gauge comes before the object tray, as in Warp 4,
+                    // in a place of its own: the tray and the window buttons start after it. It
+                    // used to float between the bar's middle and the clock while the window
+                    // buttons ran on to the clock underneath it (Lastenheft 32, P1).
+                    diskFreeFrame = NSRect(x: x, y: barRect.minY, width: dfWidth, height: barRect.height)
+                    x = diskFreeFrame.maxX + spacing
                 } else {
                     diskFreeFrame = NSRect(x: rightEdge - dfWidth, y: barRect.minY, width: dfWidth, height: barRect.height)
                     rightEdge = diskFreeFrame.minX
@@ -1523,13 +1520,9 @@ final class DockView: NSView {
                 let dfWidth: CGFloat = 8 + labelW + 6 + valueW + 8 + 6 + unitW + 8
                 let isSunkenDF = theme.dock.startButtonStyle == "sunken"
                 if isSunkenDF {
-                    // OS/2 WarpCenter: the drive/free-space gauge sits in the MIDDLE area
-                    // of the bar (between the program tabs and the clock), not glued to
-                    // the far-right clock. Keep this in sync with rebuildItems().
-                    let clockLeft = clockFrame.isEmpty ? barRect.maxX : clockFrame.minX
-                    let dfRight = barRect.midX + (clockLeft - barRect.midX) * 0.42
-                    let dfX = max(startButtonFrame.maxX + spacing, dfRight - dfWidth)
-                    diskFreeFrame = NSRect(x: dfX, y: barRect.minY, width: dfWidth, height: barRect.height)
+                    // OS/2 WarpCenter: the drive gauge before the object tray. Keep this in sync with rebuildItems().
+                    diskFreeFrame = NSRect(x: x, y: barRect.minY, width: dfWidth, height: barRect.height)
+                    x = diskFreeFrame.maxX + spacing
                 } else {
                     diskFreeFrame = NSRect(x: rightEdge - dfWidth, y: barRect.minY, width: dfWidth, height: barRect.height)
                     rightEdge = diskFreeFrame.minX

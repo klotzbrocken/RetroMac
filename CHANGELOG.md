@@ -173,6 +173,9 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   Windows 95, which had no Quick Launch, starts its task buttons right after Start, without a
   line. Documents in the Start menu of 95, NT 4.0, 98, Me and 2000
   shows the folder with a page in it instead of a folder with three pages.
+- **OS/2 Warp: the drive gauge has a place of its own.** It sits after the Warp button, before
+  the object tray, as in Warp 4, and the window buttons start after the tray; it used to float
+  in the middle of the bar with the window buttons running on underneath it.
 - **SGI IRIX: the Icon Catalog no longer leaves a dead window behind.** Reopened from the
   Toolchest, it stayed on the screen as an invisible spot that took clicks after the next theme
   change. The desktop sits on the main display, the one with the menu bar. Mail, Web, Console and
