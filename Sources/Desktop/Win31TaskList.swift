@@ -117,6 +117,7 @@ final class Win31TaskList {
 
     private var panel: Win31DialogPanel?
     private var resignToken: NSObjectProtocol?
+    private var clickMonitor: Any?
 
     var isOpen: Bool { panel?.isVisible == true }
 
@@ -156,11 +157,19 @@ final class Win31TaskList {
         resignToken = NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: p, queue: .main) { [weak self] _ in
             self?.close()
         }
+        // The Program Manager's panels never take the keyboard on a click, so a click into
+        // them would leave the list open on top: a click into any other of our windows closes it.
+        clickMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] e in
+            if e.window !== self?.panel { self?.close() }
+            return e
+        }
     }
 
     func close() {
         if let resignToken { NotificationCenter.default.removeObserver(resignToken) }
         resignToken = nil
+        if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
+        clickMonitor = nil
         panel?.orderOut(nil)
         panel = nil
     }

@@ -80,6 +80,7 @@ final class ProgramManagerController {
             // to the programs and the desktop behind it.
             let panel = makePanel(ProgramManagerPanel.self, frame: screenFrame, title: "Program Manager")
             panel.onMouseDown = { [weak self] in self?.raiseManager() }
+            panel.becomesKeyOnlyIfNeeded = true   // a click raises it without taking the keyboard
             self.pmWindow = panel
         }
 
@@ -119,7 +120,7 @@ final class ProgramManagerController {
         self.tasksView = tasks
 
         let list = Win31TaskList.shared
-        list.onSwitchToManager = { [weak view, weak self] in view?.restoreFromTaskList(); self?.raiseManager() }
+        list.onSwitchToManager = { [weak view, weak self] in view?.restoreFromTaskList(); self?.raiseManager(takeKey: true) }
         list.onExitWindows = { [weak view] in view?.confirmExit() }
         list.onArrangeIcons = { [weak tasks] in tasks?.arrange() }
         list.setHotKey(true)
@@ -172,10 +173,17 @@ final class ProgramManagerController {
     private static let desktopLevel = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)))
 
     /// A click into the Program Manager brings it in front of the programs, among the normal windows.
-    private func raiseManager() {
+    /// From the Task List it also takes the keyboard: the list was RetroMac's only key window, and
+    /// without another one macOS hands the front back to the previous program, over the Manager.
+    private func raiseManager(takeKey: Bool = false) {
         guard let pmWindow else { return }
         if pmWindow.level != .normal { pmWindow.level = .normal }
-        pmWindow.orderFrontRegardless()
+        if takeKey {
+            NSApp.activate(ignoringOtherApps: true)
+            pmWindow.makeKeyAndOrderFront(nil)
+        } else {
+            pmWindow.orderFrontRegardless()
+        }
     }
 
     /// Back onto the desktop, above the desktop's icons.
@@ -198,6 +206,7 @@ final class ProgramManagerController {
 /// The Program Manager's window: tells its controller about every click before handling it.
 final class ProgramManagerPanel: NSPanel {
     var onMouseDown: (() -> Void)?
+    override var canBecomeKey: Bool { true }
     override func sendEvent(_ event: NSEvent) {
         if event.type == .leftMouseDown || event.type == .rightMouseDown { onMouseDown?() }
         super.sendEvent(event)
