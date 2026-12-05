@@ -181,6 +181,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             CDEFrontPanelController.shared.update()
             AmigaScreenBarController.shared.update()
             PhotonDesktopController.shared.update()
+            WarpCenterController.shared.update()
             KDEDesktopController.shared.update()
             GEMDesktopController.shared.update()
             RhapsodyMenuBarController.shared.update()
@@ -297,7 +298,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 2 + qaDelay) { ThemeLauncher.open() }
                 }
                 if ProcessInfo.processInfo.environment["RETROMAC_OPEN_TASK_OVERFLOW"] != nil {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 3 + qaDelay) { DockController.shared.openTaskOverflow() }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3 + qaDelay) {
+                        // Warp has no overflow: its Window List holds every window.
+                        if let warp = WarpCenterController.shared.view { warp.open(.windowList) } else { DockController.shared.openTaskOverflow() }
+                    }
                 }
                 // QA for screenshot sets: the theme's Read Me, and the pointer resting on dock item N.
                 if ProcessInfo.processInfo.environment["RETROMAC_OPEN_README"] != nil {
@@ -3067,6 +3071,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         CDEFrontPanelController.shared.update()
         AmigaScreenBarController.shared.update()
         PhotonDesktopController.shared.update()
+        WarpCenterController.shared.update()
         KDEDesktopController.shared.update()
         GEMDesktopController.shared.update()
         RhapsodyMenuBarController.shared.update()
@@ -3216,6 +3221,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             CDEFrontPanelController.shared.hide()
             AmigaScreenBarController.shared.hide()
             PhotonDesktopController.shared.hide()
+            WarpCenterController.shared.hide()
             KDEDesktopController.shared.hide()
             GEMDesktopController.shared.hide()
             RhapsodyMenuBarController.shared.hide()
@@ -3343,6 +3349,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         CDEFrontPanelController.shared.hide()
         AmigaScreenBarController.shared.hide()
         PhotonDesktopController.shared.hide()
+        WarpCenterController.shared.hide()
         KDEDesktopController.shared.hide()
         GEMDesktopController.shared.hide()
         RhapsodyMenuBarController.shared.hide()

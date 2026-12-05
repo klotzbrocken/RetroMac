@@ -5,6 +5,17 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ## Unreleased
 
+### New
+
+- **OS/2 Warp 4 gets its WarpCenter.** A bar of its own along the bottom, measured off a Warp 4
+  desktop pixel for pixel: the Warp button with the desktop's objects (Assistance Center,
+  Connections, OS/2 System with Drives and System Setup, Programs with every installed app,
+  Templates, WebExplorer, Shredder), the Window List with one row per window, Lockup, Find and
+  Shut down, the drive gauge (a click shows the next drive), object trays you fill by dragging
+  apps or folders onto them and switch between, the info button and the clock. Word, Excel,
+  PowerPoint, Pages, Numbers, Keynote, Outlook, OneNote, Reminders, Messages, ChatGPT and
+  Claude wear icons from period OS/2 collections.
+
 ### Fixed
 
 - **QNX's taskbar and Solaris's Front Panel sit on the bottom edge again.** They took their place

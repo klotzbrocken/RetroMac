@@ -382,6 +382,7 @@ enum ThemeLauncher {
         if DockController.shared.openStartMenuFromKeyboard() { return }
         if BeOSDeskbarController.shared.openBeMenu() { return }
         if PhotonDesktopController.shared.openLaunchMenu() { return }
+        if WarpCenterController.shared.openWarpMenu() { return }
         if KDEDesktopController.shared.openKMenu() { return }
         if GEMDesktopController.shared.openApps() { return }
         if SGIDesktopController.shared.openToolchest() { return }

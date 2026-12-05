@@ -76,8 +76,12 @@ Alle sechs Player hat Maik am 3. Dezember 2026 abgenommen (Punkte 15 und 16 unte
 ## OS/2 Warp 4 (Lastenheft 32, 4. Dezember 2026)
 
 - [x] Vor 3.2 (Maiks Entscheidung: nur P1): Laufwerksanzeige mit eigenem Platz vor dem Objekt-Tray, keine Überlappung mit den Fensterknöpfen
-- [ ] Nach 3.2: WarpCenter **nur unten** (Maik: keine Option oben), vermessene Bereiche, Window List statt Fensterknöpfen, Objekt-Trays mit Wechsler, Objektmenü (OS/2 System, Programs, Templates, Drives, Shredder), Desktop-Objekte, Widget-Icons, PM-Fensterrahmen
-- [ ] Nach 3.2: die 13 historischen App-Icons und die vier 16-px-Neuzeichnungen ausliefern (Maik: ja), Herkunft in icon-sources.json
+- [x] WarpCenter **nur unten** als eigene Leiste (`Sources/Desktop/Warp/WarpCenter.swift`), vermessene Bereiche, Window List statt Fensterknöpfen, Objekt-Trays mit Wechsler (Ziehen auf das Tray, Rechtsklick „Delete from Tray“), Objektmenü (OS/2 System mit Drives und System Setup, Programs, Templates, WebExplorer, Shredder)
+- [x] 12 historische App-Icons und die vier 16-px-Neuzeichnungen ausgeliefert, Herkunft in icon-sources.json (Microsoft 365 ohne Zuordnung: Bundle-ID der Mac-App unbekannt)
+- [ ] Desktop-Objekte (OS/2 System, Programs, Templates, Shredder … auf dem Desktop), Warp-Icons für Clock/CPU/TV
+- [ ] PM-Fensterrahmen für Widgets und Titelleisten
+- [ ] Alte OS/2-Zweige in DockView (Laufwerksanzeige, versenkter Startknopf) prüfen und löschen, falls kein anderes Theme sie nutzt
+- [ ] Abnahme: zweite Menüebene per Tastatur, 1×-Bildschirm, Templates-Symbol fehlt noch
 
 ## SGI IRIX (Lastenheft 34, 4. Dezember 2026)
 

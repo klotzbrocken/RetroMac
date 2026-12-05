@@ -482,7 +482,9 @@ extension DockThemeConfig {
     var isDeskbar: Bool { dock.dockStyle == "deskbar" }
     /// When true, no dock/taskbar bar is shown (e.g. Windows 3.1 Program Manager desktop,
     /// the BeOS Deskbar, or NeXTSTEP — all provide their own panel instead of RetroMac's DockView).
-    var hidesDock: Bool { dock.dockStyle == "none" || dock.dockStyle == "deskbar" || isControlStripModules || isNextStep }
+    var hidesDock: Bool { dock.dockStyle == "none" || dock.dockStyle == "deskbar" || isWarpCenter || isControlStripModules || isNextStep }
+    /// OS/2 Warp 4: the WarpCenter along the bottom (`WarpCenterController`) instead of the dock.
+    var isWarpCenter: Bool { dock.dockStyle == "warpCenter" }
 
     /// NeXTSTEP theme: shows the always-on-screen vertical Workspace menu (top-left). Gated on the
     /// declared chrome so only the NeXT theme brings up that panel.

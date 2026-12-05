@@ -1877,6 +1877,9 @@ final class TitleBarOverlayController {
             if let fp = CDEFrontPanelController.shared.frame, fp.maxY > visible.minY {
                 visible = NSRect(x: visible.minX, y: fp.maxY, width: visible.width, height: visible.maxY - fp.maxY)
             }
+            if let h = WarpCenterController.shared.reserved, h > visible.minY - screen.frame.minY {
+                visible = NSRect(x: visible.minX, y: screen.frame.minY + h, width: visible.width, height: visible.maxY - screen.frame.minY - h)
+            }
             if let r = PhotonDesktopController.shared.reserved {
                 visible = NSRect(x: visible.minX, y: visible.minY + r.bottom, width: visible.width - r.right, height: visible.height - r.bottom)
             }

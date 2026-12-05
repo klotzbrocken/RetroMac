@@ -1,0 +1,23 @@
+{
+ "set": "OS/2 Warp 4 WarpCenter and Workplace Shell objects, and OS/2 icon collections for the Mac apps (Lastenheft 32)",
+ "sources": [
+  "https://guidebookgallery.org/screenshots/os2warp4/",
+  "https://hobbes.os2voice.org/sw/graphics/icons/m-r/os2icon4.zip",
+  "https://hobbes.os2voice.org/sw/graphics/icons/m-r/os2-icon.zip"
+ ],
+ "note": "wc_*: cut 1:1 out of a 640 x 22 WarpCenter strip of a Warp 4 desktop, the button faces between their bevels (wc_drive: the 16 px drive picture). obj_*: desktop objects of the same desktop, the blue desktop pattern keyed out (obj_shredder: the selection halftone). os2_*: the collections' ICO files as PNG, white backdrop keyed out; mini/os2_*: drawn anew on a 16 px grid for the WarpCenter tray (Lastenheft 32, WarpCenter-16). The other icons of this theme predate Lastenheft 32.",
+ "icons": [
+  { "file": "os2_word.png", "sourceFile": "os2icon4.zip S-Z-ICON/WORD4WIN.ICO" },
+  { "file": "os2_excel.png", "sourceFile": "os2icon4.zip D-F-ICON/EXCEL.ICO" },
+  { "file": "os2_powerpoint.png", "sourceFile": "os2icon4.zip P-R-ICON/POWERPNT.ICO" },
+  { "file": "os2_pages.png", "sourceFile": "os2icon4.zip A-C-ICON/AMIPRO.ICO" },
+  { "file": "os2_numbers.png", "sourceFile": "os2icon4.zip J-L-ICON/LOTS123.ICO" },
+  { "file": "os2_outlook.png", "sourceFile": "os2-icon.zip EMAIL.ICO" },
+  { "file": "os2_onenote.png", "sourceFile": "os2-icon.zip NOTEBK.ICO" },
+  { "file": "os2_keynote.png", "sourceFile": "os2-icon.zip SLIDES.ICO" },
+  { "file": "os2_erinnerungen.png", "sourceFile": "os2-icon.zip ALARM.ICO" },
+  { "file": "os2_nachrichten.png", "sourceFile": "os2-icon.zip PHONE.ICO" },
+  { "file": "os2_chatgpt.png", "sourceFile": "os2-icon.zip ROBOT.ICO" },
+  { "file": "os2_claude.png", "sourceFile": "os2-icon.zip BOOKS.ICO" }
+ ]
+}

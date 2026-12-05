@@ -27,8 +27,9 @@ enum CDEMenu {
     /// runs `onAnchorDoubleClick` (dtwm: a double-click on the window-menu box closes the window).
     /// Whose menus these are: dtwm's (Solaris), or Photon's (QNX 6.2.1), which draws every entry
     /// as a bar of its own and every section as a box of its own.
-    /// KDE 1.0's are Qt 1's Windows-style popups (see `KDEColors`).
-    enum Look { case cde, photon, kde }
+    /// KDE 1.0's are Qt 1's Windows-style popups (see `KDEColors`). OS/2 Warp 4's have the same
+    /// build in Presentation Manager's colours (see `WarpColors`).
+    enum Look { case cde, photon, kde, warp }
     static var look: Look = .cde
 
     /// RETROMAC_MENU_STATS=1: how late a menu or cascade comes after the event that asked for it.
@@ -90,6 +91,7 @@ enum CDEMenu {
         switch look {
         case .photon: return PhotonColors.label
         case .kde: return KDEColors.font
+        case .warp: return WarpColors.menuFont
         case .cde: return NSFont(name: "LucidaGrande", size: 14) ?? .systemFont(ofSize: 14)
         }
     }
@@ -105,18 +107,21 @@ enum CDEMenu {
     /// 8 pt etched separator; the label stands clear of the icon column whenever one item has one.
     static let kdeRow: CGFloat = 20, kdeSep: CGFloat = 8
     static func kdeLabel(_ items: [CDEMenuItem]) -> CGFloat { items.contains { $0.icon != nil } ? 26 : 8 }
+    /// Warp's rows hold a 16 pt mini icon with room around it, as WarpSans Bold sat in PM's menus.
+    static let warpRow: CGFloat = 22
 
     /// A row with an icon is 2 pt taller than one without, side by side in the same menu.
     static func height(of item: CDEMenuItem) -> CGFloat {
         if look == .photon { return item.isSeparator ? photonSep : photonRow }
         if look == .kde { return item.isSeparator ? kdeSep : kdeRow }
+        if look == .warp { return item.isSeparator ? kdeSep : warpRow }
         return item.isSeparator ? sepH : item.icon == nil ? rowH : iconRowH
     }
 
     /// Size of a menu: the widest label, its icon column and cascade arrow, or the title.
     static func size(of items: [CDEMenuItem], title: String?) -> NSSize {
         let hasArrows = items.contains { $0.submenu != nil }
-        if look == .kde {
+        if look == .kde || look == .warp {
             let w = items.map { ($0.title as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
             return NSSize(width: ceil(kdeLabel(items) + w + (hasArrows ? 26 : 16) + 2),
                           height: 4 + items.reduce(0) { $0 + height(of: $1) })
@@ -179,7 +184,7 @@ final class CDEMenuView: NSView {
 
     /// Row rectangles of a level, in view coordinates, with the item index.
     private func rows(_ l: Level) -> [(NSRect, Int)] {
-        let photon = CDEMenu.look == .photon, kde = CDEMenu.look == .kde
+        let photon = CDEMenu.look == .photon, kde = CDEMenu.look == .kde || CDEMenu.look == .warp
         var y = l.frame.minY + (photon ? CDEMenu.photonTop : kde ? 2 : 1 + (l.title == nil ? 0 : CDEMenu.titleH + CDEMenu.ruleH))
         let inset: CGFloat = photon ? CDEMenu.photonSide : kde ? 2 : 1
         var out: [(NSRect, Int)] = []
@@ -214,7 +219,7 @@ final class CDEMenuView: NSView {
         levels = Array(levels.prefix(level + 1))
         if let i = item, let sub = levels[level].items[i].submenu,
            let row = rows(levels[level]).first(where: { $0.1 == i })?.0 {
-            if CDEMenu.look == .kde {   // Qt: the cascade's first row level with its entry
+            if CDEMenu.look == .kde || CDEMenu.look == .warp {   // Qt, PM: the cascade's first row level with its entry
                 open(sub, title: nil, at: NSPoint(x: levels[level].frame.maxX - 3, y: row.minY - 2), level: level + 1)
             } else if CDEMenu.look == .photon {   // Photon: the cascade's first bar level with its entry, edges shared
                 open(sub, title: nil, at: NSPoint(x: levels[level].frame.maxX - 1, y: row.minY - CDEMenu.photonTop), level: level + 1)
@@ -388,9 +393,40 @@ final class CDEMenuView: NSView {
         }
     }
 
+    /// Presentation Manager's menu: the grey face in a raised frame, the chosen row in PM's
+    /// selection grey with white text (the Window List of Warp 4), a dimmed row in grey.
+    private func drawWarp(_ l: Level) {
+        let f = l.frame
+        WarpColors.face.setFill(); f.fill()
+        WarpColors.raised(f)
+        let labelX = f.minX + CDEMenu.kdeLabel(l.items)
+        for (r, i) in rows(l) {
+            let it = l.items[i]
+            if it.isSeparator {
+                WarpColors.shade.setFill(); NSRect(x: r.minX + 2, y: r.midY - 1, width: r.width - 4, height: 1).fill()
+                NSColor.white.setFill(); NSRect(x: r.minX + 2, y: r.midY, width: r.width - 4, height: 1).fill()
+                continue
+            }
+            let armed = l.armed == i && it.enabled
+            if armed { WarpColors.selection.setFill(); r.fill() }
+            if let icon = it.icon {
+                icon.draw(in: NSRect(x: f.minX + 5, y: r.midY - 8, width: 16, height: 16), from: .zero,
+                          operation: .sourceOver, fraction: it.enabled ? 1 : 0.5, respectFlipped: true, hints: nil)
+            }
+            text(it.title, NSRect(x: labelX, y: r.minY, width: r.maxX - labelX, height: r.height), centred: false,
+                 color: armed ? .white : it.enabled ? .black : WarpColors.shade)
+            if it.submenu != nil {
+                let a = NSBezierPath(), x = r.maxX - 12, y = r.midY
+                a.move(to: NSPoint(x: x, y: y - 4)); a.line(to: NSPoint(x: x + 4, y: y)); a.line(to: NSPoint(x: x, y: y + 4)); a.close()
+                (armed ? NSColor.white : NSColor.black).setFill(); a.fill()
+            }
+        }
+    }
+
     private func draw(_ l: Level) {
         if CDEMenu.look == .photon { drawPhoton(l, isLast: l.frame == levels.last?.frame); return }
         if CDEMenu.look == .kde { drawKDE(l); return }
+        if CDEMenu.look == .warp { drawWarp(l); return }
         let f = l.frame
         Self.face.setFill(); f.fill()
         bevel(f, sunken: false)
