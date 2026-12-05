@@ -409,6 +409,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.main.async { self?.rebuildMenu() }
         }
 
+        // QA hook: open the Floppy Emulator, same reason as the Settings hook above.
+        if ProcessInfo.processInfo.environment["RETROMAC_OPEN_FLOPPY"] != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { FloppyBoxWindow.show() }
+        }
+
         // QA hook: open RetroHub, same reason as the Settings hook above.
         if ProcessInfo.processInfo.environment["RETROMAC_OPEN_GAME_LIBRARY"] != nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { self.openGameLibrary() }

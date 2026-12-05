@@ -1743,18 +1743,29 @@
 /* Floppy drive and disk box */
 "3.5\" Floppy Emulator" = "3.5インチ フロッピーエミュレータ";
 "Drive" = "ドライブ";
-"Empty. Choose a disk below and insert it." = "空です。下のディスクを選んで挿入してください。";
+"The drive is empty" = "ドライブは空です";
+"Pick a disk from the box and insert it." = "ボックスからディスクを選んで挿入してください。";
+"It is drive %@: on this theme's computer." = "このテーマのコンピュータではドライブ %@: です。";
+"It sits on the desktop, under the hard disk." = "デスクトップのハードディスクの下に表示されます。";
+"%@ used, %@ free" = "使用 %@、空き %@";
 "Rename…" = "名前を変更…";
 "Rename the disk" = "ディスクの名前を変更";
-"Label of a new disk" = "新しいディスクのラベル";
-"New Disk" = "新規ディスク";
+"Disk box" = "ディスクボックス";
+"1 disk" = "ディスク 1 枚";
+"%d disks" = "ディスク %d 枚";
+"Label of the new disk" = "新しいディスクのラベル";
+"New disk" = "新規ディスク";
+"An empty disk holds 1.44 MB." = "空のディスクには 1.44 MB 入ります。";
+"Create" = "作成";
+"Select a disk to insert, rename, copy or delete it." = "ディスクを選ぶと、挿入・名前の変更・コピー・削除ができます。";
 "In the drive" = "ドライブ内";
 "%@ free" = "空き %@";
 "Eject" = "取り出す";
 "Insert" = "挿入";
 "Rename" = "名前を変更";
-"Pass on a Copy…" = "コピーを書き出す…";
-"This theme's computer has no floppy drive. The disks wait here until one does." = "このテーマのコンピュータにはフロッピードライブがありません。ドライブのあるテーマになるまで、ディスクはここで待っています。";
+"Save as ZIP…" = "ZIPとして保存…";
+"This theme's computer has no floppy drive" = "このテーマのコンピュータにはフロッピードライブがありません";
+"Your disks wait in the box. Windows 3.1 to 2000, Atari TOS, System 6 and System 7.1 have a drive." = "ディスクはボックスで待っています。Windows 3.1〜2000、Atari TOS、System 6、System 7.1 にはドライブがあります。";
 "Throw away the disk “%@”?" = "ディスク「%@」を捨てますか？";
 "The disk and its files go to the Trash." = "ディスクとそのファイルはゴミ箱に入ります。";
 

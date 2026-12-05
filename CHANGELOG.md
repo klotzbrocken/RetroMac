@@ -40,11 +40,13 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 - **A floppy drive.** On Windows 3.1, 95, 98, Me, NT 4.0 and 2000, on System 6 and System 7.1 (as on
   an SE/30 or IIci with the 1.44 MB SuperDrive) and on Atari TOS, More › 3.5" Floppy Emulator… in
   the RetroMac menu opens the drive and a box of labelled disks: take a new one, label it, put it in the drive and
-  copy files and folders onto it. A disk holds what a formatted 1.44 MB disk held, counted cluster by
+  copy files and folders onto it. The window draws the drive, with the disk in its slot, how full it
+  is and where the theme shows it, and the disks as disks with their labels and the room left on each;
+  one green button inserts the chosen disk or ejects the one in the drive. A disk holds what a formatted 1.44 MB disk held, counted cluster by
   cluster as FAT12 did (224 root entries, long names included, every folder's own entries in
   clusters of its own); a selection that doesn't fit is refused whole, a move within the disk needs
   no extra room. Folders open in place, made with New Folder in the Explorer or TOS's File menu.
-  Eject puts the disk back in the box with its files, and Pass on a Copy… saves them as a ZIP.
+  Eject puts the disk back in the box with its files, and Save as ZIP… saves them as a ZIP.
   On the Macs the disk appears on the desktop under the hard disk with its label, takes files
   dropped on it (or answers that an additional K must be thrown away first) and is ejected by
   dragging it to the Trash. Windows 95 to 2000 open it as A: in My Computer, 3.1 in File Manager's drive bar, TOS as drive A in a GEM window with scroll bars, full and
