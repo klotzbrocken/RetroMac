@@ -256,6 +256,12 @@ final class DockStackController {
     private var trail: [URL] = []
     private init() {}
 
+    /// The dock folder whose stack is open; its tile shows the arrow that closes it (10.5 to 10.9).
+    private(set) var openPath: String? {
+        didSet { if openPath != oldValue { onOpenChange?(oldValue, openPath) } }
+    }
+    var onOpenChange: ((_ closed: String?, _ opened: String?) -> Void)?
+
     func toggle(folderPath: String, anchorScreenRect: NSRect) {
         if panel?.isVisible == true { hide(); return }
         show(folderPath: folderPath, anchorScreenRect: anchorScreenRect)
@@ -288,6 +294,7 @@ final class DockStackController {
 
     func hide() {
         panel?.orderOut(nil)
+        openPath = nil
         HeldKeys.release("dockStack")
         if let m = clickMonitor { NSEvent.removeMonitor(m); clickMonitor = nil }
     }
@@ -338,6 +345,7 @@ final class DockStackController {
         p.orderFrontRegardless()
         panel = p
         self.view = view
+        openPath = rootPath
         installDismissMonitor()
         // The arrows, Return and Esc while it is open: RetroMac stays in the background, so they
         // are held as hotkeys and let go on close, as the theme menus do.

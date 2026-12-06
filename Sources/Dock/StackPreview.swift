@@ -38,19 +38,22 @@ final class StackPreview {
         return Array(items.map { ($0, added($0)) }.sorted { $0.1 > $1.1 }.prefix(limit).map(\.0))
     }
 
-    /// The pile, oldest at the back: each one a little turned, the newest straight on top.
+    /// The pile, oldest at the back: the newest largest and straight in front, each older one
+    /// smaller, a little turned and standing higher behind it, as 10.5 to 10.9 drew a stack.
     static func pile(_ pictures: [(image: NSImage, framed: Bool)], size: CGFloat) -> NSImage {
-        let tilts: [CGFloat] = [0, 5, -7]      // newest, second, third
-        let shifts: [CGPoint] = [.zero, CGPoint(x: 2, y: 2), CGPoint(x: -2, y: 3)]
+        let tilts: [CGFloat] = [0, 5, -7]           // newest, second, third
+        let scales: [CGFloat] = [0.84, 0.70, 0.58]  // of the tile's box
+        let tops: [CGFloat] = [0.80, 0.87, 0.93]    // where each one's top edge stands, of the tile
+        let shiftX: [CGFloat] = [0, 2, -2]
         return NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
             guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
+            let box = rect.insetBy(dx: rect.width * 0.04, dy: rect.height * 0.06)   // as full as the icons beside it
             for i in pictures.indices.reversed() {
                 let (img, framed) = pictures[i]
-                let box = rect.insetBy(dx: rect.width * 0.04, dy: rect.height * 0.06)   // as full as the icons beside it
-                let s = min(box.width / max(img.size.width, 1), box.height / max(img.size.height, 1))
+                let s = min(box.width / max(img.size.width, 1), box.height / max(img.size.height, 1)) * scales[i]
                 let w = img.size.width * s, h = img.size.height * s
                 ctx.saveGState()
-                ctx.translateBy(x: rect.midX + shifts[i].x * size / 64, y: rect.midY + shifts[i].y * size / 64)
+                ctx.translateBy(x: rect.midX + shiftX[i] * size / 64, y: rect.minY + tops[i] * size - h / 2)
                 ctx.rotate(by: tilts[i] * .pi / 180)
                 let r = NSRect(x: -w / 2, y: -h / 2, width: w, height: h)
                 if framed {
@@ -65,6 +68,25 @@ final class StackPreview {
                 img.draw(in: r, from: .zero, operation: .sourceOver, fraction: 1)
                 ctx.restoreGState()
             }
+            return true
+        }
+    }
+
+    /// An open stack's tile: a pale glass square with the arrow pointing down at the dock, a click
+    /// on it closes the stack again.
+    static func openArrow(size: CGFloat) -> NSImage {
+        NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
+            let box = rect.insetBy(dx: size * 0.06, dy: size * 0.06)
+            let square = NSBezierPath(roundedRect: box, xRadius: size * 0.1, yRadius: size * 0.1)
+            NSColor.white.withAlphaComponent(0.22).setFill(); square.fill()
+            NSColor.white.withAlphaComponent(0.45).setStroke(); square.lineWidth = max(1, size / 64); square.stroke()
+            let w = box.width * 0.42, h = w * 0.5, cy = box.minY + box.height * 0.46
+            let tri = NSBezierPath()
+            tri.move(to: NSPoint(x: box.midX - w / 2, y: cy + h / 2))
+            tri.line(to: NSPoint(x: box.midX + w / 2, y: cy + h / 2))
+            tri.line(to: NSPoint(x: box.midX, y: cy - h / 2))
+            tri.close()
+            NSColor.white.withAlphaComponent(0.85).setFill(); tri.fill()
             return true
         }
     }

@@ -1591,6 +1591,11 @@ final class DockView: NSView {
         // Check if this is a folder item
         if let app = AppManager.shared.apps.first(where: { $0.bundleID == bundleID }), app.isFolder,
            let folderPath = app.folderPath {
+            if DockStackController.shared.onOpenChange == nil {
+                DockStackController.shared.onOpenChange = { [weak self] closed, opened in
+                    [closed, opened].compactMap { $0 }.forEach { self?.refreshFolderTile($0) }
+                }
+            }
             let icon = folderIcon(path: folderPath, size: iconSize)
             folderTileSizes[folderPath] = iconSize
             itemView.updateIcon(icon)
@@ -1699,6 +1704,10 @@ final class DockView: NSView {
     }
 
     private func folderIcon(path: String, size: CGFloat) -> NSImage {
+        // An open stack's tile turns into the arrow that closes it, as 10.5 to 10.9 drew it.
+        if ThemeManager.shared.activeTheme?.config.hasStackPreview == true, DockStackController.shared.openPath == path {
+            return StackPreview.openArrow(size: size)
+        }
         // Mountain Lion and its forebears: the newest files piled up, live.
         // Not Applications: its pile was the apps last installed, and the tile looked like one of them.
         // Display as Folder or Stack on the tile's right-click overrides the theme either way.
