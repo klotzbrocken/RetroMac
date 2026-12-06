@@ -328,7 +328,7 @@ final class DockStackController {
         p.setFrame(frame, display: false)
         view.frame = NSRect(origin: .zero, size: frame.size)
         view.onPick = { [weak self] picked in self?.pick(picked) }
-        view.onOpenFolder = { [weak self] in NSWorkspace.shared.open(url); self?.hide() }
+        view.onOpenFolder = { [weak self] in DesktopLauncher.openFolder(url); self?.hide() }   // the theme's own Finder, if any
         view.onBack = { [weak self] in self?.back() }
         view.onChanged = { [weak self] in self?.refresh() }
         p.contentView = view
@@ -350,7 +350,7 @@ final class DockStackController {
         // 10.6's grid runs noticeably larger than a dock icon. The old 44...64 window made the
         // tiles read as a shrunken copy of the dock rather than a browser of their own.
         let iconSize = min(max(cfg?.dock.iconSize ?? 56, 56), 72)
-        // 10.8 put Open in Finder into the grid as a tile of its own, the arrow in a circle.
+        // Open in Finder as the grid's last tile, the arrow in a circle: 10.6's manual shows it so.
         let openTile = cfg?.hasStackPreview == true
         let gap: CGFloat = 8, labelH: CGFloat = 14, headerH: CGFloat = 24
         let footerH: CGFloat = openTile ? 0 : 24, pad: CGFloat = 12

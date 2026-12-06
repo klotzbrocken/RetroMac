@@ -51,4 +51,23 @@ final class DockReorderTests: XCTestCase {
         XCTAssertEqual(TitleBarOverlayController.Style.luna.doubleClickAction, .zoom, "Windows maximised")
         XCTAssertEqual(TitleBarOverlayController.Style.snowLights.doubleClickAction, .minimize, "10.6 minimised")
     }
+
+    func testATakenOffStackFolderStaysOffAndOneAddedByHandStays() {
+        // Lastenheft 39: pinned when the theme wants it…
+        XCTAssertEqual(AppManager.folderSync(active: true, present: false, autoPinned: false, unpinned: false), .add)
+        // …not again once the user took it off,
+        XCTAssertEqual(AppManager.folderSync(active: true, present: false, autoPinned: false, unpinned: true), .keep)
+        // taken out in a theme without stacks only where the theme pinned it,
+        XCTAssertEqual(AppManager.folderSync(active: false, present: true, autoPinned: true, unpinned: false), .remove)
+        XCTAssertEqual(AppManager.folderSync(active: false, present: true, autoPinned: false, unpinned: false), .keep)
+    }
+
+    func testSnowLeopardHasThreeStacksWithPreviews() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Resources/Themes/MacOSX-SnowLeopard.retromactheme")
+        let c = try ThemeBundle(url: url, isBuiltIn: true).config
+        XCTAssertTrue(c.hasApplicationsStack && c.hasDocumentsStack && c.hasFolderStacks)
+        XCTAssertTrue(c.hasStackPreview)
+    }
 }
+

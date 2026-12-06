@@ -85,6 +85,7 @@ final class AppManager {
 
     func addFolder(path: String) {
         let folderID = "__folder__\(path)"
+        Self.unpinnedAutoFolders.remove(path)   // pinned by hand: it stays, and a stack theme may pin it again
         guard !apps.contains(where: { $0.bundleID == folderID }) else { return }
         guard FileManager.default.fileExists(atPath: path) else { return }
         apps.append(DockApp(bundleID: folderID, customIconPath: nil, order: apps.count, folderPath: path))
@@ -102,6 +103,32 @@ final class AppManager {
         syncAutoFolder(path: "/Applications", flag: "autoApplicationsAdded", active: active)
     }
 
+    /// Same for ~/Documents, 10.6's third stack (`dock.documentsStack`, Lastenheft 39).
+    func syncAutoDocuments(active: Bool) {
+        syncAutoFolder(path: NSHomeDirectory() + "/Documents", flag: "autoDocumentsAdded", active: active)
+    }
+
+    /// The theme's folders in the order a fresh 10.6 dock had them: Applications, Documents, Downloads.
+    func syncThemeFolders(_ config: DockThemeConfig?) {
+        syncAutoApplications(active: config?.hasApplicationsStack == true && AppSettings.shared.dockShowApplications)
+        syncAutoDocuments(active: config?.hasDocumentsStack == true)
+        syncAutoDownloads(active: config?.hasFolderStacks == true && AppSettings.shared.dockShowDownloads)
+    }
+
+    /// Folders a stack theme pinned and the user took off: they stay off until pinned by hand.
+    static var unpinnedAutoFolders: Set<String> {
+        get { Set(UserDefaults.standard.stringArray(forKey: "unpinnedAutoFolders") ?? []) }
+        set { UserDefaults.standard.set(newValue.sorted(), forKey: "unpinnedAutoFolders") }
+    }
+
+    enum FolderSync: Equatable { case add, remove, keep }
+    /// What a theme's automatic folder does: pinned when the theme wants it, unless it is there or
+    /// the user took it off; taken out in a theme without it only where the theme pinned it.
+    static func folderSync(active: Bool, present: Bool, autoPinned: Bool, unpinned: Bool) -> FolderSync {
+        if active { return present || unpinned ? .keep : .add }
+        return autoPinned ? .remove : .keep
+    }
+
     /// Pin/unpin a folder automatically for themes that use folder stacks (Maiks Favourite,
     /// Snow Leopard). Tracked with a per-folder flag so we don't fight a manual remove and so
     /// it's taken back out when switching to a non-stack theme.
@@ -114,16 +141,21 @@ final class AppManager {
         let other = Bundle.main.bundleIdentifier == "com.retromac.app.dev" ? "com.retromac.app" : "com.retromac.app.dev"
         let added = UserDefaults.standard.bool(forKey: flag) || UserDefaults(suiteName: other)?.bool(forKey: flag) == true
             || apps.contains { $0.bundleID == id && $0.auto == true }
-        if active {
-            guard !present, FileManager.default.fileExists(atPath: path) else { return }
+        let autoPinned = apps.contains { $0.bundleID == id && $0.auto == true }
+        switch Self.folderSync(active: active, present: present, autoPinned: autoPinned, unpinned: Self.unpinnedAutoFolders.contains(path)) {
+        case .add:
+            guard FileManager.default.fileExists(atPath: path) else { return }
             apps.append(DockApp(bundleID: id, customIconPath: nil, order: apps.count, folderPath: path, auto: true))
             UserDefaults.standard.set(true, forKey: flag)
             save()
             NotificationCenter.default.post(name: .dockAppsChanged, object: nil)
-        } else if added {
-            if present { apps.removeAll { $0.bundleID == id }; save() }
+        case .remove:
+            apps.removeAll { $0.bundleID == id }; save()
             UserDefaults.standard.set(false, forKey: flag)
             NotificationCenter.default.post(name: .dockAppsChanged, object: nil)
+        case .keep:
+            // A folder the user pinned by hand stays in a theme without stacks (Lastenheft 39).
+            if !active && added { UserDefaults.standard.set(false, forKey: flag) }
         }
     }
 
@@ -154,6 +186,10 @@ final class AppManager {
         // A theme's own pin the user took off stays off when the theme syncs its pins again.
         if apps.contains(where: { $0.bundleID == bundleID && $0.auto == true && $0.folderPath == nil }) {
             Self.unpinnedThemeApps.insert(bundleID)
+        }
+        // …and a stack theme's folder too (Lastenheft 39).
+        if let path = apps.first(where: { $0.bundleID == bundleID && $0.auto == true })?.folderPath {
+            Self.unpinnedAutoFolders.insert(path)
         }
         apps.removeAll { $0.bundleID == bundleID }
         save()

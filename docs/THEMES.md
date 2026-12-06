@@ -121,6 +121,7 @@ Everything under `"dock"`. Sizes are points.
 | `showTrash`, `showUrlLauncher`, `showGrip`, `showDiskFree`, `showLabels` | Extra tiles: trash, an editable URL tile, the BeOS grip, OS/2's disk-free readout, Aqua's name labels |
 | `magnification`, `magnificationScale` | Aqua magnification |
 | `windowPreview`, `folderStacks` | Hover previews and folder fans |
+| `applicationsStack`, `documentsStack`, `stackPreview` | With `folderStacks`: `applicationsStack: false` leaves the Applications folder out, `documentsStack: true` pins ~/Documents too (Snow Leopard), `stackPreview: true` shows a folder's newest files piled up and puts Open in Finder into the grid as its last tile. A folder the user takes off stays off until pinned again by hand |
 | `borderStyle` | `pacman` or `doomslayer` — the animated dock borders |
 | `dockStyle` | `dock` (default), `controlStrip` (Mac OS 9.2 Classic: a strip of apps), `controlStripModules` (Mac OS 9 (authentic): a Control Strip of system modules — network, battery, media bay, sharing, keychain, colours, resolution, printer, volume, sound source, mirroring — and no dock at all; it needs `icons/controlstrip-left.png` and `controlstrip-right.png` for the tab and the size box, and takes `icons/strip-<module id>.png` (32 px) for a module's picture and `strip-arrow-left/right.png` (24 px) for the scroll arrows), `deskbar` (BeOS), `none` (no bar; Windows 3.1's Program Manager and NeXTSTEP bring their own) |
 | `appIcon` | RetroMac's own Dock icon while the theme is on, from `icons/` |

@@ -74,8 +74,7 @@ final class DockController {
         print("[Dock] Starting")
 
         ThemeManager.shared.reload()
-        AppManager.shared.syncAutoDownloads(active: ThemeManager.shared.activeTheme?.config.hasFolderStacks == true && AppSettings.shared.dockShowDownloads)
-        AppManager.shared.syncAutoApplications(active: ThemeManager.shared.activeTheme?.config.hasApplicationsStack == true && AppSettings.shared.dockShowApplications)
+        AppManager.shared.syncThemeFolders(ThemeManager.shared.activeTheme?.config)
         AppManager.shared.syncThemeApps(ThemeManager.shared.activeTheme?.config.dock.apps ?? [])
         // Everything that puts something on screen waits until the boot screen is up, so turning
         // a theme on shows the boot screen and then the finished desktop, never the desktop being
@@ -994,8 +993,7 @@ final class DockController {
                         ThemeManager.shared.syncMenuBarVisibility()
                         ThemeManager.shared.applyWallpaper()
                     }
-                    AppManager.shared.syncAutoDownloads(active: ThemeManager.shared.activeTheme?.config.hasFolderStacks == true && AppSettings.shared.dockShowDownloads)
-                    AppManager.shared.syncAutoApplications(active: ThemeManager.shared.activeTheme?.config.hasApplicationsStack == true && AppSettings.shared.dockShowApplications)
+                    AppManager.shared.syncThemeFolders(ThemeManager.shared.activeTheme?.config)
                     AppManager.shared.syncThemeApps(ThemeManager.shared.activeTheme?.config.dock.apps ?? [])
                     self?.recreateWindow()
                     // The dock is rebuilt either way; the rest of the app — Quick Access, the
@@ -1056,12 +1054,14 @@ final class DockController {
 
         s.$dockShowDownloads.dropFirst().sink { [weak self] show in
             let active = (ThemeManager.shared.activeTheme?.config.hasFolderStacks == true) && show
+            if show { AppManager.unpinnedAutoFolders.remove(NSHomeDirectory() + "/Downloads") }   // asked for again in Settings
             AppManager.shared.syncAutoDownloads(active: active)
             self?.recreateWindow()
         }.store(in: &settingsObservers)
 
         s.$dockShowApplications.dropFirst().sink { [weak self] show in
             let active = (ThemeManager.shared.activeTheme?.config.hasApplicationsStack == true) && show
+            if show { AppManager.unpinnedAutoFolders.remove("/Applications") }   // asked for again in Settings
             AppManager.shared.syncAutoApplications(active: active)
             self?.recreateWindow()
         }.store(in: &settingsObservers)
