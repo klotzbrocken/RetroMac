@@ -56,4 +56,14 @@ final class ExplorerSevenTests: XCTestCase {
         XCTAssertFalse((page["note"] as? String ?? "").isEmpty)
         XCTAssertEqual(ExplorerListing.placePage("search", found: [], searchIn: "Music")["title"] as? String, "Search Results in Music")
     }
+
+    func testAnAppIconGoesToThePageAt64PixelsAndQuickly() throws {
+        // All Programs on 7 took seconds per folder: each icon went to the page as a TIFF of every size up to 1024.
+        let icon = NSWorkspace.shared.icon(forFile: "/System/Applications/Calculator.app")
+        let start = Date()
+        let url = try XCTUnwrap(ExplorerListing.pngDataURL(icon))
+        XCTAssertLessThan(Date().timeIntervalSince(start), 0.2)
+        let data = try XCTUnwrap(Data(base64Encoded: String(url.dropFirst("data:image/png;base64,".count))))
+        XCTAssertEqual(NSBitmapImageRep(data: data)?.pixelsWide, 64)
+    }
 }

@@ -973,9 +973,17 @@ enum ExplorerListing {
         return "doc"
     }
 
-    static func pngDataURL(_ image: NSImage?) -> String? {
-        guard let image, let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
-              let png = rep.representation(using: .png, properties: [:]) else { return nil }
+    /// The icon drawn once at 64 pixels (32 points on Retina): its TIFF would carry every size up to
+    /// 1024 and took seconds per folder of apps.
+    static func pngDataURL(_ image: NSImage?, pixels: Int = 64) -> String? {
+        guard let image, let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels, bitsPerSample: 8,
+                                                     samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+                                                     bytesPerRow: 0, bitsPerPixel: 0) else { return nil }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        image.draw(in: NSRect(x: 0, y: 0, width: pixels, height: pixels), from: .zero, operation: .copy, fraction: 1)
+        NSGraphicsContext.restoreGraphicsState()
+        guard let png = rep.representation(using: .png, properties: [:]) else { return nil }
         return "data:image/png;base64," + png.base64EncodedString()
     }
 }
