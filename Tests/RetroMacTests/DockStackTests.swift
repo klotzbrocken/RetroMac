@@ -103,4 +103,31 @@ final class DockStackTests: XCTestCase {
         XCTAssertNotNil(StackPreview.shared.icon(for: dir.path, size: 64), "a stack of only a folder still shows it")
         XCTAssertEqual(StackOptions.contents(of: dir, sort: .dateModified).first?.lastPathComponent, "Unpacked")
     }
+
+    /// The List opens away from the dock, whichever edge it is on, and leaves the tile in view.
+    func testTheListOpensAwayFromTheDock() {
+        let tile = NSRect(x: 500, y: 0, width: 60, height: 60), menu = NSSize(width: 200, height: 300)
+        let at = { (dock: String) in DockStackController.listOrigin(menu: menu, anchor: tile, dock: dock) }
+        XCTAssertEqual(at("bottom").y - menu.height, tile.maxY + 6, "the menu's foot just above the tile")
+        let side = NSRect(x: 0, y: 400, width: 60, height: 60)
+        XCTAssertEqual(DockStackController.listOrigin(menu: menu, anchor: side, dock: "left").x, side.maxX + 6)
+        let right = NSRect(x: 1380, y: 400, width: 60, height: 60)
+        XCTAssertEqual(DockStackController.listOrigin(menu: menu, anchor: right, dock: "right").x + menu.width, right.minX - 6)
+    }
+
+    /// Options in the List carry the same three choices as the tile's right-click, the folder's own ticked.
+    func testTheListsOptionsAreTheTilesOwn() throws {
+        let path = dir.path
+        defer { var all = UserDefaults.standard.dictionary(forKey: "dockStackOptions") ?? [:]; all[path] = nil
+                UserDefaults.standard.set(all, forKey: "dockStackOptions") }
+        StackOptions.save(StackOptions(sort: .kind, display: .folder, view: .grid), for: path)
+        let items = StackOptions.menuItems(for: path)
+        XCTAssertEqual(items.map(\.title), ["Sort by", "Display as", "View content as"])
+        let ticked = items.map { $0.submenu?.items.first { $0.state == .on }?.title }
+        XCTAssertEqual(ticked, ["Kind", "Folder", "Grid"])
+        let name = try XCTUnwrap(items[0].submenu?.items.first { $0.title == "Name" })
+        _ = (name.target as AnyObject).perform(name.action)
+        XCTAssertEqual(StackOptions.load(path).sort, .name, "a choice is kept for the folder")
+        XCTAssertEqual(StackOptions.load(path).view, .grid)
+    }
 }

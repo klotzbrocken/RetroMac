@@ -189,6 +189,38 @@ struct StackOptions: Codable, Equatable {
 
     private static let key = "dockStackOptions"
 
+    /// Sort by, Display as and View content as, each a submenu with the folder's choice ticked:
+    /// on the tile's right-click and under Options in the List view. A choice is saved for the
+    /// folder and its tile redrawn.
+    static func menuItems(for folder: String) -> [NSMenuItem] {
+        let opts = load(folder)
+        func group<T: Equatable>(_ title: String, _ values: [T], _ current: T?, _ name: (T) -> String,
+                                 _ set: @escaping (inout StackOptions, T) -> Void) -> NSMenuItem {
+            let sub = NSMenu()
+            for v in values {
+                let item = ClosureMenuItem(title: name(v)) {
+                    var o = load(folder)
+                    set(&o, v)
+                    save(o, for: folder)
+                    NotificationCenter.default.post(name: DockStackController.openChanged, object: nil, userInfo: ["paths": [folder]])
+                }
+                item.state = v == current ? .on : .off
+                sub.addItem(item)
+            }
+            let head = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            head.submenu = sub
+            return head
+        }
+        // Unset means the theme's own choice: Mountain Lion piles, everything else shows the folder.
+        let shown = opts.display ?? ((ThemeManager.shared.activeTheme?.config.hasStackPreview == true
+                                      && folder != "/Applications") ? .stack : .folder)
+        // Fan only where it exists: the Aqua themes, with the dock along the bottom.
+        let views = ViewStyle.allCases.filter { $0 != .fan || DockStackController.shared.fanAllowed }
+        return [group("Sort by", Sort.allCases, opts.sort, \.title) { $0.sort = $1 },
+                group("Display as", Display.allCases, shown, \.title) { $0.display = $1 },
+                group("View content as", views, opts.view, \.title) { $0.view = $1 }]
+    }
+
     static func load(_ path: String) -> StackOptions {
         guard let data = UserDefaults.standard.dictionary(forKey: key)?[path] as? Data,
               let o = try? JSONDecoder().decode(StackOptions.self, from: data) else { return defaults(for: path) }
@@ -253,7 +285,8 @@ final class DockStackController {
     private var rootPath = ""
     private var anchor = NSRect.zero
     private var shown: URL?
-    private var trail: [URL] = []
+    /// The folders stepped out of, each with where its grid was scrolled and what was highlighted.
+    private var trail: [(url: URL, place: DockStackView.Place)] = []
     private init() {}
 
     /// The dock folder whose stack is open; its tile shows the arrow that closes it (10.5 to 10.9).
@@ -264,7 +297,8 @@ final class DockStackController {
                                             userInfo: ["paths": [oldValue, openPath].compactMap { $0 }])
         }
     }
-    /// Told to every dock (each theme change builds a new one), with the folders that closed and opened.
+    /// Told to every dock (each theme change builds a new one), with the folders that closed and
+    /// opened or whose options changed: their tiles are drawn again.
     static let openChanged = Notification.Name("RetroMacDockStackOpenChanged")
 
     func toggle(folderPath: String, anchorScreenRect: NSRect) {
@@ -283,9 +317,13 @@ final class DockStackController {
         switch forceGrid ? .grid : opts.view {
         case .list:
             hide()
-            let menu = StackListMenu(dir: url, sort: opts.sort)
+            let menu = StackListMenu(dir: url, sort: opts.sort, options: folderPath)
             menu.menuNeedsUpdate(menu)   // its folders fill themselves when opened
-            menu.popUp(positioning: nil, at: NSPoint(x: anchor.minX, y: anchor.maxY + 6), in: nil)
+            // The tile shows its arrow while the menu is up; popUp returns however it closed.
+            openPath = folderPath
+            let dock = ThemeManager.shared.activeTheme?.config.effectiveDockPosition ?? "bottom"
+            menu.popUp(positioning: nil, at: Self.listOrigin(menu: menu.size, anchor: anchor, dock: dock), in: nil)
+            openPath = nil
         case .grid:
             present(url, items: items, fan: false)
         case .fan, .automatic:
@@ -294,6 +332,17 @@ final class DockStackController {
             // An empty folder gets the grid, which says where to drop things.
             let fits = fanAllowed && !items.isEmpty && items.count <= fanCapacity
             present(url, items: items, fan: opts.view == .fan ? fanAllowed : fits)
+        }
+    }
+
+    /// The List's top-left corner: above a tile on a bottom dock, beside it on a side dock, under
+    /// it on a top one, so it opens away from the dock and leaves the tile in view.
+    static func listOrigin(menu: NSSize, anchor: NSRect, dock: String) -> NSPoint {
+        switch dock {
+        case "left": return NSPoint(x: anchor.maxX + 6, y: anchor.maxY)
+        case "right": return NSPoint(x: anchor.minX - 6 - menu.width, y: anchor.maxY)
+        case "top": return NSPoint(x: anchor.minX, y: anchor.minY - 6)
+        default: return NSPoint(x: anchor.minX, y: anchor.maxY + 6 + menu.height)
         }
     }
 
@@ -347,7 +396,10 @@ final class DockStackController {
         p.contentView = view
         p.title = FileManager.default.displayName(atPath: url.path)   // what VoiceOver calls the stack
         p.invalidateShadow()      // the outline changes shape between folders
+        let opening = !p.isVisible
+        if opening, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { p.alphaValue = 0 }
         p.orderFrontRegardless()
+        if opening { NSAnimationContext.runAnimationGroup { $0.duration = 0.12; p.animator().alphaValue = 1 } }
         panel = p
         self.view = view
         openPath = rootPath
@@ -427,18 +479,20 @@ final class DockStackController {
 
     private func pick(_ url: URL) {
         // 10.6's grid steps into a folder, with a back arrow up top; the fan opens it in Finder.
-        if view?.fan == false, StackOptions.isFolder(url), let current = shown {
-            trail.append(current)
+        if view?.fan == false, StackOptions.isFolder(url), let current = shown, let view {
+            trail.append((current, view.place))
             present(url, items: StackOptions.contents(of: url, sort: StackOptions.load(rootPath).sort), fan: false)
             return
         }
-        NSWorkspace.shared.open(url)
+        // A folder from the fan goes where Open in Finder goes: the theme's own Finder, if any.
+        if StackOptions.isFolder(url) { DesktopLauncher.openFolder(url) } else { NSWorkspace.shared.open(url) }
         hide()
     }
 
     private func back() {
         guard let previous = trail.popLast() else { return }
-        present(previous, items: StackOptions.contents(of: previous, sort: StackOptions.load(rootPath).sort), fan: false)
+        present(previous.url, items: StackOptions.contents(of: previous.url, sort: StackOptions.load(rootPath).sort), fan: false)
+        view?.place = previous.place
     }
 
     /// Something was dropped in: show the folder again with it.
@@ -469,10 +523,13 @@ final class DockStackController {
 private final class StackListMenu: NSMenu, NSMenuDelegate {
     private let dir: URL
     private let sort: StackOptions.Sort
+    /// The dock folder, on the top menu only: its Options (Maria Langer, "Desktop Management").
+    private let options: String?
 
-    init(dir: URL, sort: StackOptions.Sort) {
+    init(dir: URL, sort: StackOptions.Sort, options: String? = nil) {
         self.dir = dir
         self.sort = sort
+        self.options = options
         super.init(title: FileManager.default.displayName(atPath: dir.path))
         delegate = self
     }
@@ -489,7 +546,13 @@ private final class StackListMenu: NSMenu, NSMenuDelegate {
             addItem(item)
         }
         if !items.isEmpty { addItem(.separator()) }
-        addItem(ClosureMenuItem(title: "Open in Finder") { [dir] in NSWorkspace.shared.open(dir) })
+        addItem(ClosureMenuItem(title: "Open in Finder") { [dir] in DesktopLauncher.openFolder(dir) })
+        if let options {
+            let head = NSMenuItem(title: "Options", action: nil, keyEquivalent: "")
+            head.submenu = NSMenu(title: "Options")
+            StackOptions.menuItems(for: options).forEach(head.submenu!.addItem)
+            addItem(head)
+        }
     }
 }
 
@@ -531,6 +594,12 @@ final class DockStackView: NSView, NSDraggingSource {
     /// Highlighted entry, by mouse or by arrow key. `files.count` is the Open in Finder tile.
     private var hovered = -1
     private var scrollY: CGFloat = 0
+    /// Where the grid stands, to come back to after a subfolder.
+    struct Place { var scroll: CGFloat; var hovered: Int }
+    var place: Place {
+        get { Place(scroll: scrollY, hovered: hovered) }
+        set { scrollY = min(max(0, newValue.scroll), maxScroll); hovered = min(newValue.hovered, entryCount - 1); needsDisplay = true }
+    }
     private var trackingArea: NSTrackingArea?
     private var pressIndex = -1
     private var pressPoint = NSPoint.zero
