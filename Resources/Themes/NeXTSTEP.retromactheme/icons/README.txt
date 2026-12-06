@@ -17,5 +17,12 @@ fleet/             120 PNGs     "Change Icon..." choices       -                
                                                                                                about retail origin. Picks are saved per tile in
                                                                                                UserDefaults and stay across theme changes.
 
+apps/              15 PNGs,     Today's programs (Claude,         Lastenheft 44, "Standardprogramme" drawn for RetroMac (2026-12-06), not NeXT
+                   64 x 64      ChatGPT, Chrome, Firefox,                                       artwork: the free motifs only, set inset on the
+                                Microsoft 365, Word, Excel,                                     silver tile, in the File Viewer and on the desktop.
+                                PowerPoint, Outlook, OneNote,                                   Microsoft 365 is mapped to com.microsoft.m365copilot,
+                                Keynote, Pages, Numbers,                                        not checked against an installed copy.
+                                Reminders, Messages)
+
 Open: the origin of the nx_* and fleet pictures is not recorded in the repository. To be filled in
 when it is known; until then none of them is claimed to be NeXT's retail artwork.

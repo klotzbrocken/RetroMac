@@ -49,4 +49,15 @@ final class NeXTStepTests: XCTestCase {
             .deletingLastPathComponent().appendingPathComponent("Resources/Themes/NeXTSTEP.retromactheme")
         XCTAssertEqual(try ThemeBundle(url: url, isBuiltIn: true).config.hideMenuBarDefault, true)
     }
+
+    func testTodaysAppsGetLastenheft44sMotifs() throws {
+        // The 15 drawings sit inset on NeXT's silver tile, so only the free motifs ship.
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Resources/Themes/NeXTSTEP.retromactheme")
+        let theme = try ThemeBundle(url: url, isBuiltIn: true)
+        for bid in ["com.anthropic.claudefordesktop", "com.google.Chrome", "com.microsoft.Word", "com.apple.iWork.Pages", "com.apple.MobileSMS"] {
+            let file = try XCTUnwrap(theme.iconURL(for: bid), bid)
+            XCTAssertEqual(NSImage(contentsOf: file)?.size, NSSize(width: 64, height: 64), bid)
+        }
+    }
 }
