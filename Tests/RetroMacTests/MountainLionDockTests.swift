@@ -17,6 +17,9 @@ final class MountainLionDockTests: XCTestCase {
         let theme = try ThemeBundle(url: url, isBuiltIn: true)
         XCTAssertTrue(theme.config.hasFrostedShelf)
         XCTAssertEqual(theme.config.indicator.style, "lightbar")
+        // 10.8's lighter caption, on the chrome key the stack fan still hangs on.
+        XCTAssertEqual(theme.config.chrome?.style, "snowleopard")
+        XCTAssertEqual(theme.config.chrome?.titleBar, "lion")
 
         let backdrop = NSView(frame: NSRect(x: 0, y: 0, width: 420, height: 120))
         backdrop.wantsLayer = true

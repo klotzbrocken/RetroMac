@@ -166,7 +166,8 @@ final class AppleMenuController {
         var rows = macOSXItems()
         rows.removeAll { $0.title == "Get Mac OS X Software\u{2026}" || $0.title == "Location" }
         if let i = rows.firstIndex(where: { $0.title == "About This Mac" }) {
-            rows[i] = .action("About This Mac") { MountainLionAboutWindow.shared.show() }
+            let variant: MountainLionAboutWindow.Variant = ThemeManager.shared.activeTheme?.config.id == "com.retromac.apple.mavericks" ? .mavericks : .mountainLion
+            rows[i] = .action("About This Mac") { MountainLionAboutWindow.shared.show(variant) }
             rows.insert(softwareUpdate, at: i + 1)
             rows.insert(.action("App Store\u{2026}") { Self.openTarget("/System/Applications/App Store.app") }, at: i + 2)
         }

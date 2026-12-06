@@ -9,10 +9,12 @@ final class MountainLionAboutWindow: NSObject, NSWindowDelegate {
 
     struct Facts: Equatable { var version: String; var processor: String; var memory: String; var disk: String }
 
-    /// Which system the window speaks for: its name, its version (nil: this Mac's) and the foot.
+    /// Which system the window speaks for: its name, its version and the foot. The version is the
+    /// theme's last release, the hardware below it this Mac's, and the foot says so.
     struct Variant: Equatable {
-        var name: String, version: String?, foot: String
-        static let mountainLion = Variant(name: "OS X", version: nil, foot: "TM and \u{00A9} 1983\u{2013}2013 Apple Inc.\nAll Rights Reserved.")
+        var name: String, version: String, foot: String
+        static let mountainLion = Variant(name: "OS X", version: "Version 10.8.5", foot: "RetroMac \u{00B7} Mountain Lion theme\nHardware from this Mac")
+        static let mavericks = Variant(name: "OS X", version: "Version 10.9.5", foot: "RetroMac \u{00B7} Mavericks theme\nHardware from this Mac")
         /// Lastenheft 39: 10.6.8 is the theme's, the hardware this Mac's, and the foot says so.
         static let snowLeopard = Variant(name: "Mac OS X", version: "Version 10.6.8", foot: "RetroMac \u{00B7} Snow Leopard theme\nHardware from this Mac")
     }
@@ -64,7 +66,7 @@ final class MountainLionAboutWindow: NSObject, NSWindowDelegate {
             v.addSubview(l); return l
         }
         _ = label(variant.name, .systemFont(ofSize: 34, weight: .bold), NSColor(white: 0.2, alpha: 1), y: 248)
-        _ = label(variant.version ?? f.version, .systemFont(ofSize: 15), NSColor(white: 0.45, alpha: 1), y: 222)
+        _ = label(variant.version, .systemFont(ofSize: 15), NSColor(white: 0.45, alpha: 1), y: 222)
 
         let update = LionButton(title: "Software Update\u{2026}", target: self, action: #selector(softwareUpdate))
         update.frame = NSRect(x: 171 - 68, y: 190, width: 136, height: 22)

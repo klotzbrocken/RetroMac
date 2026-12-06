@@ -12,6 +12,19 @@ final class MountainLionMenuTests: XCTestCase {
         XCTAssertFalse(f.disk.isEmpty)
     }
 
+    /// The window speaks for 10.8.5 on any Mac, the hardware lines stay this Mac's.
+    @MainActor
+    func testAboutSaysTenEightFive() throws {
+        MountainLionAboutWindow.shared.show(.mountainLion)
+        let w = try XCTUnwrap(NSApp.windows.first { $0.title == "About This Mac" && $0.isVisible })
+        defer { w.close() }
+        let texts = w.contentView!.subviews.compactMap { ($0 as? NSTextField)?.stringValue }
+        XCTAssertTrue(texts.contains("Version 10.8.5"))
+        XCTAssertFalse(texts.contains(MountainLionAboutWindow.facts().version))
+        XCTAssertTrue(texts.contains(MountainLionAboutWindow.facts().processor))
+        XCTAssertTrue(texts.contains { $0.contains("Hardware from this Mac") })
+    }
+
     func testTheMenuIsTenEightsRowForRow() {
         let titles = AppleMenuController.shared.mountainLionItems().map(\.title)
         XCTAssertEqual(Array(titles.prefix(4)), ["About This Mac", "Software Update\u{2026}", "App Store\u{2026}", ""])
