@@ -6,6 +6,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 ## Unreleased
 
 ### New
+- **NeXTSTEP's icon grid meets the screen's left edge and the Dock at once.** Its columns are spread so the first stands at the left edge and the last beside the Dock, its rows from the Recycler up to the Workspace tile, and an icon placed on the earlier grid steps onto this one.
 - **Snow Leopard's stacks pile up as 10.6 did, and Chrome, ChatGPT and Claude sit at the size of the icons beside them.** Documents and Downloads show their two newest files, the older one straight behind and peeking out above and to the right, and no folders; a picture keeps its white frame inside the tile. The three app icons had filled their tile to the edge and stood out larger than Safari and the folders.
 - **NeXTSTEP's app icons and miniwindows line up with the Dock.** The grid they snap to is laid from the Dock: the last column stands right beside the Dock's tiles and the bottom row level with the Recycler, where before it ran from the screen's left edge and never met the Dock.
 - **NeXTSTEP's dock and Workspace menu reach the top of the screen** on a Mac with a camera notch, where they stood 37 points down under the hidden menu bar.

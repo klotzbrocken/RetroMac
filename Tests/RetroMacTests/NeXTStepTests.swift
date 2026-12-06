@@ -88,5 +88,7 @@ final class NeXTStepTests: XCTestCase {
         XCTAssertEqual(corner.x, 1280 - NextDockView.width - 64, "the last column 2 points beside the Dock's tiles")
         XCTAssertEqual(corner.y, 4, "the bottom row level with the Recycler")
         XCTAssertEqual(NextWorkspaceGrid.freeCells(count: 1, in: area, fromRight: true, taken: []).first, corner)
+        XCTAssertEqual(NextWorkspaceGrid.snap(NSPoint(x: -40, y: 5000), in: area), NSPoint(x: 0, y: 800 - 4 - 64),
+                       "the first column at the left edge, the top row level with the Workspace tile")
     }
 }

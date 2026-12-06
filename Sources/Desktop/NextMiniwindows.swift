@@ -71,18 +71,21 @@ final class NextMiniwindowsController {
 enum NextWorkspaceGrid {
     static let pitch = NextAppIconPanel.gridPitch
 
-    /// The screen left of the Dock column, from the Recycler's bottom edge up.
+    /// The screen left of the Dock column, level with the Dock's tiles: from the Recycler's bottom
+    /// edge to the Workspace tile's top.
     static func area(_ visible: NSRect) -> NSRect {
-        NSRect(x: visible.minX, y: visible.minY + 4, width: visible.width - NextDockView.width, height: visible.height - 4)
+        NSRect(x: visible.minX, y: visible.minY + 4, width: visible.width - NextDockView.width, height: visible.height - 8)
     }
 
-    /// The grid's columns, right to left, and rows, bottom up: laid from the Dock, so a tile in
-    /// the last column stands 2 points beside the Dock's tiles and a bottom-row tile level with the Recycler.
-    static func columns(_ area: NSRect) -> [CGFloat] {
-        stride(from: area.maxX - 64, through: area.minX, by: -pitch).map { $0 }
-    }
-    static func rows(_ area: NSRect) -> [CGFloat] {
-        stride(from: area.minY, through: area.maxY - 64, by: pitch).map { $0 }
+    /// The grid's columns, right to left, and rows, bottom up. They meet both ends: the last
+    /// column 2 points beside the Dock's tiles and the first at the screen's left edge, the bottom
+    /// row level with the Recycler and the top one with the Workspace tile, so the step between
+    /// them is the 66-point pitch stretched by what the screen leaves over.
+    static func columns(_ area: NSRect) -> [CGFloat] { spread(from: area.maxX - 64, to: area.minX) }
+    static func rows(_ area: NSRect) -> [CGFloat] { spread(from: area.minY, to: area.maxY - 64) }
+    private static func spread(from a: CGFloat, to b: CGFloat) -> [CGFloat] {
+        let n = max(1, Int(abs(b - a) / pitch))
+        return (0...n).map { (a + (b - a) * CGFloat($0) / CGFloat(n)).rounded() }
     }
 
     /// The grid place nearest `o`, for a tile let go there.

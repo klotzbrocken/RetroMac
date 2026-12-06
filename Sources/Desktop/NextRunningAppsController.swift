@@ -54,7 +54,9 @@ final class NextRunningAppsController {
             // Real app icons sit inset on the silver tile; a "Change Icon…" pick fills the whole
             // tile only when "Ganze Fläche füllen" was set (full-tile Fleet art).
             let fillWhole = overridePath != nil ? iconFill(bid) : false
+            // A place saved on an older grid steps onto today's; one on another monitor stays where it is.
             let origin = savedPosition(bid).map { NextWorkspaceGrid.visible($0, in: area, screens: NSScreen.screens.map(\.visibleFrame)) }
+                .map { area.intersects(NSRect(origin: $0, size: NSSize(width: 64, height: 64))) ? NextWorkspaceGrid.snap($0, in: area) : $0 }
                 ?? NextWorkspaceGrid.freeCells(count: 1, in: area, fromRight: false,
                                                taken: tileFrames + NextMiniwindowsController.shared.tileFrames).first
                 ?? area.origin
