@@ -542,6 +542,9 @@ final class WebAppChromeView: NSView {
         switch style { case .amiga: return AmigaChrome.barHeight; case .winxp, .win7: return 30; case .system6: return 20; case .system7: return System7Chrome.barHeight; case .aqua: return AquaChrome.barHeight; case .nextstep: return 22; case .futurama: return 26; default: return 22 }
     }
     private var pad: CGFloat { 4 }
+    /// 10.6's Finder (Lastenheft 39): the content right under the title bar, edge to edge, so the
+    /// toolbar joins the bar instead of sitting below a white strip.
+    var unified = false { didSet { needsLayout = true } }
 
     /// Frame for the hosted webview (below the title bar, inside the window border).
     func contentRect() -> NSRect {
@@ -549,6 +552,9 @@ final class WebAppChromeView: NSView {
             // Inside the 5 pt sides, under the bar, over the 24 pt bottom border with the sizer.
             let f = AmigaChrome.frameWidth, top = AmigaChrome.barHeight
             return NSRect(x: f, y: top, width: bounds.width - 2 * f, height: bounds.height - top - AmigaChrome.sizerBorderHeight)
+        }
+        if unified && style == .snowLeopard {
+            return NSRect(x: 1, y: SnowLeopardChrome.barH, width: bounds.width - 2, height: bounds.height - SnowLeopardChrome.barH - 1)
         }
         let topOffset = pad + titleH + 2
         return NSRect(x: pad, y: topOffset,
@@ -697,12 +703,16 @@ final class WebAppChromeView: NSView {
         let zoomR     = NSRect(x: xs[2], y: ly, width: d, height: d)
         tracker.reset()
         tracker.add(.close, closeR.insetBy(dx: -2, dy: -2), interactive: true)
+        if windowControls {
+            tracker.add(.minimize, collapseR.insetBy(dx: -2, dy: -2), interactive: true)
+            tracker.add(.zoom, zoomR.insetBy(dx: -2, dy: -2), interactive: true)
+        }
 
         // Minimise and zoom do nothing on a widget, so they stay grey and show no glyph — the
-        // look 10.6 gave a button a window does not offer.
+        // look 10.6 gave a button a window does not offer. A window that has them (the Finder) lights them.
         SnowLeopardChrome.drawLight(closeR, .close, active: active, flipped: true)
-        SnowLeopardChrome.drawLight(collapseR, .minimize, active: false, flipped: true)
-        SnowLeopardChrome.drawLight(zoomR, .zoom, active: false, flipped: true)
+        SnowLeopardChrome.drawLight(collapseR, .minimize, active: active && windowControls, flipped: true)
+        SnowLeopardChrome.drawLight(zoomR, .zoom, active: active && windowControls, flipped: true)
         if active && tracker.state(for: .close) == .hovered {
             SnowLeopardChrome.drawGlyph(.close, in: closeR)
         }

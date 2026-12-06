@@ -68,6 +68,19 @@ final class DockReorderTests: XCTestCase {
         let c = try ThemeBundle(url: url, isBuiltIn: true).config
         XCTAssertTrue(c.hasApplicationsStack && c.hasDocumentsStack && c.hasFolderStacks)
         XCTAssertTrue(c.hasStackPreview)
+        XCTAssertEqual(c.finder, "snowleopard", "Macintosh HD and the stacks open 10.6's Finder")
+    }
+
+    func testTheSnowLeopardFinderGroupsItsSidebar() {
+        // Lastenheft 39: DEVICES with the startup disk, SHARED with Network, PLACES ending in Downloads.
+        let rows = FinderSidebar.rows(snow: true, volumes: [URL(fileURLWithPath: "/")])
+        let headers = rows.compactMap { if case let .header(t) = $0 { return t } else { return nil } }
+        XCTAssertEqual(headers, ["DEVICES", "SHARED", "PLACES"])
+        XCTAssertEqual(rows[1], .place(FileManager.default.displayName(atPath: "/"), URL(fileURLWithPath: "/"), "disk"))
+        if case let .place(name, _, _) = rows.last! { XCTAssertEqual(name, "Downloads") } else { XCTFail() }
+        // Tiger keeps its flat list with the rule.
+        XCTAssertTrue(FinderSidebar.rows(snow: false, volumes: []).contains(.rule))
+        XCTAssertFalse(FinderSidebar.rows(snow: false, volumes: []).contains { if case .header = $0 { return true } else { return false } })
     }
 }
 

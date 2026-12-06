@@ -13,7 +13,10 @@ import CoreImage
 final class TigerFinder: NSObject {
 
     /// The active theme asks for it; otherwise folders go to the real Finder.
-    static var isEnabled: Bool { ThemeManager.shared.activeTheme?.config.finder == "tiger" }
+    static var isEnabled: Bool { ["tiger", "snowleopard"].contains(ThemeManager.shared.activeTheme?.config.finder ?? "") }
+    /// 10.6's Finder (`"finder": "snowleopard"`, Lastenheft 39): silver instead of metal, the
+    /// sidebar in Devices, Shared and Places, today's folder pictures as they are.
+    static var isSnow: Bool { ThemeManager.shared.activeTheme?.config.finder == "snowleopard" }
 
     private static var windows: [TigerFinder] = []
 
@@ -37,7 +40,7 @@ final class TigerFinder: NSObject {
     }
 
     /// Every window closes with the theme: another theme has another Finder.
-    @objc private static func themeChanged() { if !isEnabled { windows.forEach { $0.close() } } }
+    @objc private static func themeChanged() { windows.filter { !isEnabled || $0.snow != isSnow }.forEach { $0.close() } }
     private static let observer: Void = {
         NotificationCenter.default.addObserver(TigerFinder.self, selector: #selector(themeChanged), name: .dockThemeChanged, object: nil)
     }()
@@ -48,6 +51,7 @@ final class TigerFinder: NSObject {
 
     private var panel: FinderPanel?
     private var chrome: WebAppChromeView?
+    private let snow = TigerFinder.isSnow
     let view = FinderView(frame: NSRect(x: 0, y: 0, width: 744, height: 430))
     private var current = FileManager.default.homeDirectoryForCurrentUser
     private var items: [FinderItem] = []
@@ -71,6 +75,8 @@ final class TigerFinder: NSObject {
         chrome.onZoom = { [weak self] in self?.toggleZoom() }
         chrome.onMinimize = { [weak self] in self?.panel?.miniaturize(nil) }
         chrome.windowControls = true
+        chrome.unified = snow   // 10.6: the toolbar right under the title bar
+        view.setSnow(snow)
         chrome.embed(view)
         self.chrome = chrome
 
@@ -460,6 +466,17 @@ final class FinderView: NSView {
     private let sideScroll = NSScrollView()
 
     override var isFlipped: Bool { true }
+    private var snow = false
+
+    /// 10.6's look (Lastenheft 39, measured on 39-Snow-Leopard-Sichtabnahme/04-Macintosh-HD.png).
+    func setSnow(_ on: Bool) {
+        snow = on
+        sidebar.setSnow(on)
+        sideScroll.backgroundColor = on ? Self.snowSide : .white
+        for s in [sideScroll, iconScroll, listScroll] { s.borderType = on ? .noBorder : .lineBorder }
+        layoutParts(); needsDisplay = true
+    }
+    static let snowSide = NSColor(srgbRed: 216 / 255, green: 224 / 255, blue: 234 / 255, alpha: 1)
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -521,8 +538,10 @@ final class FinderView: NSView {
     private func layoutParts() {
         let b = bounds, top: CGFloat = 38, bottom: CGFloat = 20, side: CGFloat = 150
         toolbar.frame = NSRect(x: 0, y: 0, width: b.width, height: top)
-        sideScroll.frame = NSRect(x: 6, y: top, width: side, height: b.height - top - bottom)
-        let main = NSRect(x: side + 10, y: top, width: b.width - side - 16, height: b.height - top - bottom)
+        // 10.6: sidebar and files edge to edge between toolbar and status bar, a line between.
+        let inset: CGFloat = snow ? 0 : 6, gap: CGFloat = snow ? 1 : 4
+        sideScroll.frame = NSRect(x: inset, y: top, width: side, height: b.height - top - bottom)
+        let main = NSRect(x: inset + side + gap, y: top, width: b.width - side - gap - 2 * inset, height: b.height - top - bottom)
         iconScroll.frame = main; listScroll.frame = main; columns.frame = main
         status.frame = NSRect(x: 0, y: b.height - bottom + 3, width: b.width, height: 15)
         sidebar.frame.size.width = sideScroll.contentSize.width
@@ -531,6 +550,15 @@ final class FinderView: NSView {
 
     /// The metal under everything: the title bar's profile, carried down the window.
     override func draw(_ dirtyRect: NSRect) {
+        if snow {
+            // 10.6: a silver toolbar (200 to 171 grey), the status bar's flat 214, a line between parts.
+            NSColor(white: 0.50, alpha: 1).setFill(); bounds.fill()
+            NSGradient(starting: NSColor(white: 200 / 255, alpha: 1), ending: NSColor(white: 171 / 255, alpha: 1))?
+                .draw(in: NSRect(x: 0, y: 0, width: bounds.width, height: 38), angle: 90)
+            NSColor(white: 214 / 255, alpha: 1).setFill()
+            NSRect(x: 0, y: bounds.height - 20, width: bounds.width, height: 20).fill()
+            return
+        }
         let profile = AquaChrome.metalProfile
         let colours = profile.map { NSColor(srgbRed: CGFloat($0.0) / 255, green: CGFloat($0.0) / 255, blue: CGFloat($0.0) / 255, alpha: 1) }
         NSGradient(colors: colours, atLocations: profile.map(\.1), colorSpace: .sRGB)?.draw(in: bounds, angle: 0)
@@ -691,17 +719,47 @@ final class MetalSegments: NSView {
 /// The places down the left: the startup disk, then the folders of the home.
 final class FinderSidebar: NSTableView, NSTableViewDataSource, NSTableViewDelegate {
     var onPick: ((URL) -> Void)?
-    private let places: [(String, URL, String)?]
+    /// A row: a group's heading (10.6), a place (name, folder, picture), or Tiger's rule.
+    enum Row: Equatable { case header(String), place(String, URL, String), rule }
+    private var places: [(String, URL, String)?] = []
+    private var rows: [Row] = []
+    private var snow = false
 
-    override init(frame: NSRect) {
+    /// The sidebar in its system's order. 10.4: Network and the disk, a rule, the home's folders.
+    /// 10.6: DEVICES with the mounted volumes, SHARED with Network, PLACES with the home's folders
+    /// and Downloads. Network has no folder of its own any more: it shows the mounted volumes.
+    static func rows(snow: Bool, volumes: [URL]) -> [Row] {
         let fm = FileManager.default, home = fm.homeDirectoryForCurrentUser
         func dir(_ d: FileManager.SearchPathDirectory) -> URL { fm.urls(for: d, in: .userDomainMask).first ?? home }
-        // 10.4's sidebar, in its order. Network has no folder of its own any more: it shows the
-        // mounted volumes, shares among them.
-        places = [("Network", URL(fileURLWithPath: "/Volumes"), "network"), ("Macintosh HD", URL(fileURLWithPath: "/"), "disk"), nil,
-                  ("Desktop", dir(.desktopDirectory), "desktop"), (NSUserName(), home, "home"),
-                  ("Applications", URL(fileURLWithPath: "/Applications"), "applications"), ("Documents", dir(.documentDirectory), "documents"),
-                  ("Movies", dir(.moviesDirectory), "movies"), ("Music", dir(.musicDirectory), "music"), ("Pictures", dir(.picturesDirectory), "pictures")]
+        let network = Row.place("Network", URL(fileURLWithPath: "/Volumes"), "network")
+        var homes: [Row] = [.place("Desktop", dir(.desktopDirectory), "desktop"), .place(NSUserName(), home, "home"),
+                            .place("Applications", URL(fileURLWithPath: "/Applications"), "applications"),
+                            .place("Documents", dir(.documentDirectory), "documents"), .place("Movies", dir(.moviesDirectory), "movies"),
+                            .place("Music", dir(.musicDirectory), "music"), .place("Pictures", dir(.picturesDirectory), "pictures")]
+        guard snow else { return [network, .place("Macintosh HD", URL(fileURLWithPath: "/"), "disk"), .rule] + homes }
+        homes.append(.place("Downloads", dir(.downloadsDirectory), "downloads"))
+        let devices = volumes.map { Row.place(fm.displayName(atPath: $0.path), $0, "disk") }
+        return [.header("DEVICES")] + devices + [.header("SHARED"), network, .header("PLACES")] + homes
+    }
+
+    /// The local volumes the Finder lists, the startup disk first.
+    static func localVolumes() -> [URL] {
+        let keys: [URLResourceKey] = [.volumeIsLocalKey, .volumeIsBrowsableKey]
+        let all = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: [.skipHiddenVolumes]) ?? []
+        let local = all.filter { (try? $0.resourceValues(forKeys: Set(keys)))?.volumeIsBrowsable != false }
+        return [URL(fileURLWithPath: "/")] + local.filter { $0.path != "/" }
+    }
+
+    func setSnow(_ on: Bool) {
+        snow = on
+        rows = Self.rows(snow: on, volumes: on ? Self.localVolumes() : [])
+        places = rows.map { if case let .place(n, u, p) = $0 { return (n, u, p) } else { return nil } }
+        rowHeight = on ? 20 : 34
+        backgroundColor = on ? FinderView.snowSide : .white
+        reloadData()
+    }
+
+    override init(frame: NSRect) {
         super.init(frame: frame)
         let c = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("place"))
         addTableColumn(c)
@@ -711,7 +769,7 @@ final class FinderSidebar: NSTableView, NSTableViewDataSource, NSTableViewDelega
         dataSource = self; delegate = self
         target = self; action = #selector(pick)
         setAccessibilityLabel("Places")
-        reloadData()
+        setSnow(false)
     }
     required init?(coder: NSCoder) { fatalError() }
 
@@ -723,22 +781,36 @@ final class FinderSidebar: NSTableView, NSTableViewDataSource, NSTableViewDelega
     }
 
     func numberOfRows(in t: NSTableView) -> Int { places.count }
-    func tableView(_ t: NSTableView, heightOfRow row: Int) -> CGFloat { places[row] == nil ? 9 : 34 }
+    func tableView(_ t: NSTableView, heightOfRow row: Int) -> CGFloat {
+        if case .header = rows[row] { return 22 }
+        return places[row] == nil ? 9 : snow ? 20 : 34
+    }
     func tableView(_ t: NSTableView, shouldSelectRow row: Int) -> Bool { places[row] != nil }
     func tableView(_ t: NSTableView, rowViewForRow row: Int) -> NSTableRowView? { TigerSelectionRow() }
     func tableView(_ t: NSTableView, viewFor col: NSTableColumn?, row: Int) -> NSView? {
+        if case let .header(title) = rows[row] {
+            // 10.6's group heading: grey capitals in bold, 11 points.
+            let h = NSTextField(labelWithString: title)
+            h.font = .boldSystemFont(ofSize: 11); h.textColor = NSColor(white: 85 / 255, alpha: 1)
+            h.setAccessibilityRole(.staticText)
+            let cell = NSTableCellView(); h.translatesAutoresizingMaskIntoConstraints = false; cell.addSubview(h)
+            NSLayoutConstraint.activate([h.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 8),
+                                         h.bottomAnchor.constraint(equalTo: cell.bottomAnchor, constant: -3)])
+            return cell
+        }
         guard let (name, url, picture) = places[row] else {
             let line = NSBox(); line.boxType = .separator; return line
         }
+        let side: CGFloat = snow ? 16 : 30
         let cell = NSTableCellView()
         let img = NSImageView(image: Self.icon(picture, for: url))
         let text = NSTextField(labelWithString: name)
-        text.font = .systemFont(ofSize: 12)
+        text.font = .systemFont(ofSize: snow ? 13 : 12)
         for v in [img, text] { v.translatesAutoresizingMaskIntoConstraints = false; cell.addSubview(v) }
         cell.imageView = img; cell.textField = text
-        NSLayoutConstraint.activate([img.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 4),
+        NSLayoutConstraint.activate([img.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: snow ? 14 : 4),
                                      img.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
-                                     img.widthAnchor.constraint(equalToConstant: 30), img.heightAnchor.constraint(equalToConstant: 30),
+                                     img.widthAnchor.constraint(equalToConstant: side), img.heightAnchor.constraint(equalToConstant: side),
                                      text.leadingAnchor.constraint(equalTo: img.trailingAnchor, constant: 5),
                                      text.trailingAnchor.constraint(equalTo: cell.trailingAnchor),
                                      text.centerYAnchor.constraint(equalTo: cell.centerYAnchor)])
@@ -753,7 +825,8 @@ final class FinderSidebar: NSTableView, NSTableViewDataSource, NSTableViewDelega
     /// the Mac's, paled to Tiger's blue, where a theme has none.
     static func icon(_ picture: String, for url: URL) -> NSImage {
         if let u = ThemeManager.shared.activeTheme?.rootResource("sidebar/\(picture).png"), let img = NSImage(contentsOf: u) { return img }
-        return FinderItem.tigerTint(NSWorkspace.shared.icon(forFile: url.path))
+        let mac = NSWorkspace.shared.icon(forFile: url.path)
+        return TigerFinder.isSnow ? mac : FinderItem.tigerTint(mac)
     }
 }
 
@@ -845,7 +918,7 @@ final class FinderItem: NSObject {
         if url.pathExtension == "app", let id = Bundle(url: url)?.bundleIdentifier,
            let u = ThemeManager.shared.activeTheme?.iconURL(for: id), let img = NSImage(contentsOf: u) { return img }
         let mac = NSWorkspace.shared.icon(forFile: url.path)
-        return isFolder ? Self.tigerTint(mac) : mac
+        return isFolder && !TigerFinder.isSnow ? Self.tigerTint(mac) : mac
     }()
 
     /// shortcut: Tiger's own folder pictures are not among the theme's assets, so today's
