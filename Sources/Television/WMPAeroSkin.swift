@@ -15,6 +15,7 @@ class WMPAeroSkin: StreamPlayerSkinView {
 
     let frameView = WMPFrameView()
     let transport = WMPTransportView()
+    private let well = NSView()
     private var hideTimer: Timer?
     private(set) var controlsVisible = true
 
@@ -27,15 +28,22 @@ class WMPAeroSkin: StreamPlayerSkinView {
         addSubview(frameView)
         addSubview(transport)
         addWin7Glass(to: self, cornerRadius: 7)   // the desktop blurred behind the frame, as in the Aero windows
+        // Black under the picture, so no glass shows through the shader's seams or a letterbox.
+        well.wantsLayer = true
+        well.layer?.backgroundColor = NSColor.black.cgColor
+        addSubview(well, positioned: .below, relativeTo: media)
     }
     required init?(coder: NSCoder) { fatalError() }
 
     override var state: StreamPlayerState {
         didSet {
             if state.shown != oldValue.shown { frameView.needsDisplay = true; transport.needsDisplay = true }
-            if keepShown { show(true) } else if !oldValue.playing && state.playing { poke() }
+            // Once nothing holds them (playing again, loaded, no error) the controls start their fade.
+            if keepShown { show(true) } else if wasKept { poke() }
+            wasKept = keepShown
         }
     }
+    private var wasKept = true
     override var isFront: Bool { didSet { frameView.needsDisplay = true } }
 
     private var top: CGFloat { Self.titleH + (Self.compact ? 0 : Self.navH) }
@@ -59,6 +67,7 @@ class WMPAeroSkin: StreamPlayerSkinView {
     override func layout() {
         super.layout()
         frameView.frame = bounds
+        well.frame = mediaRect
         transport.frame = transportRect
         transport.isHidden = state.isWeb   // a web page brings its own controls
     }
@@ -66,7 +75,7 @@ class WMPAeroSkin: StreamPlayerSkinView {
     /// The picture comes back from full screen as the top subview; frame and transport go back over it.
     override func didAddSubview(_ v: NSView) {
         super.didAddSubview(v)
-        guard v !== frameView, v !== transport else { return }
+        guard v !== frameView, v !== transport, v !== well else { return }
         addSubview(frameView, positioned: .above, relativeTo: nil)
         addSubview(transport, positioned: .above, relativeTo: nil)
     }
@@ -409,7 +418,7 @@ final class WMPTransportView: NSView {
     enum Part: CaseIterable { case track, channels, previous, play, next, mute, volume, fullscreen }
     weak var skin: WMPAeroSkin?
     private var pressed: Part?, hover: Part?
-    private(set) var focus: Part? { didSet { if focus != oldValue { needsDisplay = true } } }
+    private(set) var focus: Part? { didSet { if focus != oldValue { needsDisplay = true; if focus == nil { skin?.poke() } } } }
     var busy: Bool { pressed != nil }
     var pointer: NSPoint? { didSet { let h = pointer.flatMap(part(at:)); if h != hover && pressed == nil { hover = h; needsDisplay = true } } }
     var pointerInside: Bool { pointer.map { bounds.contains($0) } ?? false }
