@@ -140,11 +140,16 @@ final class DesktopIconsController {
                 if FloppyDrive.isMacDesktop { self?.update() }
             }
         }
-        if entries.isEmpty {
+        // A theme without icons of its own (NeXT) still shows the shortcuts the user put there.
+        guard Self.hasIcons(entries: entries, saved: DesktopStore.load(theme: themeName)) else {
             hide()
             return
         }
         show(entries: entries)
+    }
+
+    static func hasIcons(entries: [DockThemeConfig.DesktopIconEntry], saved: DesktopStore.ThemeCustom) -> Bool {
+        !entries.isEmpty || saved.added.contains { !saved.removed.contains($0.name) }
     }
 
     /// The volumes on the desktop beside the startup disk: what the Finder showed — mounted,

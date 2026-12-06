@@ -109,21 +109,15 @@ final class NextFileViewerView: NSView {
         needsDisplay = true
     }
 
+    /// Every app RetroMac's start menus know (AllPrograms: ~/Applications, the Utilities, makers'
+    /// folders), each opening the copy that was found.
     private func installedApps() -> [NextFileItem] {
-        let fm = FileManager.default
-        var seen = Set<String>(); var out: [NextFileItem] = []
-        for dir in ["/Applications", "/System/Applications", "/Applications/Utilities"] {
-            for item in (try? fm.contentsOfDirectory(atPath: dir)) ?? [] where item.hasSuffix(".app") {
-                let name = String(item.dropLast(4))
-                guard seen.insert(name).inserted else { continue }
-                let url = URL(fileURLWithPath: dir).appendingPathComponent(item)
-                let icon = Bundle(url: url)?.bundleIdentifier.map { ThemeManager.shared.icon(for: $0, size: 48) }
-                    ?? NSWorkspace.shared.icon(forFile: url.path)
-                icon.size = NSSize(width: 48, height: 48)
-                out.append(NextFileItem(name: name, icon: icon, action: { NSWorkspace.shared.open(url) }))
-            }
+        AllPrograms.apps().map { app in
+            let icon = ThemeManager.shared.icon(for: app.bundleID, size: 48)
+            icon.size = NSSize(width: 48, height: 48)
+            let url = URL(fileURLWithPath: app.path)
+            return NextFileItem(name: app.name, icon: icon, action: { NSWorkspace.shared.open(url) })
         }
-        return out.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
     // The header (shelf + status) is painted by this view; the grid scrolls below it.

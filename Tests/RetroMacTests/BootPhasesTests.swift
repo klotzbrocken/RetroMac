@@ -173,6 +173,28 @@ final class AllProgramsTests: XCTestCase {
         XCTAssertTrue(apps.contains { $0.bundleID == "com.apple.Terminal" && $0.folder == .systemTools })
         XCTAssertEqual(Set(apps.map(\.bundleID)).count, apps.count, "each app once")
     }
+
+    func testScanReachesMakersFoldersAndKeepsEachCopysPath() throws {
+        // Audit 42: an app in a maker's folder, one in ~/Applications, two of the same name elsewhere.
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("allprograms-\(UUID().uuidString)")
+        defer { try? fm.removeItem(at: root) }
+        func app(_ rel: String, _ id: String) throws {
+            let contents = root.appendingPathComponent(rel).appendingPathComponent("Contents")
+            try fm.createDirectory(at: contents, withIntermediateDirectories: true)
+            try (["CFBundleIdentifier": id, "CFBundlePackageType": "APPL"] as NSDictionary).write(to: contents.appendingPathComponent("Info.plist"))
+        }
+        try app("Apps/Top.app", "test.top")
+        try app("Apps/Maker Suite/Tool.app", "test.tool")
+        try app("Apps/Same.app", "test.same.a")
+        try app("Home/Same.app", "test.same.b")
+        try app("Home/Top.app", "test.top")
+        let apps = AllPrograms.scan(roots: [root.appendingPathComponent("Apps").path, root.appendingPathComponent("Home").path])
+        XCTAssertEqual(Set(apps.map(\.bundleID)), ["test.top", "test.tool", "test.same.a", "test.same.b"])
+        XCTAssertEqual(apps.first { $0.bundleID == "test.tool" }?.path.hasSuffix("Maker Suite/Tool.app"), true)
+        XCTAssertEqual(apps.first { $0.bundleID == "test.same.b" }?.path.hasSuffix("Home/Same.app"), true)
+        XCTAssertEqual(apps.first { $0.bundleID == "test.top" }?.path.hasSuffix("Apps/Top.app"), true, "first place wins")
+    }
 }
 
 

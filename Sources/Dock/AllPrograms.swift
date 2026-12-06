@@ -15,6 +15,7 @@ enum AllPrograms {
         let name: String
         let bundleID: String
         let folder: Folder?
+        var path = ""   // the bundle found, so a list opens this copy and not another of the same id
     }
 
     /// Well-known apps whose category is missing or misleading, by bundle id (prefix match for
@@ -97,18 +98,32 @@ enum AllPrograms {
         return c.apps
     }
 
-    static func scan() -> [App] {
-        let roots = ["/Applications", "/Applications/Utilities", "/System/Applications", "/System/Applications/Utilities",
-                     NSHomeDirectory() + "/Applications"]
+    static let roots = ["/Applications", "/Applications/Utilities", "/System/Applications", "/System/Applications/Utilities",
+                        NSHomeDirectory() + "/Applications"]
+
+    /// The apps in `roots` and one folder down, where makers put theirs (/Applications/Adobe …/).
+    /// An app found twice under the same id is listed once, at its first place.
+    static func scan(roots: [String] = roots) -> [App] {
+        let fm = FileManager.default
         var seen = Set<String>(), list: [App] = []
+        func add(_ url: URL) {
+            guard let bundle = Bundle(url: url), let id = bundle.bundleIdentifier, seen.insert(id).inserted else { return }
+            let name = fm.displayName(atPath: bundle.bundlePath).replacingOccurrences(of: ".app", with: "")
+            let category = bundle.object(forInfoDictionaryKey: "LSApplicationCategoryType") as? String
+            list.append(App(name: name, bundleID: id, folder: folder(bundleID: id, category: category), path: url.path))
+        }
         for root in roots {
-            let items = (try? FileManager.default.contentsOfDirectory(atPath: root)) ?? []
-            for item in items where item.hasSuffix(".app") && !item.hasPrefix(".") {
-                guard let bundle = Bundle(url: URL(fileURLWithPath: root).appendingPathComponent(item)),
-                      let id = bundle.bundleIdentifier, seen.insert(id).inserted else { continue }
-                let name = FileManager.default.displayName(atPath: bundle.bundlePath).replacingOccurrences(of: ".app", with: "")
-                let category = bundle.object(forInfoDictionaryKey: "LSApplicationCategoryType") as? String
-                list.append(App(name: name, bundleID: id, folder: folder(bundleID: id, category: category)))
+            let rootURL = URL(fileURLWithPath: root)
+            var folders: [URL] = []
+            for item in (try? fm.contentsOfDirectory(atPath: root)) ?? [] where !item.hasPrefix(".") {
+                let url = rootURL.appendingPathComponent(item)
+                if item.hasSuffix(".app") { add(url) }
+                else if !roots.contains(url.path), (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true { folders.append(url) }
+            }
+            for f in folders {
+                for item in (try? fm.contentsOfDirectory(atPath: f.path)) ?? [] where item.hasSuffix(".app") && !item.hasPrefix(".") {
+                    add(f.appendingPathComponent(item))
+                }
             }
         }
         list.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
