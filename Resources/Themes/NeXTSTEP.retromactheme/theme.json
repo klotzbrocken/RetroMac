@@ -11,6 +11,7 @@
     "year": 1995
   },
   "experienceLevel": "full",
+  "hideMenuBarDefault": true,
   "chrome": {
     "style": "nextstep"
   },

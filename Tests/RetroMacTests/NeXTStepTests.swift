@@ -42,4 +42,11 @@ final class NeXTStepTests: XCTestCase {
     func testDockedAppsGetNoLooseIcon() {
         XCTAssertTrue(NextDockView.dockedApps.contains("com.apple.mail"))
     }
+
+    func testNeXTSTEPHidesTheMacMenuBar() throws {
+        // NeXT had its own Workspace menu at the top left, no bar across the screen.
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Resources/Themes/NeXTSTEP.retromactheme")
+        XCTAssertEqual(try ThemeBundle(url: url, isBuiltIn: true).config.hideMenuBarDefault, true)
+    }
 }

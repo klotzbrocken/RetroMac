@@ -250,7 +250,7 @@ its top.
 | `menuBar.balloonHelp` | `true` adds System 7's Balloon Help item (the `?` balloon) left of the Application menu; its menu points at macOS's own help |
 | `dock.stripModules` | The Control Strip modules this theme shows, by id and in its own order: `appletalk`/`network`, `battery`, `sharing`, `keychain`, `mediabay`, `colours`, `resolution`, `printer`, `volume`, `soundsource`, `mirroring`, `hdspindown`, `power`, `sleep`. Absent: every module (the Mac OS 9 set). System 7.1 (authentic) takes the five of the System 7.5 colour strip: AppleTalk, File Sharing, colour depth, resolution, sound |
 | `dock.controlStripStyle` | `"system7"` builds the Control Strip as System 7.5 drew it on a colour Mac, from the original's pixels; absent, Mac OS 9's Platinum strip. Independent of the palette |
-| `hideMenuBarDefault` | `true` hides the menu bar while the theme is on (the Windows themes) |
+| `hideMenuBarDefault` | `true` hides the menu bar while the theme is on (the Windows themes, Amiga, KDE, IRIX, NeXTSTEP) |
 | `appearance`, `accentColor` | System appearance (`light`/`dark`) and accent to match when the user allows it |
 | `chromeColors` | A Windows colour scheme (title bars, button face, bevels) for the `win98` chrome; the Plus! themes use it |
 | `systemTweaks` | Cosmetic `defaults write` entries applied only when the user turns on "Classic Finder", snapshotted and reverted. Only the allow-listed keys in `SystemTweaksAdapter` are accepted |
