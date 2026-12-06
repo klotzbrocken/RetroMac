@@ -194,24 +194,30 @@
      pane of 51 px at the foot. ===== */
   .w7nav,.w7cmd,#w7side,#w7head,#w7det,#w7prev{display:none!important;}
   body.w7{font:12px "Segoe UI",Tahoma,sans-serif;}
-  body.w7 #win{background:linear-gradient(180deg,#4a7aa0,#3f749a 34px,#407ea3 64px,#407ea3);border:1px solid #354c5c;
-    box-shadow:inset 0 0 0 1px #acbac0;border-radius:6px 6px 3px 3px;}
-  body.w7.inactive #win{background:linear-gradient(180deg,#a9bccb,#9fb5c6 34px,#a3b9ca);}
-  body.w7 .xp-title{height:28px;padding:0 11px 0 8px;background:none;box-shadow:none;align-items:flex-start;gap:0;}
+  /* The glass as real programs' Aero bars draw it (TitleBarOverlayView.drawAero): the blurred desktop behind
+     (addWin7Glass), the #4580C4 tint at 28 %, the white-dark-white sheen and a light band 5 to 13 px down. */
+  body.w7 #win{background:linear-gradient(180deg,transparent 5px,rgba(255,255,255,.55) 9px,transparent 13px) no-repeat 0 0/100% 30px,
+    linear-gradient(90deg,rgba(255,255,255,.4),rgba(0,0,0,.1) 50%,rgba(255,255,255,.2)),rgba(69,128,196,.28);
+    border:1px solid rgba(0,0,0,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.66);border-radius:6px 6px 3px 3px;}
+  body.w7.inactive #win{background:linear-gradient(90deg,rgba(255,255,255,.4),rgba(0,0,0,.1) 50%,rgba(255,255,255,.2)),rgba(69,128,196,.14);}
+  body.w7 .xp-title{height:28px;padding:0 6px 0 8px;background:none;box-shadow:none;align-items:flex-start;gap:0;}
   body.w7 #ticoxp,body.w7 .xp-cap{visibility:hidden;}
-  body.w7 .xp-b{height:20px;margin-top:0;background-image:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.28) 45%,rgba(0,0,0,.06) 55%,rgba(255,255,255,.35));
-    border:1px solid rgba(30,50,70,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45);position:relative;}
-  body.w7 #xpmin{width:27px;border-radius:0 0 0 4px;border-right:0;}
-  body.w7 #xpmax{width:27px;margin-right:1px;border-radius:0;}
-  body.w7 #xpmin,body.w7 #xpmax,body.w7 #xpmin:hover,body.w7 #xpmax:hover,body.w7 #xpmin:active,body.w7 #xpmax:active{
-    background-image:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.28) 45%,rgba(0,0,0,.06) 55%,rgba(255,255,255,.35));}
-  body.w7 #xpclose,body.w7 #xpclose:active{width:45px;border-radius:0 0 4px 0;background-image:linear-gradient(180deg,#e7a99e,#d76b58 45%,#c4422a 55%,#c9523a);}
-  body.w7 .xp-b:hover{filter:brightness(1.15);}
-  body.w7 #xpclose:hover{background-image:linear-gradient(180deg,#f2b6a7,#e8604a 45%,#d23a1c 55%,#e46a4a);}
-  body.w7 #xpmin::before{content:"";position:absolute;left:9px;top:12px;width:8px;height:2px;background:#fff;box-shadow:0 0 0 1px #33475a;}
-  body.w7 #xpmax::before{content:"";position:absolute;left:8px;top:5px;width:6px;height:5px;border:2px solid #fff;border-top-width:3px;box-shadow:0 0 0 1px #33475a,inset 0 0 0 1px #33475a;}
-  body.w7 #xpclose::before{content:"\2715";position:absolute;inset:0;text-align:center;font:bold 12px/20px "Segoe UI",Tahoma,sans-serif;color:#fff;text-shadow:0 0 2px #5a1a10,0 0 1px #5a1a10;}
-  body.w7.inactive .xp-b{opacity:.6;}
+  /* One group of three 29 x 19 buttons, as on real programs: light glass, a red Close, dark ink. */
+  body.w7 .xp-b{width:29px;height:19px;margin-top:0;position:relative;background-size:100% 100%;border:1px solid rgba(0,0,0,.3);border-left:1px solid rgba(0,0,0,.28);box-sizing:border-box;}
+  body.w7 #xpmin{border-left-color:rgba(0,0,0,.3);border-radius:4px 0 0 4px;}
+  body.w7 #xpmax{border-radius:0;}
+  body.w7 #xpclose{border-radius:0 4px 4px 0;}
+  body.w7 #xpmin,body.w7 #xpmax,body.w7 #xpmin:active,body.w7 #xpmax:active{
+    background-image:linear-gradient(180deg,rgba(255,255,255,.5),rgba(0,0,0,.1) 25%,rgba(0,0,0,.1) 50%,rgba(255,255,255,.3) 55%,rgba(255,255,255,.5));}
+  body.w7 #xpmin:hover,body.w7 #xpmax:hover{background-image:linear-gradient(rgba(153,217,255,.35),rgba(153,217,255,.35)),
+    linear-gradient(180deg,rgba(255,255,255,.5),rgba(0,0,0,.1) 25%,rgba(0,0,0,.1) 50%,rgba(255,255,255,.3) 55%,rgba(255,255,255,.5));}
+  body.w7 #xpclose{background-image:linear-gradient(180deg,#d54f36 50%,#cf796a 50%,#cf796a 75%,#e0a197);}
+  body.w7 #xpclose:hover{background-image:linear-gradient(180deg,#eb4729 50%,#e66b57 50%,#e66b57 75%,#fab8a8);}
+  body.w7 #xpclose:active{background-image:linear-gradient(180deg,#941f14 50%,#a33324 50%,#a33324 75%,#b85747);}
+  body.w7 #xpmin::before{content:"";position:absolute;left:10px;top:9px;width:8px;height:2px;background:rgba(0,0,0,.72);}
+  body.w7 #xpmax::before{content:"";position:absolute;left:8px;top:4px;width:8px;height:5px;border:1px solid rgba(0,0,0,.72);border-top-width:2px;}
+  body.w7 #xpclose::before{content:"\2715";position:absolute;inset:0;text-align:center;font:bold 11px/17px "Segoe UI",Tahoma,sans-serif;color:#fff;}
+  body.w7.inactive .xp-b{filter:saturate(.5);opacity:.8;}
   body.w7 .w7nav{display:flex!important;align-items:center;height:34px;padding:0 7px 0 8px;gap:0;flex:0 0 auto;}
   .w7round{width:26px;height:26px;border-radius:50%;flex:0 0 auto;position:relative;
     background:radial-gradient(circle at 50% 30%,#8fc0ef,#3d7fd0 55%,#1f5aa8);border:1px solid #1c3e66;box-shadow:inset 0 1px 1px rgba(255,255,255,.7);}
@@ -221,7 +227,7 @@
   .w7round.dis{background:radial-gradient(circle at 50% 30%,#f4f6f8,#c9d2da 60%,#aab6c1);border-color:#6b7c8c;}
   .w7round.dis::before{border-right-color:#e8eef3;} .w7round.dis::after{background:#e8eef3;}
   .w7round:hover:not(.dis){filter:brightness(1.12);}
-  .w7hist{width:12px;height:26px;flex:0 0 auto;margin:0 16px 0 3px;color:#e4eef8;font-size:9px;line-height:26px;text-align:center;}
+  .w7hist{width:12px;height:26px;flex:0 0 auto;margin:0 16px 0 3px;color:#1e395b;font-size:9px;line-height:26px;text-align:center;}
   .w7addr{flex:1;min-width:80px;height:22px;display:flex;align-items:center;background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(236,243,249,.92));
     border:1px solid #2a4258;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6);}
   .w7addr>.ico16{margin:0 3px 0 4px;}

@@ -1113,9 +1113,9 @@ enum Win7StartMenu {
         return out
     }
 
-    /// Shut down and, 4 to its right, the 22-wide arrow that only opens the options (7-Start.png).
+    /// Shut down and, 1 to its right, the 22-wide arrow that only opens the options (7-Start.png).
     static func shutDownRects(button: NSRect) -> (button: NSRect, arrow: NSRect) {
-        (button, NSRect(x: button.maxX + 4, y: button.minY, width: 22, height: button.height))
+        (button, NSRect(x: button.maxX + 1, y: button.minY, width: 22, height: button.height))
     }
 }
 
@@ -1273,7 +1273,7 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
     // Total view = the menu body + the top overhang strip the avatar sticks out into.
     override var fittingSize: NSSize { NSSize(width: menuWidth, height: bodyHeight + overhang) }
 
-    static let overhangConst: CGFloat = 20
+    static let overhangConst: CGFloat = 26   // the picture and its 5-point glass frame
     static let radiusConst: CGFloat = 8
     /// Blur mask covering only the rounded menu body — the top `overhang` strip (where the account
     /// picture sticks out over the desktop) stays clear.
@@ -1681,10 +1681,19 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
             }
             NSColor(white: 1, alpha: arrowLit ? 0.28 : 0.12).setFill(); rr(ab, 3).fill()
         } else {
+            // Aero glass as measured on 7's own button: a gloss fading to the middle, a dip under it,
+            // a light line at the foot, a white rim inside a dark one.
             func glassButton(_ r: NSRect, lit: Bool) {
-                NSGradient(colors: [NSColor(white: 1, alpha: lit ? 0.34 : 0.2), NSColor(white: 1, alpha: lit ? 0.16 : 0.06)])!.draw(in: rr(r, 3), angle: -90)
-                NSColor(white: 0, alpha: 0.55).setStroke(); let p = rr(r.insetBy(dx: 0.5, dy: 0.5), 3); p.lineWidth = 1; p.stroke()
-                NSColor(white: 1, alpha: 0.25).setStroke(); let q = rr(r.insetBy(dx: 1.5, dy: 1.5), 2); q.lineWidth = 1; q.stroke()
+                let face = rr(r, 3), k: CGFloat = lit ? 1.5 : 1
+                NSGraphicsContext.current?.saveGraphicsState(); face.addClip()
+                NSGradient(colorsAndLocations: (NSColor(white: 1, alpha: 0.42 * k), 0), (NSColor(white: 1, alpha: 0.14 * k), 1))!
+                    .draw(in: NSRect(x: r.minX, y: r.midY, width: r.width, height: r.height / 2), angle: -90)
+                NSGradient(colorsAndLocations: (NSColor(white: 0, alpha: 0.10), 0), (NSColor(white: 0, alpha: 0), 0.7),
+                           (NSColor(white: 1, alpha: lit ? 0.22 : 0.06), 0.85), (NSColor(white: 1, alpha: lit ? 0.45 : 0.32), 1))!
+                    .draw(in: NSRect(x: r.minX, y: r.minY, width: r.width, height: r.height / 2), angle: -90)
+                NSGraphicsContext.current?.restoreGraphicsState()
+                NSColor(srgbRed: 0.08, green: 0.14, blue: 0.22, alpha: 0.6).setStroke(); let p = rr(r.insetBy(dx: 0.5, dy: 0.5), 3); p.lineWidth = 1; p.stroke()
+                NSColor(white: 1, alpha: 0.45).setStroke(); let q = rr(r.insetBy(dx: 1.5, dy: 1.5), 2); q.lineWidth = 1; q.stroke()
             }
             glassButton(sd, lit: hovered == .shutDown)
             glassButton(ab, lit: arrowLit)
@@ -1696,14 +1705,24 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
         sar.move(to: NSPoint(x: ab.midX - 2, y: ab.midY - 4))
         sar.line(to: NSPoint(x: ab.midX + 2, y: ab.midY))
         sar.line(to: NSPoint(x: ab.midX - 2, y: ab.midY + 4)); sar.close()
+        if !RetroFrameTheme.isVista { NSColor(white: 0, alpha: 0.55).setStroke(); sar.lineWidth = 1; sar.stroke() }
         NSColor.white.setFill(); sar.fill()
 
         NSGraphicsContext.current?.restoreGraphicsState()
 
         // Avatar LAST, outside the body clip so it straddles (sticks out above) the top edge.
         let av = L.avatar
-        NSColor(white: 0.85, alpha: 0.95).setFill(); rr(av.insetBy(dx: -3, dy: -3), 6).fill()   // glossy light frame
-        let avPath = rr(av, 4)
+        // 7's glass frame, domed: white gloss on top, clear sides, a cyan glow at the foot, a dark rim outside and in.
+        let frame = av.insetBy(dx: -5, dy: -5)
+        NSGradient(colorsAndLocations: (NSColor(srgbRed: 0.62, green: 0.90, blue: 1, alpha: 0.85), 0),
+                   (NSColor(srgbRed: 0.75, green: 0.88, blue: 0.95, alpha: 0.35), 0.12),
+                   (NSColor(white: 1, alpha: 0.28), 0.55), (NSColor(white: 1, alpha: 0.75), 0.88), (NSColor(white: 1, alpha: 0.95), 1))!
+            .draw(in: rr(frame, 7), angle: 90)
+        NSColor(srgbRed: 0.12, green: 0.22, blue: 0.33, alpha: 0.8).setStroke()
+        let fo = rr(frame.insetBy(dx: 0.5, dy: 0.5), 7); fo.lineWidth = 1; fo.stroke()
+        NSColor(white: 1, alpha: 0.7).setStroke()
+        let fi = rr(frame.insetBy(dx: 1.5, dy: 1.5), 6); fi.lineWidth = 1; fi.stroke()
+        let avPath = rr(av, 2)
         NSGraphicsContext.current?.saveGraphicsState(); avPath.addClip()
         if let pic = StartMenuPanel.macUserPicture() {
             pic.draw(in: av, from: .zero, operation: .sourceOver, fraction: 1)
@@ -1714,7 +1733,7 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
             }
         }
         NSGraphicsContext.current?.restoreGraphicsState()
-        NSColor.white.setStroke(); avPath.lineWidth = 1.5; avPath.stroke()
+        NSColor(white: 0, alpha: 0.45).setStroke(); avPath.lineWidth = 1; avPath.stroke()
     }
 
     // MARK: Keyboard (`MenuKeyNavigator`)

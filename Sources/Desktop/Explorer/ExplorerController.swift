@@ -148,6 +148,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         }
         let container = NSView(frame: frame)
         container.addSubview(wv); container.addSubview(ov)
+        if Self.isSeven && !fileManager && dialog == nil { addWin7Glass(to: container) }   // the blurred desktop under the glass, as real programs have it
         let p = KeyableWidgetPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel, .miniaturizable], backing: .buffered, defer: false)
         p.level = dialog == nil ? .normal : .floating
         p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = true

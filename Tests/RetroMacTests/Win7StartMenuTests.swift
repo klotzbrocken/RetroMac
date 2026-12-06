@@ -13,7 +13,7 @@ final class Win7StartMenuTests: XCTestCase {
     func testShutDownAndItsArrowAreTwoPlaces() {
         let (button, arrow) = Win7StartMenu.shutDownRects(button: NSRect(x: 256, y: 8, width: 90, height: 24))
         XCTAssertFalse(button.intersects(arrow), "the arrow only opens the options, the button shuts down")
-        XCTAssertEqual(arrow.minX - button.maxX, 4)
+        XCTAssertEqual(arrow.minX - button.maxX, 1, "two buttons side by side, as on 7")
         XCTAssertEqual(arrow.width, 22)
     }
 
