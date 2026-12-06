@@ -42,15 +42,17 @@ final class StackPreview {
     /// smaller, a little turned and standing higher behind it, as 10.5 to 10.9 drew a stack.
     static func pile(_ pictures: [(image: NSImage, framed: Bool)], size: CGFloat) -> NSImage {
         let tilts: [CGFloat] = [0, 5, -7]           // newest, second, third
-        let scales: [CGFloat] = [0.84, 0.70, 0.58]  // of the tile's box
-        let tops: [CGFloat] = [0.80, 0.87, 0.93]    // where each one's top edge stands, of the tile
-        let shiftX: [CGFloat] = [0, 2, -2]
+        // Of the tile: the newest nearly as tall as the icons beside it, standing on the tile's
+        // foot; each older one smaller and peeking out above and to the side of the one before.
+        let heights: [CGFloat] = [0.86, 0.74, 0.64]
+        let tops: [CGFloat] = [0.90, 0.97, 1.0]
+        let shiftX: [CGFloat] = [0, 5, -5]
         return NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
             guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
-            let box = rect.insetBy(dx: rect.width * 0.04, dy: rect.height * 0.06)   // as full as the icons beside it
             for i in pictures.indices.reversed() {
                 let (img, framed) = pictures[i]
-                let s = min(box.width / max(img.size.width, 1), box.height / max(img.size.height, 1)) * scales[i]
+                let side = size * heights[i]
+                let s = min(side / max(img.size.width, 1), side / max(img.size.height, 1))
                 let w = img.size.width * s, h = img.size.height * s
                 ctx.saveGState()
                 ctx.translateBy(x: rect.midX + shiftX[i] * size / 64, y: rect.minY + tops[i] * size - h / 2)

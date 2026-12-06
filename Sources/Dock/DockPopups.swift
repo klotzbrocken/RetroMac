@@ -258,9 +258,14 @@ final class DockStackController {
 
     /// The dock folder whose stack is open; its tile shows the arrow that closes it (10.5 to 10.9).
     private(set) var openPath: String? {
-        didSet { if openPath != oldValue { onOpenChange?(oldValue, openPath) } }
+        didSet {
+            guard openPath != oldValue else { return }
+            NotificationCenter.default.post(name: Self.openChanged, object: nil,
+                                            userInfo: ["paths": [oldValue, openPath].compactMap { $0 }])
+        }
     }
-    var onOpenChange: ((_ closed: String?, _ opened: String?) -> Void)?
+    /// Told to every dock (each theme change builds a new one), with the folders that closed and opened.
+    static let openChanged = Notification.Name("RetroMacDockStackOpenChanged")
 
     func toggle(folderPath: String, anchorScreenRect: NSRect) {
         if panel?.isVisible == true { hide(); return }

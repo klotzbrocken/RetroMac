@@ -713,6 +713,7 @@ final class DockView: NSView {
     required init?(coder: NSCoder) { fatalError() }
 
     deinit {
+        if let o = stackObserver { NotificationCenter.default.removeObserver(o) }
         passThroughPoll?.invalidate()
         belowDockWatch?.invalidate()
         magTimer?.cancel()
@@ -1591,9 +1592,9 @@ final class DockView: NSView {
         // Check if this is a folder item
         if let app = AppManager.shared.apps.first(where: { $0.bundleID == bundleID }), app.isFolder,
            let folderPath = app.folderPath {
-            if DockStackController.shared.onOpenChange == nil {
-                DockStackController.shared.onOpenChange = { [weak self] closed, opened in
-                    [closed, opened].compactMap { $0 }.forEach { self?.refreshFolderTile($0) }
+            if stackObserver == nil {
+                stackObserver = NotificationCenter.default.addObserver(forName: DockStackController.openChanged, object: nil, queue: .main) { [weak self] n in
+                    (n.userInfo?["paths"] as? [String])?.forEach { self?.refreshFolderTile($0) }
                 }
             }
             let icon = folderIcon(path: folderPath, size: iconSize)
@@ -1760,6 +1761,7 @@ final class DockView: NSView {
     }
     /// The size each folder tile was drawn at, so a refreshed pile matches the icons beside it.
     private var folderTileSizes: [String: CGFloat] = [:]
+    private var stackObserver: NSObjectProtocol?
 
     private func addTrashItem(frame: NSRect, theme: DockThemeConfig, iconSize: CGFloat) {
         let item = DockItemView(bundleID: "__trash__", frame: frame)
