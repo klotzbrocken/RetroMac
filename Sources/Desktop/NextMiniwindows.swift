@@ -10,7 +10,18 @@ final class NextMiniwindowsController {
     private var panels: [NextMiniwindowPanel] = []
     private var shown: [String] = []
     private var token: NSObjectProtocol?
+    /// RetroMac's own NeXT windows put away by their miniaturize button (the File Viewer).
+    private var own: [(id: String, title: String, icon: NSImage?, restore: () -> Void)] = []
     private init() {}
+
+    var tileFrames: [NSRect] { panels.map(\.frame) }
+
+    func addOwn(id: String, title: String, icon: NSImage?, restore: @escaping () -> Void) {
+        own.removeAll { $0.id == id }
+        own.append((id, title, icon, restore))
+        rebuild()
+    }
+    func removeOwn(id: String) { own.removeAll { $0.id == id }; rebuild() }
 
     func update() {
         guard ThemeManager.shared.activeTheme?.config.isNextStep == true else { return hide() }
@@ -27,33 +38,75 @@ final class NextMiniwindowsController {
         panels.forEach { $0.orderOut(nil) }
         panels = []
         shown = []
+        own = []
     }
 
     private func rebuild() {
         let minimized = MinimizedWindowTracker.shared.entries.filter { !$0.isAppLevel }
         // The tracker also reports focus changes: only a different set of miniwindows lays out anew.
-        let ids = minimized.map { "\(CFHash($0.window))|\($0.title)" }
+        var tiles = minimized.map { entry in
+            (id: "\(CFHash(entry.window))|\(entry.title)", title: entry.title,
+             icon: Optional(ThemeManager.shared.icon(for: entry.bundleID, size: 64)), restore: { MinimizedWindowTracker.shared.activate(entry) })
+        }
+        tiles += own
+        let ids = tiles.map(\.id)
         guard ids != shown else { return }
         shown = ids
         panels.forEach { $0.orderOut(nil) }
         panels = []
         guard let f = NSScreen.main?.visibleFrame else { return }
-        for (i, entry) in minimized.enumerated() {
-            let x = f.maxX - 64 - 4 - CGFloat(i + 1) * NextAppIconPanel.gridPitch   // left of the Dock column
-            let panel = NextMiniwindowPanel(entry: entry, icon: ThemeManager.shared.icon(for: entry.bundleID, size: 64),
-                                            origin: NSPoint(x: x, y: f.minY))
+        // From the Dock leftwards along the bottom, round the app icons, a row up when it is full.
+        let cells = NextWorkspaceGrid.freeCells(count: tiles.count, in: NextWorkspaceGrid.area(f), fromRight: true,
+                                                taken: NextRunningAppsController.shared.tileFrames)
+        for (tile, origin) in zip(tiles, cells) {
+            let panel = NextMiniwindowPanel(title: tile.title, icon: tile.icon, origin: origin, restore: tile.restore)
             panel.orderFront(nil)
             panels.append(panel)
         }
     }
 }
 
+/// The workspace's free places for 64-point tiles, shared by the app icons (from the left) and the
+/// miniwindows (from the Dock leftwards), so neither lands on the other.
+enum NextWorkspaceGrid {
+    static let pitch = NextAppIconPanel.gridPitch
+
+    /// The visible screen without the Dock column.
+    static func area(_ visible: NSRect) -> NSRect {
+        NSRect(x: visible.minX, y: visible.minY, width: visible.width - NextDockView.width - 4, height: visible.height)
+    }
+
+    /// `count` free cells: along the bottom row from the left (or the right), then the row above.
+    static func freeCells(count: Int, in area: NSRect, fromRight: Bool, taken: [NSRect]) -> [NSPoint] {
+        let cols = max(1, Int(area.width / pitch)), rows = max(1, Int(area.height / pitch))
+        var out: [NSPoint] = [], used = taken
+        for row in 0..<rows {
+            for k in 0..<cols where out.count < count {
+                let o = NSPoint(x: fromRight ? area.maxX - CGFloat(k + 1) * pitch : area.minX + CGFloat(k) * pitch,
+                                y: area.minY + CGFloat(row) * pitch)
+                let r = NSRect(origin: o, size: NSSize(width: 64, height: 64))
+                guard !used.contains(where: { $0.intersects(r) }) else { continue }
+                out.append(o); used.append(r)
+            }
+        }
+        return out
+    }
+
+    /// A saved place, kept while it is on some screen; one left on a monitor that is gone comes
+    /// back to the nearest place on `area`.
+    static func visible(_ o: NSPoint, in area: NSRect, screens: [NSRect]) -> NSPoint {
+        let r = NSRect(origin: o, size: NSSize(width: 64, height: 64))
+        if screens.contains(where: { $0.contains(r) }) { return o }
+        return NSPoint(x: min(max(o.x, area.minX), area.maxX - 64), y: min(max(o.y, area.minY), area.maxY - 64))
+    }
+}
+
 /// One miniwindow: double-click to put the window back.
 final class NextMiniwindowPanel: NSPanel {
-    private let entry: MinimizedWindowTracker.Entry
+    private let onRestore: () -> Void
 
-    init(entry: MinimizedWindowTracker.Entry, icon: NSImage?, origin: NSPoint) {
-        self.entry = entry
+    init(title: String, icon: NSImage?, origin: NSPoint, restore: @escaping () -> Void) {
+        self.onRestore = restore
         super.init(contentRect: NSRect(x: origin.x, y: origin.y, width: 64, height: 64),
                    styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         level = NSWindow.Level(rawValue: 5)   // the NeXT icon tier, with the app icons and the Dock
@@ -62,13 +115,13 @@ final class NextMiniwindowPanel: NSPanel {
         hasShadow = false
         collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         hidesOnDeactivate = false
-        let view = NextMiniwindowView(title: entry.title, icon: icon)
+        let view = NextMiniwindowView(title: title, icon: icon)
         view.setAccessibilityElement(true)
         view.setAccessibilityRole(.button)
-        view.setAccessibilityLabel("\(entry.title), miniaturized")
+        view.setAccessibilityLabel("\(title), miniaturized")
         view.onPress = { [weak self] in self?.restore() }
         contentView = view
-        title = entry.title
+        self.title = title
     }
 
     override var canBecomeKey: Bool { false }
@@ -77,9 +130,7 @@ final class NextMiniwindowPanel: NSPanel {
         if event.clickCount >= 2 { restore() }
     }
 
-    private func restore() {
-        MinimizedWindowTracker.shared.activate(entry)
-    }
+    private func restore() { onRestore() }
 }
 
 final class NextMiniwindowView: NSView {

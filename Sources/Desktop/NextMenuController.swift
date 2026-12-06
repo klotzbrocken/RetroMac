@@ -99,21 +99,34 @@ final class NextMenuController {
         var enabled: Bool = true
     }
 
+    /// NeXT's Log Out ended the session; here it leaves the NeXTSTEP theme, after saying so.
+    static func logOut() {
+        let alert = NSAlert()
+        alert.messageText = L("Log out of NeXTSTEP?")
+        alert.informativeText = L("This turns the NeXTSTEP theme off and brings back your Mac's own desktop. Your Mac stays logged in.")
+        alert.addButton(withTitle: L("Log Out"))
+        alert.addButton(withTitle: L("Cancel"))
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        NSApp.sendAction(Selector(("disableTheme")), to: nil, from: nil)
+    }
+
     /// The canonical NeXT Workspace menu (OpenStep command order). Real actions are wired where
     /// RetroMac has an equivalent; the rest are period-authentic entries kept for the look.
     static func menu() -> [Item] {
         func act(_ sel: String) { NSApp.sendAction(Selector((sel)), to: nil, from: nil) }
         return [
             Item(title: "Info", submenu: [
-                Item(title: "Info Panel\u{2026}", action: { act("openSettings") }),
+                Item(title: "Info Panel\u{2026}", action: { ThemeReadmeController.shared.showForActiveTheme() }),   // about this NeXTSTEP
                 Item(title: "Preferences\u{2026}", action: { act("openSettings") }),
                 Item(title: "Help", shortcut: "?", enabled: false),
             ]),
             Item(title: "File", submenu: [
                 Item(title: "Applications\u{2026}", action: { NextAppsWindowController.shared.show() }),
-                Item(title: "Open\u{2026}", shortcut: "o", enabled: false),
+                // The File Viewer's selected item; with nothing selected, the File Viewer.
+                Item(title: "Open\u{2026}", shortcut: "o", action: { if !NextAppsWindowController.shared.openSelection() { NextAppsWindowController.shared.show() } }),
                 Item(title: "New Folder", shortcut: "n", enabled: false),
-                Item(title: "Empty Recycler", action: { NSWorkspace.shared.open(URL(fileURLWithPath: NSHomeDirectory() + "/.Trash")) }),
+                Item(title: "Empty Recycler", action: { DockController.emptyTrashAfterAsking() }),
             ]),
             Item(title: "Edit", submenu: [
                 Item(title: "Cut", shortcut: "x", action: { act("cut:") }),
@@ -141,7 +154,7 @@ final class NextMenuController {
             ]),
             Item(title: "Services", submenu: [ Item(title: "No Services", enabled: false) ]),
             Item(title: "Hide", shortcut: "h", action: { NSApp.hide(nil) }),
-            Item(title: "Log Out", shortcut: "q", action: { NSApp.sendAction(Selector(("disableTheme")), to: nil, from: nil) }),
+            Item(title: "Log Out", shortcut: "q", action: { NextMenuController.logOut() }),
         ]
     }
 }

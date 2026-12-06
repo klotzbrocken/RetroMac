@@ -1943,6 +1943,12 @@ final class DockController {
     }
 
     @objc private func menuEmptyTrash(_ sender: NSMenuItem) {
+        if Self.emptyTrashAfterAsking() { dockView?.rebuildItems() }
+    }
+
+    /// Asks first, then empties the Trash through the Finder. True when it was emptied.
+    @discardableResult
+    static func emptyTrashAfterAsking() -> Bool {
         let alert = NSAlert()
         alert.messageText = L("Empty Trash?")
         alert.informativeText = L("All items in the Trash will be permanently deleted. This action cannot be undone.")
@@ -1950,7 +1956,7 @@ final class DockController {
         alert.addButton(withTitle: L("Empty Trash"))
         alert.addButton(withTitle: L("Cancel"))
 
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        guard alert.runModal() == .alertFirstButtonReturn else { return false }
 
         // Use NSAppleScript to empty trash (same as Finder)
         let script = NSAppleScript(source: "tell application \"Finder\" to empty trash")
@@ -1958,11 +1964,11 @@ final class DockController {
         script?.executeAndReturnError(&error)
         if let error = error {
             print("[Dock] Empty trash failed: \(error)")
-        } else {
-            print("[Dock] Trash emptied")
-            // Refresh trash icon
-            dockView?.rebuildItems()
+            return false
         }
+        print("[Dock] Trash emptied")
+        TrashState.invalidate()
+        return true
     }
 
     @objc private func menuOpenURLLauncher(_ sender: NSMenuItem) {

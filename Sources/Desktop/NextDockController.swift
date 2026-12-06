@@ -42,6 +42,7 @@ final class NextDockController {
             panel.hidesOnDeactivate = false
             window = panel
         }
+        view?.stop()   // the old view's clock timer would keep running in the run loop
         let v = NextDockView(theme: theme)
         window?.contentView = v
         view = v
@@ -74,6 +75,13 @@ final class NextDockView: NSView {
 
     private let theme: ThemeBundle
     private var clockTimer: Timer?
+    private var lastMinute = -1
+    private var workspaceObservers: [NSObjectProtocol] = []
+    private var trashObserver: NSObjectProtocol?
+    private var trashFull = false
+    /// The tile a single click chose; a double-click runs it (NeXT's dock).
+    private var selected: Int?
+    private static let recyclerIndex = -1
 
     /// A curated tile. Every cell is painted on the silver NeXT dock tile; the icon art is then
     /// composited on top (edge-to-edge for shipped NeXT art, inset for custom images).
@@ -82,7 +90,7 @@ final class NextDockView: NSView {
         let label: String          // what VoiceOver calls it
         let icon: String?          // theme icon file; nil = clock tile
         var isClock: Bool = false
-        var dots: Bool = false     // NeXT "…" mark shown on a docked app that isn't running
+        var bundleID: String? = nil   // a docked app: its "…" shows while it isn't running
         let action: (() -> Void)?
         var rect: NSRect = .zero
     }
@@ -97,6 +105,18 @@ final class NextDockView: NSView {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
     override var isFlipped: Bool { false }   // y-up; recycler pinned to the bottom
 
+    /// The apps the dock holds, which get no loose app icon of their own while they run.
+    static let dockedApps = ["com.apple.mail", "com.apple.Dictionary"]
+
+    static func isRunning(_ bundleID: String) -> Bool {
+        NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier == bundleID }
+    }
+
+    private static func openApp(_ bundleID: String) {
+        NSWorkspace.shared.runningApplications.first { $0.bundleIdentifier == bundleID }?.unhide()
+        AppLauncher.launchOrActivate(bundleID: bundleID)
+    }
+
     private func openHome() { NSWorkspace.shared.open(URL(fileURLWithPath: NSHomeDirectory())) }
     private func openTrash() { NSWorkspace.shared.open(URL(fileURLWithPath: NSHomeDirectory() + "/.Trash")) }
 
@@ -109,20 +129,47 @@ final class NextDockView: NSView {
             Tile(label: "Processor Monitor", icon: "nx_media.png", action: { CPUMonitorController.shared.show() }),             // Processor Monitor widget
             Tile(label: "Notepad", icon: "nx_edit.png", action: { NotepadController.shared.show() }),                 // Notepad widget
             Tile(label: "Home", icon: "nx_home.png", action: { [weak self] in self?.openHome() }),
-            Tile(label: "Mail", icon: "nx_mail.png", dots: true, action: nil),
-            Tile(label: "Librarian", icon: "nx_librarian.png", dots: true, action: nil),
+            Tile(label: "Mail", icon: "nx_mail.png", bundleID: "com.apple.mail", action: { Self.openApp("com.apple.mail") }),
+            // Librarian searched NeXT's Digital Library, Webster's dictionary first: the Mac's Dictionary.
+            Tile(label: "Librarian", icon: "nx_librarian.png", bundleID: "com.apple.Dictionary", action: { Self.openApp("com.apple.Dictionary") }),
         ]
     }
 
     func start() {
         stop()
-        // Update the clock tile every 10s (minute display + date is plenty).
-        let t = Timer(timeInterval: 10, repeats: true) { [weak self] _ in self?.redrawClock() }
+        // Checked every 10 s, drawn only when the minute (and with it the date) changed.
+        let t = Timer(timeInterval: 10, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(t, forMode: .common)
         clockTimer = t
+        // The "…" of a docked app follows its launch and quit.
+        let nc = NSWorkspace.shared.notificationCenter
+        workspaceObservers = [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification].map {
+            nc.addObserver(forName: $0, object: nil, queue: .main) { [weak self] _ in self?.needsDisplay = true }
+        }
+        trashObserver = DistributedNotificationCenter.default().addObserver(forName: NSNotification.Name("com.apple.finder.trashdirectory.changed"),
+                                                                           object: nil, queue: .main) { [weak self] _ in
+            TrashState.invalidate(); self?.readTrash()
+        }
+        readTrash()
     }
-    func stop() { clockTimer?.invalidate(); clockTimer = nil }
-    private func redrawClock() { needsDisplay = true }
+    func stop() {
+        clockTimer?.invalidate(); clockTimer = nil
+        workspaceObservers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
+        workspaceObservers = []
+        if let trashObserver { DistributedNotificationCenter.default().removeObserver(trashObserver) }
+        trashObserver = nil
+    }
+    private func tick() {
+        let m = Calendar.current.component(.minute, from: Date())
+        if m != lastMinute { lastMinute = m; needsDisplay = true }
+        readTrash()   // TrashState answers from its cache for 10 s
+    }
+    private func readTrash() {
+        TrashState.isEmpty { [weak self] empty in
+            guard let self, self.trashFull == empty else { return }
+            self.trashFull = !empty; self.needsDisplay = true
+        }
+    }
 
     // MARK: Layout
 
@@ -142,8 +189,17 @@ final class NextDockView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         guard let ctx = NSGraphicsContext.current?.cgContext else { return }
         layoutTiles()
-        for t in tiles { drawTile(t, in: ctx) }
+        lastMinute = Calendar.current.component(.minute, from: Date())
+        for (i, t) in tiles.enumerated() {
+            drawTile(t, in: ctx)
+            if selected == i { drawSelection(t.rect, in: ctx) }
+        }
         drawRecycler(in: ctx)
+        if selected == Self.recyclerIndex { drawSelection(recyclerRect, in: ctx) }
+    }
+
+    private func drawSelection(_ r: NSRect, in ctx: CGContext) {
+        NeXTChrome.black.withAlphaComponent(0.22).setFill(); ctx.fill(r.insetBy(dx: 2, dy: 2))
     }
 
     private func drawTile(_ t: Tile, in ctx: CGContext) {
@@ -161,7 +217,7 @@ final class NextDockView: NSView {
         // sits inset on the silver tile (a motif or custom photo).
         let fillWhole = overridePath == nil || Self.iconFill(name)
         NextDockView.composite(img, on: t.rect, fillWhole: fillWhole, in: ctx)
-        if t.dots { drawDots(in: t.rect, ctx: ctx) }
+        if let bid = t.bundleID, !Self.isRunning(bid) { drawDots(in: t.rect, ctx: ctx) }
     }
 
     /// Composite an icon onto a dock cell whose silver tile is already painted. `fillWhole` draws
@@ -193,6 +249,16 @@ final class NextDockView: NSView {
             img.draw(in: r, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true,
                      hints: [.interpolation: NSImageInterpolation.high.rawValue])
         }
+        if trashFull { Self.drawBall(in: r, ctx: ctx) }
+    }
+
+    /// The black ball in the middle of the arrows: NeXT's sign that the Recycler holds something
+    /// (User's Guide p. 92). Drawn, as the shipped art has only the empty state.
+    static func drawBall(in r: NSRect, ctx: CGContext) {
+        let d = r.width * 0.30
+        let ball = NSRect(x: r.midX - d / 2, y: r.midY - d / 2, width: d, height: d)
+        let shade = NSGradient(colors: [NSColor(white: 0.55, alpha: 1), NSColor(white: 0.12, alpha: 1), .black])
+        shade?.draw(in: NSBezierPath(ovalIn: ball), relativeCenterPosition: NSPoint(x: -0.35, y: 0.4))
     }
 
     /// The iconic NeXT clock/calendar tile: green digital time on a dark LCD, a white calendar
@@ -243,16 +309,17 @@ final class NextDockView: NSView {
 
     private var recyclerRect: NSRect { NSRect(x: (bounds.width - tile) / 2, y: bounds.minY + 4, width: tile, height: tile) }
 
+    /// One click selects a tile, a double-click runs it, as on NeXT.
     override func mouseDown(with event: NSEvent) {
         let p = convert(event.locationInWindow, from: nil)
         layoutTiles()
-        // Recycler first (bottom).
-        if recyclerRect.contains(p) { openTrash(); return }
-        for t in tiles where t.rect.contains(p) { t.action?(); return }
+        let hit = recyclerRect.contains(p) ? Self.recyclerIndex : tiles.firstIndex { $0.rect.contains(p) }
+        selected = hit; needsDisplay = true
+        guard event.clickCount >= 2, let hit else { return }
+        if hit == Self.recyclerIndex { openTrash() } else { tiles[hit].action?() }
     }
 
-    /// VoiceOver: every tile by name and the Recycler, each doing what a click does; the docked
-    /// apps that do nothing on a click (Mail, Librarian) are dimmed.
+    /// VoiceOver: every tile by name and the Recycler, each doing what a double-click does.
     /// Held until the next question: the accessibility server keeps no reference of its own.
     private var axParts: [AccessibleHotspot] = []
     /// A group, so VoiceOver asks it for the controls it paints: a view with no subviews that

@@ -7,31 +7,55 @@ import AppKit
 /// Workspace menu.
 ///
 ///  • **Me**       — no function (a placeholder home shelf, as requested)
-///  • **NextApps** — every installed application; click launches it
-///  • **Demos**    — the TV/stream bookmarks; click starts the stream in Tube mode
+///  • **NextApps** — every installed application; a click selects it, a double-click launches it
+///  • **Demos**    — the TV/stream bookmarks; a double-click starts the stream in Tube mode
 final class NextAppsWindowController {
 
     static let shared = NextAppsWindowController()
     private var window: NSPanel?
     private init() {}
 
-    func toggle() { if window != nil { close() } else { show() } }
+    private var viewer: NextFileViewerView?
+
+    func toggle() { if window?.isVisible == true { close() } else { show() } }
 
     func show() {
-        if let w = window { w.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true); return }
-        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 452, height: 524),
-                            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        if let w = window {
+            NextMiniwindowsController.shared.removeOwn(id: Self.miniID)
+            w.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true); return
+        }
+        let panel = KeyableWidgetPanel(contentRect: NSRect(x: 0, y: 0, width: 452, height: 524),
+                                       styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = true
         panel.level = .floating
-        let root = NextWindowFrameView(title: "File Viewer", onClose: { [weak self] in self?.close() })
-        root.embed(NextFileViewerView(frame: root.contentRect()))
+        let root = NextWindowFrameView(title: "File Viewer", onClose: { [weak self] in self?.close() },
+                                       onMiniaturize: { [weak self] in self?.miniaturize() })
+        let v = NextFileViewerView(frame: root.contentRect())
+        viewer = v
+        root.embed(v)
         panel.contentView = root
         if let f = NSScreen.main?.visibleFrame { panel.setFrameOrigin(NSPoint(x: f.midX - 226, y: f.midY - 262)) }
         panel.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         window = panel
     }
-    func close() { window?.orderOut(nil); window = nil }
+    func close() {
+        NextMiniwindowsController.shared.removeOwn(id: Self.miniID)
+        window?.orderOut(nil); window = nil; viewer = nil
+    }
+
+    private static let miniID = "retromac.nextstep.fileviewer"
+
+    /// Into a miniwindow beside the Dock; a double-click on it brings the same window back.
+    private func miniaturize() {
+        guard let w = window else { return }
+        w.orderOut(nil)
+        let icon = ThemeManager.shared.activeTheme?.iconResource("nx_workspace.png").flatMap { NSImage(contentsOf: $0) }
+        NextMiniwindowsController.shared.addOwn(id: Self.miniID, title: "File Viewer", icon: icon) { [weak self] in self?.show() }
+    }
+
+    /// The File Viewer's selected item, for the Workspace menu's Open.
+    func openSelection() -> Bool { viewer?.openSelection() ?? false }
 }
 
 // MARK: - File Viewer content (shelf + status + icon grid)
@@ -64,6 +88,7 @@ final class NextFileViewerView: NSView {
         scroll.drawsBackground = true
         scroll.backgroundColor = NeXTChrome.face
         scroll.borderType = .noBorder
+        grid.opensOnDoubleClick = true
         scroll.documentView = grid
         scroll.contentView.postsBoundsChangedNotifications = true
         addSubview(scroll)
@@ -111,6 +136,8 @@ final class NextFileViewerView: NSView {
 
     /// Every app RetroMac's start menus know (AllPrograms: ~/Applications, the Utilities, makers'
     /// folders), each opening the copy that was found.
+    func openSelection() -> Bool { grid.openSelection() }
+
     private func installedApps() -> [NextFileItem] {
         AllPrograms.apps().map { app in
             let icon = ThemeManager.shared.icon(for: app.bundleID, size: 48)
@@ -199,6 +226,9 @@ final class NextFileGridView: NSView {
     private var emptyDash = false
     private var cols = 4
     private var hover: Int? = nil
+    private var selected: Int? = nil
+    /// The File Viewer: one click selects, a double-click opens (NeXT). The icon picker takes one click.
+    var opensOnDoubleClick = false
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect); wantsLayer = true
@@ -207,7 +237,12 @@ final class NextFileGridView: NSView {
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
     override var isFlipped: Bool { true }
 
-    func setItems(_ i: [NextFileItem], emptyDash: Bool) { items = i; self.emptyDash = emptyDash; needsDisplay = true }
+    func setItems(_ i: [NextFileItem], emptyDash: Bool) { items = i; self.emptyDash = emptyDash; selected = nil; needsDisplay = true }
+
+    func openSelection() -> Bool {
+        guard let i = selected, items.indices.contains(i) else { return false }
+        items[i].action(); return true
+    }
 
     func relayout(width: CGFloat) {
         guard width > 0 else { return }
@@ -226,7 +261,8 @@ final class NextFileGridView: NSView {
         NeXTChrome.face.setFill(); dirtyRect.fill()
         for (i, it) in items.enumerated() {
             let r = itemRect(i); guard r.intersects(dirtyRect) else { continue }
-            if hover == i { NeXTChrome.black.withAlphaComponent(0.10).setFill(); r.insetBy(dx: -2, dy: -2).fill() }
+            if selected == i { NeXTChrome.white.setFill(); r.insetBy(dx: -2, dy: -2).fill() }
+            else if hover == i { NeXTChrome.black.withAlphaComponent(0.10).setFill(); r.insetBy(dx: -2, dy: -2).fill() }
             it.icon.draw(in: NSRect(x: r.midX - 24, y: r.minY, width: 48, height: 48))
             let p = NSMutableParagraphStyle(); p.alignment = .center; p.lineBreakMode = .byTruncatingTail
             let a: [NSAttributedString.Key: Any] = [.font: NeXTChrome.labelFont(12), .foregroundColor: NSColor.black, .paragraphStyle: p]
@@ -247,7 +283,15 @@ final class NextFileGridView: NSView {
     override func mouseExited(with event: NSEvent) { hover = nil; needsDisplay = true }
     override func mouseDown(with event: NSEvent) {
         let p = convert(event.locationInWindow, from: nil)
-        if let i = items.indices.first(where: { itemRect($0).contains(p) }) { items[i].action() }
+        let i = items.indices.first { itemRect($0).contains(p) }
+        guard opensOnDoubleClick else { if let i { items[i].action() }; return }
+        selected = i; needsDisplay = true
+        if let i, event.clickCount >= 2 { items[i].action() }
+    }
+    override var acceptsFirstResponder: Bool { opensOnDoubleClick }
+    override func keyDown(with event: NSEvent) {
+        if opensOnDoubleClick, event.keyCode == 36 || event.keyCode == 76, openSelection() { return }   // Return opens
+        super.keyDown(with: event)
     }
 }
 
@@ -405,13 +449,16 @@ final class NextScroller: NSView {
 final class NextWindowFrameView: NSView {
     private let title: String
     private let onClose: () -> Void
+    private let onMiniaturize: (() -> Void)?
     private let titleH: CGFloat = 22
     private let border: CGFloat = 2
     private var closeRect: NSRect = .zero
+    private var miniRect: NSRect = .zero
     private var hosted: NSView?
+    private var keyObservers: [NSObjectProtocol] = []
 
-    init(title: String, onClose: @escaping () -> Void) {
-        self.title = title; self.onClose = onClose
+    init(title: String, onClose: @escaping () -> Void, onMiniaturize: (() -> Void)? = nil) {
+        self.title = title; self.onClose = onClose; self.onMiniaturize = onMiniaturize
         super.init(frame: NSRect(x: 0, y: 0, width: 452, height: 460))
         wantsLayer = true
     }
@@ -425,15 +472,33 @@ final class NextWindowFrameView: NSView {
     func embed(_ v: NSView) { hosted?.removeFromSuperview(); v.frame = contentRect(); v.autoresizingMask = [.width, .height]; addSubview(v); hosted = v }
     override func setFrameSize(_ s: NSSize) { super.setFrameSize(s); hosted?.frame = contentRect() }
 
+    /// Only the window that has the keyboard wears the black title bar; the others the grey one.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        keyObservers.forEach { NotificationCenter.default.removeObserver($0) }
+        keyObservers = []
+        guard let w = window else { return }
+        keyObservers = [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification].map {
+            NotificationCenter.default.addObserver(forName: $0, object: w, queue: .main) { [weak self] _ in self?.needsDisplay = true }
+        }
+    }
+    deinit { keyObservers.forEach { NotificationCenter.default.removeObserver($0) } }
+
+    private var state: NeXTChrome.WindowState {
+        guard let w = window, w.canBecomeKey else { return .key }   // a window that never takes the keyboard keeps the old look
+        return w.isKeyWindow ? .key : .inactive
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         guard let ctx = NSGraphicsContext.current?.cgContext else { return }
         NeXTChrome.face.setFill(); ctx.fill(bounds)
         NeXTChrome.bevel(bounds, raised: true, width: 2, flipped: true, in: ctx)
         let bar = NSRect(x: border, y: border, width: bounds.width - border * 2, height: titleH)
-        NeXTChrome.titleBar(bar, title: title, state: .key, in: ctx)
+        NeXTChrome.titleBar(bar, title: title, state: state, in: ctx)
         let s: CGFloat = 16
         let by = bar.midY - s / 2
-        NeXTChrome.button(NSRect(x: bar.minX + 3, y: by, width: s, height: s), kind: .miniaturize, flipped: true, in: ctx)
+        miniRect = NSRect(x: bar.minX + 3, y: by, width: s, height: s)
+        NeXTChrome.button(miniRect, kind: .miniaturize, flipped: true, in: ctx)
         closeRect = NSRect(x: bar.maxX - 3 - s, y: by, width: s, height: s)
         NeXTChrome.button(closeRect, kind: .close, flipped: true, in: ctx)
     }
@@ -441,6 +506,7 @@ final class NextWindowFrameView: NSView {
     override func mouseDown(with event: NSEvent) {
         let p = convert(event.locationInWindow, from: nil)
         if closeRect.insetBy(dx: -2, dy: -2).contains(p) { onClose(); return }
+        if let onMiniaturize, miniRect.insetBy(dx: -2, dy: -2).contains(p) { onMiniaturize(); return }
         if p.y <= border + titleH { window?.dragWithMouse(from: event) }   // drag by the title bar
     }
 }

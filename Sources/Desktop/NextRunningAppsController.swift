@@ -3,8 +3,8 @@ import AppKit
 /// NeXTSTEP "application icons": every running app shows up as a 64×64 icon tile that floats loose
 /// on the workspace and can be DRAGGED anywhere (NeXT let you position each app icon freely). Each
 /// icon is its own small panel — a single full-screen panel would swallow every click — so clicks
-/// outside the tiles pass through to the desktop. Positions persist per bundle id; a click without
-/// a drag activates the app. Fresh apps cascade in from the bottom-left.
+/// outside the tiles pass through to the desktop. Positions persist per bundle id; a double-click
+/// without a drag activates the app. Fresh apps cascade in from the bottom-left.
 final class NextRunningAppsController {
 
     static let shared = NextRunningAppsController()
@@ -12,6 +12,8 @@ final class NextRunningAppsController {
     private var obs: [NSObjectProtocol] = []
     private let posKey = "nextAppIconPositions"
     private init() {}
+
+    var tileFrames: [NSRect] { panels.values.map(\.frame) }
 
     func update() {
         guard let theme = ThemeManager.shared.activeTheme, theme.config.isNextStep else { hide(); return }
@@ -36,12 +38,14 @@ final class NextRunningAppsController {
             $0.activationPolicy == .regular && ShowcaseFilter.allows($0)
                 && $0.bundleIdentifier != Bundle.main.bundleIdentifier
                 && $0.bundleIdentifier != "com.apple.finder"
+                && !NextDockView.dockedApps.contains($0.bundleIdentifier ?? "")   // a docked app runs from its dock tile
         }
         let want = Set(apps.compactMap { $0.bundleIdentifier })
         // Remove panels for apps that quit.
         for (bid, panel) in panels where !want.contains(bid) { panel.orderOut(nil); panels.removeValue(forKey: bid) }
-        // Add panels for new apps.
-        var index = panels.count
+        // Add panels for new apps: at their saved place, else the first cell free of icons and miniwindows.
+        let visible = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1280, height: 800)
+        let area = NextWorkspaceGrid.area(visible)
         for app in apps {
             guard let bid = app.bundleIdentifier, panels[bid] == nil, let sysIcon = app.icon else { continue }
             let overridePath = iconOverride(bid)
@@ -50,8 +54,10 @@ final class NextRunningAppsController {
             // Real app icons sit inset on the silver tile; a "Change Icon…" pick fills the whole
             // tile only when "Ganze Fläche füllen" was set (full-tile Fleet art).
             let fillWhole = overridePath != nil ? iconFill(bid) : false
-            let origin = savedPosition(bid) ?? defaultPosition(index: index)
-            index += 1
+            let origin = savedPosition(bid).map { NextWorkspaceGrid.visible($0, in: area, screens: NSScreen.screens.map(\.visibleFrame)) }
+                ?? NextWorkspaceGrid.freeCells(count: 1, in: area, fromRight: false,
+                                               taken: tileFrames + NextMiniwindowsController.shared.tileFrames).first
+                ?? area.origin
             let panel = NextAppIconPanel(app: app, icon: icon, fillWhole: fillWhole, origin: origin,
                                          onMoved: { [weak self] o in self?.savePosition(bid, o) },
                                          onIconChanged: { [weak self] path, fill in self?.setIconOverride(bid, path); self?.setIconFill(bid, fill); self?.reloadIcons() })
@@ -80,12 +86,6 @@ final class NextRunningAppsController {
         var d = (UserDefaults.standard.dictionary(forKey: "nextRunIconFill") as? [String: Bool]) ?? [:]
         d[bid] = v
         UserDefaults.standard.set(d, forKey: "nextRunIconFill")
-    }
-
-    // Cascade fresh icons along the very bottom-left of the screen, on the drag grid.
-    private func defaultPosition(index: Int) -> NSPoint {
-        guard let f = NSScreen.main?.visibleFrame else { return NSPoint(x: 20, y: 20) }
-        return NSPoint(x: f.minX + CGFloat(index) * NextAppIconPanel.gridPitch, y: f.minY)
     }
 
     private func savedPosition(_ bid: String) -> NSPoint? {
@@ -147,7 +147,7 @@ final class NextAppIconPanel: NSPanel {
     }
     override func mouseUp(with event: NSEvent) {
         if didDrag { setFrameOrigin(snapped(frame.origin)); onMoved(frame.origin) }
-        else { raiseApp() }
+        else if event.clickCount >= 2 { raiseApp() }   // NeXT: a double-click brings the app forward
     }
 
     /// Bring the app fully to the front. `NSRunningApplication.activate` alone does NOT
