@@ -36,7 +36,7 @@ final class NextAppsWindowController {
         let panel = KeyableWidgetPanel(contentRect: NSRect(x: 0, y: 0, width: 452, height: 524),
                                        styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = true
-        panel.level = .floating
+        panel.level = .normal   // an ordinary window: it covers loose icons, the Dock covers it
         let root = NextWindowFrameView(title: "File Viewer", onClose: { [weak self] in self?.close() },
                                        onMiniaturize: { [weak self] in self?.miniaturize() })
         let v = NextFileViewerView(frame: root.contentRect())

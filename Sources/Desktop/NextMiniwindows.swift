@@ -127,7 +127,7 @@ final class NextMiniwindowPanel: NSPanel {
         self.onRestore = restore
         super.init(contentRect: NSRect(x: origin.x, y: origin.y, width: 64, height: 64),
                    styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        level = NSWindow.Level(rawValue: 5)   // the NeXT icon tier, with the app icons and the Dock
+        level = NextTier.icons
         isOpaque = false
         backgroundColor = .clear
         hasShadow = false

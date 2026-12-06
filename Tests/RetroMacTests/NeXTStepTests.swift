@@ -91,4 +91,19 @@ final class NeXTStepTests: XCTestCase {
         XCTAssertEqual(NextWorkspaceGrid.snap(NSPoint(x: -40, y: 5000), in: area), NSPoint(x: 0, y: 800 - 4 - 64),
                        "the first column at the left edge, the top row level with the Workspace tile")
     }
+
+    /// Änderung 44: windows cover loose icons and miniwindows, the Dock stands in front of windows,
+    /// the main menu in front of the Dock, an open submenu and an alert in front of all of them.
+    func testTheWindowOrderIsNeXTs() {
+        XCTAssertGreaterThan(NextTier.icons, .init(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow))))
+        XCTAssertLessThan(NextTier.icons, .normal)
+        XCTAssertGreaterThan(NextTier.dock, .normal)
+        XCTAssertGreaterThan(NextTier.mainMenu, NextTier.dock)
+        XCTAssertGreaterThan(NextTier.trackedMenu, NextTier.mainMenu)
+        XCTAssertGreaterThan(NSWindow.Level.modalPanel, NextTier.trackedMenu)
+        let dock = NextDockController.shared
+        let was = dock.lowered
+        dock.toggleLowered(); XCTAssertNotEqual(dock.lowered, was)
+        dock.toggleLowered(); XCTAssertEqual(dock.lowered, was)
+    }
 }

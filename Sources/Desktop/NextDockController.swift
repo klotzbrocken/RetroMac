@@ -6,6 +6,18 @@ import AppKit
 /// for the user's running apps (the NeXT theme sets `hidesDock`, so DockView is suppressed); it is
 /// its own desktop-level panel, mirroring `NextMenuController`. Tiles are drawn with `NeXTChrome`
 /// so the dock matches the menu and window chrome pixel-for-pixel.
+/// NeXTSTEP 3.3's window order, front to back: menus being tracked, attention panels, the main
+/// menu, docked apps, ordinary windows; loose app icons and miniwindows get no place in front, so
+/// any window covers them (Änderung 44). Roles, not NeXT's numbers.
+enum NextTier {
+    /// Loose app icons, miniwindows and a lowered Dock: over the desktop icons, under every window.
+    static let icons = NSWindow.Level(rawValue: NSWindow.Level.normal.rawValue - 1)
+    static let dock = NSWindow.Level(rawValue: 5)
+    static let mainMenu = NSWindow.Level(rawValue: 6)
+    /// A submenu while it is open from the main menu.
+    static let trackedMenu = NSWindow.Level(rawValue: 7)
+}
+
 final class NextDockController {
 
     static let shared = NextDockController()
@@ -14,6 +26,14 @@ final class NextDockController {
     var visibleFrame: NSRect? { window?.isVisible == true ? window?.frame : nil }
     private var view: NextDockView?
     private init() {}
+
+    /// Alternate-click on the cube lets windows cover the Dock; the same click on it again brings
+    /// it back in front. Kept here so a dock rebuild keeps it.
+    private(set) var lowered = false
+    func toggleLowered() {
+        lowered.toggle()
+        window?.level = lowered ? NextTier.icons : NextTier.dock
+    }
 
     func update() {
         guard let theme = ThemeManager.shared.activeTheme, theme.config.isNextStep else { hide(); return }
@@ -33,7 +53,7 @@ final class NextDockController {
         if window == nil {
             let panel = TopEdgePanel(contentRect: NSRect(x: 0, y: 0, width: NextDockView.width, height: 400),
                                 styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-            panel.level = NSWindow.Level(rawValue: 5)   // NeXT app-icon tier
+            panel.level = lowered ? NextTier.icons : NextTier.dock
             panel.isOpaque = false
             panel.backgroundColor = .clear
             panel.hasShadow = false
@@ -322,11 +342,13 @@ final class NextDockView: NSView {
 
     private var recyclerRect: NSRect { NSRect(x: (bounds.width - tile) / 2, y: bounds.minY + 4, width: tile, height: tile) }
 
-    /// One click selects a tile, a double-click runs it, as on NeXT.
+    /// One click selects a tile, a double-click runs it, as on NeXT; an Alternate-click on the
+    /// cube lowers the Dock under the windows or brings it back.
     override func mouseDown(with event: NSEvent) {
         let p = convert(event.locationInWindow, from: nil)
         layoutTiles()
         let hit = recyclerRect.contains(p) ? Self.recyclerIndex : tiles.firstIndex { $0.rect.contains(p) }
+        if hit == 0, event.modifierFlags.contains(.option) { NextDockController.shared.toggleLowered(); return }
         selected = hit; needsDisplay = true
         guard event.clickCount >= 2, let hit else { return }
         if hit == Self.recyclerIndex { openTrash() } else { tiles[hit].action?() }

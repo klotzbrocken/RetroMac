@@ -34,7 +34,7 @@ final class NextMenuController {
         if window == nil {
             let panel = TopEdgePanel(contentRect: NSRect(x: 0, y: 0, width: NextMenuView.width, height: 220),
                                 styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-            panel.level = NSWindow.Level(rawValue: 4)   // NeXT main menu = window-tier 4 (above windows)
+            panel.level = NextTier.mainMenu
             panel.isOpaque = false
             panel.backgroundColor = .clear
             panel.hasShadow = true
@@ -306,7 +306,7 @@ final class NextSubmenuPanel {
         let h = view.preferredHeight()
         let p = NSPanel(contentRect: NSRect(x: topLeft.x, y: topLeft.y - h, width: NextSubmenuView.width, height: h),
                         styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        p.level = NSWindow.Level(rawValue: 5)
+        p.level = NextTier.trackedMenu
         p.title = title
         p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = true
         p.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]

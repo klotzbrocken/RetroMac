@@ -18,7 +18,7 @@ final class NextLibrarianController {
         let panel = KeyableWidgetPanel(contentRect: NSRect(x: 0, y: 0, width: 452, height: 380),
                                        styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = true
-        panel.level = .floating
+        panel.level = .normal
         let root = NextWindowFrameView(title: "Librarian", onClose: { [weak self] in self?.close() })
         let v = NextLibrarianView(frame: root.contentRect())
         root.embed(v)

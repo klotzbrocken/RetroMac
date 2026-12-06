@@ -115,7 +115,7 @@ final class NextAppIconPanel: NSPanel {
         self.app = app; self.onMoved = onMoved; self.onIconChanged = onIconChanged
         super.init(contentRect: NSRect(x: origin.x, y: origin.y, width: 64, height: 64),
                    styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        level = NSWindow.Level(rawValue: 5)
+        level = NextTier.icons
         isOpaque = false; backgroundColor = .clear; hasShadow = false
         collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         hidesOnDeactivate = false
