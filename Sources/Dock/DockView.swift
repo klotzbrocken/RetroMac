@@ -3318,9 +3318,21 @@ final class DockView: NSView {
                 NSColor.white.setFill()
                 let x = (sx - 0.5).rounded(.down)
                 NSBezierPath(rect: NSRect(x: x, y: shelfRect.minY + 1, width: 1, height: shelfRect.height - 2)).fill()
+            } else if theme.has3DShelf && !theme.hasFrostedShelf && !theme.isVertical {
+                // Snow Leopard: a zebra crossing on the glass, its light bars widening, thickening
+                // and spacing out towards the front. Measured off a 10.6.6 dock with a 49-point
+                // shelf and 54-point icons: tops and heights against the shelf, widths against the icons.
+                let h = shelfRect.height, iw = theme.dock.iconSize * scale / 54
+                let tops: [CGFloat] = [3, 6, 9, 13, 17, 23, 30, 39]
+                let heights: [CGFloat] = [2, 2, 2, 3, 3, 4, 5, 6]
+                let widths: [CGFloat] = [9, 10, 12, 13, 15, 17, 20, 22]
+                NSColor(white: 1, alpha: 0.32).setFill()
+                for i in tops.indices {
+                    let w = widths[i] * iw, bh = heights[i] * h / 49
+                    NSRect(x: sx - w / 2, y: shelfRect.maxY - tops[i] * h / 49 - bh, width: w, height: bh).fill()
+                }
             } else {
-                // Snow Leopard dock separator: a single thin vertical "zebra" of short light
-                // dashes (not a solid line), matching the real dock's dotted divider.
+                // A single thin vertical "zebra" of short light dashes (not a solid line).
                 NSColor(white: 0.9, alpha: 0.5).setFill()
                 let top = shelfRect.minY + shelfRect.height * 0.20
                 let bottom = shelfRect.minY + shelfRect.height * 0.88

@@ -169,7 +169,13 @@ final class DockItemView: NSView {
         strip.addSublayer(mirror)
         let fade = CAGradientLayer()
         // The unit space of a layer starts at the BOTTOM on the Mac: 1 is the edge under the icon.
-        fade.colors = [NSColor.white.cgColor, NSColor.clear.cgColor]
+        if theme.has3DShelf && !theme.hasFrostedShelf {
+            // Snow Leopard: a soft start under the icon and a long eased tail, not a straight ramp.
+            fade.colors = [0.75, 0.55, 0.3, 0.12, 0].map { NSColor.white.withAlphaComponent($0).cgColor }
+            fade.locations = [0, 0.2, 0.5, 0.78, 1]
+        } else {
+            fade.colors = [NSColor.white.cgColor, NSColor.clear.cgColor]
+        }
         fade.startPoint = CGPoint(x: 0.5, y: 1)
         fade.endPoint = CGPoint(x: 0.5, y: 0)
         strip.mask = fade
@@ -237,7 +243,10 @@ final class DockItemView: NSView {
         indicatorW = dot.frame.width; indicatorH = dot.frame.height; indicatorYOrigin = dot.frame.origin.y
 
         let color = NSColor.fromHex(theme.indicator.color)
-        if theme.indicator.style == "lightbar", !theme.isVertical {
+        // Snow Leopard's glow sits on the shelf's front as well, lower than right under the icon
+        // (measured off a 10.6.6 dock: its middle about 6 points above the shelf's bottom).
+        let snowLight = theme.indicator.style == "glow" && theme.has3DShelf && !theme.hasFrostedShelf
+        if theme.indicator.style == "lightbar" || snowLight, !theme.isVertical {
             // Mountain Lion: a bright blue-white light on the shelf's front edge, its halo
             // spilling up onto the glass.
             let light = CAGradientLayer()
@@ -245,10 +254,11 @@ final class DockItemView: NSView {
             light.colors = [NSColor.white.cgColor, color.cgColor,
                             NSColor(srgbRed: 0.55, green: 0.82, blue: 1, alpha: 0.55).cgColor,
                             NSColor(srgbRed: 0.55, green: 0.82, blue: 1, alpha: 0).cgColor]
-            light.locations = [0, 0.22, 0.5, 1]
+            light.locations = snowLight ? [0, 0.3, 0.55, 1] : [0, 0.22, 0.5, 1]   // 10.6: a wider white core
             light.startPoint = CGPoint(x: 0.5, y: 0.5)
             light.endPoint = CGPoint(x: 1, y: 1)
-            indicatorW = 16; indicatorH = 10
+            indicatorW = snowLight ? 15 : 16; indicatorH = 10
+            lightMidY = snowLight ? 6 : Self.shelfLightMidY
             lightOnShelf = true
             layer?.addSublayer(light)
             indicatorLayer = light
@@ -321,12 +331,13 @@ final class DockItemView: NSView {
 
     /// The light sits on the dock's front edge, wherever the item stands above it.
     private var lightOnShelf = false
+    private var lightMidY = DockItemView.shelfLightMidY
     /// The running light's middle above the shelf's bottom: on the lit front edge, as on
     /// Mountain Lion, where the light sat on the lip and glowed up into the glass.
     static let shelfLightMidY = DockView.frostedFrontHeight
     private func layoutLightOnShelf() {
         guard lightOnShelf, let light = indicatorLayer, let dock = superview as? DockView else { return }
-        let y = dock.shelfBottomY + Self.shelfLightMidY - frame.minY - indicatorH / 2
+        let y = dock.shelfBottomY + lightMidY - frame.minY - indicatorH / 2
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         light.frame = CGRect(x: (bounds.width - indicatorW) / 2, y: y, width: indicatorW, height: indicatorH)

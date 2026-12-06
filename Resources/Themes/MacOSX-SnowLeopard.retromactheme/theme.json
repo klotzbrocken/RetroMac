@@ -55,6 +55,7 @@
     "bevelBottomColor": null,
     "bevelWidth": 0,
     "runningAppsSeparator": false,
+    "separatorGap": 26,
     "launchBounce": true,
     "shelfStyle": "3d",
     "magnification": true,
