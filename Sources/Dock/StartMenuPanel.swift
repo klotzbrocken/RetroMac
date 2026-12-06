@@ -1067,6 +1067,27 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
 /// Windows 7's Start menu, its pure parts (Lastenheft 38, W04): the left column's pins and
 /// recently used programs, All Programs' folders opened in place, and Shut down beside its arrow.
 enum Win7StartMenu {
+    /// The programs used last by Spotlight's own record (kMDItemLastUsedDate), newest first: macOS's
+    /// Recent Items list is often unreadable for RetroMac, and this is measured use too.
+    /// shortcut: a synchronous query on opening the menu (tens of ms), make it async if it lags.
+    static func lastUsedApps(limit: Int = 20) -> [String] {
+        let roots = ["/Applications/", "/System/Applications/", NSHomeDirectory() + "/Applications/"]
+        guard let q = MDQueryCreate(kCFAllocatorDefault, "kMDItemContentType == 'com.apple.application-bundle' && kMDItemLastUsedDate >= $time.today(-60)" as CFString,
+                                    nil, nil) else { return [] }
+        MDQuerySetSearchScope(q, roots as CFArray, 0)
+        guard MDQueryExecute(q, CFOptionFlags(kMDQuerySynchronous.rawValue)) else { return [] }
+        var found: [(path: String, used: Date)] = []
+        for i in 0..<MDQueryGetResultCount(q) {
+            guard let raw = MDQueryGetResultAtIndex(q, i) else { continue }
+            let item = Unmanaged<MDItem>.fromOpaque(raw).takeUnretainedValue()
+            guard let path = MDItemCopyAttribute(item, kMDItemPath) as? String,
+                  let used = MDItemCopyAttribute(item, kMDItemLastUsedDate) as? Date,
+                  path.components(separatedBy: ".app/").count == 1 else { continue }   // not a helper inside an app
+            found.append((path, used))
+        }
+        return found.sorted { $0.used > $1.used }.prefix(limit).compactMap { Bundle(path: $0.path)?.bundleIdentifier }
+    }
+
     /// The pins first, then the recently used programs that are not pinned, together at most `limit`.
     static func leftColumn(pins: [String], recent: [String], limit: Int = 10) -> (pins: [String], frequent: [String]) {
         var p: [String] = []

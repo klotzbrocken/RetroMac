@@ -5675,8 +5675,9 @@ final class DockView: NSView {
             // Windows 7 (Lastenheft 38, W04): the pins, a line, then the programs the Mac opened
             // last, ten in all; none while it knows none (Lastenheft 41.7: no stand-ins passed off as use).
             let own = Bundle.main.bundleIdentifier
-            let recent = AppleMenuController.sharedList("RecentApplications")
-                .compactMap { Bundle(path: $0.path)?.bundleIdentifier }.filter { $0 != own }
+            var recent = AppleMenuController.sharedList("RecentApplications").compactMap { Bundle(path: $0.path)?.bundleIdentifier }
+            if recent.isEmpty { recent = Win7StartMenu.lastUsedApps() }
+            recent.removeAll { $0 == own || $0.hasPrefix("com.retromac.") }
             let installed = { (ids: [String]) in ids.filter { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil } }
             let col = Win7StartMenu.leftColumn(pins: installed(startPins), recent: installed(recent))
             leftItems = col.pins.compactMap(program)

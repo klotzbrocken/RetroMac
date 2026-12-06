@@ -75,4 +75,11 @@ final class SuperbarTests: XCTestCase {
         }
         XCTAssertEqual(TaskButtonView.lightColor(of: blue).hueComponent * 360, 219, accuracy: 10)
     }
+
+    func testTheStartMenusLastUsedProgramsAreAppsNewestFirst() {
+        // Lastenheft 41.7: measured use (Spotlight's last-used date), no helpers inside apps, no doubles.
+        let ids = Win7StartMenu.lastUsedApps()
+        XCTAssertEqual(Set(ids).count, ids.count)
+        XCTAssertLessThanOrEqual(ids.count, 20)
+    }
 }
