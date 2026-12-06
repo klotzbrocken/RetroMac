@@ -10,6 +10,7 @@ final class DockView: NSView {
     private var superbarOrder: [String] = []   // Windows 7: the programs' places, kept while they run
     private var superbarHover: DispatchWorkItem?
     private static var qaPreviewShown = false
+    private static var qaJumpListShown = false
     // Resting Y-centres of vertical-dock icons, captured at layout time. The frame-based
     // vertical magnifier mutates item frames, so it must read REST positions from here
     // (not the live, already-magnified frames) to avoid compounding spacing/jitter.
@@ -1934,6 +1935,18 @@ final class DockView: NSView {
                 self.superbarHover = work
                 DispatchQueue.main.asyncAfter(deadline: .now() + (open ? 0 : 0.4), execute: work)
             }
+            btn.onJumpList = { [weak self, weak btn] keyboard in
+                guard let self, let btn else { return }
+                if JumpListPanel.shared.owner == g.bundleID { JumpListPanel.shared.hide(); return }
+                self.showJumpList(g.bundleID, windows: wins, from: btn, keyboard: keyboard)
+            }
+            if let qa = ProcessInfo.processInfo.environment["RETROMAC_QA_JUMPLIST"], qa == g.bundleID, !Self.qaJumpListShown {
+                Self.qaJumpListShown = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+                    guard let self, let b = self.taskButtonViews.first(where: { $0.bundleID == g.bundleID }) else { return }
+                    self.showJumpList(g.bundleID, windows: wins, from: b, keyboard: false)
+                }
+            }
             addSubview(btn)
             taskButtonViews.append(btn)
             // Rebuilt while its previews were open (a window came or went): they follow with the new cards.
@@ -1966,6 +1979,63 @@ final class DockView: NSView {
         for v in taskButtonViews where v !== btn { v.isOpen = false }
         btn.isOpen = sticky
         SuperbarPreview.shared.show(cards, owner: bundleID, anchor: anchor, barTop: barTop, sticky: sticky)
+    }
+
+    /// Windows 7's jump list above a Superbar button (Lastenheft 38, W03). The program's tasks
+    /// are read from its menu bar off the main thread; the list opens when they are in.
+    private func showJumpList(_ bundleID: String, windows wins: [TaskModel], from btn: TaskButtonView, keyboard: Bool) {
+        SuperbarPreview.shared.hide()
+        let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first
+        let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
+        let realApp = bundleID == ExplorerController.finderBundleID || appURL != nil
+        let frequent: [JumpList.Row] = realApp ? JumpList.recentDocuments(bundleID: bundleID).map { doc in
+            let icon = NSWorkspace.shared.icon(forFile: doc.path)
+            return JumpList.Row(kind: .item, title: doc.title, icon: icon, action: {
+                let url = URL(fileURLWithPath: doc.path)
+                if let appURL { NSWorkspace.shared.open([url], withApplicationAt: appURL, configuration: NSWorkspace.OpenConfiguration()) }
+                else { NSWorkspace.shared.open(url) }
+            })
+        } : []
+        let name = appDisplayName(bundleID)
+        let appRow = JumpList.Row(kind: .item, title: name,
+                                  icon: realApp ? ThemeManager.shared.icon(for: bundleID, size: 16) : wins.first?.icon,
+                                  action: realApp ? { AppLauncher.launchOrActivate(bundleID: bundleID) } : wins.first?.action)
+        var pin: JumpList.Row?
+        if realApp {
+            let pinned = AppManager.shared.apps.contains { $0.bundleID == bundleID }
+            pin = JumpList.Row(kind: .item, title: pinned ? "Unpin this program from taskbar" : "Pin this program to taskbar", glyph: "›",
+                               action: { pinned ? AppManager.shared.removeApp(bundleID: bundleID) : AppManager.shared.addApp(bundleID: bundleID) })
+        }
+        let limited = MinimizedWindowTracker.shared.isLimited
+        let closes = wins.compactMap(\.close)
+        var close: JumpList.Row?
+        if !wins.isEmpty {
+            let title = wins.count > 1 ? "Close all windows" : "Close window"
+            if !closes.isEmpty { close = JumpList.Row(kind: .item, title: title, glyph: "×", action: { closes.forEach { $0() } }) }
+            else if limited, let app { close = JumpList.Row(kind: .item, title: title, glyph: "×", action: { app.terminate() }) }
+        }
+        let anchor = { [weak self, weak btn] () -> (NSRect, CGFloat)? in
+            guard let self, let btn, let win = btn.window else { return nil }
+            return (win.convertToScreen(btn.convert(btn.bounds, to: nil)), win.convertToScreen(self.convert(self.dockBarRect, to: nil)).maxY)
+        }
+        let present = { [weak btn] (tasks: [JumpList.Row]) in
+            guard let (rect, barTop) = anchor() else { return }
+            JumpListPanel.shared.onHide = { [weak btn] in btn?.isOpen = false }
+            btn?.isOpen = true
+            JumpListPanel.shared.show(JumpList.rows(frequent: frequent, tasks: tasks, app: appRow, pin: pin, close: close),
+                                      owner: bundleID, anchor: rect, barTop: barTop, fromKeyboard: keyboard)
+        }
+        guard let app, !limited, realApp else { present([]); return }
+        let pid = app.processIdentifier
+        DispatchQueue.global(qos: .userInitiated).async {
+            let tasks = JumpList.tasks(pid: pid).map { t in
+                JumpList.Row(kind: .item, title: t.title, glyph: "›", action: {
+                    TitleBarOverlayController.axQueue(for: t.item).async { AXUIElementPerformAction(t.item, kAXPressAction as CFString) }
+                    app.activate()
+                })
+            }
+            DispatchQueue.main.async { present(tasks) }
+        }
     }
 
     /// A pinned program without a window, as a row of the » list: choosing it starts the program.

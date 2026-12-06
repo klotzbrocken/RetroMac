@@ -48,6 +48,12 @@ final class TaskButtonView: NSView {
     }
     override func isAccessibilityExpanded() -> Bool { isOpen }
     override func accessibilityPerformPress() -> Bool { onClick?(); return true }
+    override func accessibilityPerformShowMenu() -> Bool {
+        guard let onJumpList else { return false }
+        onJumpList(true); return true
+    }
+    /// Windows 7: the right-click and the context-menu key open the jump list (true: from the keyboard).
+    var onJumpList: ((Bool) -> Void)?
     private var pressed = false
     private var hovered = false
     private var trackingArea: NSTrackingArea?
@@ -98,6 +104,7 @@ final class TaskButtonView: NSView {
     /// The right-click menu (`TaskButtonMenu`), as each Windows had it.
     override func rightMouseDown(with event: NSEvent) {
         guard !isOverflow else { return }
+        if let onJumpList { onJumpList(false); return }
         TaskButtonMenu.make(style: style, window: axWindow, bundleID: bundleID, windows: axWindows).popUp(
             positioning: nil, at: convert(event.locationInWindow, from: nil), in: self)
     }

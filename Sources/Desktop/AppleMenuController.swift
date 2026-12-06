@@ -469,7 +469,11 @@ final class AppleMenuController {
     /// One of the Finder's shared file lists (`~/Library/Application Support/com.apple.sharedfilelist/`),
     /// resolved to paths; items whose bookmark no longer resolves are left out.
     static func sharedList(_ name: String) -> [(title: String, path: String)] {
-        let base = NSHomeDirectory() + "/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.\(name)"
+        sharedList(base: NSHomeDirectory() + "/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.\(name)")
+    }
+
+    /// The list at `base` plus the newest of .sfl4, .sfl3 and .sfl2 that exists.
+    static func sharedList(base: String) -> [(title: String, path: String)] {
         guard let url = ["sfl4", "sfl3", "sfl2"].map({ URL(fileURLWithPath: base + "." + $0) }).first(where: { FileManager.default.fileExists(atPath: $0.path) }),
               let data = try? Data(contentsOf: url),
               let un = try? NSKeyedUnarchiver(forReadingFrom: data) else { return [] }
