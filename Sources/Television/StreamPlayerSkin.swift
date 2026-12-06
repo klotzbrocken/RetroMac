@@ -39,6 +39,14 @@ protocol StreamPlayerControls: AnyObject {
     func retry()
     /// The window's own menu (channels, shader, window mode), for a player's menu bar.
     func channelMenu() -> NSMenu
+    /// The channel `offset` places along the channel list from the one playing; nil where there is none.
+    func neighbourChannel(_ offset: Int) -> String?
+    func switchChannel(_ offset: Int)
+}
+
+extension StreamPlayerControls {
+    func neighbourChannel(_ offset: Int) -> String? { nil }
+    func switchChannel(_ offset: Int) {}
 }
 
 /// Holding Rewind or Forward (Lastenheft Stream-Player: the players scanned while a button was held).
@@ -120,6 +128,9 @@ class StreamPlayerSkinView: NSView {
         return true
     }
 
+    /// A key the player wants before the window's own (space, arrows, Escape); false passes it on.
+    func handleKey(_ e: NSEvent) -> Bool { false }
+
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         if window == nil { endScan() }
@@ -132,6 +143,8 @@ class StreamPlayerSkinView: NSView {
         case "com.retromac.microsoft.windows98": return WMP64Skin.self
         case "com.retromac.microsoft.windowsme": return WMP7Skin.self
         case "com.retromac.microsoft.windowsxp": return WMP8Skin.self
+        case "com.retromac.microsoft.windowsvista": return WMP11Skin.self
+        case "com.retromac.microsoft.windows7": return WMP12Skin.self
         case "com.retromac.apple.macos9-authentic", "com.retromac.apple.macos9": return QuickTime4Skin.self
         case "com.retromac.apple.aqua-cheetah": return QuickTime5Skin.self
         case "com.retromac.apple.tiger": return QuickTime7Skin.self

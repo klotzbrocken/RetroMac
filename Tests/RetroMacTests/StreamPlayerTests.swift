@@ -8,6 +8,8 @@ final class StreamPlayerTests: XCTestCase {
         XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.microsoft.windows95") == Win95MediaPlayerSkin.self)
         XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.microsoft.windows98") == WMP64Skin.self)
         XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.microsoft.windowsxp") == WMP8Skin.self)
+        XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.microsoft.windowsvista") == WMP11Skin.self)
+        XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: "com.retromac.microsoft.windows7") == WMP12Skin.self)
         for id in ["com.retromac.apple.macos9-authentic", "com.retromac.apple.macos9"] {
             XCTAssertTrue(StreamPlayerSkinView.type(forThemeID: id) == QuickTime4Skin.self, "both Mac OS 9 themes open QuickTime 4")
         }
@@ -124,7 +126,10 @@ final class StreamPlayerTests: XCTestCase {
 
     private final class Recorder: StreamPlayerControls {
         var steps: [Double] = []
-        func togglePlay() {}
+        var channels: [Int: String] = [:], switched: [Int] = [], plays = 0
+        func neighbourChannel(_ offset: Int) -> String? { channels[offset] }
+        func switchChannel(_ offset: Int) { switched.append(offset) }
+        func togglePlay() { plays += 1 }
         func stop() {}
         func seek(to seconds: Double) {}
         func step(_ seconds: Double) { steps.append(seconds) }
@@ -176,6 +181,82 @@ final class StreamPlayerTests: XCTestCase {
         skin.layout()
         overlay.mouseDown(with: ev(.leftMouseDown, 200 - 36, 290 + 19)); overlay.mouseUp(with: ev(.leftMouseUp, 200 - 36, 290 + 19))
         XCTAssertEqual(c.steps, [-10, -10, -10, -10])
+    }
+
+    /// Lastenheft 43's drafts: both 656 wide round a 640 × 360 picture; Vista 498 high with tabs
+    /// above and the transport band below, Windows 7 395 high with the bar floating over the foot.
+    func testWMP11And12MatchTheDrafts() {
+        let vista = WMP11Skin(media: NSView())
+        XCTAssertEqual(vista.frameSize(forMedia: NSSize(width: 640, height: 360)), NSSize(width: 656, height: 498))
+        vista.frame = NSRect(x: 0, y: 0, width: 656, height: 498)
+        vista.layout()
+        XCTAssertEqual(vista.media.frame, NSRect(x: 8, y: 62, width: 640, height: 360))
+        XCTAssertEqual(vista.transport.frame, NSRect(x: 7, y: 430, width: 642, height: 62), "the band never covers the picture")
+        XCTAssertFalse(vista.media.frame.intersects(vista.transport.frame))
+
+        let seven = WMP12Skin(media: NSView())
+        XCTAssertEqual(seven.frameSize(forMedia: NSSize(width: 640, height: 360)), NSSize(width: 656, height: 395))
+        seven.frame = NSRect(x: 0, y: 0, width: 656, height: 395)
+        seven.layout()
+        XCTAssertEqual(seven.media.frame, NSRect(x: 8, y: 29, width: 640, height: 360))
+        XCTAssertEqual(seven.transport.frame, NSRect(x: 171, y: 322, width: 314, height: 62))
+        XCTAssertTrue(seven.subviews.last === seven.transport, "the bar lies over the picture")
+        seven.addSubview(seven.media)   // back from full screen
+        XCTAssertTrue(seven.subviews.last === seven.transport)
+
+        // 4:3 and 16:9 alike: the picture grows, the chrome keeps its size.
+        for skin in [vista, seven] as [WMPAeroSkin] {
+            let chrome = skin.frameSize(forMedia: .zero)
+            XCTAssertEqual(skin.frameSize(forMedia: NSSize(width: 480, height: 360)), NSSize(width: 480 + chrome.width, height: 360 + chrome.height))
+            skin.frame.size = skin.frameSize(forMedia: NSSize(width: 1280, height: 720))
+            skin.layout()
+            XCTAssertEqual(skin.media.frame.size, NSSize(width: 1280, height: 720))
+            XCTAssertEqual(skin.transport.frame.height, 62)
+        }
+        // A web page keeps WMP 11's tabs but needs no transport.
+        vista.state.isWeb = true
+        vista.frame.size = NSSize(width: 656, height: 498)
+        vista.layout()
+        XCTAssertEqual(vista.media.frame, NSRect(x: 8, y: 62, width: 640, height: 498 - 62 - 6))
+        XCTAssertTrue(vista.transport.isHidden)
+    }
+
+    /// Previous and next are channels, never ten-second steps, and greyed where the list has none.
+    func testWMPPreviousAndNextAreChannels() {
+        let skin = WMP12Skin(media: NSView()), c = Recorder()
+        skin.controls = c
+        skin.frame = NSRect(x: 0, y: 0, width: 656, height: 395)
+        skin.layout()
+        var st = StreamPlayerState(); st.range = 0...100; st.time = 50
+        skin.state = st
+        XCTAssertFalse(skin.transport.enabled(.previous)); XCTAssertFalse(skin.transport.enabled(.next))
+        skin.transport.perform(.play)
+        XCTAssertEqual(c.plays, 1)
+        c.channels = [1: "Next TV"]
+        XCTAssertFalse(skin.transport.enabled(.previous)); XCTAssertTrue(skin.transport.enabled(.next))
+        skin.transport.perform(.next)
+        XCTAssertEqual(c.switched, [1]); XCTAssertEqual(c.steps, [])
+        XCTAssertTrue(skin.transport.parts.contains(.track), "a seekable stream gets its position slider")
+        skin.state.range = nil
+        XCTAssertFalse(skin.transport.parts.contains(.track), "live with nothing to seek has none")
+    }
+
+    /// Tab walks the enabled controls left to right and keeps WMP 12's bar up while one has focus.
+    func testWMPTabWalksTheControls() {
+        let skin = WMP12Skin(media: NSView()), c = Recorder()
+        skin.controls = c
+        var st = StreamPlayerState(); st.playing = true
+        skin.state = st
+        XCTAssertFalse(skin.keepShown, "playing undisturbed, the bar may fade")
+        skin.transport.moveFocus(1)
+        XCTAssertEqual(skin.transport.focus, .channels)
+        XCTAssertTrue(skin.keepShown)
+        skin.transport.moveFocus(1)
+        XCTAssertEqual(skin.transport.focus, .play, "the greyed previous button is skipped")
+        skin.transport.moveFocus(-1); skin.transport.moveFocus(-1)
+        XCTAssertNil(skin.transport.focus, "back past the first control leaves the bar")
+        skin.state.playing = false
+        XCTAssertTrue(skin.keepShown, "paused, the controls stay")
     }
 
     func testWin95MarksAreThePreviousAndNextMarkStops() {

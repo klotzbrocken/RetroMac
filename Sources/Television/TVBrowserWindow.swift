@@ -261,6 +261,9 @@ final class TVBrowserWindow: NSObject {
 
     /// Space plays and pauses, the arrows wind and set the volume, Escape leaves full screen.
     private func handleKey(_ e: NSEvent) -> Bool {
+        // A page's fields and players take their own keys; only Escape still leaves full screen.
+        guard contentMode != .webContent || e.keyCode == 53 else { return false }
+        if skin?.handleKey(e) == true { return true }
         switch e.keyCode {
         case 49: togglePlay(); return true                               // space
         case 53: if savedFrame != nil { toggleTVFullscreen(); return true }; return false   // escape
@@ -976,6 +979,19 @@ extension TVBrowserWindow: StreamPlayerControls {
     /// Into its taskbar button or Dock tile while a themed desktop has one; else into the Mac's Dock.
     func minimizePlayer() { AppSettings.shared.dockEnabled ? task.minimize() : window?.miniaturize(nil) }
     func retry() { if let bm = currentBookmark { open(bookmark: bm, mode: modeOverride) } }
+
+    func neighbourChannel(_ offset: Int) -> String? { neighbour(offset)?.name }
+    func switchChannel(_ offset: Int) {
+        guard let bm = neighbour(offset) else { return }
+        AppSettings.shared.tvLastBookmarkURL = bm.url
+        open(bookmark: bm, mode: modeOverride)
+    }
+    /// Only a stream that is itself on the channel list has neighbours there.
+    private func neighbour(_ offset: Int) -> TVBookmark? {
+        let list = AppSettings.shared.tvBookmarks
+        guard let cur = currentBookmark, let i = list.firstIndex(where: { $0.url == cur.url }), list.indices.contains(i + offset) else { return nil }
+        return list[i + offset]
+    }
 }
 
 // MARK: - Web pages: loading and errors for the status field
