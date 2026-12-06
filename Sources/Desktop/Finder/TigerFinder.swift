@@ -474,6 +474,7 @@ final class FinderView: NSView {
         sidebar.setSnow(on)
         sideScroll.backgroundColor = on ? Self.snowSide : .white
         for s in [sideScroll, iconScroll, listScroll] { s.borderType = on ? .noBorder : .lineBorder }
+        sideScroll.autohidesScrollers = on   // no empty scroller cutting the names short
         layoutParts(); needsDisplay = true
     }
     static let snowSide = NSColor(srgbRed: 216 / 255, green: 224 / 255, blue: 234 / 255, alpha: 1)
@@ -552,7 +553,9 @@ final class FinderView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         if snow {
             // 10.6: a silver toolbar (200 to 171 grey), the status bar's flat 214, a line between parts.
-            NSColor(white: 0.50, alpha: 1).setFill(); bounds.fill()
+            NSColor(white: 0.93, alpha: 1).setFill(); bounds.fill()   // under the scrollers
+            NSColor(white: 0.55, alpha: 1).setFill()                   // the line between sidebar and files
+            NSRect(x: 150, y: 38, width: 1, height: bounds.height - 58).fill()
             NSGradient(starting: NSColor(white: 200 / 255, alpha: 1), ending: NSColor(white: 171 / 255, alpha: 1))?
                 .draw(in: NSRect(x: 0, y: 0, width: bounds.width, height: 38), angle: 90)
             NSColor(white: 214 / 255, alpha: 1).setFill()

@@ -297,6 +297,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if ProcessInfo.processInfo.environment["RETROMAC_OPEN_START_MENU"] != nil {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 2 + qaDelay) { ThemeLauncher.open() }
                 }
+                // QA: the Apple menu's About This Mac, as the row runs it.
+                if ProcessInfo.processInfo.environment["RETROMAC_OPEN_ABOUT"] != nil {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3 + qaDelay) {
+                        if let row = AppleMenuController.shared.items().first(where: { $0.title == "About This Mac" }),
+                           case let .action(run) = row.kind { run() }
+                    }
+                }
+                // QA: a folder's stack as a grid over the dock's middle (RETROMAC_OPEN_STACK=<path>).
+                if let path = ProcessInfo.processInfo.environment["RETROMAC_OPEN_STACK"], let screen = NSScreen.main {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3 + qaDelay) {
+                        DockStackController.shared.show(folderPath: path, anchorScreenRect: NSRect(x: screen.frame.midX, y: screen.frame.minY + 8, width: 52, height: 52), forceGrid: true)
+                    }
+                }
                 // QA: the open BeOS menu's entry of that name opens its submenu (Applications, an app's windows).
                 if let entry = ProcessInfo.processInfo.environment["RETROMAC_OPEN_SUBMENU"] {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 4 + qaDelay) {
@@ -340,6 +353,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         // Windows 3.1 has the File Manager where the others have My Computer; "default"
                         // is what Start opens (Libraries on 7).
                         if path == "default" { ExplorerController.showDefault() }
+                        else if TigerFinder.isEnabled { DesktopLauncher.openFolder(url ?? URL(fileURLWithPath: "/")) }
                         else { ExplorerController.isFileManager ? ExplorerController.showFileManager(url) : ExplorerController.show(url) }
                     }
                     // RETROMAC_EXPLORER_AT="x,y": its top-left corner, in points from the screen's top-left.

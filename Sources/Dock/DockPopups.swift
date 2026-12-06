@@ -261,14 +261,15 @@ final class DockStackController {
         show(folderPath: folderPath, anchorScreenRect: anchorScreenRect)
     }
 
-    func show(folderPath: String, anchorScreenRect: NSRect) {
+    /// `forceGrid`: the grid whatever the folder's view is (QA, RETROMAC_OPEN_STACK).
+    func show(folderPath: String, anchorScreenRect: NSRect, forceGrid: Bool = false) {
         rootPath = folderPath
         anchor = anchorScreenRect
         trail = []
         let url = URL(fileURLWithPath: folderPath)
         let opts = StackOptions.load(folderPath)
         let items = StackOptions.contents(of: url, sort: opts.sort)
-        switch opts.view {
+        switch forceGrid ? .grid : opts.view {
         case .list:
             hide()
             let menu = StackListMenu(dir: url, sort: opts.sort)
