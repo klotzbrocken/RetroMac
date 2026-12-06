@@ -82,8 +82,10 @@ final class TaskButtonView: NSView {
                                 owner: self, userInfo: nil)
         addTrackingArea(ta); trackingArea = ta
     }
-    override func mouseEntered(with event: NSEvent) { hovered = true; needsDisplay = true }
-    override func mouseExited(with event: NSEvent) { hovered = false; needsDisplay = true }
+    override func mouseEntered(with event: NSEvent) { hovered = true; needsDisplay = true; onHover?(true) }
+    override func mouseExited(with event: NSEvent) { hovered = false; needsDisplay = true; onHover?(false) }
+    /// The pointer came onto (true) or left the button: the Superbar's previews follow it.
+    var onHover: ((Bool) -> Void)?
 
     override func mouseDown(with event: NSEvent) {
         pressed = true; needsDisplay = true
@@ -384,7 +386,7 @@ enum TaskButtonMenu {
         return menu
     }
 
-    private static func press(_ window: AXUIElement, _ button: String) {
+    static func press(_ window: AXUIElement, _ button: String) {
         TitleBarOverlayController.axQueue(for: window).async {
             var ref: CFTypeRef?
             guard AXUIElementCopyAttributeValue(window, button as CFString, &ref) == .success, let ref else { return }

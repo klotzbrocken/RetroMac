@@ -30,10 +30,10 @@ final class PanelTask {
     }
 
     /// The taskbar entry, nil while the panel is closed.
-    func task(_ title: String) -> (title: String, active: Bool, toggle: () -> Void)? {
+    func task(_ title: String) -> (title: String, active: Bool, toggle: () -> Void, window: NSWindow?)? {
         guard isOpen, let p = panel else { return nil }
         let active = !minimized && p.isKeyWindow
-        return (title, active, { [weak self] in active ? self?.minimize() : self?.restore() })
+        return (title, active, { [weak self] in active ? self?.minimize() : self?.restore() }, p)
     }
 
     static func changed() { NotificationCenter.default.post(name: ExplorerController.windowsChanged, object: nil) }

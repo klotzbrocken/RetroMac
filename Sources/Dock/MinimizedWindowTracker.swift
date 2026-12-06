@@ -128,6 +128,14 @@ final class MinimizedWindowTracker {
 
     /// Minimize a specific window (clicking the active window's task button). Without
     /// Accessibility the whole app is hidden, which is the nearest thing the system allows.
+    /// Closes the window with its own close button, so its program asks about unsaved work
+    /// (Lastenheft 38, the preview card's close box).
+    func close(_ e: Entry) {
+        guard !e.isAppLevel else { return }
+        TaskButtonMenu.press(e.window, kAXCloseButtonAttribute)
+        refreshSoon()
+    }
+
     func minimize(_ e: Entry) {
         if e.isAppLevel {
             NSRunningApplication(processIdentifier: e.pid)?.hide()

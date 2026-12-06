@@ -40,4 +40,14 @@ final class SuperbarTests: XCTestCase {
         XCTAssertTrue(config.isSuperbar)
         XCTAssertEqual(config.dock.apps, ["com.apple.Safari", "com.apple.finder", "com.apple.Music"])
     }
+
+    func testThePreviewBoxIsMeasuredOnWindows7() {
+        // 7-Explorer-Vorschau.png: two cards make a box of 451 x 168.
+        let two = SuperbarPreview.panelSize(count: 2, pictures: true, maxWidth: 1340)
+        XCTAssertEqual(two.size, NSSize(width: 451, height: 168))
+        XCTAssertEqual(two.card, NSSize(width: 213, height: 149))
+        XCTAssertEqual(SuperbarPreview.panelSize(count: 1, pictures: false, maxWidth: 1340).size.height, 49, "title rows alone")
+        let many = SuperbarPreview.panelSize(count: 12, pictures: true, maxWidth: 1340)
+        XCTAssertLessThanOrEqual(many.size.width, 1340, "the cards shrink before they leave the screen")
+    }
 }

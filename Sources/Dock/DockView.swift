@@ -7,8 +7,9 @@ final class DockView: NSView {
     private var overflowButton: TaskButtonView?
     private var overflowPanel: StartMenuPanel?
     private var reopenOverflow = false
-    private var overflowOwner: String?
     private var superbarOrder: [String] = []   // Windows 7: the programs' places, kept while they run
+    private var superbarHover: DispatchWorkItem?
+    private static var qaPreviewShown = false
     // Resting Y-centres of vertical-dock icons, captured at layout time. The frame-based
     // vertical magnifier mutates item frames, so it must read REST positions from here
     // (not the live, already-magnified frames) to avoid compounding spacing/jitter.
@@ -1902,35 +1903,75 @@ final class DockView: NSView {
             btn.axWindows = wins.compactMap(\.window)
             btn.axWindow = wins.count == 1 ? wins[0].window : nil
             btn.badge = DockBadges.shared.badge(for: g.bundleID)
+            let preview = SuperbarPreview.shared
             btn.onClick = { [weak self, weak btn] in
                 guard let self, let btn else { return }
                 switch wins.count {
                 case 0:
+                    preview.hide()
                     MinimizedWindowTracker.shared.restoreWindows(for: g.bundleID)
                     AppLauncher.launchOrActivate(bundleID: g.bundleID)
                 case 1:
+                    preview.hide()
                     wins[0].action()
                     for v in self.taskButtonViews { v.setActive(!wins[0].active && v === btn) }
                 default:
-                    // shortcut: a plain list of the windows until the preview cards (Lastenheft 38, W02).
-                    if self.overflowPanel?.isVisible == true { self.overflowPanel?.dismiss(); return }
-                    self.showOverflowList(self.windowListItems(wins), from: btn, owner: g.bundleID)
+                    // Several windows: the previews open and stay until a click elsewhere.
+                    if preview.sticky && preview.owner == g.bundleID { preview.hide(); return }
+                    self.showSuperbarPreview(wins, of: g.bundleID, from: btn, sticky: true)
                 }
+            }
+            btn.onHover = { [weak self, weak btn] inside in
+                guard let self, let btn, !wins.isEmpty else { return }
+                self.superbarHover?.cancel()
+                guard inside else { preview.scheduleHide(); return }
+                // Windows 7 waited a moment before the previews came; moving along the bar, they follow at once.
+                let open = preview.isVisible
+                let work = DispatchWorkItem { [weak self, weak btn] in
+                    guard let self, let btn, !(preview.sticky && preview.owner == g.bundleID) else { return }
+                    self.showSuperbarPreview(wins, of: g.bundleID, from: btn, sticky: false)
+                }
+                self.superbarHover = work
+                DispatchQueue.main.asyncAfter(deadline: .now() + (open ? 0 : 0.4), execute: work)
             }
             addSubview(btn)
             taskButtonViews.append(btn)
-            if reopenOverflow && overflowOwner == g.bundleID && wins.count > 1 {
-                reopenOverflow = false
-                showOverflowList(windowListItems(wins), from: btn, owner: g.bundleID)
+            // Rebuilt while its previews were open (a window came or went): they follow with the new cards.
+            if preview.isVisible && preview.owner == g.bundleID {
+                if wins.isEmpty { preview.hide() } else { showSuperbarPreview(wins, of: g.bundleID, from: btn, sticky: preview.sticky) }
+            }
+            if !wins.isEmpty, let qa = ProcessInfo.processInfo.environment["RETROMAC_QA_SUPERBAR_PREVIEW"], qa == g.bundleID, !Self.qaPreviewShown {
+                Self.qaPreviewShown = true
+                // The bar may be rebuilt meanwhile: the button of that moment opens them.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+                    guard let self, let b = self.taskButtonViews.first(where: { $0.bundleID == g.bundleID }) else { return }
+                    self.showSuperbarPreview(wins, of: g.bundleID, from: b, sticky: true)
+                }
             }
             x += pitch
         }
     }
 
+    /// The Superbar's thumbnail previews of a program's windows above its button (Lastenheft 38, W02).
+    private func showSuperbarPreview(_ wins: [TaskModel], of bundleID: String, from btn: TaskButtonView, sticky: Bool) {
+        guard let win = btn.window else { return }
+        let cards = wins.map { m in
+            SuperbarPreview.Card(title: m.label, icon: m.icon, axWindow: m.window, own: m.own,
+                                 activate: { if !m.active { m.action() } },   // the window in front stays there
+                                 close: m.close)
+        }
+        let anchor = win.convertToScreen(btn.convert(btn.bounds, to: nil))
+        let barTop = win.convertToScreen(convert(dockBarRect, to: nil)).maxY
+        SuperbarPreview.shared.onHide = { [weak btn] in btn?.isOpen = false }
+        for v in taskButtonViews where v !== btn { v.isOpen = false }
+        btn.isOpen = sticky
+        SuperbarPreview.shared.show(cards, owner: bundleID, anchor: anchor, barTop: barTop, sticky: sticky)
+    }
+
     /// A pinned program without a window, as a row of the » list: choosing it starts the program.
     private func launchModel(_ bundleID: String) -> TaskModel {
         (appDisplayName(bundleID), ThemeManager.shared.icon(for: bundleID, size: 24), false, false, nil, bundleID,
-         { AppLauncher.launchOrActivate(bundleID: bundleID) })
+         { AppLauncher.launchOrActivate(bundleID: bundleID) }, nil, nil)
     }
 
     /// How many window buttons fit in `available` points and how wide they are, Windows 95 to 2000
@@ -1977,7 +2018,7 @@ final class DockView: NSView {
         addSubview(btn)
         overflowButton = btn
         // Rebuilt while its list was open (a window came or went): the list follows with the new rows.
-        if reopenOverflow && overflowOwner == nil { reopenOverflow = false; showOverflowList(items, from: btn) }
+        if reopenOverflow { reopenOverflow = false; showOverflowList(items, from: btn) }
     }
 
     /// The » list's rows: each window under its title, the one in front ticked.
@@ -1990,11 +2031,9 @@ final class DockView: NSView {
         }
     }
 
-    /// `owner`: the Superbar program whose windows the list shows, nil for the » button.
-    private func showOverflowList(_ items: [StartMenuPanel.MenuItem], from btn: TaskButtonView, owner: String? = nil) {
+    private func showOverflowList(_ items: [StartMenuPanel.MenuItem], from btn: TaskButtonView) {
         let panel = StartMenuPanel()
-        overflowOwner = owner
-        panel.title = owner.map(appDisplayName) ?? btn.toolTip ?? ""
+        panel.title = btn.toolTip ?? ""
         panel.onClose = { [weak btn] in btn?.isOpen = false }
         overflowPanel = panel
         btn.isOpen = true
@@ -2024,12 +2063,12 @@ final class DockView: NSView {
         // RetroMac's own Explorer windows, which macOS does not list as another app's.
         let explorerIcon = ThemeManager.shared.icon(for: ExplorerController.finderBundleID, size: 24)
         for t in ExplorerController.tasks {
-            models.append((t.title, explorerIcon, t.active, false, nil, ExplorerController.finderBundleID, t.toggle))
+            models.append((t.title, explorerIcon, t.active, false, nil, ExplorerController.finderBundleID, t.toggle, t.window, t.close))
         }
         // The stream player, whichever window it is in, has its button like any program.
         if let tv = AppDelegate.shared?.tvBrowser, let t = tv.task.task(tv.taskTitle) {
             let name = ThemeManager.shared.activeTheme?.config.desktopIcons?.first(where: { $0.type == "tvfolder" })?.icon
-            models.append((t.title, name.flatMap(startMenuIcon) ?? explorerIcon, t.active, false, nil, "com.retromac.tvplayer", t.toggle))
+            models.append((t.title, name.flatMap(startMenuIcon) ?? explorerIcon, t.active, false, nil, "com.retromac.tvplayer", t.toggle, t.window, nil))
         }
         // Notepad, Calculator and Task Manager, RetroMac windows too, sit there like the programs they were.
         if ExplorerController.isEnabled {
@@ -2040,13 +2079,15 @@ final class DockView: NSView {
             for (task, title, type, fallback) in widgets {
                 guard let t = task.task(title) else { continue }
                 let name = ThemeManager.shared.activeTheme?.config.desktopIcons?.first(where: { $0.type == type })?.icon ?? fallback
-                models.append((t.title, startMenuIcon(name) ?? explorerIcon, t.active, false, nil, "com.retromac.\(type)", t.toggle))
+                models.append((t.title, startMenuIcon(name) ?? explorerIcon, t.active, false, nil, "com.retromac.\(type)", t.toggle, t.window, nil))
             }
         }
         return models
     }
 
-    private typealias TaskModel = (label: String, icon: NSImage?, active: Bool, system: Bool, window: AXUIElement?, bundleID: String, action: () -> Void)
+    /// `own`: a RetroMac window (Explorer, Notepad, ...); `close`: how a preview card closes the window.
+    private typealias TaskModel = (label: String, icon: NSImage?, active: Bool, system: Bool, window: AXUIElement?, bundleID: String,
+                                   action: () -> Void, own: NSWindow?, close: (() -> Void)?)
 
     /// Where an app's icon is on screen, for a window minimising into it (Halloween).
     func itemScreenRect(bundleID: String) -> NSRect? {
@@ -2080,7 +2121,7 @@ final class DockView: NSView {
                 }
             }
             else { MinimizedWindowTracker.shared.activate(w) }
-        })
+        }, nil, w.isAppLevel ? nil : { MinimizedWindowTracker.shared.close(w) })
     }
 
     private func appDisplayName(_ bundleID: String) -> String {

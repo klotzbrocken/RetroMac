@@ -35,10 +35,10 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
 
     /// The open Explorer windows (not the Open/Save dialogs) for the taskbar: title, in front, and
     /// what a click on its button does (minimise the one in front, bring back any other).
-    static var tasks: [(title: String, active: Bool, toggle: () -> Void)] {
+    static var tasks: [(title: String, active: Bool, toggle: () -> Void, window: NSWindow?, close: () -> Void)] {
         windows.filter { $0.dialog == nil && $0.panel != nil }.map { w in
             let active = !w.minimized && w.panel?.isKeyWindow == true
-            return (w.title, active, { active ? w.minimize() : w.restore() })
+            return (w.title, active, { active ? w.minimize() : w.restore() }, w.panel, { w.finish(nil) })
         }
     }
     private static func changed() { NotificationCenter.default.post(name: windowsChanged, object: nil) }
