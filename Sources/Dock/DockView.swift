@@ -1715,9 +1715,8 @@ final class DockView: NSView {
         let pile = StackOptions.load(path).display.map { $0 == .stack }
             ?? (ThemeManager.shared.activeTheme?.config.hasStackPreview == true && path != "/Applications")
         if pile {
-            if StackPreview.shared.onChange == nil {
-                StackPreview.shared.onChange = { [weak self] folder in self?.refreshFolderTile(folder) }
-            }
+            // The dock drawing now: each theme change builds a new one, and the first had kept the call.
+            StackPreview.shared.onChange = { [weak self] folder in self?.refreshFolderTile(folder) }
             if let pile = StackPreview.shared.icon(for: path, size: size) { return pile }
         }
         // The picture the user chose for this folder (Settings ▸ the item's icon) comes first,

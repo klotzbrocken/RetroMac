@@ -91,4 +91,16 @@ final class DockStackTests: XCTestCase {
         host.cacheDisplay(in: host.bounds, to: rep)
         try rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir).appendingPathComponent(name))
     }
+
+    func testTheClosedStackShowsWhatTheOpenOneListsFirst() throws {
+        // Change 39: subfolders take part; an empty stack falls back to the folder itself.
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("stack-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        XCTAssertNil(StackPreview.shared.icon(for: dir.path, size: 64))
+        try FileManager.default.createDirectory(at: dir.appendingPathComponent("Unpacked"), withIntermediateDirectories: false)
+        RunLoop.main.run(until: Date().addingTimeInterval(1))   // the folder watch tells the change
+        XCTAssertNotNil(StackPreview.shared.icon(for: dir.path, size: 64), "a stack of only a folder still shows it")
+        XCTAssertEqual(StackOptions.contents(of: dir, sort: .dateModified).first?.lastPathComponent, "Unpacked")
+    }
 }

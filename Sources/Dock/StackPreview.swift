@@ -17,30 +17,24 @@ final class StackPreview {
     private var requested = Set<String>()
 
     /// The pile for `folder`, or nil when it is empty (the dock then shows the folder itself).
+    /// The first three of what the open stack lists, in its order (Change 39): the tile and the
+    /// popup show the same thing first.
     func icon(for folder: String, size: CGFloat) -> NSImage? {
         watch(folder)
-        let newest = Self.newestFiles(in: folder, limit: 2)   // 10.6 piled the two newest
-        guard !newest.isEmpty else { return nil }
-        let pictures = newest.map { picture(for: $0, folder: folder, size: size) }
-        return Self.pile(pictures, size: size)
+        let items = contents(of: folder, sort: StackOptions.load(folder).sort).prefix(3)
+        guard !items.isEmpty else { return nil }
+        return Self.pile(items.map { picture(for: $0, folder: folder, size: size) }, size: size)
     }
 
-    /// Newest first, by the date each file was added to the folder (what Downloads sorts by).
-    /// Files only: 10.6's pile showed no folders (an app or other package counts as a file).
-    static func newestFiles(in folder: String, limit: Int) -> [URL] {
-        let keys: [URLResourceKey] = [.addedToDirectoryDateKey, .creationDateKey, .isDirectoryKey, .isPackageKey]
-        guard let items = try? FileManager.default.contentsOfDirectory(at: URL(fileURLWithPath: folder),
-                                                                        includingPropertiesForKeys: keys,
-                                                                        options: [.skipsHiddenFiles]) else { return [] }
-        func added(_ u: URL) -> Date {
-            let v = try? u.resourceValues(forKeys: Set(keys))
-            return v?.addedToDirectoryDate ?? v?.creationDate ?? .distantPast
-        }
-        let files = items.filter { u in
-            let v = try? u.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey])
-            return v?.isDirectory != true || v?.isPackage == true
-        }
-        return Array(files.map { ($0, added($0)) }.sorted { $0.1 > $1.1 }.prefix(limit).map(\.0))
+    /// The folder's contents per sort, read once and again only when the folder changes, so
+    /// redrawing the dock (its zoom) reads no directory.
+    private var listed: [String: [URL]] = [:]
+    private func contents(of folder: String, sort: StackOptions.Sort) -> [URL] {
+        let key = sort.rawValue + "|" + folder
+        if let l = listed[key] { return l }
+        let l = StackOptions.contents(of: URL(fileURLWithPath: folder), sort: sort)
+        listed[key] = l
+        return l
     }
 
     /// The pile, oldest at the back, the newest in front.
@@ -59,8 +53,9 @@ final class StackPreview {
                 let fit = framed ? box.insetBy(dx: edge + size * 3 / 64, dy: edge) : box
                 let s = min(fit.width / max(img.size.width, 1), fit.height / max(img.size.height, 1)) * scales[i]
                 let w = img.size.width * s, h = img.size.height * s
+                let shift = pictures.count == 1 ? .zero : shifts[i]   // one thing alone is just its picture
                 ctx.saveGState()
-                ctx.translateBy(x: rect.midX + shifts[i].x * size / 64, y: rect.midY + shifts[i].y * size / 64)
+                ctx.translateBy(x: rect.midX + shift.x * size / 64, y: rect.midY + shift.y * size / 64)
                 ctx.rotate(by: tilts[i] * .pi / 180)
                 let r = NSRect(x: -w / 2, y: -h / 2, width: w, height: h)
                 if framed {
@@ -98,8 +93,17 @@ final class StackPreview {
     }
 
     /// A file's Quick Look preview when there is one (asked for once, in the background), its
-    /// icon meanwhile and otherwise.
+    /// icon meanwhile and otherwise. A folder shows the theme's folder, or the icon it was given;
+    /// an app or other package its icon. None of those wears the photo frame.
     private func picture(for url: URL, folder: String, size: CGFloat) -> (image: NSImage, framed: Bool) {
+        if let v = try? url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey]), v.isDirectory == true {
+            let ownIcon = FileManager.default.fileExists(atPath: url.appendingPathComponent("Icon\r").path)
+            if v.isPackage != true, !ownIcon,
+               let art = ThemeManager.shared.activeTheme?.iconResource("folder.png").flatMap({ NSImage(contentsOf: $0) }) {
+                return (art, false)
+            }
+            return (NSWorkspace.shared.icon(forFile: url.path), false)
+        }
         let mtime = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?.timeIntervalSince1970 ?? 0
         let key = "\(url.path)|\(mtime)" as NSString
         if let t = thumbs.object(forKey: key) { return (t, true) }
@@ -127,7 +131,10 @@ final class StackPreview {
         src.setEventHandler { [weak self] in
             guard let self else { return }
             self.pending[folder]?.cancel()
-            let work = DispatchWorkItem { [weak self] in self?.onChange?(folder) }
+            let work = DispatchWorkItem { [weak self] in
+                self?.listed = self?.listed.filter { !$0.key.hasSuffix("|" + folder) } ?? [:]
+                self?.onChange?(folder)
+            }
             self.pending[folder] = work
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: work)
         }

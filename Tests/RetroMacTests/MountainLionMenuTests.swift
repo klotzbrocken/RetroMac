@@ -44,7 +44,7 @@ final class MountainLionMenuTests: XCTestCase {
             try rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir).appendingPathComponent("ml-about.png"))
         }
         let downloads = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Downloads").path
-        let newest = StackPreview.newestFiles(in: downloads, limit: 3)
+        let newest = StackOptions.contents(of: URL(fileURLWithPath: downloads), sort: .dateAdded).prefix(3)
         let pile = StackPreview.pile(newest.map { (NSWorkspace.shared.icon(forFile: $0.path), false) }, size: 128)
         let rep = NSBitmapImageRep(data: pile.tiffRepresentation!)!
         try rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir).appendingPathComponent("ml-pile.png"))
