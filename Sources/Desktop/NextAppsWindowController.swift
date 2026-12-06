@@ -19,6 +19,15 @@ final class NextAppsWindowController {
 
     func toggle() { if window?.isVisible == true { close() } else { show() } }
 
+    /// NeXTSTEP is on: folders open in the File Viewer, not in the Mac's Finder.
+    static var isEnabled: Bool { ThemeManager.shared.activeTheme?.config.isNextStep == true }
+
+    /// The File Viewer at `url` (a desktop shortcut, a dock folder).
+    func show(folder url: URL) { show(); viewer?.open(url) }
+
+    /// File ▸ New Folder: in the folder the File Viewer has open.
+    func newFolder() { if viewer?.newFolder() != true { NSSound.beep() } }
+
     func show() {
         if let w = window {
             NextMiniwindowsController.shared.removeOwn(id: Self.miniID)
@@ -58,21 +67,41 @@ final class NextAppsWindowController {
     func openSelection() -> Bool { viewer?.openSelection() ?? false }
 }
 
-// MARK: - File Viewer content (shelf + status + icon grid)
+// MARK: - File Viewer content (shelf + status + path + icon grid)
 
-struct NextFileItem { let name: String; let icon: NSImage; let action: () -> Void }
+struct NextFileItem { let name: String; let icon: NSImage; var url: URL? = nil; let action: () -> Void }
+
+/// The folders the user dragged onto the File Viewer's shelf, after me, NextApps and Demos.
+enum NextShelf {
+    private static let key = "nextShelfFolders"
+    static var folders: [URL] {
+        get { (UserDefaults.standard.stringArray(forKey: key) ?? []).map { URL(fileURLWithPath: $0) } }
+        set { UserDefaults.standard.set(newValue.map(\.path), forKey: key) }
+    }
+    static func add(_ url: URL) { if !folders.contains(url) { folders.append(url) } }
+    static func remove(_ url: URL) { folders.removeAll { $0 == url } }
+}
 
 final class NextFileViewerView: NSView {
-    private enum Category: Int, CaseIterable { case me, apps, demos
-        var label: String { self == .me ? "me" : (self == .apps ? "NextApps" : "Demos") }
+    enum Place: Equatable { case me, apps, demos, folder(URL)
+        var label: String {
+            switch self {
+            case .me: return "me"
+            case .apps: return "NextApps"
+            case .demos: return "Demos"
+            case .folder(let u): return u.path == NSHomeDirectory() ? "me" : FileManager.default.displayName(atPath: u.path)
+            }
+        }
     }
 
-    private var category: Category = .apps
+    private(set) var place: Place = .apps
     private let shelfH: CGFloat = 74
     private let statusH: CGFloat = 18
-    private let pathH: CGFloat = 84      // the "current location" pane (host + opened drawer)
+    private let pathH: CGFloat = 84      // the "current location" pane (host + the folders down to the open one)
     private let paneInset: CGFloat = 2
     private var itemCount = 0
+    /// Said in the status line instead of the count: a folder that could not be read, a folder not made.
+    private var message: String?
 
     private let scroll = NSScrollView()
     private let grid = NextFileGridView(frame: .zero)
@@ -94,6 +123,7 @@ final class NextFileViewerView: NSView {
         addSubview(scroll)
         scroller.attach(to: scroll)             // authentic NeXT scroller on the LEFT
         addSubview(scroller)
+        registerForDraggedTypes([.fileURL])     // a folder dropped on the shelf stays there
         layoutScroll()
         reload()
     }
@@ -117,74 +147,162 @@ final class NextFileViewerView: NSView {
         ThemeManager.shared.activeTheme?.iconResource(name).flatMap { NSImage(contentsOf: $0) } ?? NSImage()
     }
 
-    private func reload() {
+    /// Opens `url` in the viewer; a folder that cannot be read leaves the viewer where it was and says why.
+    func open(_ url: URL) {
+        guard (try? FileManager.default.contentsOfDirectory(atPath: url.path)) != nil else {
+            message = String(format: L("Cannot open “%@”: RetroMac may not read this folder."), FileManager.default.displayName(atPath: url.path))
+            needsDisplay = true; return
+        }
+        go(.folder(url))
+    }
+
+    private func go(_ p: Place) { place = p; message = nil; reload() }
+
+    private func reload(select: URL? = nil) {
         let items: [NextFileItem]
-        switch category {
+        switch place {
         case .me:    items = []
         case .apps:  items = installedApps()
         case .demos: items = AppSettings.shared.tvBookmarks.map { bm in
             NextFileItem(name: bm.name, icon: themeIcon("nx_media.png"),
                          action: { AppDelegate.shared?.tvBrowser.open(bookmark: bm, mode: "theme") }) }
+        case .folder(let u): items = folderItems(u)
         }
         itemCount = items.count
-        grid.setItems(items, emptyDash: category == .me)
+        grid.setItems(items, emptyDash: place == .me)
         grid.relayout(width: scroll.contentSize.width)
-        scroll.contentView.scroll(to: .zero)   // reset to top on category switch
+        if let select { grid.select(url: select) } else { scroll.contentView.scroll(to: .zero) }   // top on a new place
         scroller.refresh()
         needsDisplay = true
     }
 
-    /// Every app RetroMac's start menus know (AllPrograms: ~/Applications, the Utilities, makers'
-    /// folders), each opening the copy that was found.
     func openSelection() -> Bool { grid.openSelection() }
 
+    /// Every app RetroMac's start menus know (AllPrograms: ~/Applications, the Utilities, makers'
+    /// folders), each opening the copy that was found.
     private func installedApps() -> [NextFileItem] {
-        AllPrograms.apps().map { app in
+        let apps = AllPrograms.apps()
+        return zip(apps, Self.labels(apps)).map { app, label in
             let icon = ThemeManager.shared.icon(for: app.bundleID, size: 48)
             icon.size = NSSize(width: 48, height: 48)
             let url = URL(fileURLWithPath: app.path)
-            return NextFileItem(name: app.name, icon: icon, action: { NSWorkspace.shared.open(url) })
+            return NextFileItem(name: label, icon: icon, url: url, action: { NSWorkspace.shared.open(url) })
         }
     }
 
-    // The header (shelf + status) is painted by this view; the grid scrolls below it.
-    private func shelfRects() -> [NSRect] {
-        Category.allCases.enumerated().map { i, _ in NSRect(x: 12 + CGFloat(i) * 92, y: 8, width: 80, height: shelfH - 10) }
+    /// Apps that share a name carry the folder they were found in, so each copy can be told apart.
+    static func labels(_ apps: [AllPrograms.App]) -> [String] {
+        let counts = Dictionary(apps.map { ($0.name, 1) }, uniquingKeysWith: +)
+        return apps.map { app in
+            guard counts[app.name, default: 0] > 1 else { return app.name }
+            let parent = URL(fileURLWithPath: app.path).deletingLastPathComponent()
+            let place = parent.path == NSHomeDirectory() + "/Applications" ? "~/Applications" : parent.lastPathComponent
+            return "\(app.name) (\(place))"
+        }
+    }
+
+    /// A real folder's contents, by name: folders open here, an app as one whole, files in their app.
+    private func folderItems(_ dir: URL) -> [NextFileItem] {
+        let keys: [URLResourceKey] = [.isDirectoryKey, .isPackageKey]
+        let urls = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])) ?? []
+        return urls.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }.map { u in
+            let v = try? u.resourceValues(forKeys: Set(keys))
+            if v?.isDirectory == true, v?.isPackage != true {
+                return NextFileItem(name: u.lastPathComponent, icon: themeIcon("nx_folder_free.png"), url: u, action: { [weak self] in self?.open(u) })
+            }
+            let icon: NSImage
+            if u.pathExtension == "app" {
+                let bid = Bundle(url: u)?.bundleIdentifier ?? ""
+                icon = ThemeManager.shared.hasThemedIcon(for: bid) ? ThemeManager.shared.icon(for: bid, size: 48) : NSWorkspace.shared.icon(forFile: u.path)
+            } else {
+                icon = themeIcon("file.png")
+            }
+            return NextFileItem(name: u.pathExtension == "app" ? u.deletingPathExtension().lastPathComponent : u.lastPathComponent,
+                                icon: icon, url: u, action: { NSWorkspace.shared.open(u) })
+        }
+    }
+
+    /// File ▸ New Folder: in the open folder when it can be written to.
+    func newFolder() -> Bool {
+        guard case .folder(let dir) = place, FileManager.default.isWritableFile(atPath: dir.path) else {
+            message = L("New Folder needs an open folder you may write to."); needsDisplay = true; return false
+        }
+        var url = dir.appendingPathComponent("New Folder"), n = 2
+        while FileManager.default.fileExists(atPath: url.path) { url = dir.appendingPathComponent("New Folder \(n)"); n += 1 }
+        do { try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false) } catch {
+            message = error.localizedDescription; needsDisplay = true; return false
+        }
+        message = nil
+        reload(select: url)
+        return true
+    }
+
+    // MARK: Shelf
+
+    private var shelf: [Place] { [.me, .apps, .demos] + NextShelf.folders.map { .folder($0) } }
+
+    // shortcut: the shelf shows what fits across the window, a sixth folder and on are not drawn; a scrolling shelf when someone has that many.
+    private func shelfRects() -> [(Place, NSRect)] {
+        let fit = max(3, Int((bounds.width - 12) / 92))
+        return shelf.prefix(fit).enumerated().map { i, p in (p, NSRect(x: 12 + CGFloat(i) * 92, y: 8, width: 80, height: shelfH - 10)) }
+    }
+
+    private func shelfIcon(_ p: Place) -> NSImage {
+        switch p {
+        case .me: return themeIcon("nx_home_free.png")
+        case .folder(let u) where u.path == NSHomeDirectory(): return themeIcon("nx_home_free.png")
+        default: return themeIcon("nx_folder_free.png")
+        }
+    }
+
+    // MARK: Path
+
+    /// The location strip above the grid: the machine, then each folder down to the open one
+    /// (home as "me"); the last three when the way is longer. Each one opens on a click.
+    private func pathStops() -> [(label: String, icon: NSImage, place: Place)] {
+        let host = (label: hostName(), icon: themeIcon("disk.png"), place: Place.folder(URL(fileURLWithPath: "/")))
+        guard case .folder(let u) = place else { return [host, (place.label, shelfIcon(place), place)] }
+        var stops: [URL] = []
+        var cur = u.standardizedFileURL
+        while cur.path != "/" {
+            stops.insert(cur, at: 0)
+            if cur.path == NSHomeDirectory() { break }
+            cur = cur.deletingLastPathComponent()
+        }
+        let tail = stops.suffix(3).map { url -> (label: String, icon: NSImage, place: Place) in
+            let p = Place.folder(url)
+            return (p.label, shelfIcon(p), p)
+        }
+        return [host] + tail
+    }
+
+    private func pathRects() -> [NSRect] {
+        let pane = pathPaneRect()
+        return pathStops().indices.map { NSRect(x: pane.minX + 18 + CGFloat($0) * 104 - 20, y: pane.minY + 8, width: 88, height: 64) }
     }
 
     override func draw(_ dirtyRect: NSRect) {
         guard let ctx = NSGraphicsContext.current?.cgContext else { return }
         NeXTChrome.face.setFill(); ctx.fill(bounds)
-        let shelf = NSRect(x: 0, y: 0, width: bounds.width, height: shelfH)
-        NeXTChrome.bevel(shelf, raised: false, flipped: true, in: ctx)
-        for (i, r) in shelfRects().enumerated() {
-            let cat = Category.allCases[i]
+        let shelfRect = NSRect(x: 0, y: 0, width: bounds.width, height: shelfH)
+        NeXTChrome.bevel(shelfRect, raised: false, flipped: true, in: ctx)
+        for (p, r) in shelfRects() {
             // Free (tile-less) variants: the shelf drawers/house float on the grey face, as the
             // original File Viewer showed them (no silver dock tile behind).
-            themeIcon(cat == .me ? "nx_home_free.png" : "nx_folder_free.png").draw(in: NSRect(x: r.midX - 24, y: r.minY, width: 48, height: 48))
-            if cat == category { NeXTChrome.black.withAlphaComponent(0.10).setFill(); ctx.fill(NSRect(x: r.midX - 34, y: r.minY + 50, width: 68, height: 15)) }
-            drawLabel(cat.label, x: r.midX - 44, w: 88, y: r.minY + 50, align: .center)
+            shelfIcon(p).draw(in: NSRect(x: r.midX - 24, y: r.minY, width: 48, height: 48))
+            if p == place { NeXTChrome.black.withAlphaComponent(0.10).setFill(); ctx.fill(NSRect(x: r.midX - 34, y: r.minY + 50, width: 68, height: 15)) }
+            drawLabel(p.label, x: r.midX - 44, w: 88, y: r.minY + 50, align: .center)
         }
-        drawLabel(statusText(), x: 10, w: bounds.width - 20, y: shelfH + 2, align: .left)
-        // Path pane (recessed): the current location as icons — host machine + opened drawer.
+        drawLabel(message ?? statusText(), x: 10, w: bounds.width - 20, y: shelfH + 2, align: .left)
         let pp = pathPaneRect()
         NeXTChrome.face.setFill(); ctx.fill(pp)
         NeXTChrome.bevel(pp, raised: false, flipped: true, in: ctx)
-        drawPath(pp, ctx: ctx)
+        for (stop, r) in zip(pathStops(), pathRects()) {
+            stop.icon.draw(in: NSRect(x: r.midX - 24, y: r.minY, width: 48, height: 48))
+            drawLabel(stop.label, x: r.minX, w: r.width, y: r.minY + 50, align: .center)
+        }
         // Content pane (recessed border; the scroller + grid fill its interior).
         NeXTChrome.bevel(contentPaneRect(), raised: false, flipped: true, in: ctx)
-    }
-
-    /// The "current location" strip the real File Viewer showed above the icon grid: the host
-    /// machine icon, then the opened container — both freed (tile-less), floating on the grey pane
-    /// like the shelf drawers above (no white box behind them).
-    private func drawPath(_ pane: NSRect, ctx: CGContext) {
-        let iy = pane.minY + 8
-        themeIcon("nx_media_free.png").draw(in: NSRect(x: pane.minX + 18, y: iy, width: 48, height: 48))
-        drawLabel(hostName(), x: pane.minX - 4, w: 88, y: iy + 50, align: .center)
-        let dx = pane.minX + 110
-        themeIcon(category == .me ? "nx_home_free.png" : "nx_folder_free.png").draw(in: NSRect(x: dx, y: iy, width: 48, height: 48))
-        drawLabel(category.label, x: dx - 20, w: 88, y: iy + 50, align: .center)
     }
 
     private func hostName() -> String {
@@ -193,10 +311,11 @@ final class NextFileViewerView: NSView {
     }
 
     private func statusText() -> String {
-        switch category {
-        case .apps:  return "\(itemCount) applications"
-        case .demos: return "\(itemCount) streams"
-        case .me:    return diskFree()
+        switch place {
+        case .apps:   return "\(itemCount) applications"
+        case .demos:  return "\(itemCount) streams"
+        case .me:     return diskFree()
+        case .folder: return itemCount == 1 ? "1 item" : "\(itemCount) items"
         }
     }
     private func diskFree() -> String {
@@ -210,17 +329,54 @@ final class NextFileViewerView: NSView {
         (s as NSString).draw(in: NSRect(x: x, y: y, width: w, height: 14), withAttributes: a)
     }
 
+    private func go(to p: Place) { if case .folder(let u) = p { open(u) } else { go(p) } }
+
     override func mouseDown(with event: NSEvent) {
         let p = convert(event.locationInWindow, from: nil)
-        for (i, r) in shelfRects().enumerated() where r.insetBy(dx: -6, dy: -4).contains(p) {
-            category = Category.allCases[i]; reload(); return
+        for (place, r) in shelfRects() where r.insetBy(dx: -6, dy: -4).contains(p) {
+            // NeXT: an icon dragged off the shelf leaves it; a click opens it.
+            if case .folder(let u) = place, NextShelf.folders.contains(u), draggedOffShelf() { NextShelf.remove(u); needsDisplay = true; return }
+            go(to: place); return
         }
+        for (stop, r) in zip(pathStops(), pathRects()) where r.contains(p) { go(to: stop.place); return }
+    }
+
+    /// Follows the mouse until it is let go; true when that was outside the shelf.
+    private func draggedOffShelf() -> Bool {
+        var moved = false
+        while let e = window?.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]) {
+            if e.type == .leftMouseDragged { moved = true; continue }
+            return moved && convert(e.locationInWindow, from: nil).y > shelfH
+        }
+        return false
+    }
+
+    override func menu(for event: NSEvent) -> NSMenu? {
+        let p = convert(event.locationInWindow, from: nil)
+        guard let (place, _) = shelfRects().first(where: { $0.1.contains(p) }), case .folder(let u) = place, NextShelf.folders.contains(u) else { return nil }
+        let m = NSMenu()
+        m.addItem(ClosureMenuItem(title: "Remove from Shelf") { [weak self] in NextShelf.remove(u); self?.needsDisplay = true })
+        return m
+    }
+
+    // A folder dropped on the shelf (from the grid or the Finder) is kept there; the folder stays where it is.
+    private func droppedFolder(_ info: NSDraggingInfo) -> URL? {
+        guard convert(info.draggingLocation, from: nil).y <= shelfH,
+              let url = (info.draggingPasteboard.readObjects(forClasses: [NSURL.self]) as? [URL])?.first,
+              let v = try? url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey]), v.isDirectory == true, v.isPackage != true else { return nil }
+        return url
+    }
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation { droppedFolder(sender) == nil ? [] : .link }
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation { droppedFolder(sender) == nil ? [] : .link }
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        guard let url = droppedFolder(sender) else { return false }
+        NextShelf.add(url); needsDisplay = true; return true
     }
 }
 
 /// Scrollable icon grid — the File Viewer's document view. Sizes itself to its content height so
 /// the surrounding `NSScrollView` scrolls when there are more items than fit.
-final class NextFileGridView: NSView {
+final class NextFileGridView: NSView, NSDraggingSource {
     private let cell = NSSize(width: 96, height: 74)
     private var items: [NextFileItem] = []
     private var emptyDash = false
@@ -242,6 +398,13 @@ final class NextFileGridView: NSView {
     func openSelection() -> Bool {
         guard let i = selected, items.indices.contains(i) else { return false }
         items[i].action(); return true
+    }
+
+    /// Selects the item for `url` (a folder just made) and scrolls it into view.
+    func select(url: URL) {
+        guard let i = items.firstIndex(where: { $0.url == url }) else { return }
+        selected = i; needsDisplay = true
+        scrollToVisible(itemRect(i).insetBy(dx: -6, dy: -6))
     }
 
     func relayout(width: CGFloat) {
@@ -286,7 +449,24 @@ final class NextFileGridView: NSView {
         let i = items.indices.first { itemRect($0).contains(p) }
         guard opensOnDoubleClick else { if let i { items[i].action() }; return }
         selected = i; needsDisplay = true
-        if let i, event.clickCount >= 2 { items[i].action() }
+        if let i, event.clickCount >= 2 { items[i].action(); return }
+        dragStart = i == nil ? nil : p
+    }
+
+    // A file or folder dragged out of the grid, to the File Viewer's shelf; RetroMac only links, it never moves.
+    private var dragStart: NSPoint?
+    override func mouseDragged(with event: NSEvent) {
+        guard let start = dragStart, let i = selected, let url = items[i].url else { return }
+        let p = convert(event.locationInWindow, from: nil)
+        guard hypot(p.x - start.x, p.y - start.y) > 4 else { return }
+        dragStart = nil
+        let item = NSDraggingItem(pasteboardWriter: url as NSURL)
+        let r = itemRect(i)
+        item.setDraggingFrame(NSRect(x: r.midX - 24, y: r.minY, width: 48, height: 48), contents: items[i].icon)
+        beginDraggingSession(with: [item], event: event, source: self)
+    }
+    func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
+        context == .withinApplication ? .link : []
     }
     override var acceptsFirstResponder: Bool { opensOnDoubleClick }
     override func keyDown(with event: NSEvent) {

@@ -103,6 +103,10 @@ final class ThemeReadmeController: NSObject, WKScriptMessageHandler, WKNavigatio
           document.head.appendChild(s);
         })();
         """)
+        // A readme that names the RetroMac it runs in (NeXTSTEP's Info Panel) marks the place with data-retromac-version.
+        if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
+            webView.evaluateJavaScript("document.querySelectorAll('[data-retromac-version]').forEach(function(e){e.textContent='RetroMac \(version)';});")
+        }
         // Guarantee every theme's readme is closable: if the page did not draw its own close button
         // (only Win95/Me do), inject a period-appropriate one wired to `readmeClose`.
         webView.evaluateJavaScript(Self.closeButtonJS(for: RetroFrameTheme.key()))

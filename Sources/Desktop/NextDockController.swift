@@ -77,6 +77,7 @@ final class NextDockView: NSView {
     private var clockTimer: Timer?
     private var lastMinute = -1
     private var workspaceObservers: [NSObjectProtocol] = []
+    private var librarianObserver: NSObjectProtocol?
     private var trashObserver: NSObjectProtocol?
     private var trashFull = false
     /// The tile a single click chose; a double-click runs it (NeXT's dock).
@@ -91,6 +92,7 @@ final class NextDockView: NSView {
         let icon: String?          // theme icon file; nil = clock tile
         var isClock: Bool = false
         var bundleID: String? = nil   // a docked app: its "…" shows while it isn't running
+        var isOpen: (() -> Bool)? = nil   // a RetroMac window docked as an app: the "…" while it is closed
         let action: (() -> Void)?
         var rect: NSRect = .zero
     }
@@ -106,7 +108,7 @@ final class NextDockView: NSView {
     override var isFlipped: Bool { false }   // y-up; recycler pinned to the bottom
 
     /// The apps the dock holds, which get no loose app icon of their own while they run.
-    static let dockedApps = ["com.apple.mail", "com.apple.Dictionary"]
+    static let dockedApps = ["com.apple.mail"]
 
     static func isRunning(_ bundleID: String) -> Bool {
         NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier == bundleID }
@@ -117,7 +119,7 @@ final class NextDockView: NSView {
         AppLauncher.launchOrActivate(bundleID: bundleID)
     }
 
-    private func openHome() { NSWorkspace.shared.open(URL(fileURLWithPath: NSHomeDirectory())) }
+    private func openHome() { NextAppsWindowController.shared.show(folder: URL(fileURLWithPath: NSHomeDirectory())) }
     private func openTrash() { NSWorkspace.shared.open(URL(fileURLWithPath: NSHomeDirectory() + "/.Trash")) }
 
     private func buildTiles() {
@@ -130,8 +132,8 @@ final class NextDockView: NSView {
             Tile(label: "Notepad", icon: "nx_edit.png", action: { NotepadController.shared.show() }),                 // Notepad widget
             Tile(label: "Home", icon: "nx_home.png", action: { [weak self] in self?.openHome() }),
             Tile(label: "Mail", icon: "nx_mail.png", bundleID: "com.apple.mail", action: { Self.openApp("com.apple.mail") }),
-            // Librarian searched NeXT's Digital Library, Webster's dictionary first: the Mac's Dictionary.
-            Tile(label: "Librarian", icon: "nx_librarian.png", bundleID: "com.apple.Dictionary", action: { Self.openApp("com.apple.Dictionary") }),
+            // Librarian searched the machine's files by their words: RetroMac's file search over Spotlight (Lastenheft 44).
+            Tile(label: "Librarian", icon: "nx_librarian.png", isOpen: { NextLibrarianController.shared.isOpen }, action: { NextLibrarianController.shared.show() }),
         ]
     }
 
@@ -146,6 +148,7 @@ final class NextDockView: NSView {
         workspaceObservers = [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification].map {
             nc.addObserver(forName: $0, object: nil, queue: .main) { [weak self] _ in self?.needsDisplay = true }
         }
+        librarianObserver = NotificationCenter.default.addObserver(forName: NextLibrarianController.changed, object: nil, queue: .main) { [weak self] _ in self?.needsDisplay = true }
         trashObserver = DistributedNotificationCenter.default().addObserver(forName: NSNotification.Name("com.apple.finder.trashdirectory.changed"),
                                                                            object: nil, queue: .main) { [weak self] _ in
             TrashState.invalidate(); self?.readTrash()
@@ -156,6 +159,7 @@ final class NextDockView: NSView {
         clockTimer?.invalidate(); clockTimer = nil
         workspaceObservers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
         workspaceObservers = []
+        if let o = librarianObserver { NotificationCenter.default.removeObserver(o); librarianObserver = nil }
         if let trashObserver { DistributedNotificationCenter.default().removeObserver(trashObserver) }
         trashObserver = nil
     }
@@ -218,6 +222,7 @@ final class NextDockView: NSView {
         let fillWhole = overridePath == nil || Self.iconFill(name)
         NextDockView.composite(img, on: t.rect, fillWhole: fillWhole, in: ctx)
         if let bid = t.bundleID, !Self.isRunning(bid) { drawDots(in: t.rect, ctx: ctx) }
+        if let isOpen = t.isOpen, !isOpen() { drawDots(in: t.rect, ctx: ctx) }
     }
 
     /// Composite an icon onto a dock cell whose silver tile is already painted. `fillWhole` draws

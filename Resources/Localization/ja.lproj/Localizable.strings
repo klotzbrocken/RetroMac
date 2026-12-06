@@ -1864,5 +1864,7 @@
 
 /* NeXTSTEP: the Workspace menu's Log Out (Audit 42) */
 "Log out of NeXTSTEP?" = "NeXTSTEPからログアウトしますか？";
+"Cannot open “%@”: RetroMac may not read this folder." = "「%@」を開けません：RetroMacにはこのフォルダを読む権限がありません。";
+"New Folder needs an open folder you may write to." = "New Folderには、書き込みできるフォルダを開いておく必要があります。";
 "This turns the NeXTSTEP theme off and brings back your Mac's own desktop. Your Mac stays logged in." = "NeXTSTEPテーマをオフにして、Mac本来のデスクトップに戻します。Macからはログアウトしません。";
 "Log Out" = "ログアウト";

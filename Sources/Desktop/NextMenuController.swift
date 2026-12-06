@@ -125,7 +125,7 @@ final class NextMenuController {
                 Item(title: "Applications\u{2026}", action: { NextAppsWindowController.shared.show() }),
                 // The File Viewer's selected item; with nothing selected, the File Viewer.
                 Item(title: "Open\u{2026}", shortcut: "o", action: { if !NextAppsWindowController.shared.openSelection() { NextAppsWindowController.shared.show() } }),
-                Item(title: "New Folder", shortcut: "n", enabled: false),
+                Item(title: "New Folder", shortcut: "n", action: { NextAppsWindowController.shared.newFolder() }),
                 Item(title: "Empty Recycler", action: { DockController.emptyTrashAfterAsking() }),
             ]),
             Item(title: "Edit", submenu: [
@@ -145,6 +145,7 @@ final class NextMenuController {
             Item(title: "Tools", submenu: [
                 Item(title: "Processor Monitor", action: { CPUMonitorController.shared.show() }),
                 Item(title: "Clock", action: { ClockWidgetController.shared.show() }),
+                Item(title: "Librarian", action: { NextLibrarianController.shared.show() }),
                 Item(title: "Applications\u{2026}", action: { NextAppsWindowController.shared.show() }),
                 Item(title: "Preferences\u{2026}", action: { act("openSettings") }),
             ]),

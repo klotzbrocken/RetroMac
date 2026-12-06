@@ -60,4 +60,24 @@ final class NeXTStepTests: XCTestCase {
             XCTAssertEqual(NSImage(contentsOf: file)?.size, NSSize(width: 64, height: 64), bid)
         }
     }
+
+    func testAppsOfOneNameSayWhereTheyAre() {
+        let apps = [AllPrograms.App(name: "Tool", bundleID: "a", folder: nil, path: "/Applications/Tool.app"),
+                    AllPrograms.App(name: "Tool", bundleID: "b", folder: nil, path: NSHomeDirectory() + "/Applications/Tool.app"),
+                    AllPrograms.App(name: "Mail", bundleID: "c", folder: nil, path: "/System/Applications/Mail.app")]
+        XCTAssertEqual(NextFileViewerView.labels(apps), ["Tool (Applications)", "Tool (~/Applications)", "Mail"])
+    }
+
+    func testTheFileViewerOpensRealFoldersAndMakesNewOnes() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("nx44-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir.appendingPathComponent("Sources"), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let viewer = NextFileViewerView(frame: NSRect(x: 0, y: 0, width: 448, height: 498))
+        viewer.open(dir)
+        XCTAssertEqual(viewer.place, .folder(dir))
+        XCTAssertTrue(viewer.newFolder())
+        XCTAssertTrue(FileManager.default.fileExists(atPath: dir.appendingPathComponent("New Folder").path))
+        viewer.open(dir.appendingPathComponent("Missing"))
+        XCTAssertEqual(viewer.place, .folder(dir), "a folder that cannot be read leaves the viewer where it was")
+    }
 }
