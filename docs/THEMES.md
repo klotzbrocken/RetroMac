@@ -113,6 +113,7 @@ Everything under `"dock"`. Sizes are points.
 | `startButton`, `startButtonLabel`, `startButtonIcon`, `startButtonImage`, `startButtonStyle`, `startButtonColor`, `startButtonGradientTop/Bottom` | The Start button; `startButtonImage` is a sprite sheet with three states stacked vertically (normal, hover, pressed); `startButtonStyle` `raised`, `sunken`, `flat` |
 | `startMenuStyle` | `classic` (Windows 95/98/Me cascade) or `xp` (Luna's two columns) |
 | `taskbarStyle` | `superbar`: Windows 7's taskbar, one icon button per program holding its pin and all its windows, no Quick Launch; the theme's `apps` come first in their order |
+| `startMenuPins` | Windows 7's Start menu: the bundle IDs pinned above its line; below it the programs the Mac opened last, ten rows in all. Without it the Start menu lists the dock's pins |
 | `showQuickLaunch` | `false` for Windows 95, which had none |
 | `startMenuProfile` | Which classic Start menu: `win95` (no Windows Update, Favorites or Log Off), `nt4` (the same with NT's program groups), `win2000` (Search instead of Find, no Favorites or Log Off); absent, Windows 98's |
 | `startMenuBanner` | The side banner's text, `\|` alternating bold and regular (`"Windows \|2000\| Professional"`); absent, the theme's name |

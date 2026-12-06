@@ -5659,14 +5659,30 @@ final class DockView: NSView {
         typealias MI = StartMenuPanel.MenuItem
         let home = FileManager.default.homeDirectoryForCurrentUser
 
-        // Left: pinned apps (max 10), like the Win7 frequent-programs list.
-        var leftItems: [MI] = []
-        for app in AppManager.shared.apps.prefix(10) {
-            let bid = app.bundleID
-            guard let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bid) else { continue }
+        func program(_ bid: String) -> MI? {
+            guard let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bid) else { return nil }
             let name = ExplorerController.name(for: bid) ?? FileManager.default.displayName(atPath: appURL.path).replacingOccurrences(of: ".app", with: "")
             let icon = ThemeManager.shared.icon(for: bid, size: 32)
-            leftItems.append(MI(title: name, icon: icon, action: { AppLauncher.launchOrActivate(bundleID: bid) }, bundleID: bid))
+            return MI(title: name, icon: icon, action: { AppLauncher.launchOrActivate(bundleID: bid) }, bundleID: bid)
+        }
+        let dockPins = AppManager.shared.apps.filter { !$0.isFolder }.map(\.bundleID)
+        var leftItems: [MI]
+        if let startPins = ThemeManager.shared.activeTheme?.config.dock.startMenuPins {
+            // Windows 7 (Lastenheft 38, W04): the pins, a line, then the programs the Mac opened
+            // last (the dock's pins while it knows none), ten in all.
+            let own = Bundle.main.bundleIdentifier
+            let recent = AppleMenuController.sharedList("RecentApplications")
+                .compactMap { Bundle(path: $0.path)?.bundleIdentifier }.filter { $0 != own }
+            let installed = { (ids: [String]) in ids.filter { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil } }
+            let col = Win7StartMenu.leftColumn(pins: installed(startPins), recent: installed(recent.isEmpty ? dockPins : recent))
+            leftItems = col.pins.compactMap(program)
+            if !col.frequent.isEmpty {
+                if !leftItems.isEmpty { leftItems.append(MI(separator: true)) }
+                leftItems += col.frequent.compactMap(program)
+            }
+        } else {
+            // Vista: the dock's pinned apps (max 10).
+            leftItems = dockPins.prefix(10).compactMap(program)
         }
 
         // Right: places (text only — Win7's right column has no icons).
@@ -5695,7 +5711,8 @@ final class DockView: NSView {
             shutDownAction: { NSAppleScript(source: "tell application \"System Events\" to shut down")?.executeAndReturnError(nil) },
             userName: NSFullUserName(),
             logOffIcon: nil,
-            shutDownIcon: nil
+            shutDownIcon: nil,
+            shutDownOptions: win7ShutDownOptions()
         )
 
         let panel = StartMenuPanel()
@@ -5703,6 +5720,19 @@ final class DockView: NSView {
         panel.onClose = { [weak self] in self?.needsDisplay = true }
         let pt = NSPoint(x: startButtonFrame.minX, y: startButtonFrame.maxY + 2)
         panel.showWin7(data: data, at: pt, in: self, startButtonRect: startButtonFrame)
+    }
+
+    /// The arrow beside Windows 7's and Vista's Shut down: the other ways out. The Mac has no
+    /// public call to switch user or lock the screen, so those two are greyed.
+    private func win7ShutDownOptions() -> [StartMenuPanel.MenuItem] {
+        typealias MI = StartMenuPanel.MenuItem
+        func events(_ command: String) -> () -> Void {
+            { NSAppleScript(source: "tell application \"System Events\" to \(command)")?.executeAndReturnError(nil) }
+        }
+        var switchUser = MI(title: "Switch user"); switchUser.isEnabled = false
+        var lock = MI(title: "Lock"); lock.isEnabled = false
+        return [switchUser, MI(title: "Log off", action: events("log out")), lock, MI(separator: true),
+                MI(title: "Restart", action: events("restart")), MI(title: "Sleep", action: events("sleep"))]
     }
 
     /// The Programs list — every dock app, then whatever else is running, then Re:Amp.

@@ -23,6 +23,8 @@ final class StartMenuPanel: NSPanel {
         var subtitle: String? = nil
         /// Windows' menu check at the row's right end (the window in front, in the taskbar's » list).
         var isChecked = false
+        /// Greyed and not chosen: what the Mac cannot do (Windows 7's Switch user and Lock).
+        var isEnabled = true
 
         init(title: String, icon: NSImage? = nil, action: (() -> Void)? = nil, submenuItems: [MenuItem]? = nil, isBold: Bool = false, bundleID: String? = nil) {
             self.title = title
@@ -65,6 +67,8 @@ final class StartMenuPanel: NSPanel {
         let userName: String
         let logOffIcon: NSImage?
         let shutDownIcon: NSImage?
+        /// Windows 7 and Vista: what the arrow beside Shut down offers (Switch user, Log off, ...).
+        var shutDownOptions: [MenuItem]? = nil
     }
 
     // MARK: - macOS account picture (for the XP start-menu avatar)
@@ -1060,6 +1064,39 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
 /// "Shut down" split-button. Reuses `XPMenuData` (leftItems = programs w/ icons, rightItems =
 /// places, title only). Frosted glass comes from an NSVisualEffectView placed behind this view
 /// by `StartMenuPanel.showWin7`; the right column is painted translucent so the blur shows.
+/// Windows 7's Start menu, its pure parts (Lastenheft 38, W04): the left column's pins and
+/// recently used programs, All Programs' folders opened in place, and Shut down beside its arrow.
+enum Win7StartMenu {
+    /// The pins first, then the recently used programs that are not pinned, together at most `limit`.
+    static func leftColumn(pins: [String], recent: [String], limit: Int = 10) -> (pins: [String], frequent: [String]) {
+        var p: [String] = []
+        for id in pins where !p.contains(id) && p.count < limit { p.append(id) }
+        var f: [String] = []
+        for id in recent where !p.contains(id) && !f.contains(id) && p.count + f.count < limit { f.append(id) }
+        return (p, f)
+    }
+
+    /// All Programs as Windows 7 showed it in the menu itself: a folder's entries under it,
+    /// indented, once it is open. `key` names a folder by its path of titles.
+    static func flatten(_ items: [StartMenuPanel.MenuItem], expanded: Set<String>, depth: Int = 0,
+                        parent: String = "") -> [(item: StartMenuPanel.MenuItem, depth: Int, key: String)] {
+        var out: [(item: StartMenuPanel.MenuItem, depth: Int, key: String)] = []
+        for it in items where !it.isSeparator {
+            let key = parent + "/" + it.title
+            out.append((it, depth, key))
+            if let sub = it.submenuItems, !sub.isEmpty, expanded.contains(key) {
+                out += flatten(sub, expanded: expanded, depth: depth + 1, parent: key)
+            }
+        }
+        return out
+    }
+
+    /// Shut down and, 4 to its right, the 22-wide arrow that only opens the options (7-Start.png).
+    static func shutDownRects(button: NSRect) -> (button: NSRect, arrow: NSRect) {
+        (button, NSRect(x: button.maxX + 4, y: button.minY, width: 22, height: button.height))
+    }
+}
+
 private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
     private let data: StartMenuPanel.XPMenuData
     var onDismiss: (() -> Void)?
@@ -1068,68 +1105,146 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
     private let leftColW: CGFloat = 244
     private let topPad: CGFloat = 12
     private let progH: CGFloat = 38
+    /// All Programs and search results: Windows 7's small rows with 16 icons.
+    private let compactH: CGFloat = 24
+    private let sepH: CGFloat = 9
+    private let arrowW: CGFloat = 22
     private let placeH: CGFloat = 26
     private let avatarSize: CGFloat = 48
     private let nameH: CGFloat = 18
     private let searchH: CGFloat = 32
     private let allProgH: CGFloat = 30
-    private let shutH: CGFloat = 30
+    private let shutH: CGFloat = 28
     private var radius: CGFloat { Self.radiusConst }
     private var overhang: CGFloat { Self.overhangConst }   // account picture sticks out above the top edge
     private let frameGutter: CGFloat = 8                    // dark glass border around the inset white panel
     private var rightColW: CGFloat { menuWidth - leftColW }
 
-    private enum Hover: Equatable { case left(Int), right(Int), allPrograms, search, shutDown }
+    fileprivate enum Hover: Equatable { case left(Int), arrow(Int), right(Int), jump(Int), allPrograms, search, shutDown, shutDownArrow }
     private var hovered: Hover?
     private var tracking: NSTrackingArea?
 
-    init(data: StartMenuPanel.XPMenuData) { self.data = data; super.init(frame: .zero); wantsLayer = true }
+    private struct Row {
+        var item: StartMenuPanel.MenuItem
+        var depth = 0
+        var key = ""
+        var header = false
+        var selectable: Bool { !item.isSeparator && !header }
+    }
+
+    /// The recent documents of each program in the left column, read once when the menu opens:
+    /// those with some get the arrow that shows them in the right column.
+    private let jumpDocs: [Int: [(title: String, path: String)]]
+    /// The left row whose documents the right column shows.
+    private var jumpFor: Int? { didSet { if jumpFor != oldValue { needsDisplay = true } } }
+
+    init(data: StartMenuPanel.XPMenuData) {
+        self.data = data
+        var docs: [Int: [(title: String, path: String)]] = [:]
+        for (i, it) in data.leftItems.enumerated() {
+            if let bid = it.bundleID {
+                let d = JumpList.recentDocuments(bundleID: bid)
+                if !d.isEmpty { docs[i] = d }
+            }
+        }
+        jumpDocs = docs
+        super.init(frame: .zero)
+        wantsLayer = true
+    }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
+    deinit {
+        mdQuery?.stop()
+        if let mdObserver { NotificationCenter.default.removeObserver(mdObserver) }
+    }
+
     /// Windows 7 has no All Programs flyout. Clicking the row swaps the left pane for the
-    /// program list in place and turns the row into "Back" — the pane navigates, it does not
-    /// spawn a second menu. (Windows XP was the one with the cascading third column.)
+    /// program list in place and turns the row into "Back"; the list scrolls inside the pane
+    /// and its folders open where they are.
     private var showingAllPrograms = false
+    private var expanded: Set<String> = []
+    /// The first row shown of a list longer than the pane.
+    private var scroll = 0
 
     /// What has been typed into the search box; the left pane shows what matches it.
     private(set) var query = ""
     private var results: [StartMenuPanel.MenuItem] = []
+    private var docResults: [StartMenuPanel.MenuItem] = []
+    private var mdQuery: NSMetadataQuery?
+    private var mdObserver: NSObjectProtocol?
+    private var searching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
+    private var compact: Bool { showingAllPrograms || searching }
 
     func type(_ text: String) { setQuery(query + text) }
     func deleteBackward() { if !query.isEmpty { setQuery(String(query.dropLast())) } }
 
     private func setQuery(_ q: String) {
         query = q
-        results = q.trimmingCharacters(in: .whitespaces).isEmpty ? [] : StartMenuSearch.results(for: q, limit: maxProgramRows)
+        scroll = 0
+        jumpFor = nil
+        let t = q.trimmingCharacters(in: .whitespaces)
+        results = t.isEmpty ? [] : StartMenuSearch.results(for: q, limit: 30)
+        searchDocuments(t)
         // Return opens the first match, as on Windows 7.
-        hovered = results.first?.action == nil ? nil : .left(0)
+        hovered = rows.firstIndex { $0.selectable && $0.item.action != nil }.map { .left($0) }
         needsDisplay = true
     }
 
-    private var programs: [StartMenuPanel.MenuItem] {
-        if !query.trimmingCharacters(in: .whitespaces).isEmpty { return results }
-        let source = showingAllPrograms ? (data.allProgramsItems ?? []) : data.leftItems
-        let list = source.filter { !$0.isSeparator }
-        // The real pane scrolls; this one cannot, so it shows what fits and offers the rest
-        // through the last row rather than drawing past its own edge.
-        guard showingAllPrograms, list.count > maxProgramRows else { return list }
-        var capped = Array(list.prefix(maxProgramRows - 1))
-        capped.append(StartMenuPanel.MenuItem(title: "More Programs…", action: {
-            NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications"))
-        }))
-        return capped
+    /// Documents whose name holds the query, from Spotlight, in their own group under the programs.
+    private func searchDocuments(_ q: String) {
+        mdQuery?.stop()
+        if let mdObserver { NotificationCenter.default.removeObserver(mdObserver) }
+        mdQuery = nil; mdObserver = nil
+        docResults = []
+        guard q.count >= 2 else { return }
+        let mq = NSMetadataQuery()
+        mq.predicate = NSPredicate(format: "%K CONTAINS[cd] %@ AND %K != %@", NSMetadataItemDisplayNameKey, q,
+                                   NSMetadataItemContentTypeKey, "com.apple.application-bundle")
+        mq.searchScopes = [NSMetadataQueryUserHomeScope]
+        mdObserver = NotificationCenter.default.addObserver(forName: .NSMetadataQueryDidFinishGathering, object: mq, queue: .main) { [weak self, weak mq] _ in
+            guard let self, let mq, mq === self.mdQuery else { return }
+            mq.disableUpdates()
+            let paths = (0..<min(mq.resultCount, 6)).compactMap { (mq.result(at: $0) as? NSMetadataItem)?.value(forAttribute: NSMetadataItemPathKey) as? String }
+            mq.stop()
+            self.docResults = paths.map { path in
+                let icon = NSWorkspace.shared.icon(forFile: path)
+                return StartMenuPanel.MenuItem(title: FileManager.default.displayName(atPath: path), icon: icon,
+                                               action: { NSWorkspace.shared.open(URL(fileURLWithPath: path)) })
+            }
+            self.needsDisplay = true
+        }
+        mdQuery = mq
+        mq.start()
     }
 
-    /// How many rows the left pane holds without growing: the pane keeps the height it was
-    /// opened with, exactly like the real one.
-    private var maxProgramRows: Int {
-        max(4, data.leftItems.filter { !$0.isSeparator }.count)
+    private var rows: [Row] {
+        if searching {
+            var out = results.map { Row(item: $0) }
+            if !docResults.isEmpty {
+                out.insert(Row(item: .init(title: "Programs"), header: true), at: 0)
+                out.append(Row(item: .init(title: "Documents"), header: true))
+                out += docResults.map { Row(item: $0) }
+            }
+            return out
+        }
+        if showingAllPrograms {
+            return Win7StartMenu.flatten(data.allProgramsItems ?? [], expanded: expanded).map { Row(item: $0.item, depth: $0.depth, key: $0.key) }
+        }
+        return data.leftItems.map { Row(item: $0) }
     }
+
+    private func height(of r: Row) -> CGFloat { r.item.isSeparator ? sepH : compact ? compactH : progH }
+
+    /// The pane keeps the height it opened with, like the real one: the start list's.
+    private var listHeight: CGFloat {
+        max(4 * progH, data.leftItems.map { $0.isSeparator ? sepH : progH }.reduce(0, +))
+    }
+    private var visibleCount: Int { max(1, Int(listHeight / compactH)) }
 
     private var places: [StartMenuPanel.MenuItem] { data.rightItems.filter { !$0.isSeparator } }
 
     private var bodyHeight: CGFloat {
-        let left = topPad + CGFloat(programs.count) * progH + 8 + 1 + allProgH + 8 + searchH + 10
+        let left = topPad + listHeight + 8 + 1 + allProgH + 8 + searchH + 10
         let right = topPad + avatarSize * 0.55 + 6 + nameH + 10 + CGFloat(places.count) * placeH + 12 + shutH + 10
         return ceil(max(left, right))
     }
@@ -1151,11 +1266,13 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
     }
 
     private struct Layout {
-        var body = NSRect.zero, white = NSRect.zero
-        var programs: [NSRect] = []
+        var body = NSRect.zero, white = NSRect.zero, list = NSRect.zero
+        var rows: [(index: Int, rect: NSRect)] = []
         var places: [NSRect] = []
+        var jump = NSRect.zero
+        var jumpRows: [NSRect] = []
         var avatar = NSRect.zero, name = NSRect.zero
-        var allPrograms = NSRect.zero, search = NSRect.zero, shutDown = NSRect.zero
+        var allPrograms = NSRect.zero, search = NSRect.zero, shutDown = NSRect.zero, shutDownArrow = NSRect.zero
     }
     private func computeRects() -> Layout {
         var L = Layout()
@@ -1166,10 +1283,17 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
         let white = NSRect(x: body.minX + frameGutter, y: body.minY + frameGutter,
                            width: leftColW - frameGutter, height: body.height - frameGutter * 2)
         L.white = white
-        var y = white.maxY - 6
-        for _ in programs { L.programs.append(NSRect(x: white.minX, y: y - progH, width: white.width, height: progH)); y -= progH }
         L.search = NSRect(x: white.minX + 8, y: white.minY + 8, width: white.width - 16, height: searchH)
         L.allPrograms = NSRect(x: white.minX, y: L.search.maxY + 8, width: white.width, height: allProgH)
+        L.list = NSRect(x: white.minX, y: L.allPrograms.maxY + 1, width: white.width, height: white.maxY - 6 - L.allPrograms.maxY - 1)
+        let all = rows
+        let range = compact ? scroll..<min(all.count, scroll + visibleCount) : 0..<all.count
+        var y = white.maxY - 6
+        for i in range {
+            let h = height(of: all[i])
+            L.rows.append((i, NSRect(x: white.minX, y: y - h, width: white.width, height: h)))
+            y -= h
+        }
         // Avatar centered over the right (dark) column, centered on the body's top edge (~40% above).
         let avX = body.minX + leftColW + (rightColW - avatarSize) / 2
         let avY = body.maxY - avatarSize * 0.6
@@ -1177,8 +1301,19 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
         L.name = NSRect(x: body.minX + leftColW, y: avY - nameH - 2, width: rightColW, height: nameH)
         var ry = L.name.minY - 10
         for _ in places { L.places.append(NSRect(x: body.minX + leftColW, y: ry - placeH, width: rightColW, height: placeH)); ry -= placeH }
-        L.shutDown = NSRect(x: body.minX + leftColW + 12, y: body.minY + 8,
-                            width: RetroFrameTheme.isVista ? 62 : rightColW - 24, height: shutH)   // Vista: power button + arrow
+        let vista = RetroFrameTheme.isVista
+        let font = font(12, false)
+        let buttonW = vista ? 38 : max(80, ("Shut down" as NSString).size(withAttributes: [.font: font]).width + 22)
+        let sd = Win7StartMenu.shutDownRects(button: NSRect(x: body.minX + leftColW + 12, y: body.minY + 8, width: buttonW, height: shutH))
+        L.shutDown = sd.button
+        L.shutDownArrow = vista ? NSRect(x: sd.button.maxX + 4, y: sd.button.minY, width: 20, height: shutH) : sd.arrow
+        // A program's documents take the right column's place, from under the picture to above Shut down.
+        L.jump = NSRect(x: body.minX + leftColW + 4, y: L.shutDown.maxY + 8,
+                        width: rightColW - 4 - frameGutter, height: white.maxY - 4 - (L.shutDown.maxY + 8))
+        var jy = L.jump.maxY - 30
+        for _ in jumpDocs[jumpFor ?? -1] ?? [] where jy - compactH >= L.jump.minY {
+            L.jumpRows.append(NSRect(x: L.jump.minX, y: jy - compactH, width: L.jump.width, height: compactH)); jy -= compactH
+        }
         return L
     }
 
@@ -1190,16 +1325,41 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
     }
     override func mouseMoved(with event: NSEvent) {
         let h = sectionAt(convert(event.locationInWindow, from: nil))
+        // On the arrow the program's documents come; on another program they go.
+        if case .arrow(let i)? = h { jumpFor = i }
+        if case .left(let i)? = h, jumpFor != nil, i != jumpFor { jumpFor = nil }
         if h != hovered { hovered = h; needsDisplay = true }
     }
     override func mouseExited(with event: NSEvent) { hovered = nil; needsDisplay = true }
 
+    override func scrollWheel(with event: NSEvent) {
+        guard compact else { return }
+        let lines = event.hasPreciseScrollingDeltas ? event.scrollingDeltaY / compactH : event.scrollingDeltaY
+        guard abs(lines) >= 0.5 else { return }
+        scrollTo(scroll - Int(lines.rounded()))
+    }
+
+    private func scrollTo(_ first: Int) {
+        let maxFirst = max(0, rows.count - visibleCount)
+        let s = min(max(0, first), maxFirst)
+        if s != scroll { scroll = s; needsDisplay = true }
+    }
+
     private func sectionAt(_ p: NSPoint) -> Hover? {
         let L = computeRects()
-        for (i, r) in L.programs.enumerated() where r.contains(p) { return .left(i) }
-        for (i, r) in L.places.enumerated() where r.contains(p) { return .right(i) }
+        for (i, r) in L.rows where r.contains(p) {
+            guard rows[i].selectable else { return nil }
+            if !compact, jumpDocs[i] != nil, p.x >= r.maxX - arrowW - 2 { return .arrow(i) }
+            return .left(i)
+        }
+        if jumpFor != nil {
+            for (i, r) in L.jumpRows.enumerated() where r.contains(p) { return .jump(i) }
+        } else {
+            for (i, r) in L.places.enumerated() where r.contains(p) { return .right(i) }
+        }
         if L.allPrograms.contains(p) { return .allPrograms }
         if L.search.contains(p) { return .search }
+        if L.shutDownArrow.contains(p) { return .shutDownArrow }
         if L.shutDown.contains(p) { return .shutDown }
         return nil
     }
@@ -1221,12 +1381,23 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
         func add(_ label: String, _ rect: NSRect, _ h: Hover) {
             parts.append(AccessibleHotspot.make(in: self, label: label, rect: rect, role: .menuItem) { [weak self] in self?.choose(h) })
         }
-        for (i, r) in L.programs.enumerated() { add(programs[i].title, r, .left(i)) }
-        for (i, r) in L.places.enumerated() { add(places[i].title, r, .right(i)) }
+        let all = rows
+        for (i, r) in L.rows where all[i].selectable {
+            add(all[i].item.title, r, .left(i))
+            if !compact, jumpDocs[i] != nil {
+                add("\(all[i].item.title) recent items", NSRect(x: r.maxX - arrowW, y: r.minY, width: arrowW, height: r.height), .arrow(i))
+            }
+        }
+        if let j = jumpFor, let docs = jumpDocs[j] {
+            for (i, r) in L.jumpRows.enumerated() { add(docs[i].title, r, .jump(i)) }
+        } else {
+            for (i, r) in L.places.enumerated() { add(places[i].title, r, .right(i)) }
+        }
         add(showingAllPrograms ? "Back" : "All Programs", L.allPrograms, .allPrograms)
         add(query.isEmpty ? (RetroFrameTheme.isVista ? "Start Search" : "Search programs and files") : "Search: \(query), clear",
             L.search, .search)
         add("Shut down", L.shutDown, .shutDown)
+        add("Shut down options", L.shutDownArrow, .shutDownArrow)
         axParts = parts
         return parts
     }
@@ -1234,13 +1405,34 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
     private func choose(_ h: Hover) {
         switch h {
         case .left(let i):
-            guard let action = programs[i].action else { return }   // "No items match your search."
+            let row = rows[i]
+            guard row.selectable else { return }
+            // A folder of All Programs opens and closes where it is.
+            if let sub = row.item.submenuItems, !sub.isEmpty {
+                if expanded.contains(row.key) { expanded.remove(row.key) } else { expanded.insert(row.key) }
+                scrollTo(scroll)
+                needsDisplay = true
+                return
+            }
+            guard let action = row.item.action, row.item.isEnabled else { return }   // "No items match your search."
             action(); onDismiss?()
+        case .arrow(let i):
+            jumpFor = jumpFor == i ? nil : i
+        case .jump(let i):
+            guard let j = jumpFor, let docs = jumpDocs[j], i < docs.count else { return }
+            let url = URL(fileURLWithPath: docs[i].path)
+            if let bid = data.leftItems[j].bundleID, let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bid) {
+                NSWorkspace.shared.open([url], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
+            } else {
+                NSWorkspace.shared.open(url)
+            }
+            onDismiss?()
         case .right(let i): places[i].action?(); onDismiss?()
         case .allPrograms:
             // Navigate in place; never dismiss — Back has to stay reachable.
             if let items = data.allProgramsItems, !items.isEmpty {
                 showingAllPrograms.toggle()
+                expanded = []; scroll = 0; jumpFor = nil
                 hovered = nil
                 needsDisplay = true
             } else {
@@ -1250,11 +1442,17 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
             // The box's × clears it; the empty box takes what is typed, so a click only says so.
             if !query.isEmpty { setQuery("") }
         case .shutDown: data.shutDownAction?(); onDismiss?()
+        case .shutDownArrow:
+            // Only the options open here; none of them runs before it is chosen.
+            if submenuPanel != nil { dismissSubmenu(); return }
+            let r = computeRects().shutDownArrow
+            submenuPanel = makeProgramsFlyout(items: data.shutDownOptions ?? [], style: .xp, bottomLeft: NSPoint(x: r.maxX, y: r.minY),
+                                              in: self, onDismiss: { [weak self] in self?.onDismiss?() })
         }
     }
     override func rightMouseDown(with event: NSEvent) {
         let p = convert(event.locationInWindow, from: nil)
-        guard case let .left(i)? = sectionAt(p), let bid = programs[i].bundleID else { return }
+        guard case let .left(i)? = sectionAt(p), let bid = rows[i].item.bundleID else { return }
         CustomIconPicker.present(for: bid, in: self, at: p) { [weak self] in self?.onDismiss?() }
     }
 
@@ -1272,12 +1470,22 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
     private func text(_ s: String, _ p: NSPoint, _ f: NSFont, _ c: NSColor) {
         (s as NSString).draw(at: p, withAttributes: [.font: f, .foregroundColor: c])
     }
+    private func text(_ s: String, in r: NSRect, _ f: NSFont, _ c: NSColor) {
+        let para = NSMutableParagraphStyle(); para.lineBreakMode = .byTruncatingTail
+        (s as NSString).draw(in: r, withAttributes: [.font: f, .foregroundColor: c, .paragraphStyle: para])
+    }
 
     override func draw(_ dirtyRect: NSRect) {
         let L = computeRects()
         let body = L.body, white = L.white
         func rr(_ r: NSRect, _ rad: CGFloat) -> NSBezierPath { NSBezierPath(roundedRect: r, xRadius: rad, yRadius: rad) }
         let darkText = NSColor(white: 0.1, alpha: 1)
+        let hoverFill = NSColor(srgbRed: 0.82, green: 0.90, blue: 0.99, alpha: 1)
+        let hoverEdge = NSColor(srgbRed: 0.55, green: 0.75, blue: 0.95, alpha: 1)
+        func highlight(_ r: NSRect) {
+            hoverFill.setFill(); rr(r, 3).fill()
+            hoverEdge.setStroke(); let hp = rr(r, 3); hp.lineWidth = 1; hp.stroke()
+        }
 
         // Outer glow, then clip to the menu body (the top overhang strip stays clear for the avatar).
         NSColor(white: 1, alpha: 0.35).setStroke()
@@ -1291,19 +1499,55 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
         // Inset white program panel (glass gutter shows around its left/top/bottom).
         NSColor.white.setFill(); rr(white, 3).fill()
 
-        // Left: programs
-        for (i, r) in L.programs.enumerated() {
-            if hovered == .left(i) {
-                NSColor(srgbRed: 0.82, green: 0.90, blue: 0.99, alpha: 1).setFill(); rr(r.insetBy(dx: 2, dy: 1), 3).fill()
-                NSColor(srgbRed: 0.55, green: 0.75, blue: 0.95, alpha: 1).setStroke(); let hp = rr(r.insetBy(dx: 2, dy: 1), 3); hp.lineWidth = 1; hp.stroke()
+        // Left: the start list (pins, a line, recent programs), All Programs or the search results.
+        let all = rows
+        for (i, r) in L.rows {
+            let row = all[i]
+            if row.item.isSeparator {
+                NSColor(white: 0.85, alpha: 1).setFill()
+                NSRect(x: r.minX + 6, y: r.midY, width: r.width - 12, height: 1).fill()
+                continue
             }
-            let it = programs[i]
-            if let icon = it.icon { icon.draw(in: NSRect(x: r.minX + 8, y: r.midY - 13, width: 26, height: 26)) }
-            text(it.title, NSPoint(x: r.minX + 42, y: r.midY - 7), font(12, it.isBold), darkText)
+            if row.header {
+                let f = font(12, true)
+                text(row.item.title, NSPoint(x: r.minX + 10, y: r.midY - 8), f, NSColor(srgbRed: 0.12, green: 0.22, blue: 0.36, alpha: 1))
+                let w = (row.item.title as NSString).size(withAttributes: [.font: f]).width
+                NSColor(white: 0.85, alpha: 1).setFill()
+                NSRect(x: r.minX + 18 + w, y: r.midY, width: max(0, r.width - 26 - w), height: 1).fill()
+                continue
+            }
+            let hasArrow = !compact && jumpDocs[i] != nil
+            if hovered == .left(i) || jumpFor == i { highlight(r.insetBy(dx: 2, dy: 1)) }
+            if hasArrow {
+                // The arrow's own box: lit under the pointer and while its documents are shown.
+                let a = NSRect(x: r.maxX - arrowW - 2, y: r.minY + 1, width: arrowW, height: r.height - 2)
+                if hovered == .arrow(i) || jumpFor == i { highlight(a.insetBy(dx: 1, dy: 1)) }
+                let t = NSBezierPath()
+                t.move(to: NSPoint(x: a.midX - 2, y: a.midY - 4)); t.line(to: NSPoint(x: a.midX + 2, y: a.midY))
+                t.line(to: NSPoint(x: a.midX - 2, y: a.midY + 4)); t.close()
+                NSColor(white: 0.3, alpha: 1).setFill(); t.fill()
+            }
+            let indent = CGFloat(row.depth) * 16
+            let iconSide: CGFloat = compact ? 16 : 26
+            let iconX = r.minX + (compact ? 8 : 8) + indent
+            if let icon = row.item.icon { icon.draw(in: NSRect(x: iconX, y: r.midY - iconSide / 2, width: iconSide, height: iconSide)) }
+            let tx = iconX + iconSide + (compact ? 8 : 8)
+            let color = row.item.isEnabled ? darkText : NSColor(white: 0.55, alpha: 1)
+            text(row.item.title, in: NSRect(x: tx, y: r.midY - 8, width: r.maxX - tx - (hasArrow ? arrowW + 4 : 8), height: 17),
+                 font(12, row.item.isBold), color)
+        }
+        // A list longer than the pane: Windows 7's thin scroll bar along its right edge.
+        if compact, all.count > visibleCount {
+            let track = NSRect(x: L.list.maxX - 7, y: L.list.minY + 2, width: 5, height: L.list.height - 4)
+            NSColor(white: 0.93, alpha: 1).setFill(); rr(track, 2.5).fill()
+            let frac = CGFloat(visibleCount) / CGFloat(all.count)
+            let thumbH = max(16, track.height * frac)
+            let top = track.maxY - (track.height - thumbH) * CGFloat(scroll) / CGFloat(max(1, all.count - visibleCount))
+            NSColor(white: 0.66, alpha: 1).setFill(); rr(NSRect(x: track.minX, y: top - thumbH, width: track.width, height: thumbH), 2.5).fill()
         }
         // All Programs + separator
         NSColor(white: 0.82, alpha: 1).setFill(); NSRect(x: white.minX + 6, y: L.allPrograms.maxY, width: white.width - 12, height: 1).fill()
-        if hovered == .allPrograms { NSColor(srgbRed: 0.82, green: 0.90, blue: 0.99, alpha: 1).setFill(); rr(L.allPrograms.insetBy(dx: 2, dy: 1), 3).fill() }
+        if hovered == .allPrograms { hoverFill.setFill(); rr(L.allPrograms.insetBy(dx: 2, dy: 1), 3).fill() }
         // The triangle points into the list on the way in and back out on the way home, and the
         // label changes with it: in Windows 7 this row IS the navigation.
         let ar = NSBezierPath()
@@ -1343,51 +1587,67 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
             NSColor(white: 0.35, alpha: 1).setStroke(); x.stroke()
         }
 
-        // Right: user name + places (text only, white; hover = translucent white pill)
-        let nm = data.userName
-        let nmW = (nm as NSString).size(withAttributes: [.font: font(13, false)]).width
-        text(nm, NSPoint(x: body.minX + leftColW + (rightColW - nmW) / 2, y: L.name.minY), font(13, false), .white)
-        for (i, r) in L.places.enumerated() {
-            if hovered == .right(i) {
-                NSColor(white: 1, alpha: 0.16).setFill(); rr(r.insetBy(dx: 6, dy: 1), 3).fill()
-                NSColor(white: 1, alpha: 0.30).setStroke(); let hp = rr(r.insetBy(dx: 6, dy: 1), 3); hp.lineWidth = 1; hp.stroke()
+        if let j = jumpFor, let docs = jumpDocs[j] {
+            // A program's recent documents where the places were: a light panel, "Recent" over them.
+            NSColor(white: 0.97, alpha: 1).setFill(); rr(L.jump, 3).fill()
+            let f = font(12, true)
+            text("Recent", NSPoint(x: L.jump.minX + 10, y: L.jump.maxY - 22), f, NSColor(srgbRed: 0.12, green: 0.22, blue: 0.36, alpha: 1))
+            let w = ("Recent" as NSString).size(withAttributes: [.font: f]).width
+            NSColor(white: 0.82, alpha: 1).setFill()
+            NSRect(x: L.jump.minX + 18 + w, y: L.jump.maxY - 14, width: max(0, L.jump.width - 26 - w), height: 1).fill()
+            for (i, r) in L.jumpRows.enumerated() {
+                if hovered == .jump(i) { highlight(r.insetBy(dx: 3, dy: 1)) }
+                NSWorkspace.shared.icon(forFile: docs[i].path).draw(in: NSRect(x: r.minX + 8, y: r.midY - 8, width: 16, height: 16))
+                text(docs[i].title, in: NSRect(x: r.minX + 30, y: r.midY - 8, width: r.width - 38, height: 17), font(12, false), darkText)
             }
-            text(places[i].title, NSPoint(x: r.minX + 16, y: r.midY - 8), font(12, places[i].isBold), .white)
-            if i < places.count - 1 { NSColor(white: 1, alpha: 0.08).setFill(); NSRect(x: r.minX + 12, y: r.minY, width: rightColW - 24, height: 1).fill() }
+        } else {
+            // Right: user name + places (text only, white; hover = translucent white pill)
+            let nm = data.userName
+            let nmW = (nm as NSString).size(withAttributes: [.font: font(13, false)]).width
+            text(nm, NSPoint(x: body.minX + leftColW + (rightColW - nmW) / 2, y: L.name.minY), font(13, false), .white)
+            for (i, r) in L.places.enumerated() {
+                if hovered == .right(i) {
+                    NSColor(white: 1, alpha: 0.16).setFill(); rr(r.insetBy(dx: 6, dy: 1), 3).fill()
+                    NSColor(white: 1, alpha: 0.30).setStroke(); let hp = rr(r.insetBy(dx: 6, dy: 1), 3); hp.lineWidth = 1; hp.stroke()
+                }
+                text(places[i].title, NSPoint(x: r.minX + 16, y: r.midY - 8), font(12, places[i].isBold), .white)
+                if i < places.count - 1 { NSColor(white: 1, alpha: 0.08).setFill(); NSRect(x: r.minX + 12, y: r.minY, width: rightColW - 24, height: 1).fill() }
+            }
         }
 
-        // Shut down split-button; Vista has a round-cornered orange power button and an arrow instead.
+        // Shut down and its arrow, two buttons; Vista has a round-cornered orange power button and an arrow instead.
         // ponytail: Vista's lock button is left out — macOS has no public "lock now" call.
-        let sd = L.shutDown
+        let sd = L.shutDown, ab = L.shutDownArrow
+        let arrowLit = hovered == .shutDownArrow || submenuPanel != nil
         if RetroFrameTheme.isVista {
-            let pb = NSRect(x: sd.minX, y: sd.minY, width: 38, height: sd.height)
             let lit = hovered == .shutDown
             NSGradient(colors: [NSColor(srgbRed: lit ? 1 : 0.96, green: lit ? 0.62 : 0.52, blue: 0.22, alpha: 1),
-                                NSColor(srgbRed: 0.78, green: 0.27, blue: 0.05, alpha: 1)])!.draw(in: rr(pb, 3), angle: -90)
-            NSColor(white: 0, alpha: 0.6).setStroke(); let pp = rr(pb, 3); pp.lineWidth = 1; pp.stroke()
+                                NSColor(srgbRed: 0.78, green: 0.27, blue: 0.05, alpha: 1)])!.draw(in: rr(sd, 3), angle: -90)
+            NSColor(white: 0, alpha: 0.6).setStroke(); let pp = rr(sd, 3); pp.lineWidth = 1; pp.stroke()
             if let g = NSImage(systemSymbolName: "power", accessibilityDescription: nil)?
                 .withSymbolConfiguration(.init(pointSize: 12, weight: .bold)) {
                 let t = NSImage(size: g.size, flipped: false) { r in
                     g.draw(in: r); NSColor.white.set(); r.fill(using: .sourceAtop); return true }
-                t.draw(in: NSRect(x: pb.midX - g.size.width / 2, y: pb.midY - g.size.height / 2, width: g.size.width, height: g.size.height))
+                t.draw(in: NSRect(x: sd.midX - g.size.width / 2, y: sd.midY - g.size.height / 2, width: g.size.width, height: g.size.height))
             }
-            let ab = NSRect(x: pb.maxX + 4, y: sd.minY, width: 20, height: sd.height)
-            NSColor(white: 1, alpha: 0.12).setFill(); rr(ab, 3).fill()
-            let a = NSBezierPath()
-            a.move(to: NSPoint(x: ab.midX - 3, y: ab.midY - 4)); a.line(to: NSPoint(x: ab.midX + 2, y: ab.midY))
-            a.line(to: NSPoint(x: ab.midX - 3, y: ab.midY + 4)); a.close()
-            NSColor.white.setFill(); a.fill()
+            NSColor(white: 1, alpha: arrowLit ? 0.28 : 0.12).setFill(); rr(ab, 3).fill()
         } else {
-            NSGradient(colors: [NSColor(white: hovered == .shutDown ? 0.82 : 0.74, alpha: 1), NSColor(white: 0.54, alpha: 1)])!.draw(in: rr(sd, 3), angle: 90)
-            NSColor(white: 0.32, alpha: 1).setStroke(); let sdp = rr(sd, 3); sdp.lineWidth = 1; sdp.stroke()
-            text("Shut down", NSPoint(x: sd.minX + 10, y: sd.midY - 8), font(12, false), darkText)
-            NSColor(white: 0.35, alpha: 1).setFill(); NSRect(x: sd.maxX - 20, y: sd.minY + 3, width: 1, height: sd.height - 6).fill()
-            let sar = NSBezierPath()
-            sar.move(to: NSPoint(x: sd.maxX - 14, y: sd.midY - 3))
-            sar.line(to: NSPoint(x: sd.maxX - 9, y: sd.midY))
-            sar.line(to: NSPoint(x: sd.maxX - 14, y: sd.midY + 3)); sar.close()
-            NSColor(white: 0.2, alpha: 1).setFill(); sar.fill()
+            func glassButton(_ r: NSRect, lit: Bool) {
+                NSGradient(colors: [NSColor(white: 1, alpha: lit ? 0.34 : 0.2), NSColor(white: 1, alpha: lit ? 0.16 : 0.06)])!.draw(in: rr(r, 3), angle: -90)
+                NSColor(white: 0, alpha: 0.55).setStroke(); let p = rr(r.insetBy(dx: 0.5, dy: 0.5), 3); p.lineWidth = 1; p.stroke()
+                NSColor(white: 1, alpha: 0.25).setStroke(); let q = rr(r.insetBy(dx: 1.5, dy: 1.5), 2); q.lineWidth = 1; q.stroke()
+            }
+            glassButton(sd, lit: hovered == .shutDown)
+            glassButton(ab, lit: arrowLit)
+            let f = font(12, false)
+            let w = ("Shut down" as NSString).size(withAttributes: [.font: f]).width
+            text("Shut down", NSPoint(x: sd.midX - w / 2, y: sd.midY - 8), f, .white)
         }
+        let sar = NSBezierPath()
+        sar.move(to: NSPoint(x: ab.midX - 2, y: ab.midY - 4))
+        sar.line(to: NSPoint(x: ab.midX + 2, y: ab.midY))
+        sar.line(to: NSPoint(x: ab.midX - 2, y: ab.midY + 4)); sar.close()
+        NSColor.white.setFill(); sar.fill()
 
         NSGraphicsContext.current?.restoreGraphicsState()
 
@@ -1406,6 +1666,43 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
         }
         NSGraphicsContext.current?.restoreGraphicsState()
         NSColor.white.setStroke(); avPath.lineWidth = 1.5; avPath.stroke()
+    }
+
+    // MARK: Keyboard (`MenuKeyNavigator`)
+
+    /// Top to bottom: the list (each program with documents followed by its arrow), All Programs,
+    /// the search box, the places or the shown documents, Shut down and its arrow.
+    fileprivate var keySections: [(Hover, String)] {
+        var out: [(Hover, String)] = []
+        for (i, r) in rows.enumerated() where r.selectable {
+            out.append((.left(i), r.item.title))
+            if !compact, jumpDocs[i] != nil { out.append((.arrow(i), "\(r.item.title) recent items")) }
+        }
+        out += [(.allPrograms, showingAllPrograms ? "Back" : "All Programs"),
+                (.search, RetroFrameTheme.isVista ? "Start Search" : "Search programs and files")]
+        if let j = jumpFor, let docs = jumpDocs[j] {
+            out += computeRects().jumpRows.indices.map { (.jump($0), docs[$0].title) }
+        } else {
+            out += places.indices.map { (.right($0), places[$0].title) }
+        }
+        out += [(.shutDown, "Shut down"), (.shutDownArrow, "Shut down options")]
+        return out
+    }
+    fileprivate func keyHighlight(_ h: Hover) {
+        dismissSubmenu()
+        if case .left(let i) = h, compact {
+            if i < scroll { scrollTo(i) } else if i >= scroll + visibleCount { scrollTo(i - visibleCount + 1) }
+        }
+        if case .left(let i) = h, jumpFor != nil, i != jumpFor { jumpFor = nil }
+        hovered = h; needsDisplay = true
+    }
+    fileprivate var currentHover: Hover? { hovered }
+    fileprivate func keyChoose(_ h: Hover) {
+        choose(h)
+        // All Programs swaps the list in place: the keyboard carries on at its first entry.
+        if h == .allPrograms, data.allProgramsItems?.isEmpty == false, let first = rows.firstIndex(where: \.selectable) {
+            hovered = .left(first); needsDisplay = true
+        }
     }
 }
 
@@ -1993,7 +2290,7 @@ private final class SubmenuContentView: NSView {
 
     override func mouseDown(with event: NSEvent) {
         let local = convert(event.locationInWindow, from: nil)
-        guard let idx = itemIndex(at: local), !items[idx].isSeparator else { return }
+        guard let idx = itemIndex(at: local), !items[idx].isSeparator, items[idx].isEnabled else { return }
         if items[idx].submenuItems?.isEmpty == false { openSubmenu(idx); return }   // a folder opens, it does not close the menu
         items[idx].action?()
         onDismiss?()
@@ -2067,7 +2364,7 @@ private final class SubmenuContentView: NSView {
             }
             let r = NSRect(x: 2, y: y - itemHeight, width: bounds.width - 4, height: itemHeight)
             y -= itemHeight
-            if hoveredIndex == i {
+            if hoveredIndex == i && item.isEnabled {
                 selection.setFill()
                 NSBezierPath(rect: r).fill()
             }
@@ -2077,7 +2374,7 @@ private final class SubmenuContentView: NSView {
             }
             let attrs: [NSAttributedString.Key: Any] = [
                 .font: textFont,
-                .foregroundColor: hoveredIndex == i ? selectedText : NSColor.black]
+                .foregroundColor: !item.isEnabled ? NSColor(white: 0.55, alpha: 1) : hoveredIndex == i ? selectedText : NSColor.black]
             let size = (item.title as NSString).size(withAttributes: attrs)
             (item.title as NSString).draw(at: NSPoint(x: r.minX + 6 + iconSize + 8,
                                                      y: r.midY - size.height / 2),
@@ -2209,11 +2506,12 @@ extension SubmenuContentView: StartMenuPanel.SubmenuHost {}
 
 extension SubmenuContentView: KeyMenuLevel {
     var keyRows: [KeyMenuRow] {
-        items.map { KeyMenuRow(label: $0.title, selectable: !$0.isSeparator, submenu: $0.submenuItems?.isEmpty == false) }
+        items.map { KeyMenuRow(label: $0.title, selectable: !$0.isSeparator && $0.isEnabled, submenu: $0.submenuItems?.isEmpty == false) }
     }
     var keyHighlight: Int? { hoveredIndex }
     func setKeyHighlight(_ i: Int) { dismissSubmenu(); hoveredIndex = i; needsDisplay = true; scrollToVisible(rowRect(i)) }
     func activateKeyRow(_ i: Int) {
+        guard items[i].isEnabled else { return }
         if items[i].submenuItems?.isEmpty == false { openSubmenu(i); return }
         items[i].action?()
         onDismiss?()
@@ -2245,20 +2543,10 @@ extension XPStartMenuContentView: KeyMenuLevel {
 }
 
 extension Win7StartMenuContentView: KeyMenuLevel {
-    private var keySections: [(Hover, String)] {
-        programs.indices.map { (.left($0), programs[$0].title) } + places.indices.map { (.right($0), places[$0].title) }
-            + [(.allPrograms, showingAllPrograms ? "Back" : "All Programs"),
-               (.search, RetroFrameTheme.isVista ? "Start Search" : "Search programs and files"), (.shutDown, "Shut down")]
-    }
-    var keyRows: [KeyMenuRow] { keySections.map { KeyMenuRow(label: $0.1) } }
-    var keyHighlight: Int? { hovered.flatMap { h in keySections.firstIndex { $0.0 == h } } }
-    func setKeyHighlight(_ i: Int) { hovered = keySections[i].0; needsDisplay = true }
-    func activateKeyRow(_ i: Int) {
-        let h = keySections[i].0
-        choose(h)
-        // All Programs swaps the list in place: the keyboard carries on at its first entry.
-        if h == .allPrograms, data.allProgramsItems?.isEmpty == false, !programs.isEmpty { hovered = .left(0); needsDisplay = true }
-    }
+    var keyRows: [KeyMenuRow] { keySections.map { KeyMenuRow(label: $0.1, submenu: $0.0 == .shutDownArrow) } }
+    var keyHighlight: Int? { currentHover.flatMap { h in keySections.firstIndex { $0.0 == h } } }
+    func setKeyHighlight(_ i: Int) { keyHighlight(keySections[i].0) }
+    func activateKeyRow(_ i: Int) { keyChoose(keySections[i].0) }
 }
 
 extension NSWindow.Level {

@@ -344,6 +344,9 @@ struct DockThemeConfig: Codable {
         /// AmiDock's NotePad, Shell, MultiView, UnArc, Help), pinned while the theme is on and
         /// taken out with it (`AppManager.syncThemeApps`).
         var apps: [String]?
+        /// Windows 7: the Start menu's pins above its line; under it the programs used last.
+        /// Without it the Start menu lists the dock's pins.
+        var startMenuPins: [String]?
         /// AmiDock's sub-docks: one tile each that opens a column of its apps above itself.
         /// Their apps leave the main row.
         var subdocks: [Subdock]?

@@ -67,6 +67,7 @@
     "startMenuStyle": "xp",
     "taskbarStyle": "superbar",
     "apps": ["com.apple.Safari", "com.apple.finder", "com.apple.Music"],
+    "startMenuPins": ["com.apple.Safari"],
     "gradientTop": "#E8EFF4FF",
     "gradientBottom": "#B2C0CCFF",
     "startButtonImage": "startwin7.png"
