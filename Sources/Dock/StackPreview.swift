@@ -19,15 +19,16 @@ final class StackPreview {
     /// The pile for `folder`, or nil when it is empty (the dock then shows the folder itself).
     func icon(for folder: String, size: CGFloat) -> NSImage? {
         watch(folder)
-        let newest = Self.newestFiles(in: folder, limit: 3)
+        let newest = Self.newestFiles(in: folder, limit: 2)   // 10.6 piled the two newest
         guard !newest.isEmpty else { return nil }
         let pictures = newest.map { picture(for: $0, folder: folder, size: size) }
         return Self.pile(pictures, size: size)
     }
 
     /// Newest first, by the date each file was added to the folder (what Downloads sorts by).
+    /// Files only: 10.6's pile showed no folders (an app or other package counts as a file).
     static func newestFiles(in folder: String, limit: Int) -> [URL] {
-        let keys: [URLResourceKey] = [.addedToDirectoryDateKey, .creationDateKey]
+        let keys: [URLResourceKey] = [.addedToDirectoryDateKey, .creationDateKey, .isDirectoryKey, .isPackageKey]
         guard let items = try? FileManager.default.contentsOfDirectory(at: URL(fileURLWithPath: folder),
                                                                         includingPropertiesForKeys: keys,
                                                                         options: [.skipsHiddenFiles]) else { return [] }
@@ -35,26 +36,34 @@ final class StackPreview {
             let v = try? u.resourceValues(forKeys: Set(keys))
             return v?.addedToDirectoryDate ?? v?.creationDate ?? .distantPast
         }
-        return Array(items.map { ($0, added($0)) }.sorted { $0.1 > $1.1 }.prefix(limit).map(\.0))
+        let files = items.filter { u in
+            let v = try? u.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey])
+            return v?.isDirectory != true || v?.isPackage == true
+        }
+        return Array(files.map { ($0, added($0)) }.sorted { $0.1 > $1.1 }.prefix(limit).map(\.0))
     }
 
-    /// The pile, oldest at the back: each one a little turned, the newest straight on top.
+    /// The pile, oldest at the back, the newest in front.
     static func pile(_ pictures: [(image: NSImage, framed: Bool)], size: CGFloat) -> NSImage {
-        let tilts: [CGFloat] = [0, 5, -7]      // newest, second, third
-        let shifts: [CGPoint] = [.zero, CGPoint(x: 2, y: 2), CGPoint(x: -2, y: 3)]
+        // 10.6: the older one stands straight behind, a little smaller, peeking out above and to the right.
+        let tilts: [CGFloat] = [0, 0, 0]      // newest, second, third
+        let scales: [CGFloat] = [1, 0.94, 0.88]
+        let shifts: [CGPoint] = [CGPoint(x: 0, y: -1), CGPoint(x: 3, y: 2), CGPoint(x: 6, y: 4)]   // in 64ths, kept inside the tile
         return NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
             guard let ctx = NSGraphicsContext.current?.cgContext else { return false }
             for i in pictures.indices.reversed() {
                 let (img, framed) = pictures[i]
                 let box = rect.insetBy(dx: rect.width * 0.04, dy: rect.height * 0.06)   // as full as the icons beside it
-                let s = min(box.width / max(img.size.width, 1), box.height / max(img.size.height, 1))
+                let edge = max(2, size * 0.04)
+                // A framed picture keeps its white edge and the older one's step aside inside the tile.
+                let fit = framed ? box.insetBy(dx: edge + size * 3 / 64, dy: edge) : box
+                let s = min(fit.width / max(img.size.width, 1), fit.height / max(img.size.height, 1)) * scales[i]
                 let w = img.size.width * s, h = img.size.height * s
                 ctx.saveGState()
                 ctx.translateBy(x: rect.midX + shifts[i].x * size / 64, y: rect.midY + shifts[i].y * size / 64)
                 ctx.rotate(by: tilts[i] * .pi / 180)
                 let r = NSRect(x: -w / 2, y: -h / 2, width: w, height: h)
                 if framed {
-                    let edge = max(2, size * 0.04)
                     let frame = r.insetBy(dx: -edge, dy: -edge)
                     let shadow = NSShadow(); shadow.shadowBlurRadius = size * 0.04
                     shadow.shadowOffset = NSSize(width: 0, height: -size * 0.015); shadow.shadowColor = NSColor.black.withAlphaComponent(0.45)
@@ -91,11 +100,6 @@ final class StackPreview {
     /// A file's Quick Look preview when there is one (asked for once, in the background), its
     /// icon meanwhile and otherwise.
     private func picture(for url: URL, folder: String, size: CGFloat) -> (image: NSImage, framed: Bool) {
-        // A folder is the theme's folder: the system's is today's flat blue, and fell out of the pile.
-        if let v = try? url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey]), v.isDirectory == true, v.isPackage != true,
-           let art = ThemeManager.shared.activeTheme?.iconResource("folder.png").flatMap({ NSImage(contentsOf: $0) }) {
-            return (art, false)
-        }
         let mtime = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?.timeIntervalSince1970 ?? 0
         let key = "\(url.path)|\(mtime)" as NSString
         if let t = thumbs.object(forKey: key) { return (t, true) }
