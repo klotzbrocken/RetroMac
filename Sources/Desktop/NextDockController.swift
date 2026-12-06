@@ -31,7 +31,7 @@ final class NextDockController {
     private func show(theme: ThemeBundle) {
         let firstShow = (window == nil)
         if window == nil {
-            let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: NextDockView.width, height: 400),
+            let panel = TopEdgePanel(contentRect: NSRect(x: 0, y: 0, width: NextDockView.width, height: 400),
                                 styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
             panel.level = NSWindow.Level(rawValue: 5)   // NeXT app-icon tier
             panel.isOpaque = false
@@ -57,7 +57,7 @@ final class NextDockController {
 
     private func reposition() {
         guard let window = window, let screen = NSScreen.main else { return }
-        let f = screen.visibleFrame
+        let f = NextDockView.workspace(of: screen)
         // Full-height strip flush to the right edge.
         window.setFrame(NSRect(x: f.maxX - NextDockView.width, y: f.minY, width: NextDockView.width, height: f.height), display: true)
         view?.frame = NSRect(x: 0, y: 0, width: NextDockView.width, height: f.height)
@@ -70,6 +70,14 @@ final class NextDockController {
 
 final class NextDockView: NSView {
     static let width: CGFloat = 68
+
+    /// The screen NeXT's dock and Workspace menu stand in: up to the very top while RetroMac hides
+    /// the Mac menu bar. Under a notch `visibleFrame` keeps the bar's 37 pt even when it is hidden.
+    static func workspace(of screen: NSScreen) -> NSRect {
+        var f = screen.visibleFrame
+        if AppSettings.shared.hideMenuBar { f.size.height = screen.frame.maxY - f.minY }
+        return f
+    }
     private let tile: CGFloat = 64
     private let clockH: CGFloat = 96
 

@@ -32,7 +32,7 @@ final class NextMenuController {
 
     private func show() {
         if window == nil {
-            let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: NextMenuView.width, height: 220),
+            let panel = TopEdgePanel(contentRect: NSRect(x: 0, y: 0, width: NextMenuView.width, height: 220),
                                 styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
             panel.level = NSWindow.Level(rawValue: 4)   // NeXT main menu = window-tier 4 (above windows)
             panel.isOpaque = false
@@ -82,8 +82,8 @@ final class NextMenuController {
     private func reposition() {
         guard let window = window, let view = view, let screen = NSScreen.main else { return }
         let h = view.preferredHeight()
-        let f = screen.visibleFrame
-        // Parked top-left, snug under the menu bar area.
+        let f = NextDockView.workspace(of: screen)
+        // Parked top-left, at the top of the screen (snug under the Mac menu bar where it shows).
         window.setFrame(NSRect(x: f.minX, y: f.maxY - h, width: NextMenuView.width, height: h), display: true)
         view.frame = NSRect(x: 0, y: 0, width: NextMenuView.width, height: h)
         view.needsDisplay = true
