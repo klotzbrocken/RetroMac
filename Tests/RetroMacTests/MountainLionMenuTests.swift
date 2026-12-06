@@ -23,9 +23,13 @@ final class MountainLionMenuTests: XCTestCase {
 
     func testSnowLeopardsMenuIsTenSixsRowForRow() {
         let titles = AppleMenuController.shared.snowLeopardItems().map(\.title)
-        XCTAssertEqual(Array(titles.prefix(8)), ["About This Mac", "Software Update\u{2026}", "Mac OS X Software\u{2026}", "",
+        XCTAssertEqual(Array(titles.prefix(8)), ["About This Mac", "Software Update\u{2026}", "App Store\u{2026}", "",
                                                  "System Preferences\u{2026}", "Dock", "Location", ""])
-        XCTAssertTrue(titles.contains { $0.hasPrefix("Force Quit") })
+        // Lastenheft 39: the row says what it opens, the Force Quit window with ⌥⌘⎋, never an app's name.
+        let force = AppleMenuController.shared.snowLeopardItems().first { $0.title.hasPrefix("Force Quit") }
+        XCTAssertEqual(force?.title, "Force Quit\u{2026}")
+        XCTAssertEqual(force?.shortcut, "\u{2325}\u{2318}\u{238B}")
+        XCTAssertEqual(AppleMenuController.shared.tigerItems().map(\.title)[2], "Mac OS X Software\u{2026}", "10.4 had no App Store")
         XCTAssertEqual(Array(titles.suffix(5)), ["Sleep", "Restart\u{2026}", "Shut Down\u{2026}", "", "Log Out \(NSFullUserName())\u{2026}"])
     }
 

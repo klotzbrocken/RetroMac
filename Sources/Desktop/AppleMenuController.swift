@@ -180,12 +180,13 @@ final class AppleMenuController {
         return rows
     }
 
-    /// Mac OS X 10.4's Apple menu, row for row: 10.6's (they match but for two things) with
-    /// Tiger's own About This Mac, and Sleep without a shortcut.
+    /// Mac OS X 10.4's Apple menu, row for row: 10.6's with Tiger's own About This Mac, Mac OS X
+    /// Software where 10.6.6 put the App Store, and Sleep without a shortcut.
     func tigerItems() -> [PlatinumMenuItem] {
         snowLeopardItems().map { row in
             switch row.title {
             case "About This Mac": return .action("About This Mac") { TigerAboutWindow.shared.show() }
+            case "App Store\u{2026}": return .action("Mac OS X Software\u{2026}") { Self.openTarget("/System/Applications/App Store.app") }
             case "Sleep": return .action("Sleep") {
                 let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/pmset"); p.arguments = ["sleepnow"]
                 try? p.run()
@@ -195,24 +196,21 @@ final class AppleMenuController {
         }
     }
 
-    /// Mac OS X 10.6's Apple menu, row for row: Software Update and Mac OS X Software, Location,
-    /// Force Quit naming the front app (it asks in the Force Quit window, kills nothing itself),
-    /// and Log Out with the user's full name.
+    /// Mac OS X 10.6.8's Apple menu, row for row (Lastenheft 39): About This Mac (its own window),
+    /// Software Update and the App Store (10.6.6 on), Location, Force Quit… with ⌥⌘⎋ (it asks in
+    /// the Force Quit window, kills nothing itself), and Log Out with the user's full name.
     func snowLeopardItems() -> [PlatinumMenuItem] {
-        let front = NSWorkspace.shared.frontmostApplication
-        let frontName = front?.bundleIdentifier?.hasPrefix("com.retromac.") == true ? nil : front?.localizedName
         var rows = macOSXItems()
         if let i = rows.firstIndex(where: { $0.title == "Get Mac OS X Software\u{2026}" }) {
-            rows[i] = .action("Mac OS X Software\u{2026}") { Self.openTarget("/System/Applications/App Store.app") }
+            rows[i] = .action("App Store\u{2026}") { Self.openTarget("/System/Applications/App Store.app") }
             rows.insert(softwareUpdate, at: i)
         }
         for (i, row) in rows.enumerated() {
             switch row.title {
-            // 10.0's window is Cheetah's; 10.6 keeps today's About pane.
             case "About This Mac":
-                rows[i] = .action("About This Mac") { Self.openTarget("x-apple.systempreferences:com.apple.SystemProfiler.AboutExtension") }
+                rows[i] = .action("About This Mac") { MountainLionAboutWindow.shared.show(.snowLeopard) }
             case "Force Quit\u{2026}":
-                rows[i] = .action(frontName.map { "Force Quit \($0)" } ?? row.title, shortcut: "\u{2325}\u{21E7}\u{2318}\u{238B}") { Self.forceQuitWindow() }
+                rows[i] = .action("Force Quit\u{2026}", shortcut: "\u{2325}\u{2318}\u{238B}") { Self.forceQuitWindow() }
             case "Sleep":
                 rows[i] = .action("Sleep", shortcut: "\u{2325}\u{2318}\u{23CF}") {
                     let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/pmset"); p.arguments = ["sleepnow"]
@@ -246,10 +244,23 @@ final class AppleMenuController {
     }
 
     /// The Force Quit Applications window: ⌥⌘⎋, sent as the keyboard would (needs the
-    /// Accessibility permission RetroMac asks for its title bars); Activity Monitor without it.
+    /// Accessibility permission RetroMac asks for its title bars). Without it RetroMac says so
+    /// and offers the setting or Activity Monitor (Lastenheft 39).
     static func forceQuitWindow() {
         guard AXIsProcessTrusted(), let src = CGEventSource(stateID: .hidSystemState) else {
-            openTarget("/System/Applications/Utilities/Activity Monitor.app"); return
+            let a = NSAlert()
+            a.messageText = L("Force Quit needs Accessibility access")
+            a.informativeText = L("RetroMac opens the Force Quit Applications window by pressing ⌥⌘⎋ for you, which macOS only allows with Accessibility access. Allow RetroMac under Privacy & Security › Accessibility, or quit the program in Activity Monitor.")
+            a.addButton(withTitle: L("Open Accessibility Settings"))
+            a.addButton(withTitle: L("Open Activity Monitor"))
+            a.addButton(withTitle: L("Cancel"))
+            NSApp.activate(ignoringOtherApps: true)
+            switch a.runModal() {
+            case .alertFirstButtonReturn: openTarget("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
+            case .alertSecondButtonReturn: openTarget("/System/Applications/Utilities/Activity Monitor.app")
+            default: break
+            }
+            return
         }
         for down in [true, false] {
             let e = CGEvent(keyboardEventSource: src, virtualKey: 53, keyDown: down)   // Escape

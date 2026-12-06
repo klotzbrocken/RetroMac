@@ -1855,3 +1855,9 @@
 
 /* Windows 3.1 Program Manager: tooltip of a greyed historical entry (PIF Editor, Lastenheft 35) */
 "Not available on the Mac" = "Macでは使用できません";
+
+/* Mac OS X themes: Force Quit… without the Accessibility permission (Lastenheft 39) */
+"Force Quit needs Accessibility access" = "強制終了にはアクセシビリティへのアクセスが必要です";
+"RetroMac opens the Force Quit Applications window by pressing ⌥⌘⎋ for you, which macOS only allows with Accessibility access. Allow RetroMac under Privacy & Security › Accessibility, or quit the program in Activity Monitor." = "RetroMacは⌥⌘⎋を代わりに押して「アプリケーションの強制終了」ウインドウを開きます。macOSではアクセシビリティへのアクセスが必要です。「プライバシーとセキュリティ」›「アクセシビリティ」でRetroMacを許可するか、アクティビティモニタでプログラムを終了してください。";
+"Open Accessibility Settings" = "アクセシビリティ設定を開く";
+"Open Activity Monitor" = "アクティビティモニタを開く";

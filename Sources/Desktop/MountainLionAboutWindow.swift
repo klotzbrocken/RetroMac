@@ -9,6 +9,15 @@ final class MountainLionAboutWindow: NSObject, NSWindowDelegate {
 
     struct Facts: Equatable { var version: String; var processor: String; var memory: String; var disk: String }
 
+    /// Which system the window speaks for: its name, its version (nil: this Mac's) and the foot.
+    struct Variant: Equatable {
+        var name: String, version: String?, foot: String
+        static let mountainLion = Variant(name: "OS X", version: nil, foot: "TM and \u{00A9} 1983\u{2013}2013 Apple Inc.\nAll Rights Reserved.")
+        /// Lastenheft 39: 10.6.8 is the theme's, the hardware this Mac's, and the foot says so.
+        static let snowLeopard = Variant(name: "Mac OS X", version: "Version 10.6.8", foot: "RetroMac \u{00B7} Snow Leopard theme\nHardware from this Mac")
+    }
+    private var shown: Variant?
+
     /// What this Mac says about itself. Memory type comes from System Information, which is slow,
     /// so it is filled in after the window is up (`memoryType`).
     static func facts() -> Facts {
@@ -23,8 +32,10 @@ final class MountainLionAboutWindow: NSObject, NSWindowDelegate {
         return Facts(version: version, processor: String(cString: cpu), memory: "\(Int(gb.rounded())) GB", disk: disk)
     }
 
-    func show() {
-        if let window { window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true); return }
+    func show(_ variant: Variant = .mountainLion) {
+        if let window, shown == variant { window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true); return }
+        window?.close()
+        shown = variant
         let f = Self.facts()
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 342, height: 420),
                          styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
@@ -52,8 +63,8 @@ final class MountainLionAboutWindow: NSObject, NSWindowDelegate {
             l.frame = NSRect(x: x, y: y, width: width, height: font.pointSize + 8)
             v.addSubview(l); return l
         }
-        _ = label("OS X", .systemFont(ofSize: 34, weight: .bold), NSColor(white: 0.2, alpha: 1), y: 248)
-        _ = label(f.version, .systemFont(ofSize: 15), NSColor(white: 0.45, alpha: 1), y: 222)
+        _ = label(variant.name, .systemFont(ofSize: 34, weight: .bold), NSColor(white: 0.2, alpha: 1), y: 248)
+        _ = label(variant.version ?? f.version, .systemFont(ofSize: 15), NSColor(white: 0.45, alpha: 1), y: 222)
 
         let update = LionButton(title: "Software Update\u{2026}", target: self, action: #selector(softwareUpdate))
         update.frame = NSRect(x: 171 - 68, y: 190, width: 136, height: 22)
@@ -70,7 +81,7 @@ final class MountainLionAboutWindow: NSObject, NSWindowDelegate {
         let more = LionButton(title: "More Info\u{2026}", target: self, action: #selector(moreInfo))
         more.frame = NSRect(x: 171 - 68, y: 44, width: 136, height: 22)
         v.addSubview(more)
-        let foot = NSTextField(wrappingLabelWithString: "TM and \u{00A9} 1983\u{2013}2013 Apple Inc.\nAll Rights Reserved.")
+        let foot = NSTextField(wrappingLabelWithString: variant.foot)
         foot.font = .systemFont(ofSize: 10); foot.textColor = NSColor(white: 0.4, alpha: 1); foot.alignment = .center
         foot.frame = NSRect(x: 0, y: 6, width: 342, height: 28)
         v.addSubview(foot)
@@ -87,7 +98,7 @@ final class MountainLionAboutWindow: NSObject, NSWindowDelegate {
         }
     }
 
-    func windowWillClose(_ notification: Notification) { window = nil }
+    func windowWillClose(_ notification: Notification) { window = nil; shown = nil }
 
     @objc private func softwareUpdate() {
         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Software-Update-Settings.extension")!)
