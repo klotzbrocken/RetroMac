@@ -44,6 +44,8 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
             return (w.title, active, { active ? w.minimize() : w.restore() }, w.panel, { w.finish(nil) })
         }
     }
+    /// QA (RETROMAC_EXPLORER_MAX): the newest window maximised.
+    static func maximizeLastForQA() { windows.last?.toggleMaximize() }
     private static func changed() { NotificationCenter.default.post(name: windowsChanged, object: nil) }
 
     /// Windows 3.1's File Manager at `url`, C:\ when nil; one window, as File Manager was one program.
@@ -207,7 +209,12 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     }
 
     private func toggleMaximize() {
-        guard let p = panel, let vf = (p.screen ?? NSScreen.main)?.visibleFrame else { return }
+        guard let p = panel, let screen = p.screen ?? NSScreen.main else { return }
+        // Up to the taskbar, as Windows maximised (the Superbar is RetroMac's window, not the Dock).
+        var vf = screen.visibleFrame
+        if let bar = DockController.shared.currentDockFrame(), screen.frame.intersects(bar), bar.width >= bar.height, bar.midY < vf.midY {
+            let top = max(vf.minY, bar.maxY); vf.size.height -= top - vf.minY; vf.origin.y = top
+        }
         if let r = restoreFrame { p.setFrame(r, display: true, animate: true); restoreFrame = nil }
         else { restoreFrame = p.frame; p.setFrame(vf, display: true, animate: true) }
         webView?.evaluateJavaScript("window.setMax && window.setMax(\(restoreFrame != nil))")   // 7 drops the frame's edges

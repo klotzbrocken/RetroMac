@@ -5410,8 +5410,8 @@ final class DockView: NSView {
     }
 
     private func drawWin7Systray(clockFrame: NSRect, scale: CGFloat, theme: DockThemeConfig) {
-        let vista = RetroFrameTheme.isVista   // black glass: white ink, the time on one line
-        let ink = vista ? NSColor.white : NSColor(white: 0.16, alpha: 1)
+        let vista = RetroFrameTheme.isVista   // black glass: the time on one line
+        let ink = NSColor.white   // 7 too: light glyphs and clock on its blue glass (Lastenheft 38, W06)
         NSColor(white: 1, alpha: 0.30).setStroke()
         let sep = NSBezierPath()
         sep.move(to: NSPoint(x: clockFrame.minX + 0.5, y: clockFrame.minY + 5))
@@ -5442,8 +5442,8 @@ final class DockView: NSView {
             (clockString as NSString).draw(at: NSPoint(x: clockFrame.maxX - 8 - sz.width, y: cy - sz.height / 2), withAttributes: a)
             return
         }
-        // Two-line time / date clock, right-aligned, dark ink on the light glass bar.
-        let df = DateFormatter(); df.dateFormat = "M/d/yyyy"
+        // Two-line time / date clock, right-aligned, the date in the Mac's own order (05.06.2012 in German).
+        let df = DateFormatter(); df.dateFormat = DateFormatter.dateFormat(fromTemplate: "ddMMyyyy", options: 0, locale: .current) ?? "M/d/yyyy"
         let dateStr = df.string(from: Date())
         let timeFont = NSFont.systemFont(ofSize: max(10, theme.dock.iconSize * scale * 0.34))
         let dateFont = NSFont.systemFont(ofSize: max(9, theme.dock.iconSize * scale * 0.30))

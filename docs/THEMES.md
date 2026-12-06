@@ -169,6 +169,11 @@ option repeats a small pattern edge to edge instead of stretching it; `wallpaper
 theme tiles everything (System 6's 8×8 patterns). Tiles are pre-rendered per screen at 1:1
 pixels, so supply them at their native size.
 
+A picture that is not tiled goes to macOS as it is, and macOS fills the screen with it in
+proportion, cutting the overhang off evenly. Supply it at its native size and keep what matters
+near the middle: Windows 7's Harmony is 1920 × 1200 (16:10, shown whole there); on a 16:9 screen
+60 of its pixels go at the top and at the bottom, and the flag stays whole (Lastenheft 38, W08).
+
 ## The desktop
 
 ```json

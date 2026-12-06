@@ -337,8 +337,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if let path = ProcessInfo.processInfo.environment["RETROMAC_OPEN_EXPLORER"] {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 6) {
                         let url = path.isEmpty ? nil : URL(fileURLWithPath: path)
-                        // Windows 3.1 has the File Manager where the others have My Computer.
-                        ExplorerController.isFileManager ? ExplorerController.showFileManager(url) : ExplorerController.show(url)
+                        // Windows 3.1 has the File Manager where the others have My Computer; "default"
+                        // is what Start opens (Libraries on 7).
+                        if path == "default" { ExplorerController.showDefault() }
+                        else { ExplorerController.isFileManager ? ExplorerController.showFileManager(url) : ExplorerController.show(url) }
                     }
                     // RETROMAC_EXPLORER_AT="x,y": its top-left corner, in points from the screen's top-left.
                     if let at = ProcessInfo.processInfo.environment["RETROMAC_EXPLORER_AT"]?.split(separator: ",").compactMap({ Double($0) }), at.count == 2 {
@@ -346,6 +348,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                             guard let p = NSApp.windows.last(where: { $0 is KeyableWidgetPanel && $0.isVisible }), let s = p.screen ?? NSScreen.main else { return }
                             p.setFrameTopLeftPoint(NSPoint(x: s.frame.minX + at[0], y: s.frame.maxY - at[1]))
                         }
+                    }
+                    // RETROMAC_EXPLORER_MAX=1: the window maximised, as its Maximize button does.
+                    if ProcessInfo.processInfo.environment["RETROMAC_EXPLORER_MAX"] != nil {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { ExplorerController.maximizeLastForQA() }
                     }
                 }
                 // QA: open a Workbench drawer ("SYS:", "RAM:" or a path) once the boot screen is gone.
