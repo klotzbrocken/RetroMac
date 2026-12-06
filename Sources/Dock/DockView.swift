@@ -664,8 +664,26 @@ final class DockView: NSView {
 
     /// The 3D shelves as drawn: only the lower 55 % of the bar, the ends leaning in toward the
     /// back (Snow Leopard's glass, Mountain Lion's frost). Keep in sync with the 3D floorY in the layout.
+    /// How much of the bar's height the 3D shelf takes. Snow Leopard's glass is about nine
+    /// tenths as deep as the icons' pictures are tall (49 under 54 in 10.6.6), and a picture
+    /// fills about three quarters of its 52-point tile here; Mountain Lion's frost differs.
+    static func shelfFraction(frosted: Bool) -> CGFloat { frosted ? 0.55 : 0.505 }
+
+    /// The tile's middle below the shelf's back edge, in tiles (negative: above it). The pictures
+    /// sit a little low in their tiles, and on 10.6.6 a picture's middle is on the shelf's back
+    /// edge, so Snow Leopard's tiles stand slightly higher (measured on the Finder's picture).
+    static func shelfIconDrop(frosted: Bool) -> CGFloat { frosted ? 0 : -0.06 }
+
+    /// Icons at rest on Snow Leopard's shelf stand where the magnified layout puts them.
+    private func restIconY(_ theme: DockThemeConfig, bar: NSRect, iconSize: CGFloat, scale: CGFloat) -> CGFloat {
+        if theme.has3DShelf && !theme.hasFrostedShelf && !theme.isVertical {
+            return bar.minY + bar.height * Self.shelfFraction(frosted: false) - iconSize * (0.5 + Self.shelfIconDrop(frosted: false))
+        }
+        return bar.minY + (bar.height - iconSize) / 2 + labelLift(theme, scale: scale)
+    }
+
     static func shelfPath(_ rect: NSRect, frosted: Bool) -> NSBezierPath {
-        let shelfRect = NSRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height * 0.55)
+        let shelfRect = NSRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height * shelfFraction(frosted: frosted))
         if frosted { return frostedShelfPath(shelfRect) }
         // Snow Leopard glass shelf: side walls converge toward the back (top).
         // Target angles measured from the real dock (from vertical): left 26.7°,
@@ -1214,7 +1232,7 @@ final class DockView: NSView {
                 // added to the dock it reached three of the four places that enumerate the row
                 // and not the fourth, so the bar came out a tile too narrow and the trash was
                 // drawn beside it.
-                let y = barRect.minY + (barRect.height - iconSize) / 2 + labelLift(theme, scale: scale)
+                let y = restIconY(theme, bar: barRect, iconSize: iconSize, scale: scale)
                 for t in tiles {
                     if t.separator == .transients { separatorX = x + (t.gapBefore - spacing) / 2 }   // mid-gap
                     if t.separator == .rightGroup { trashSeparatorX = x + (t.gapBefore - spacing) / 2 }
@@ -1535,7 +1553,7 @@ final class DockView: NSView {
             // its Quick Launch group, divider and task-button strip are placed together in
             // rebuildItems(), and having a second, subtly different implementation here is what
             // made Show Desktop jump from the front of the group to the back after a relayout.
-            let y = barRect.minY + (barRect.height - iconSize) / 2 + labelLift(theme, scale: scale)
+            let y = restIconY(theme, bar: barRect, iconSize: iconSize, scale: scale)
             for tile in tiles {
                 guard idx < itemViews.count else { break }
                 if tile.separator == .transients { separatorX = x + (tile.gapBefore - spacing) / 2 }   // mid-gap
@@ -3023,7 +3041,7 @@ final class DockView: NSView {
         // with their centre on the shelf top) stick out halfway above it. Keep this
         // fraction in sync with the 3D floorY in the layout code.
         let shelfRect = theme.has3DShelf
-            ? NSRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height * 0.55)
+            ? NSRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height * Self.shelfFraction(frosted: theme.hasFrostedShelf))
             : rect
         if theme.isVertical {
             let paths = verticalBarPaths(rect: rect, radius: cr)
@@ -4808,12 +4826,13 @@ final class DockView: NSView {
         var maxIdx = 0
         for i in 0..<scales.count where scales[i] > scales[maxIdx] { maxIdx = i }
         var labelX: CGFloat = 0, labelTopY: CGFloat = 0
-        // 3D shelf is drawn only in the lower 55% of the bar; place icons with their
+        // 3D shelf is drawn only in the lower part of the bar (shelfFraction); place icons with their
         // CENTRE on the shelf top so they stick out ~halfway above it (matches the real
-        // Snow Leopard dock). 0.55 must match the shelfRect fraction in the draw code.
+        // Snow Leopard dock).
         let is3DShelf = ThemeManager.shared.activeTheme?.config.has3DShelf ?? false
+        let frosted = ThemeManager.shared.activeTheme?.config.hasFrostedShelf ?? false
         let floorY = is3DShelf
-            ? barRect.minY + barRect.height * 0.55 - baseSize / 2
+            ? barRect.minY + barRect.height * Self.shelfFraction(frosted: frosted) - baseSize * (0.5 + Self.shelfIconDrop(frosted: frosted))
             : barRect.minY + (barRect.height - baseSize) / 2   // rest baseline; icons grow upward from here
 
         // 4. Resize each icon's FRAME (reliable scaling — the icon image fills the frame).
