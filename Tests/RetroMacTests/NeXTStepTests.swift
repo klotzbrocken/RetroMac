@@ -80,4 +80,13 @@ final class NeXTStepTests: XCTestCase {
         viewer.open(dir.appendingPathComponent("Missing"))
         XCTAssertEqual(viewer.place, .folder(dir), "a folder that cannot be read leaves the viewer where it was")
     }
+
+    func testTheGridLinesUpWithTheDock() {
+        let screen = NSRect(x: 0, y: 0, width: 1280, height: 800)
+        let area = NextWorkspaceGrid.area(screen)
+        let corner = NextWorkspaceGrid.snap(NSPoint(x: 5000, y: -50), in: area)
+        XCTAssertEqual(corner.x, 1280 - NextDockView.width - 64, "the last column 2 points beside the Dock's tiles")
+        XCTAssertEqual(corner.y, 4, "the bottom row level with the Recycler")
+        XCTAssertEqual(NextWorkspaceGrid.freeCells(count: 1, in: area, fromRight: true, taken: []).first, corner)
+    }
 }

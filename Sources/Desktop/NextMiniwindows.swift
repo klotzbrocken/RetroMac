@@ -54,7 +54,7 @@ final class NextMiniwindowsController {
         shown = ids
         panels.forEach { $0.orderOut(nil) }
         panels = []
-        guard let f = NSScreen.main?.visibleFrame else { return }
+        guard let f = NSScreen.main.map(NextDockView.workspace(of:)) else { return }
         // From the Dock leftwards along the bottom, round the app icons, a row up when it is full.
         let cells = NextWorkspaceGrid.freeCells(count: tiles.count, in: NextWorkspaceGrid.area(f), fromRight: true,
                                                 taken: NextRunningAppsController.shared.tileFrames)
@@ -71,19 +71,34 @@ final class NextMiniwindowsController {
 enum NextWorkspaceGrid {
     static let pitch = NextAppIconPanel.gridPitch
 
-    /// The visible screen without the Dock column.
+    /// The screen left of the Dock column, from the Recycler's bottom edge up.
     static func area(_ visible: NSRect) -> NSRect {
-        NSRect(x: visible.minX, y: visible.minY, width: visible.width - NextDockView.width - 4, height: visible.height)
+        NSRect(x: visible.minX, y: visible.minY + 4, width: visible.width - NextDockView.width, height: visible.height - 4)
+    }
+
+    /// The grid's columns, right to left, and rows, bottom up: laid from the Dock, so a tile in
+    /// the last column stands 2 points beside the Dock's tiles and a bottom-row tile level with the Recycler.
+    static func columns(_ area: NSRect) -> [CGFloat] {
+        stride(from: area.maxX - 64, through: area.minX, by: -pitch).map { $0 }
+    }
+    static func rows(_ area: NSRect) -> [CGFloat] {
+        stride(from: area.minY, through: area.maxY - 64, by: pitch).map { $0 }
+    }
+
+    /// The grid place nearest `o`, for a tile let go there.
+    static func snap(_ o: NSPoint, in area: NSRect) -> NSPoint {
+        let x = columns(area).min { abs($0 - o.x) < abs($1 - o.x) } ?? o.x
+        let y = rows(area).min { abs($0 - o.y) < abs($1 - o.y) } ?? o.y
+        return NSPoint(x: x, y: y)
     }
 
     /// `count` free cells: along the bottom row from the left (or the right), then the row above.
     static func freeCells(count: Int, in area: NSRect, fromRight: Bool, taken: [NSRect]) -> [NSPoint] {
-        let cols = max(1, Int(area.width / pitch)), rows = max(1, Int(area.height / pitch))
+        let cols = fromRight ? columns(area) : columns(area).reversed()
         var out: [NSPoint] = [], used = taken
-        for row in 0..<rows {
-            for k in 0..<cols where out.count < count {
-                let o = NSPoint(x: fromRight ? area.maxX - CGFloat(k + 1) * pitch : area.minX + CGFloat(k) * pitch,
-                                y: area.minY + CGFloat(row) * pitch)
+        for y in rows(area) {
+            for x in cols where out.count < count {
+                let o = NSPoint(x: x, y: y)
                 let r = NSRect(origin: o, size: NSSize(width: 64, height: 64))
                 guard !used.contains(where: { $0.intersects(r) }) else { continue }
                 out.append(o); used.append(r)

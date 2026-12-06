@@ -44,7 +44,7 @@ final class NextRunningAppsController {
         // Remove panels for apps that quit.
         for (bid, panel) in panels where !want.contains(bid) { panel.orderOut(nil); panels.removeValue(forKey: bid) }
         // Add panels for new apps: at their saved place, else the first cell free of icons and miniwindows.
-        let visible = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1280, height: 800)
+        let visible = NSScreen.main.map(NextDockView.workspace(of:)) ?? NSRect(x: 0, y: 0, width: 1280, height: 800)
         let area = NextWorkspaceGrid.area(visible)
         for app in apps {
             guard let bid = app.bundleIdentifier, panels[bid] == nil, let sysIcon = app.icon else { continue }
@@ -177,12 +177,10 @@ final class NextAppIconPanel: NSPanel {
     @objc private func quitApp() { app.terminate() }
     @objc private func changeIcon() { NextDockView.pickIcon { [weak self] path, fill in self?.onIconChanged(path, fill) } }
 
-    /// Snap an origin to the NeXT icon grid, measured from the screen's bottom-left corner.
+    /// Snap an origin to the NeXT icon grid, laid from the Dock (NextWorkspaceGrid).
     private func snapped(_ o: NSPoint) -> NSPoint {
-        guard let f = (screen ?? NSScreen.main)?.visibleFrame else { return o }
-        let p = Self.gridPitch
-        return NSPoint(x: max(f.minX, f.minX + (round((o.x - f.minX) / p) * p)),
-                       y: max(f.minY, f.minY + (round((o.y - f.minY) / p) * p)))
+        guard let s = screen ?? NSScreen.main else { return o }
+        return NextWorkspaceGrid.snap(o, in: NextWorkspaceGrid.area(NextDockView.workspace(of: s)))
     }
 }
 
