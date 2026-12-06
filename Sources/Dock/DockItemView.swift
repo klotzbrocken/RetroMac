@@ -254,10 +254,10 @@ final class DockItemView: NSView {
             light.colors = [NSColor.white.cgColor, color.cgColor,
                             NSColor(srgbRed: 0.55, green: 0.82, blue: 1, alpha: 0.55).cgColor,
                             NSColor(srgbRed: 0.55, green: 0.82, blue: 1, alpha: 0).cgColor]
-            light.locations = snowLight ? [0, 0.3, 0.55, 1] : [0, 0.22, 0.5, 1]   // 10.6: a wider white core
+            light.locations = snowLight ? [0, 0.35, 0.6, 1] : [0, 0.22, 0.5, 1]   // 10.6: a small light with a wide white core
             light.startPoint = CGPoint(x: 0.5, y: 0.5)
             light.endPoint = CGPoint(x: 1, y: 1)
-            indicatorW = snowLight ? 15 : 16; indicatorH = 10
+            indicatorW = snowLight ? 11 : 16; indicatorH = snowLight ? 7 : 10
             lightMidY = snowLight ? 6 : Self.shelfLightMidY
             lightOnShelf = true
             layer?.addSublayer(light)

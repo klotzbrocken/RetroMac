@@ -3173,7 +3173,7 @@ final class DockView: NSView {
             ctx.saveGState()
             bgPath.addClip()
             let glass = NSGradient(colors: [
-                NSColor.white.withAlphaComponent(0.15 * bgAlpha),
+                NSColor.white.withAlphaComponent(0.24 * bgAlpha),   // 10.6.6: the glass brightens towards its front
                 NSColor.white.withAlphaComponent(0.02 * bgAlpha),
             ])
             glass?.draw(in: glassRect, angle: 90)
