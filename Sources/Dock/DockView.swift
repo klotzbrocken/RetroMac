@@ -5696,7 +5696,9 @@ final class DockView: NSView {
         var rightItems: [MI] = [
             MI(title: "Documents", action: open(home.appendingPathComponent("Documents"))),
             MI(title: "Pictures",  action: open(home.appendingPathComponent("Pictures"))),
-            MI(title: "Music",     action: open(home.appendingPathComponent("Music"))),
+            // Music as 7's "Display as a menu": the streams, then the folder (musicStreams).
+            MI(title: "Music",     action: open(home.appendingPathComponent("Music")),
+               submenuItems: Self.musicStreams(icon: ThemeManager.shared.icon(for: "com.apple.Music", size: 16))),
             MI(title: "Computer",  action: open(URL(fileURLWithPath: "/")), isBold: true),
             MI(title: "Control Panel", action: settings("x-apple.systempreferences:")),
             MI(title: "Devices and Printers", action: settings("x-apple.systempreferences:com.apple.preference.printfax")),

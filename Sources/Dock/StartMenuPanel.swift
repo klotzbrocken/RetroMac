@@ -339,6 +339,7 @@ private func makeProgramsFlyout(items: [StartMenuPanel.MenuItem],
                                 style: SubmenuContentView.Style,
                                 bottomLeft: NSPoint,
                                 in view: NSView,
+                                topAligned: Bool = false,
                                 onDismiss: (() -> Void)?) -> StartMenuPanel? {
     guard !items.isEmpty, let window = view.window else { return nil }
     let itemHeight: CGFloat = Win9xText.isActive ? 22 : 24
@@ -375,7 +376,7 @@ private func makeProgramsFlyout(items: [StartMenuPanel.MenuItem],
     // The corner the caller nominated: over the menu, sitting on the All Programs row.
     let corner = window.convertPoint(toScreen: view.convert(bottomLeft, to: nil))
     var x = corner.x
-    var y = corner.y
+    var y = topAligned ? corner.y - size.height : corner.y   // topAligned: the point is its top-left
     // Only when it would run off the screen does it move; it never flips to the other side,
     // because on this menu the other side is the desktop.
     x = min(max(x, visible.minX), visible.maxX - size.width)
@@ -1349,7 +1350,22 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
         // On the arrow the program's documents come; on another program they go.
         if case .arrow(let i)? = h { jumpFor = i }
         if case .left(let i)? = h, jumpFor != nil, i != jumpFor { jumpFor = nil }
-        if h != hovered { hovered = h; needsDisplay = true }
+        if h != hovered {
+            hovered = h; needsDisplay = true
+            // A place shown as a menu (Music with the streams) opens under the pointer, as 7's did.
+            if case .right(let i)? = h, places[i].submenuItems?.isEmpty == false { openPlaceMenu(i) }
+            else if h != nil, h != .shutDownArrow, submenuPanel != nil, flyoutFor != nil { dismissSubmenu() }
+        }
+    }
+    /// The place whose menu is open (nil: none, or the Shut down options).
+    private var flyoutFor: Int?
+    private func openPlaceMenu(_ i: Int) {
+        if flyoutFor == i, submenuPanel != nil { return }
+        dismissSubmenu()
+        let r = computeRects().places[i]
+        submenuPanel = makeProgramsFlyout(items: places[i].submenuItems ?? [], style: .xp, bottomLeft: NSPoint(x: r.maxX - 4, y: r.maxY),
+                                          in: self, topAligned: true, onDismiss: { [weak self] in self?.onDismiss?() })
+        flyoutFor = submenuPanel == nil ? nil : i
     }
     override func mouseExited(with event: NSEvent) { hovered = nil; needsDisplay = true }
 
@@ -1448,7 +1464,12 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
                 NSWorkspace.shared.open(url)
             }
             onDismiss?()
-        case .right(let i): places[i].action?(); onDismiss?()
+        case .right(let i):
+            if places[i].submenuItems?.isEmpty == false {
+                if flyoutFor == i, submenuPanel != nil { dismissSubmenu() } else { openPlaceMenu(i) }
+                return
+            }
+            places[i].action?(); onDismiss?()
         case .allPrograms:
             // Navigate in place; never dismiss — Back has to stay reachable.
             if let items = data.allProgramsItems, !items.isEmpty {
@@ -1465,7 +1486,8 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
         case .shutDown: data.shutDownAction?(); onDismiss?()
         case .shutDownArrow:
             // Only the options open here; none of them runs before it is chosen.
-            if submenuPanel != nil { dismissSubmenu(); return }
+            if submenuPanel != nil, flyoutFor == nil { dismissSubmenu(); return }
+            dismissSubmenu()
             let r = computeRects().shutDownArrow
             submenuPanel = makeProgramsFlyout(items: data.shutDownOptions ?? [], style: .xp, bottomLeft: NSPoint(x: r.maxX, y: r.minY),
                                               in: self, onDismiss: { [weak self] in self?.onDismiss?() })
@@ -1481,6 +1503,7 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
     func dismissSubmenu() {
         submenuPanel?.dismiss()
         submenuPanel = nil
+        flyoutFor = nil
     }
 
     private func font(_ sz: CGFloat, _ bold: Bool) -> NSFont {
@@ -1632,6 +1655,11 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
                     NSColor(white: 1, alpha: 0.30).setStroke(); let hp = rr(r.insetBy(dx: 6, dy: 1), 3); hp.lineWidth = 1; hp.stroke()
                 }
                 text(places[i].title, NSPoint(x: r.minX + 16, y: r.midY - 8), font(12, places[i].isBold), .white)
+                if places[i].submenuItems?.isEmpty == false {   // shown as a menu: 7's small arrow at the right
+                    let a = NSBezierPath(); a.move(to: NSPoint(x: r.maxX - 20, y: r.midY + 4))
+                    a.line(to: NSPoint(x: r.maxX - 16, y: r.midY)); a.line(to: NSPoint(x: r.maxX - 20, y: r.midY - 4)); a.close()
+                    NSColor.white.setFill(); a.fill()
+                }
                 if i < places.count - 1 { NSColor(white: 1, alpha: 0.08).setFill(); NSRect(x: r.minX + 12, y: r.minY, width: rightColW - 24, height: 1).fill() }
             }
         }
@@ -1704,7 +1732,7 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
         if let j = jumpFor, let docs = jumpDocs[j] {
             out += computeRects().jumpRows.indices.map { (.jump($0), docs[$0].title) }
         } else {
-            out += places.indices.map { (.right($0), places[$0].title) }
+            out += places.indices.map { (.right($0), places[$0].submenuItems?.isEmpty == false ? places[$0].title + " menu" : places[$0].title) }
         }
         out += [(.shutDown, "Shut down"), (.shutDownArrow, "Shut down options")]
         return out
