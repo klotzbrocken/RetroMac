@@ -1,7 +1,8 @@
 import AppKit
 
 /// Windows 7's jump list over a Superbar button (Lastenheft 38, W03), after 7-Sprungliste.png:
-/// Frequent (the program's recent documents as macOS keeps them), Tasks (the program's own
+/// Recent (the program's recent documents as macOS keeps them, newest first; Lastenheft 41.7: no
+/// count of use stands behind them, so not Frequent), Tasks (the program's own
 /// commands for a new tab or window, read from its menu bar) and the program, Pin or Unpin and
 /// Close window. Only what the program can really do is listed.
 enum JumpList {
@@ -74,7 +75,7 @@ enum JumpList {
     /// The list as Windows 7 laid it out: each group under its heading, a line, then the foot.
     static func rows(frequent: [Row], tasks: [Row], app: Row, pin: Row?, close: Row?) -> [Row] {
         var out: [Row] = []
-        for (title, group) in [("Frequent", frequent), ("Tasks", tasks)] where !group.isEmpty {
+        for (title, group) in [("Recent", frequent), ("Tasks", tasks)] where !group.isEmpty {
             if !out.isEmpty { out.append(Row(kind: .gap)) }
             out.append(Row(kind: .header, title: title))
             out += group

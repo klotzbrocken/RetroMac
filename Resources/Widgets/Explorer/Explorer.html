@@ -421,8 +421,8 @@
       <div id="w7side">
         <div class="nv top" data-c="favorites"><span class="ico16" data-i="star"></span>Favorites</div>
         <div class="nv" data-c="desktop"><span class="ico16" data-i="desktop7"></span>Desktop</div>
-        <div class="nv" data-c="downloads"><span class="ico16" data-i="folder"></span>Downloads</div>
-        <div class="nv" data-c="recent"><span class="ico16" data-i="folder"></span>Recent Places</div><div class="gap"></div>
+        <div class="nv" data-c="downloads"><span class="ico16" data-i="downloads7"></span>Downloads</div>
+        <div class="nv" data-c="recent"><span class="ico16" data-i="recent7"></span>Recent Places</div><div class="gap"></div>
         <div class="nv top" data-c="libraries"><span class="ico16" data-i="library"></span>Libraries</div>
         <div class="nv" data-c="documents"><span class="ico16" data-i="documents"></span>Documents</div>
         <div class="nv" data-c="music"><span class="ico16" data-i="music"></span>Music</div>
@@ -503,12 +503,17 @@ const I95={folder:'folder',folderopen:'folderopen',computer:'computer'};
 const ALIASXP={floppy:'drive',removable:'drive',netdrive:'drive',desktop:'computer',network:'computer',font:'doc',programs:'folder',video:'audio'};
 /* Windows 7's own (icons/win7, see its README): the sizes each comes in; drawn where neither audit package had one. */
 const P7={library:[16,48],documents:[16,48],music:[16,48],pictures:[16,48],videos:[16,48],folder:[16,32,48],computer:[16,32,48],
-  network:[16,32,48],text:[16,32,48],recycle:[16,32,48],recyclefull:[16,32,48],control:[16,32,48]};
+  network:[16,32,48],text:[16,32,48],recycle:[16,32,48],recyclefull:[16,32,48],control:[16,32,48],
+  sysdrive:[16,32,48],drive:[16,32,48],cd:[16,32,48]};
 const ALIAS7={folderopen:'folder',mydocs:'documents',programs:'folder',recyclefull:'recycle'};
 const SV16=b=>'<svg viewBox="0 0 16 16">'+b+'</svg>';
+/* 7's yellow folder, as the ground for Downloads and Recent Places. */
+const F7='<path d="M1 3.5h5l1.2 1.3H15v8.7H1z" fill="#e8b93c" stroke="#a9781a" stroke-width=".8"/><path d="M1.4 6.2h13.2v7H1.4z" fill="#f6d36d"/>';
 const DRAWN7={
   star:SV16('<path d="M8 1.2l2 4.3 4.7.5-3.5 3.2 1 4.6L8 11.5l-4.2 2.3 1-4.6L1.3 6l4.7-.5z" fill="#ffd12a" stroke="#e1700e" stroke-width=".9" stroke-linejoin="round"/>'),
   desktop7:SV16('<rect x="1" y="3" width="14" height="9" rx=".5" fill="#1e5bb8" stroke="#24364f"/><path d="M2 4h12v4H2z" fill="#4e8fe0"/><path d="M6 12h4l.6 2H5.4z" fill="#9aa7b4"/>'),
+  downloads7:SV16(F7+'<path d="M8 6.2v5.3M5.4 9.2L8 11.8l2.6-2.6" fill="none" stroke="#1e8e2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'),
+  recent7:SV16(F7+'<circle cx="10.6" cy="10.2" r="4.2" fill="#fff" stroke="#3a6ea8"/><path d="M10.6 7.6v2.6h2" fill="none" stroke="#1d2f45" stroke-width="1.1" stroke-linecap="round"/>'),
   homegroup:SV16('<circle cx="5" cy="6" r="3.2" fill="#2f7fd8" stroke="#1d4f8c" stroke-width=".7"/><circle cx="11" cy="6" r="3.2" fill="#3fa83a" stroke="#226b20" stroke-width=".7"/><circle cx="8" cy="11" r="3.2" fill="#f0a020" stroke="#a76510" stroke-width=".7"/>')};
 function icon7(k,px){ const s=P7[k]; if(!s) return null;
   const n=s.includes(px)?px:(s.filter(x=>x<=px).pop()||s[0]); return '<img src="icons/win7/'+k+'-'+n+'.png">'; }
@@ -569,7 +574,7 @@ window.setDialog=function(d){ dialog=d; document.body.classList.add('dialog');
   $('ftype').innerHTML=(d.types&&d.types.length?['Text Documents (*.'+d.types.join(';*.')+')']:[]).concat(['All Files (*.*)']).map(t=>'<option>'+esc(t)+'</option>').join('');
   $('cap98').textContent=$('capxp').textContent=d.save?'Save As':'Open'; };
 window.render=function(p){
-  items=p.items||[]; icons=p.icons||{}; cur=p.path||''; canPaste=!!p.canPaste; cutSet=new Set(p.cut||[]);
+  items=p.items||[]; if(w7) items.forEach(it=>{ if(it.icon==='drive'&&it.path==='/') it.icon='sysdrive'; }); icons=p.icons||{}; cur=p.path||''; canPaste=!!p.canPaste; cutSet=new Set(p.cut||[]);
   const keep=new Set((p.select&&p.select.length)?p.select:[...sel].filter(x=>items.some(i=>i.path===x)));
   sel=keep;
   if(!dialog){ $('cap98').textContent=$('capxp').textContent=p.title; }

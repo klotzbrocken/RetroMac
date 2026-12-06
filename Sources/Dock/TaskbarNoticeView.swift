@@ -57,6 +57,12 @@ final class TaskbarNoticeView: NSView {
         NSRect(x: cx - side * 0.07, y: cy - side * 0.32, width: side * 0.14, height: side * 0.13).fill()
     }
 
+    // VoiceOver reads the notice as a button saying what the tooltip says, and presses it.
+    override func isAccessibilityElement() -> Bool { true }
+    override func accessibilityRole() -> NSAccessibility.Role? { .button }
+    override func accessibilityLabel() -> String? { toolTip }
+    override func accessibilityPerformPress() -> Bool { onClick?(); return true }
+
     override func mouseDown(with event: NSEvent) { pressed = true; needsDisplay = true }
     override func mouseUp(with event: NSEvent) {
         pressed = false; needsDisplay = true

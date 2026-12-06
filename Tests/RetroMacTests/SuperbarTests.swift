@@ -50,4 +50,29 @@ final class SuperbarTests: XCTestCase {
         let many = SuperbarPreview.panelSize(count: 12, pictures: true, maxWidth: 1340)
         XCTAssertLessThanOrEqual(many.size.width, 1340, "the cards shrink before they leave the screen")
     }
+
+    func testTooManyWindowsForReadableCardsBecomeAList() {
+        // Lastenheft 41.2: 1366 points wide, 1340 of them for the box.
+        XCTAssertTrue(SuperbarPreview.cardsFit(count: 2, maxWidth: 1340))
+        XCTAssertFalse(SuperbarPreview.cardsFit(count: 14, maxWidth: 1340))
+        let list = SuperbarPreview.listSize(count: 14, maxHeight: 300)
+        XCTAssertLessThanOrEqual(list.height, 300, "the rest scrolls")
+        XCTAssertEqual(SuperbarPreview.listSize(count: 3, maxHeight: 700).height, 16 + 3 * 26)
+    }
+
+    func testTheLightTakesTheIconsMainColour() {
+        // Lastenheft 41.3: a folder that is mostly yellow with a blue mark lights warm yellow.
+        let icon = NSImage(size: NSSize(width: 32, height: 32), flipped: false) { r in
+            NSColor(srgbRed: 0.95, green: 0.78, blue: 0.25, alpha: 1).setFill(); r.fill()
+            NSColor(srgbRed: 0.2, green: 0.45, blue: 0.9, alpha: 1).setFill(); NSRect(x: 0, y: 0, width: 32, height: 10).fill()
+            return true
+        }
+        let c = TaskButtonView.lightColor(of: icon)
+        XCTAssertEqual(c.hueComponent * 360, 44, accuracy: 10)
+        XCTAssertEqual(c.brightnessComponent, 1, accuracy: 0.01)
+        let blue = NSImage(size: NSSize(width: 32, height: 32), flipped: false) { r in
+            NSColor(srgbRed: 0.2, green: 0.45, blue: 0.9, alpha: 1).setFill(); r.fill(); return true
+        }
+        XCTAssertEqual(TaskButtonView.lightColor(of: blue).hueComponent * 360, 219, accuracy: 10)
+    }
 }

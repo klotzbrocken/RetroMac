@@ -408,10 +408,14 @@ final class AeroPeek {
 
     private func begin() {
         let primary = NSScreen.screens.first?.frame.height ?? 0
+        // Lastenheft 41.4: RetroMac's own Explorer windows are outlined too; its dock, menus,
+        // previews and other helpers are not.
+        let explorers = Set(ExplorerController.tasks.compactMap { $0.window?.windowNumber })
         let windows = (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
                        as? [[String: Any]] ?? []).compactMap { info -> CGRect? in
             guard (info[kCGWindowLayer as String] as? Int) == 0,
-                  (info[kCGWindowOwnerPID as String] as? pid_t) != getpid(),
+                  (info[kCGWindowOwnerPID as String] as? pid_t) != getpid()
+                    || explorers.contains(info[kCGWindowNumber as String] as? Int ?? -1),
                   (info[kCGWindowAlpha as String] as? Double ?? 1) > 0,
                   let b = info[kCGWindowBounds as String] as? NSDictionary,
                   let r = CGRect(dictionaryRepresentation: b), r.width > 40, r.height > 40 else { return nil }

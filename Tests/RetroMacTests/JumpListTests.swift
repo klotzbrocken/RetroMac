@@ -29,7 +29,7 @@ final class JumpListTests: XCTestCase {
         let full = JumpList.rows(frequent: [item("Brief")], tasks: [item("New Tab"), item("New Window")],
                                  app: item("Firefox"), pin: item("Unpin"), close: item("Close window"))
         XCTAssertEqual(full.map(\.kind), [.header, .item, .gap, .header, .item, .item, .separator, .item, .item, .item])
-        XCTAssertEqual(full.filter { $0.kind == .header }.map(\.title), ["Frequent", "Tasks"])
+        XCTAssertEqual(full.filter { $0.kind == .header }.map(\.title), ["Recent", "Tasks"])
         // No history and no tasks: only the foot, without a line above it.
         let bare = JumpList.rows(frequent: [], tasks: [], app: item("Firefox"), pin: item("Pin"), close: nil)
         XCTAssertEqual(bare.map(\.kind), [.item, .item])

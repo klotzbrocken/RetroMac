@@ -690,8 +690,8 @@ enum ExplorerListing {
         var items: [[String: Any]] = [], note = "", tiles = true
         switch name {
         case "libraries": items = libraries.map { link($0.title, $0.key, $0.key, "Library") }
-        case "favorites": items = [link("Desktop", "desktop", "desktop7", "Shortcut"), link("Downloads", "downloads", "folder", "Shortcut"),
-                                   link("Recent Places", "recent", "folder", "Shortcut")]
+        case "favorites": items = [link("Desktop", "desktop", "desktop7", "Shortcut"), link("Downloads", "downloads", "downloads7", "Shortcut"),
+                                   link("Recent Places", "recent", "recent7", "Shortcut")]
         case "recent":
             tiles = false
             items = (UserDefaults.standard.stringArray(forKey: "explorerRecentPlaces") ?? [])
@@ -726,7 +726,7 @@ enum ExplorerListing {
             return ["crumbs": [crumb("Computer")], "placeIcon": "computer", "detIcon": "computer", "nav": "mycomputer", "searchIn": "Computer", "view": "tiles"]
         }
         if let n = placeName(at) {
-            let icon = ["libraries": "library", "favorites": "star", "homegroup": "homegroup", "network": "network"][n] ?? "folder"
+            let icon = ["libraries": "library", "favorites": "star", "homegroup": "homegroup", "network": "network", "recent": "recent7"][n] ?? "folder"
             let crumbs = n == "search" ? [crumb("Search Results in \(searchIn)")] : [crumb(placeTitles[n] ?? n, special: n)]
             return ["crumbs": crumbs, "placeIcon": icon, "detIcon": icon, "nav": n == "search" ? "" : n, "searchIn": n == "search" ? searchIn : placeTitles[n] ?? n]
         }
@@ -748,7 +748,7 @@ enum ExplorerListing {
             crumbs.append(crumb(FileManager.default.displayName(atPath: walk.path), path: walk.path))
         }
         let lib = library(of: at)
-        let detIcon = lib != nil && p == lib!.base.path ? lib!.key : p == base.path && lib == nil ? "drive" : "folder"
+        let detIcon = lib != nil && p == lib!.base.path ? lib!.key : p == base.path && lib == nil ? (p == "/" ? "sysdrive" : "drive") : "folder"
         return ["crumbs": crumbs, "placeIcon": placeIcon, "detIcon": detIcon, "nav": nav, "searchIn": placeTitle(at)]
     }
 

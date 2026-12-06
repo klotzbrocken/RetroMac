@@ -56,6 +56,8 @@ final class TaskButtonView: NSView {
     var onJumpList: ((Bool) -> Void)?
     private var pressed = false
     private var hovered = false
+    /// Where the pointer is on a Superbar button, for its light (Lastenheft 41.3).
+    private var pointer: NSPoint?
     private var trackingArea: NSTrackingArea?
     private let vista = RetroFrameTheme.isVista
 
@@ -84,11 +86,18 @@ final class TaskButtonView: NSView {
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         if let ta = trackingArea { removeTrackingArea(ta) }
-        let ta = NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeAlways],
-                                owner: self, userInfo: nil)
+        // The Superbar's coloured light follows the pointer, so only its buttons ask for moves.
+        let ta = NSTrackingArea(rect: bounds, options: windowCount == nil ? [.mouseEnteredAndExited, .activeAlways]
+                                    : [.mouseEnteredAndExited, .mouseMoved, .activeAlways], owner: self, userInfo: nil)
         addTrackingArea(ta); trackingArea = ta
     }
-    override func mouseEntered(with event: NSEvent) { hovered = true; needsDisplay = true; onHover?(true) }
+    override func mouseEntered(with event: NSEvent) {
+        hovered = true; pointer = convert(event.locationInWindow, from: nil); needsDisplay = true; onHover?(true)
+    }
+    override func mouseMoved(with event: NSEvent) {
+        guard windowCount != nil, hovered else { return }
+        pointer = convert(event.locationInWindow, from: nil); needsDisplay = true
+    }
     override func mouseExited(with event: NSEvent) { hovered = false; needsDisplay = true; onHover?(false) }
     /// The pointer came onto (true) or left the button: the Superbar's previews follow it.
     var onHover: ((Bool) -> Void)?
@@ -249,12 +258,52 @@ final class TaskButtonView: NSView {
         }
         if n > 1 { glass(face.offsetBy(dx: 3 * k, dy: 0), lit: false, hover: false) }
         if n > 0 || hovered || pressed { glass(face, lit: sunken, hover: hovered) }
+        // Lastenheft 41.3, 41-Superbar-Explorer-Zustaende.png: under the pointer the glass takes the
+        // icon's colour (warm yellow for the Explorer), lit where the pointer is, over any state.
+        if hovered, let p = pointer, let icon {
+            let clip = NSBezierPath(roundedRect: face.insetBy(dx: 1, dy: 1), xRadius: 3 * k, yRadius: 3 * k)
+            NSGraphicsContext.current?.saveGraphicsState(); clip.addClip()
+            let c = Self.lightColor(of: icon)
+            NSGradient(colors: [c.withAlphaComponent(0.85), c.withAlphaComponent(0.35), c.withAlphaComponent(0)],
+                       atLocations: [0, 0.45, 1], colorSpace: .sRGB)?
+                .draw(fromCenter: p, radius: 0, toCenter: p, radius: face.height * 0.75, options: [])
+            NSGraphicsContext.current?.restoreGraphicsState()
+        }
         guard let icon else { return }
         let side = min(maxIconSize, face.height - 4 * k)
         let off: CGFloat = pressed ? 1 : 0
         let r = NSRect(x: face.midX - side / 2, y: face.midY - side / 2 - off, width: side, height: side)
         icon.draw(in: r, from: .zero, operation: .sourceOver, fraction: 1.0)
         if let badge { DockBadgeArt.drawWin7Overlay(badge, over: r) }
+    }
+
+    private static let lightColors = NSCache<NSImage, NSColor>()
+    /// The icon's main colour, made bright: the hue its saturated pixels hold most of, averaged.
+    /// Kept per icon, so a pointer move only draws.
+    static func lightColor(of icon: NSImage) -> NSColor {
+        if let c = lightColors.object(forKey: icon) { return c }
+        let side = 16
+        var px = [UInt8](repeating: 0, count: side * side * 4)
+        let c: NSColor = px.withUnsafeMutableBytes { buf in
+            guard let ctx = CGContext(data: buf.baseAddress, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+                                      space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+                  let cg = icon.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return .white }
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: side, height: side))
+            var weight = [CGFloat](repeating: 0, count: 12), sums = [[CGFloat]](repeating: [0, 0, 0], count: 12)
+            for i in stride(from: 0, to: buf.count, by: 4) {
+                let a = CGFloat(buf[i + 3]) / 255; guard a > 0.5 else { continue }
+                let col = NSColor(srgbRed: CGFloat(buf[i]) / 255 / a, green: CGFloat(buf[i + 1]) / 255 / a, blue: CGFloat(buf[i + 2]) / 255 / a, alpha: 1)
+                let s = col.saturationComponent * col.brightnessComponent; guard s > 0.2 else { continue }
+                let bin = min(11, Int(col.hueComponent * 12))
+                weight[bin] += s
+                sums[bin][0] += col.redComponent * s; sums[bin][1] += col.greenComponent * s; sums[bin][2] += col.blueComponent * s
+            }
+            guard let best = weight.indices.max(by: { weight[$0] < weight[$1] }), weight[best] > 0 else { return .white }
+            let avg = NSColor(srgbRed: sums[best][0] / weight[best], green: sums[best][1] / weight[best], blue: sums[best][2] / weight[best], alpha: 1)
+            return NSColor(hue: avg.hueComponent, saturation: min(1, avg.saturationComponent), brightness: 1, alpha: 1)
+        }
+        lightColors.setObject(c, forKey: icon)
+        return c
     }
 
     // MARK: - Icon + title

@@ -1868,7 +1868,7 @@ final class DockView: NSView {
         let limited = MinimizedWindowTracker.shared.isLimited
         if limited {
             let notice = TaskbarNoticeView(frame: NSRect(x: x, y: y, width: h, height: h), style: .win7)
-            notice.toolTip = "Showing programs, not windows: RetroMac has no Accessibility permission. Click to grant it and get a button per window, minimised ones included."
+            notice.toolTip = "Showing apps only. Allow Accessibility access to choose individual windows from each app’s taskbar button."   // Lastenheft 41.8
             notice.onClick = { TaskbarNoticeView.requestAccessibility() }
             addSubview(notice)
             x += h + 4 * k
@@ -2009,10 +2009,14 @@ final class DockView: NSView {
         let limited = MinimizedWindowTracker.shared.isLimited
         let closes = wins.compactMap(\.close)
         var close: JumpList.Row?
+        // Lastenheft 41.1: Close only what is one closable window each (a window gone meanwhile is
+        // left alone, never the app); without Accessibility the only way out says that it quits.
         if !wins.isEmpty {
-            let title = wins.count > 1 ? "Close all windows" : "Close window"
-            if !closes.isEmpty { close = JumpList.Row(kind: .item, title: title, glyph: "×", action: { closes.forEach { $0() } }) }
-            else if limited, let app { close = JumpList.Row(kind: .item, title: title, glyph: "×", action: { app.terminate() }) }
+            if closes.count == wins.count {
+                close = JumpList.Row(kind: .item, title: wins.count > 1 ? "Close all windows" : "Close window", glyph: "×", action: { closes.forEach { $0() } })
+            } else if limited, let app {
+                close = JumpList.Row(kind: .item, title: "Quit \(name)", glyph: "×", action: { app.terminate() })
+            }
         }
         let anchor = { [weak self, weak btn] () -> (NSRect, CGFloat)? in
             guard let self, let btn, let win = btn.window else { return nil }
@@ -5669,12 +5673,12 @@ final class DockView: NSView {
         var leftItems: [MI]
         if let startPins = ThemeManager.shared.activeTheme?.config.dock.startMenuPins {
             // Windows 7 (Lastenheft 38, W04): the pins, a line, then the programs the Mac opened
-            // last (the dock's pins while it knows none), ten in all.
+            // last, ten in all; none while it knows none (Lastenheft 41.7: no stand-ins passed off as use).
             let own = Bundle.main.bundleIdentifier
             let recent = AppleMenuController.sharedList("RecentApplications")
                 .compactMap { Bundle(path: $0.path)?.bundleIdentifier }.filter { $0 != own }
             let installed = { (ids: [String]) in ids.filter { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil } }
-            let col = Win7StartMenu.leftColumn(pins: installed(startPins), recent: installed(recent.isEmpty ? dockPins : recent))
+            let col = Win7StartMenu.leftColumn(pins: installed(startPins), recent: installed(recent))
             leftItems = col.pins.compactMap(program)
             if !col.frequent.isEmpty {
                 if !leftItems.isEmpty { leftItems.append(MI(separator: true)) }
