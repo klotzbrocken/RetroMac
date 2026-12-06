@@ -70,16 +70,8 @@ final class DockItemView: NSView {
         iconImageView = NSImageView(frame: bounds.insetBy(dx: 2, dy: 2))
         iconImageView.setAccessibilityElement(false)   // the item speaks for it
         iconImageView.imageScaling = .scaleProportionallyUpOrDown
+        iconImageView.autoresizingMask = [.width, .height]
         addSubview(iconImageView)
-    }
-
-    /// How much larger than its tile the picture is drawn (the theme's `icon.artScale`).
-    private var artScale: CGFloat = 1
-    /// The picture's frame: the tile less two points a side, grown by `artScale` about the middle.
-    private func layoutArt() {
-        let r = bounds.insetBy(dx: 2, dy: 2)
-        let w = r.width * artScale, h = r.height * artScale
-        iconImageView.frame = NSRect(x: r.midX - w / 2, y: r.midY - h / 2, width: w, height: h)
     }
 
     /// The Mac OS X badge at the icon's top right, overhanging it a little as the Dock's did.
@@ -156,8 +148,6 @@ final class DockItemView: NSView {
             iconImageView.layer?.magnificationFilter = .linear
             iconImageView.layer?.minificationFilter = .linear
         }
-        artScale = theme.isVertical ? 1 : (theme.icon.artScale ?? 1)
-        layoutArt()
         updateReflection(theme: theme)
     }
 
@@ -358,7 +348,6 @@ final class DockItemView: NSView {
     /// its frame was computed against the ORIGINAL bounds and would drift left otherwise.
     override func setFrameSize(_ newSize: NSSize) {
         super.setFrameSize(newSize)
-        layoutArt()
         layoutReflection()
         // Redrawn at the new size (the horizontal dock resizes frames), not stretched.
         if let b = badge { setBadge(b.text, style: b.style) }

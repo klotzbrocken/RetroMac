@@ -55,7 +55,7 @@
     "bevelBottomColor": null,
     "bevelWidth": 0,
     "runningAppsSeparator": false,
-    "separatorGap": 32,
+    "separatorGap": 19,
     "launchBounce": true,
     "shelfStyle": "3d",
     "magnification": true,
@@ -68,7 +68,6 @@
     "renderStyle": "smooth",
     "reflectionEnabled": true,
     "reflectionOpacity": 0.55,
-    "artScale": 1.17,
     "hoverScale": 1.25,
     "hoverAnimationDuration": 0.12
   },

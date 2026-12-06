@@ -365,9 +365,6 @@ struct DockThemeConfig: Codable {
         var hoverScale: CGFloat = 1.15
         var hoverAnimationDuration: Double = 0.15
         var monochrome: Bool? = nil   // true = un-mapped (system) app icons are desaturated to B/W
-        /// The picture drawn this much larger than its tile, about the tile's middle, so the
-        /// pictures fill the row as an older system's did while the tiles keep their pitch.
-        var artScale: CGFloat? = nil
     }
 
     struct IndicatorStyle: Codable {

@@ -4,15 +4,9 @@ import XCTest
 /// Snow Leopard's dock reflections: they follow a magnified icon and fade out on the shelf
 /// instead of being cut off by the screen edge ("the reflection of the icon is chopped").
 final class DockReflectionTests: XCTestCase {
-    private func theme() throws -> DockThemeConfig {
-        try ThemeBundle(url: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-            .appendingPathComponent("../../Resources/Themes/MacOSX-SnowLeopard.retromactheme"), isBuiltIn: true).config
-    }
-    /// The picture is drawn this much larger than its tile less two points a side, about the middle.
-    private var art: CGFloat { ((try? theme())?.icon.artScale) ?? 1 }
-
     private func item(in dock: NSView, at origin: NSPoint, size: CGFloat, emptyBottom: CGFloat = 0) throws -> DockItemView {
-        let theme = try theme()
+        let theme = try ThemeBundle(url: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../Resources/Themes/MacOSX-SnowLeopard.retromactheme"), isBuiltIn: true).config
         let item = DockItemView(bundleID: "com.apple.finder", frame: NSRect(origin: origin, size: NSSize(width: size, height: size)))
         dock.addSubview(item)
         item.updateIcon(NSImage(size: NSSize(width: 64, height: 64), flipped: false) { r in
@@ -27,9 +21,9 @@ final class DockReflectionTests: XCTestCase {
         // Magnification resizes the item from the same floor.
         item.frame = NSRect(x: 90, y: 14, width: 94, height: 94)
         let strip = try XCTUnwrap(item.reflectionLayer)
-        XCTAssertEqual(strip.frame.width, 90 * art, accuracy: 0.5)    // the picture's width: inset 2 a side, times artScale
-        XCTAssertEqual(strip.frame.minX, 2 + 45 * (1 - art), accuracy: 0.5)
-        XCTAssertEqual(strip.frame.maxY, 2 + 45 * (1 - art), accuracy: 0.5)   // right under the picture
+        XCTAssertEqual(strip.frame.width, 90, accuracy: 0.5)          // the icon's width, inset 2 on each side
+        XCTAssertEqual(strip.frame.minX, 2, accuracy: 0.5)
+        XCTAssertEqual(strip.frame.maxY, 2, accuracy: 0.5)            // right under the icon
         XCTAssertGreaterThanOrEqual(item.frame.minY + strip.frame.minY, -0.5)   // not below the dock
     }
 
@@ -46,10 +40,9 @@ final class DockReflectionTests: XCTestCase {
         let dock = NSView(frame: NSRect(x: 0, y: 0, width: 600, height: 200))
         let item = try item(in: dock, at: NSPoint(x: 100, y: 14), size: 52, emptyBottom: 0.25)
         let strip = try XCTUnwrap(item.reflectionLayer)
-        let pic = 48 * art   // the icon's 48 pt, a quarter of it empty
-        XCTAssertEqual(strip.frame.maxY, 2 + 24 - pic / 2 + pic * 0.25, accuracy: 0.8)
-        XCTAssertEqual(strip.frame.height, pic * 0.75 * 0.45, accuracy: 0.8)   // 45 % of the picture, not the file
+        XCTAssertEqual(strip.frame.maxY, 2 + 48 * 0.25, accuracy: 0.8)   // the icon's 48 pt, a quarter empty
+        XCTAssertEqual(strip.frame.height, 36 * 0.45, accuracy: 0.8)      // 45 % of the picture, not the file
         let mirror = try XCTUnwrap(strip.sublayers?.first)
-        XCTAssertEqual(mirror.frame.maxY - strip.frame.height, pic * 0.25, accuracy: 0.8)   // its empty rows lie above the strip
+        XCTAssertEqual(mirror.frame.maxY - strip.frame.height, 12, accuracy: 0.8)   // its empty rows lie above the strip
     }
 }

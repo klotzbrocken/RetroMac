@@ -125,9 +125,7 @@ Everything under `"dock"`. Sizes are points.
 
 `"icon"` holds `renderStyle` (`smooth` or `pixelated` — nearest-neighbour for 16-colour art),
 `reflectionEnabled`, `reflectionOpacity`, `hoverScale`, `hoverAnimationDuration`, and
-`monochrome` (`true` desaturates apps the theme has no icon for, as System 6 does), and
-`artScale` (the picture drawn that much larger than its tile, about its middle, so today's
-icons with their wider margins fill the row as Snow Leopard's did; 1.17 there).
+`monochrome` (`true` desaturates apps the theme has no icon for, as System 6 does).
 
 `"indicator"` is the running-app mark: `style` `dot`, `square`, `triangle`, `glow`, `highlight`
 or `none`, plus `color`, `size`, `offset`.
