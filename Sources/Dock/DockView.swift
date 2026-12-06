@@ -7,6 +7,8 @@ final class DockView: NSView {
     private var overflowButton: TaskButtonView?
     private var overflowPanel: StartMenuPanel?
     private var reopenOverflow = false
+    private var overflowOwner: String?
+    private var superbarOrder: [String] = []   // Windows 7: the programs' places, kept while they run
     // Resting Y-centres of vertical-dock icons, captured at layout time. The frame-based
     // vertical magnifier mutates item frames, so it must read REST positions from here
     // (not the live, already-magnified frames) to avoid compounding spacing/jitter.
@@ -1182,7 +1184,11 @@ final class DockView: NSView {
             // plus a launch button for each pinned app that isn't running. Other horizontal
             // themes keep the classic icon tiles.
             let winTaskbar = theme.hasTaskButtons
-            if winTaskbar {
+            if winTaskbar && theme.isSuperbar {
+                // Windows 7 has no Quick Launch: a program's pin and its windows share one button.
+                let chevron = max(14, iconSize * 0.55) * 0.9 + 4
+                addSuperbarGroups(startX: x, rightEdge: rightEdge - 2 - chevron, barRect: barRect, themePins: theme.dock.apps ?? [])
+            } else if winTaskbar {
                 // Authentic Win98/XP layout: Start | Quick Launch (pinned apps as small icon
                 // tiles) | separator | task buttons (one elongated button per open window).
                 // Windows 95 had no Quick Launch bar (it arrived with IE4/Win98) → skip it entirely.
@@ -1849,6 +1855,84 @@ final class DockView: NSView {
         }
     }
 
+    /// Windows 7's Superbar (Lastenheft 38): one icon button per program, its pin and its windows
+    /// together, measured on 7-Start.png: in the 40 bar the buttons are 58 x 36 at a pitch of 62,
+    /// 2 above the bottom, the 32 icon centred; several windows show a second edge behind.
+    private func addSuperbarGroups(startX: CGFloat, rightEdge: CGFloat, barRect: NSRect, themePins: [String]) {
+        let k = barRect.height / 40
+        let h = 36 * k, w = 58 * k, pitch = 62 * k, iconSide = 32 * k
+        let y = barRect.minY + 2 * k
+        var x = startX + 3 * k
+        let limited = MinimizedWindowTracker.shared.isLimited
+        if limited {
+            let notice = TaskbarNoticeView(frame: NSRect(x: x, y: y, width: h, height: h), style: .win7)
+            notice.toolTip = "Showing programs, not windows: RetroMac has no Accessibility permission. Click to grant it and get a button per window, minimised ones included."
+            notice.onClick = { TaskbarNoticeView.requestAccessibility() }
+            addSubview(notice)
+            x += h + 4 * k
+        }
+        // The theme's own pins in Windows 7's order (IE, Explorer, Media Player), then the user's.
+        let pinned = AppManager.shared.apps.filter { !$0.isFolder }.map(\.bundleID)
+        let pins = themePins.filter(pinned.contains) + pinned.filter { !themePins.contains($0) }
+        let groups = Superbar.groups(pins: pins, items: buildTaskModels(), key: { $0.bundleID }, previous: superbarOrder)
+        superbarOrder = groups.map(\.bundleID)
+        var available = max(0, rightEdge - x)
+        if let qa = Double(ProcessInfo.processInfo.environment["RETROMAC_TASK_STRIP_WIDTH"] ?? "") { available = min(available, CGFloat(qa)) }
+        let fits = max(0, Int(((available - w) / pitch + 1).rounded(.down)))
+        var shown = groups[...]
+        if groups.count > fits {
+            // The last place goes to the » button for the programs that have no room.
+            shown = groups.prefix(max(0, fits - 1))
+            let rest = groups.dropFirst(shown.count).flatMap { g -> [TaskModel] in
+                g.items.isEmpty ? [launchModel(g.bundleID)] : g.items
+            }
+            addOverflowButton(rest, frame: NSRect(x: x + CGFloat(shown.count) * pitch, y: y, width: 22 * k, height: h),
+                              style: .win7, unit: nil)
+        }
+        for g in shown {
+            let wins = g.items
+            let realApp = g.bundleID == ExplorerController.finderBundleID
+                || NSWorkspace.shared.urlForApplication(withBundleIdentifier: g.bundleID) != nil
+            let icon = realApp ? ThemeManager.shared.icon(for: g.bundleID, size: iconSide) : wins.first?.icon
+            let btn = TaskButtonView(frame: NSRect(x: x, y: y, width: pitch - k, height: h),
+                                     title: appDisplayName(g.bundleID), icon: icon, style: .win7,
+                                     isActive: wins.contains { $0.active }, maxIconSize: iconSide)
+            btn.windowCount = wins.count
+            btn.bundleID = g.bundleID
+            btn.axWindows = wins.compactMap(\.window)
+            btn.axWindow = wins.count == 1 ? wins[0].window : nil
+            btn.badge = DockBadges.shared.badge(for: g.bundleID)
+            btn.onClick = { [weak self, weak btn] in
+                guard let self, let btn else { return }
+                switch wins.count {
+                case 0:
+                    MinimizedWindowTracker.shared.restoreWindows(for: g.bundleID)
+                    AppLauncher.launchOrActivate(bundleID: g.bundleID)
+                case 1:
+                    wins[0].action()
+                    for v in self.taskButtonViews { v.setActive(!wins[0].active && v === btn) }
+                default:
+                    // shortcut: a plain list of the windows until the preview cards (Lastenheft 38, W02).
+                    if self.overflowPanel?.isVisible == true { self.overflowPanel?.dismiss(); return }
+                    self.showOverflowList(self.windowListItems(wins), from: btn, owner: g.bundleID)
+                }
+            }
+            addSubview(btn)
+            taskButtonViews.append(btn)
+            if reopenOverflow && overflowOwner == g.bundleID && wins.count > 1 {
+                reopenOverflow = false
+                showOverflowList(windowListItems(wins), from: btn, owner: g.bundleID)
+            }
+            x += pitch
+        }
+    }
+
+    /// A pinned program without a window, as a row of the » list: choosing it starts the program.
+    private func launchModel(_ bundleID: String) -> TaskModel {
+        (appDisplayName(bundleID), ThemeManager.shared.icon(for: bundleID, size: 24), false, false, nil, bundleID,
+         { AppLauncher.launchOrActivate(bundleID: bundleID) })
+    }
+
     /// How many window buttons fit in `available` points and how wide they are, Windows 95 to 2000
     /// (Audit 30): 40 to 160 Windows pixels each, 3 apart. When all do not fit at 40, a square
     /// » button of 22 and a gap are kept free at the right and the rest share what is left.
@@ -1877,19 +1961,14 @@ final class DockView: NSView {
     }
 
     /// The » button at the right end of the window buttons, for the windows that had no room.
-    private func addOverflowButton(_ rest: [TaskModel], frame: NSRect, unit u: CGFloat) {
+    private func addOverflowButton(_ rest: [TaskModel], frame: NSRect, style: TaskButtonView.Style = .win98, unit u: CGFloat?) {
         let label = String(format: L("More windows (%d)"), rest.count)
-        let btn = TaskButtonView(frame: frame, title: label, icon: nil, style: .win98,
+        let btn = TaskButtonView(frame: frame, title: label, icon: nil, style: style,
                                  isActive: rest.contains { $0.active }, maxIconSize: 0)
         btn.isOverflow = true
         btn.unit = u
         btn.toolTip = label
-        let titles = Self.overflowTitles(rest.map { ($0.label, appDisplayName($0.bundleID)) })
-        let items: [StartMenuPanel.MenuItem] = zip(rest, titles).map { m, title in
-            var item = StartMenuPanel.MenuItem(title: title, icon: m.icon, action: { if !m.active { m.action() } })
-            item.isChecked = m.active
-            return item
-        }
+        let items = windowListItems(rest)
         btn.onClick = { [weak self, weak btn] in
             guard let self, let btn else { return }
             if self.overflowPanel?.isVisible == true { self.overflowPanel?.dismiss(); return }
@@ -1898,12 +1977,24 @@ final class DockView: NSView {
         addSubview(btn)
         overflowButton = btn
         // Rebuilt while its list was open (a window came or went): the list follows with the new rows.
-        if reopenOverflow { reopenOverflow = false; showOverflowList(items, from: btn) }
+        if reopenOverflow && overflowOwner == nil { reopenOverflow = false; showOverflowList(items, from: btn) }
     }
 
-    private func showOverflowList(_ items: [StartMenuPanel.MenuItem], from btn: TaskButtonView) {
+    /// The » list's rows: each window under its title, the one in front ticked.
+    private func windowListItems(_ models: [TaskModel]) -> [StartMenuPanel.MenuItem] {
+        let titles = Self.overflowTitles(models.map { ($0.label, appDisplayName($0.bundleID)) })
+        return zip(models, titles).map { m, title in
+            var item = StartMenuPanel.MenuItem(title: title, icon: m.icon, action: { if !m.active { m.action() } })
+            item.isChecked = m.active
+            return item
+        }
+    }
+
+    /// `owner`: the Superbar program whose windows the list shows, nil for the » button.
+    private func showOverflowList(_ items: [StartMenuPanel.MenuItem], from btn: TaskButtonView, owner: String? = nil) {
         let panel = StartMenuPanel()
-        panel.title = btn.toolTip ?? ""
+        overflowOwner = owner
+        panel.title = owner.map(appDisplayName) ?? btn.toolTip ?? ""
         panel.onClose = { [weak btn] in btn?.isOpen = false }
         overflowPanel = panel
         btn.isOpen = true
@@ -1966,7 +2057,8 @@ final class DockView: NSView {
     /// Where a window's taskbar button is on screen, for the minimise to fly into: a window in
     /// the » list flies into the » button.
     func taskButtonScreenRect(for window: AXUIElement) -> NSRect? {
-        guard let btn = taskButtonViews.first(where: { $0.axWindow.map { CFEqual($0, window) } == true }) ?? overflowButton,
+        guard let btn = taskButtonViews.first(where: { b in
+                  b.axWindow.map { CFEqual($0, window) } == true || b.axWindows.contains { CFEqual($0, window) } }) ?? overflowButton,
               let win = btn.window else { return nil }
         return win.convertToScreen(btn.convert(btn.bounds, to: nil))
     }

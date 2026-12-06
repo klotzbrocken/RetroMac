@@ -603,5 +603,61 @@
    "com.figma.Desktop"
   ],
   "visualReview": "passed (Maik, 2026-10-07)"
+ },
+ {
+  "appID": "explorer",
+  "file": "win7_explorer.icns",
+  "sha256": "63ba8b1aa8e71960fb4bf96ce0021727eeda46d970cfd9539411d8b8bcd22645",
+  "kind": "historical-original",
+  "generated": false,
+  "referenceVersion": "Windows-Explorer",
+  "windowsEquivalent": "Windows-Explorer",
+  "preferredFile": "win7_explorer.icns",
+  "sourceURL": "Windows 7 RTM DVD X15-65921 / explorer.exe #ICO_MYCOMPUTER (Audit 29, windows-icon-audit-29/Win7)",
+  "nativeSize": [
+   256,
+   256
+  ],
+  "outputSize": [
+   256,
+   256
+  ],
+  "resampling": "none",
+  "sourceSHA256": "",
+  "visualReview": "passed",
+  "provenanceType": "Original · Windows-Explorer",
+  "note": "ICNS aus den nativen Größen 16, 32, 64 und 256 (Lastenheft 38: 32er am Superbar-Pin).",
+  "provenanceLimitation": "Aus install.wim extrahiert (Audit 29); Weitergaberechte offen.",
+  "bundleIDs": [
+   "com.apple.finder"
+  ]
+ },
+ {
+  "appID": "wmp",
+  "file": "win7_wmp.icns",
+  "sha256": "2e3316119f1ea64c9ddf3a2f6d9cf50244195f1260ef2a1c942873160994d9a2",
+  "kind": "historical-original",
+  "generated": false,
+  "referenceVersion": "Windows Media Player 12",
+  "windowsEquivalent": "Windows Media Player 12",
+  "preferredFile": "win7_wmp.icns",
+  "sourceURL": "Windows 7 RTM DVD X15-65921 / wmplayer.exe #IDR_MAINFRAME (Audit 29, windows-icon-audit-29/Win7)",
+  "nativeSize": [
+   256,
+   256
+  ],
+  "outputSize": [
+   256,
+   256
+  ],
+  "resampling": "none",
+  "sourceSHA256": "",
+  "visualReview": "passed",
+  "provenanceType": "Original · Windows Media Player 12",
+  "note": "ICNS aus den nativen Größen 16, 32, 64 und 256 (Lastenheft 38: 32er am Superbar-Pin).",
+  "provenanceLimitation": "Aus install.wim extrahiert (Audit 29); Weitergaberechte offen.",
+  "bundleIDs": [
+   "com.apple.Music"
+  ]
  }
 ]

@@ -65,6 +65,8 @@
     "magnification": false,
     "showTrash": false,
     "startMenuStyle": "xp",
+    "taskbarStyle": "superbar",
+    "apps": ["com.apple.Safari", "com.apple.finder", "com.apple.Music"],
     "gradientTop": "#E8EFF4FF",
     "gradientBottom": "#B2C0CCFF",
     "startButtonImage": "startwin7.png"
@@ -207,7 +209,7 @@
   "fallbackIcon": "generic.png",
   "defaultPreset": "lcd-retro-lite",
   "iconMappings": {
-    "com.apple.finder": "finder.png",
+    "com.apple.finder": "win7_explorer.icns",
     "com.apple.Safari": "win7_ie.png",
     "com.apple.mail": "mail.png",
     "com.apple.Photos": "photos.png",
@@ -215,7 +217,7 @@
     "com.apple.Notes": "notes.png",
     "com.apple.iCal": "calendar.png",
     "com.apple.systempreferences": "settings.png",
-    "com.apple.Music": "music.png",
+    "com.apple.Music": "win7_wmp.icns",
     "com.apple.Terminal": "terminal.png",
     "com.apple.AddressBook": "contacts-256.png",
     "com.apple.reminders": "reminders-256.png",

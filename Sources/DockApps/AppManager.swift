@@ -77,6 +77,7 @@ final class AppManager {
     func addApp(bundleID: String) {
         guard !apps.contains(where: { $0.bundleID == bundleID }) else { return }
         guard NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) != nil else { return }
+        Self.unpinnedThemeApps.remove(bundleID)
         apps.append(DockApp(bundleID: bundleID, customIconPath: nil, order: apps.count))
         save()
         NotificationCenter.default.post(name: .dockAppsChanged, object: nil)
@@ -131,7 +132,7 @@ final class AppManager {
     /// pinned stay as they are. Returns whether the list changed.
     @discardableResult
     func syncThemeApps(_ ids: [String]) -> Bool {
-        let want = ids.filter { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil }
+        let want = ids.filter { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil && !Self.unpinnedThemeApps.contains($0) }
         let before = apps
         apps.removeAll { $0.auto == true && $0.folderPath == nil && !want.contains($0.bundleID) }
         let missing = want.filter { id in !apps.contains { $0.bundleID == id } }
@@ -143,7 +144,17 @@ final class AppManager {
         return true
     }
 
+    /// Theme pins (`dock.apps`) the user unpinned.
+    private static var unpinnedThemeApps: Set<String> {
+        get { Set(UserDefaults.standard.stringArray(forKey: "unpinnedThemeApps") ?? []) }
+        set { UserDefaults.standard.set(newValue.sorted(), forKey: "unpinnedThemeApps") }
+    }
+
     func removeApp(bundleID: String) {
+        // A theme's own pin the user took off stays off when the theme syncs its pins again.
+        if apps.contains(where: { $0.bundleID == bundleID && $0.auto == true && $0.folderPath == nil }) {
+            Self.unpinnedThemeApps.insert(bundleID)
+        }
         apps.removeAll { $0.bundleID == bundleID }
         save()
         NotificationCenter.default.post(name: .dockAppsChanged, object: nil)

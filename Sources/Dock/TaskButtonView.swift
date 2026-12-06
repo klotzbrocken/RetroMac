@@ -30,6 +30,11 @@ final class TaskButtonView: NSView {
     /// Set, this is the » button for the windows that had no room (Audit 30): two chevrons instead
     /// of icon and title, which is read out as its name.
     var isOverflow = false
+    /// Windows 7's Superbar (Lastenheft 38): set, the button is a program's icon alone, standing for
+    /// this many windows. 0 is a pin at rest, without glass until the pointer is on it.
+    var windowCount: Int?
+    /// The Superbar button's windows, for closing them all and for a minimise to fly in.
+    var axWindows: [AXUIElement] = []
     /// The overflow list is open: the » button stays pressed.
     var isOpen = false { didSet { if isOpen != oldValue { needsDisplay = true } } }
 
@@ -37,7 +42,10 @@ final class TaskButtonView: NSView {
     override func isAccessibilityElement() -> Bool { true }
     override func accessibilityRole() -> NSAccessibility.Role? { .button }
     override func accessibilityLabel() -> String? { title }
-    override func accessibilityValue() -> Any? { isActive ? "active" : nil }
+    override func accessibilityValue() -> Any? {
+        if let n = windowCount { return n == 0 ? nil : n == 1 ? (isActive ? "active" : "1 window") : "\(n) windows" }
+        return isActive ? "active" : nil
+    }
     override func isAccessibilityExpanded() -> Bool { isOpen }
     override func accessibilityPerformPress() -> Bool { onClick?(); return true }
     private var pressed = false
@@ -88,13 +96,14 @@ final class TaskButtonView: NSView {
     /// The right-click menu (`TaskButtonMenu`), as each Windows had it.
     override func rightMouseDown(with event: NSEvent) {
         guard !isOverflow else { return }
-        TaskButtonMenu.make(style: style, window: axWindow, bundleID: bundleID).popUp(
+        TaskButtonMenu.make(style: style, window: axWindow, bundleID: bundleID, windows: axWindows).popUp(
             positioning: nil, at: convert(event.locationInWindow, from: nil), in: self)
     }
 
     override func draw(_ dirtyRect: NSRect) {
         guard let ctx = NSGraphicsContext.current?.cgContext else { return }
         let sunken = isActive || pressed || isOpen
+        if let n = windowCount { drawSuperbar(ctx, windows: n, sunken: sunken); return }
         switch style {
         case .win98:
             drawWin98(ctx, sunken: sunken)
@@ -208,6 +217,37 @@ final class TaskButtonView: NSView {
         border.setStroke(); path.lineWidth = 1; path.stroke()
     }
 
+    // MARK: - Win7 Superbar program button
+
+    /// 7-Start.png: an idle pin is the icon alone; a running program sits on light glass, the
+    /// one in front lit brighter; more than one window shows a second edge 3 to the right.
+    private func drawSuperbar(_ ctx: CGContext, windows n: Int, sunken: Bool) {
+        let k = bounds.height / 36
+        let face = NSRect(x: 0, y: 0, width: bounds.width - 3 * k, height: bounds.height)
+        func glass(_ r: NSRect, lit: Bool, hover: Bool) {
+            let path = NSBezierPath(roundedRect: r.insetBy(dx: 0.5, dy: 0.5), xRadius: 3 * k, yRadius: 3 * k)
+            let top = NSColor(white: 1, alpha: lit ? 0.42 : hover ? 0.32 : 0.2)
+            let bot = NSColor(white: 1, alpha: lit ? 0.2 : hover ? 0.14 : 0.04)
+            NSGradient(starting: bot, ending: top)?.draw(in: path, angle: 90)
+            NSGraphicsContext.current?.saveGraphicsState(); path.addClip()
+            NSColor.white.withAlphaComponent(lit ? 0.55 : 0.35).setFill()   // the glass's top inner light
+            ctx.fill(NSRect(x: r.minX, y: r.maxY - 2 * k, width: r.width, height: k))
+            NSGraphicsContext.current?.restoreGraphicsState()
+            NSColor(white: 0.12, alpha: 0.75).setStroke(); path.lineWidth = 1; path.stroke()
+            NSColor.white.withAlphaComponent(0.25).setStroke()
+            let inner = NSBezierPath(roundedRect: r.insetBy(dx: 1.5, dy: 1.5), xRadius: 2 * k, yRadius: 2 * k)
+            inner.lineWidth = 1; inner.stroke()
+        }
+        if n > 1 { glass(face.offsetBy(dx: 3 * k, dy: 0), lit: false, hover: false) }
+        if n > 0 || hovered || pressed { glass(face, lit: sunken, hover: hovered) }
+        guard let icon else { return }
+        let side = min(maxIconSize, face.height - 4 * k)
+        let off: CGFloat = pressed ? 1 : 0
+        let r = NSRect(x: face.midX - side / 2, y: face.midY - side / 2 - off, width: side, height: side)
+        icon.draw(in: r, from: .zero, operation: .sourceOver, fraction: 1.0)
+        if let badge { DockBadgeArt.drawWin7Overlay(badge, over: r) }
+    }
+
     // MARK: - Icon + title
 
     private func drawContent(sunken: Bool) {
@@ -284,7 +324,7 @@ final class TaskButtonView: NSView {
 /// to open, pin or unpin and the window to close. Every window command goes through
 /// Accessibility, off the main thread.
 enum TaskButtonMenu {
-    static func make(style: TaskButtonView.Style, window: AXUIElement?, bundleID: String) -> NSMenu {
+    static func make(style: TaskButtonView.Style, window: AXUIElement?, bundleID: String, windows: [AXUIElement] = []) -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
         let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first
@@ -295,6 +335,29 @@ enum TaskButtonMenu {
             if bold { i.attributedTitle = NSAttributedString(string: title, attributes: [.font: NSFont.boldSystemFont(ofSize: NSFont.systemFontSize)]) }
             menu.addItem(i)
         }
+        if style == .win7 {
+            // The jump list's foot: the program, pin or unpin, and its windows to close. A pin at
+            // rest has no window; a program without Accessibility closes by quitting.
+            let display = ExplorerController.name(for: bundleID) ?? app?.localizedName
+                ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID).map {
+                    FileManager.default.displayName(atPath: $0.path).replacingOccurrences(of: ".app", with: "") } ?? bundleID
+            item(display) { AppLauncher.launchOrActivate(bundleID: bundleID) }
+            if bundleID == ExplorerController.finderBundleID || NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) != nil {
+                let pinned = AppManager.shared.apps.contains { $0.bundleID == bundleID }
+                item(pinned ? "Unpin this program from taskbar" : "Pin this program to taskbar") {
+                    if pinned { AppManager.shared.removeApp(bundleID: bundleID) } else { AppManager.shared.addApp(bundleID: bundleID) }
+                }
+            }
+            let all = windows.isEmpty ? window.map { [$0] } ?? [] : windows
+            if !all.isEmpty {
+                menu.addItem(.separator())
+                item(all.count > 1 ? "Close all windows" : "Close window") { all.forEach { press($0, kAXCloseButtonAttribute) } }
+            } else if let app, MinimizedWindowTracker.shared.isLimited {
+                menu.addItem(.separator())
+                item("Close window") { app.terminate() }
+            }
+            return menu
+        }
         guard let window else {
             // A program without Accessibility: only what can be done to the program.
             item("Quit \(name)") { app?.terminate() }
@@ -302,14 +365,7 @@ enum TaskButtonMenu {
         }
         let minimized = bool(window, kAXMinimizedAttribute)
         switch style {
-        case .win7:
-            item(name) { AppLauncher.launchOrActivate(bundleID: bundleID) }
-            let pinned = AppManager.shared.apps.contains { $0.bundleID == bundleID }
-            item(pinned ? "Unpin this program from taskbar" : "Pin this program to taskbar") {
-                if pinned { AppManager.shared.removeApp(bundleID: bundleID) } else { AppManager.shared.addApp(bundleID: bundleID) }
-            }
-            menu.addItem(.separator())
-            item("Close window") { press(window, kAXCloseButtonAttribute) }
+        case .win7: break
         case .win98, .winxp:
             item("Restore", enabled: minimized) {
                 TitleBarOverlayController.axQueue(for: window).async {

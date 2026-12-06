@@ -281,6 +281,7 @@ struct DockThemeConfig: Codable {
         /// "classic": Windows 95, 98, Me and NT 4.0. Their size is one of three steps (Original,
         /// Standard, Large) for taskbar, Start menu and desktop together instead of the icon slider.
         var taskbarProfile: String?
+        var taskbarStyle: String?    // "superbar": Windows 7's one button per program, pins and windows together
         var showQuickLaunch: Bool?   // Windows Quick Launch (pinned tiles + Show Desktop); false = Win95, which had none
         /// Which classic Start menu: "win95" (no Windows Update, Favorites or Log Off), "nt4" (the same,
         /// with NT's program groups) or "win2000" (Search instead of Find, no Favorites or Log Off).
@@ -463,6 +464,8 @@ extension DockThemeConfig {
     /// A Windows taskbar: one button per open window (Windows 95 to 7).
     var hasTaskButtons: Bool { dock.startMenuStyle == "classic" || isXPStartMenu }
     var hasDiskFree: Bool { dock.showDiskFree == true }
+    /// Windows 7's Superbar (Lastenheft 38): one place per program for its pin and its windows.
+    var isSuperbar: Bool { dock.taskbarStyle == "superbar" }
     var isControlStrip: Bool { dock.dockStyle == "controlStrip" }
     /// Mac OS 9 (authentic): a Control Strip of system modules (network, sharing, colours,
     /// resolution, volume, battery, mirroring) and no dock at all; running apps are switched
