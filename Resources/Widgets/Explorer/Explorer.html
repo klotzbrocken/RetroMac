@@ -188,6 +188,117 @@
   body.slate.theme-winxp .dhead span{background:linear-gradient(#EEF2FD,#F4F2F3);box-shadow:inset -1px 0 0 #DBE0DC,inset 0 -1px 0 #DBE0DC;}
   body.slate.theme-winxp .it.selected .nm{background:#F7ECD0;color:#000;outline:1px solid #DED6CB;}
   body.slate.theme-winxp .it.selected svg,body.slate.theme-winxp .it.selected img{filter:none;}
+  /* ===== Windows 7 (body.w7 over the XP look; Lastenheft 38, W05). Measured off 7-Bibliotheken-normal.png:
+     7 px of glass round the frame, the caption buttons alone on top, Back, Forward, the breadcrumb and the
+     search box on the glass, a 32 px command bar, the 159 px navigation pane with 21 px rows, the details
+     pane of 51 px at the foot. ===== */
+  .w7nav,.w7cmd,#w7side,#w7head,#w7det,#w7prev{display:none!important;}
+  body.w7{font:12px "Segoe UI",Tahoma,sans-serif;}
+  body.w7 #win{background:linear-gradient(180deg,#4a7aa0,#3f749a 34px,#407ea3 64px,#407ea3);border:1px solid #354c5c;
+    box-shadow:inset 0 0 0 1px #acbac0;border-radius:6px 6px 3px 3px;}
+  body.w7.inactive #win{background:linear-gradient(180deg,#a9bccb,#9fb5c6 34px,#a3b9ca);}
+  body.w7 .xp-title{height:28px;padding:0 11px 0 8px;background:none;box-shadow:none;align-items:flex-start;gap:0;}
+  body.w7 #ticoxp,body.w7 .xp-cap{visibility:hidden;}
+  body.w7 .xp-b{height:20px;margin-top:0;background-image:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.28) 45%,rgba(0,0,0,.06) 55%,rgba(255,255,255,.35));
+    border:1px solid rgba(30,50,70,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45);position:relative;}
+  body.w7 #xpmin{width:27px;border-radius:0 0 0 4px;border-right:0;}
+  body.w7 #xpmax{width:27px;margin-right:1px;border-radius:0;}
+  body.w7 #xpmin,body.w7 #xpmax,body.w7 #xpmin:hover,body.w7 #xpmax:hover,body.w7 #xpmin:active,body.w7 #xpmax:active{
+    background-image:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,.28) 45%,rgba(0,0,0,.06) 55%,rgba(255,255,255,.35));}
+  body.w7 #xpclose,body.w7 #xpclose:active{width:45px;border-radius:0 0 4px 0;background-image:linear-gradient(180deg,#e7a99e,#d76b58 45%,#c4422a 55%,#c9523a);}
+  body.w7 .xp-b:hover{filter:brightness(1.15);}
+  body.w7 #xpclose:hover{background-image:linear-gradient(180deg,#f2b6a7,#e8604a 45%,#d23a1c 55%,#e46a4a);}
+  body.w7 #xpmin::before{content:"";position:absolute;left:9px;top:12px;width:8px;height:2px;background:#fff;box-shadow:0 0 0 1px #33475a;}
+  body.w7 #xpmax::before{content:"";position:absolute;left:8px;top:5px;width:6px;height:5px;border:2px solid #fff;border-top-width:3px;box-shadow:0 0 0 1px #33475a,inset 0 0 0 1px #33475a;}
+  body.w7 #xpclose::before{content:"\2715";position:absolute;inset:0;text-align:center;font:bold 12px/20px "Segoe UI",Tahoma,sans-serif;color:#fff;text-shadow:0 0 2px #5a1a10,0 0 1px #5a1a10;}
+  body.w7.inactive .xp-b{opacity:.6;}
+  body.w7 .w7nav{display:flex!important;align-items:center;height:34px;padding:0 7px 0 8px;gap:0;flex:0 0 auto;}
+  .w7round{width:26px;height:26px;border-radius:50%;flex:0 0 auto;position:relative;
+    background:radial-gradient(circle at 50% 30%,#8fc0ef,#3d7fd0 55%,#1f5aa8);border:1px solid #1c3e66;box-shadow:inset 0 1px 1px rgba(255,255,255,.7);}
+  .w7round::before{content:"";position:absolute;left:6px;top:7px;width:0;height:0;border:6px solid transparent;border-right:7px solid #fff;border-left:0;}
+  .w7round::after{content:"";position:absolute;left:12px;top:11px;width:7px;height:4px;background:#fff;}
+  #w7fwd{margin-left:1px;transform:scaleX(-1);}
+  .w7round.dis{background:radial-gradient(circle at 50% 30%,#f4f6f8,#c9d2da 60%,#aab6c1);border-color:#6b7c8c;}
+  .w7round.dis::before{border-right-color:#e8eef3;} .w7round.dis::after{background:#e8eef3;}
+  .w7round:hover:not(.dis){filter:brightness(1.12);}
+  .w7hist{width:12px;height:26px;flex:0 0 auto;margin:0 16px 0 3px;color:#e4eef8;font-size:9px;line-height:26px;text-align:center;}
+  .w7addr{flex:1;min-width:80px;height:22px;display:flex;align-items:center;background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(236,243,249,.92));
+    border:1px solid #2a4258;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.6);}
+  .w7addr>.ico16{margin:0 3px 0 4px;}
+  #crumbs{flex:1;display:flex;align-items:center;height:100%;overflow:hidden;white-space:nowrap;cursor:text;}
+  #crumbs .cr{padding:0 4px;height:18px;line-height:18px;border:1px solid transparent;cursor:default;}
+  #crumbs .cr:hover{border-color:#7da2ce;background:linear-gradient(#f2f8fe,#dcebfc);}
+  #crumbs .sep7{font-size:7px;color:#000;padding:0 2px;}
+  #w7addrin{flex:1;display:none;height:18px;border:0;outline:none;background:transparent;font:inherit;padding:0 3px;}
+  body.w7 .w7addr.editing #crumbs{display:none;} body.w7 .w7addr.editing #w7addrin{display:block;}
+  .w7dd{width:16px;text-align:center;font-size:8px;color:#000;}
+  .w7ref{width:24px;height:22px;margin-right:-1px;border-left:1px solid #9fb2c3;position:relative;}
+  .w7ref::before{content:"\21BB";position:absolute;inset:0;text-align:center;font:bold 13px/21px "Segoe UI",sans-serif;color:#1b5fb5;}
+  .w7ref:hover{background:linear-gradient(#f2f8fe,#cfe3fa);}
+  .w7search{width:208px;flex:0 0 auto;height:22px;margin-left:8px;display:flex;align-items:center;
+    background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(232,240,247,.9));border:1px solid #2a4258;border-radius:2px;}
+  #w7q{flex:1;min-width:0;border:0;outline:none;background:transparent;font:italic 12px "Segoe UI",Tahoma,sans-serif;padding:0 5px;color:#000;}
+  #w7q::placeholder{color:#6d6d6d;}
+  .w7lupe{width:18px;height:18px;position:relative;}
+  .w7lupe::before{content:"";position:absolute;left:5px;top:2px;width:7px;height:7px;border:2px solid #1d4f8c;border-radius:50%;}
+  .w7lupe::after{content:"";position:absolute;left:3px;top:11px;width:5px;height:2px;background:#1d4f8c;transform:rotate(-45deg);}
+  body.w7 .frame{margin:0 6px 6px;background:#fff;border-top:1px solid #a7bacc;}
+  body.w7 #menubar,body.w7 #toolbar,body.w7 .addr,body.w7 .status,body.w7 .side{display:none;}
+  body.w7 .w7cmd{display:flex!important;height:31px;padding:0 6px;gap:0;background:linear-gradient(180deg,#f6faff,#e3edf7 50%,#d9e7f4 52%,#d4e3f1);
+    border-bottom:1px solid #a7bacc;box-shadow:none;align-items:center;}
+  body.w7 .w7cmd .m,body.w7 .w7c{height:23px;line-height:23px;padding:0 10px;border:1px solid transparent;border-radius:2px;position:relative;color:#1e395b;}
+  body.w7 .w7cmd .m:hover,body.w7 .w7cmd .m.open,body.w7 .w7c:hover:not(.dis){border-color:#a5bed9;background:linear-gradient(#fbfdff,#e3ecf7);}
+  body.w7 .w7c.dis{color:#8d9aa7;}
+  body.w7 .w7cmd .dd::after{content:"\25BE";font-size:9px;margin-left:5px;}
+  body.w7 .w7cmd .menu{top:25px;}
+  body.w7 .w7cmd .sp{flex:1;}
+  body.w7 .w7ico{width:28px;padding:0;text-align:center;}
+  .w7views::before{content:"";display:inline-block;width:14px;height:11px;vertical-align:-1px;border:1px solid #47607d;background:linear-gradient(90deg,#fff 6px,#47607d 6px 7px,#9fc3e8 7px);}
+  .w7pane::before{content:"";display:inline-block;width:14px;height:13px;vertical-align:-2px;border:1px solid #47607d;background:linear-gradient(90deg,#fff 9px,#47607d 9px 10px,#62a5e4 10px);}
+  .w7help::before{content:"?";display:inline-block;width:16px;height:16px;line-height:16px;vertical-align:-3px;border-radius:50%;color:#fff;font:bold 12px/16px "Segoe UI",sans-serif;
+    background:radial-gradient(circle at 50% 30%,#7fb0ec,#2457b5 70%);box-shadow:0 0 0 1px #1d3f80;}
+  body.w7 .body{background:#fff;margin-top:0;}
+  body.w7 #w7side{display:block!important;width:160px;flex:0 0 160px;background:#fcfcfc;border-right:1px solid #d6e5f5;padding-top:10px;overflow:auto;}
+  .nv{height:21px;display:flex;align-items:center;padding-left:30px;white-space:nowrap;color:#1e395b;cursor:default;border:1px solid transparent;border-width:1px 0;margin:0 2px;}
+  .nv.top{padding-left:20px;}
+  .nv .ico16{margin-right:4px;}
+  .nv:hover{background:linear-gradient(#f5fafd,#e8f3fd);border-color:#d8f0fa;}
+  .nv.cur{background:linear-gradient(#fafafb,#e5e5e5);border-color:#d9d9d9;}
+  #w7side .gap{height:21px;}
+  body.w7 .main{border:0;}
+  body.w7 #w7head{display:block!important;padding:7px 25px 4px;background:linear-gradient(180deg,#fff,#f4f8fb);}
+  body.w7 #w7head:empty{display:none!important;}
+  #w7head h1{margin:0;font:17px "Segoe UI",Tahoma,sans-serif;color:#13731f;line-height:20px;}
+  #w7head p{margin:3px 0 0;color:#5a6779;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #list .note{padding:14px 18px;color:#5a6779;}
+  body.w7 #list.icons .it{width:84px;}
+  body.w7 #list.icons .it img,body.w7 #list.icons .it svg{width:48px;height:48px;object-fit:none;}
+  #list.tiles{display:flex;flex-wrap:wrap;align-content:flex-start;padding:2px 0 0 14px;}
+  .tiles .it{width:250px;height:54px;display:flex;align-items:flex-start;gap:8px;margin:0 4px 4px 0;padding:0 3px;border:1px solid transparent;border-radius:3px;}
+  .tiles .it>img,.tiles .it>svg{width:48px;height:48px;flex:0 0 48px;object-fit:none;}
+  .tiles .it .nm{display:block;}
+  .tiles .tx{display:flex;flex-direction:column;gap:2px;min-width:0;padding-top:4px;}
+  .tiles .tx span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .tiles .sub{color:#6d6d6d;}
+  .tiles .bar7{width:150px;height:12px;border:1px solid #bcbcbc;background:#e6e6e6;}
+  .tiles .bar7 i{display:block;height:100%;background:linear-gradient(#26a0da,#1c8fd0 50%,#1680c4);}
+  body.w7 .it:hover{background:linear-gradient(#f5fafd,#e8f3fd);border-color:#d8f0fa;}
+  body.w7 .it.selected{background:linear-gradient(#dcebfc,#c1dcfc);border-color:#7da2ce;}
+  body.w7 .it.selected .nm{background:none;color:#000;}
+  body.w7 .it.selected svg,body.w7 .it.selected img{filter:none;}
+  body.w7 #list.icons .it,body.w7 #list.small .it,body.w7 #list.list .it{border:1px solid transparent;border-radius:3px;}
+  body.w7 #w7prev.on{display:flex!important;flex:0 0 220px;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-left:1px solid #d6e5f5;color:#5a6779;}
+  body.w7 #w7det{display:flex!important;align-items:flex-start;gap:9px;height:51px;flex:0 0 51px;padding:1px 0 0 12px;overflow:hidden;
+    border-top:1px solid #b0c1ce;background:linear-gradient(180deg,#ecf5f8,#e2eef3 50%,#cddfe9);}
+  #w7det img,#w7det svg{width:48px;height:48px;flex:0 0 48px;object-fit:none;}
+  #w7det .dt{padding-top:3px;line-height:15px;color:#1e395b;white-space:nowrap;}
+  #w7det .dt b{font-weight:normal;color:#000;}
+  body.w7.max #win{border:0;border-radius:0;box-shadow:none;}
+  body.w7.max .frame{margin:0;border-left:0;border-right:0;}
+  body.w7.max .xp-title{padding-right:2px;}
+  body.w7 .menu,body.w7 #ctx{background:#f0f0f0;border:1px solid #979797;box-shadow:2px 2px 3px rgba(0,0,0,.25);padding:2px;}
+  body.w7 .mi{border:1px solid transparent;border-radius:3px;}
+  body.w7 .mi:hover:not(.dis){background:linear-gradient(#f1f6fc,#dde9f7);border-color:#aeccf1;color:#000;}
   /* ===== shared ===== */
   .frame{flex:1;display:flex;flex-direction:column;min-height:0;}
   .menubar .m{position:relative;padding:2px 7px;}
@@ -253,7 +364,23 @@
 <div id="win">
   <div class="w98-title" id="w98title"><span class="ico16" id="tico98"></span><span class="w98-cap" id="cap98">Explorer</span><span class="w98-btn" id="w98min"></span><span class="w98-btn" id="w98max"></span><span class="w98-btn" id="w98close"></span></div>
   <div class="xp-title" id="xptitle"><span class="ico16" id="ticoxp"></span><span class="xp-cap" id="capxp">Explorer</span><span class="xp-b" id="xpmin"></span><span class="xp-b" id="xpmax"></span><span class="xp-b" id="xpclose"></span></div>
+  <div class="w7nav"><span class="w7round" data-c="back" id="w7back" title="Back"></span><span class="w7round" data-c="forward" id="w7fwd" title="Forward"></span><span class="w7hist">&#9660;</span>
+    <div class="w7addr" id="w7addr"><span class="ico16" id="w7aico"></span><div id="crumbs"></div><input id="w7addrin" spellcheck="false"><span class="w7dd">&#9660;</span><span class="w7ref" data-c="refresh" title="Refresh"></span></div>
+    <div class="w7search"><input id="w7q" spellcheck="false"><span class="w7lupe"></span></div></div>
   <div class="frame">
+    <div class="bar menubar w7cmd" id="w7cmd">
+      <div class="m dd">Organize<div class="menu">
+        <div class="mi" data-c="cut" data-need="sel">Cut</div><div class="mi" data-c="copy" data-need="sel">Copy</div><div class="mi" data-c="paste" id="w7paste">Paste</div>
+        <div class="mi" data-c="undo" id="w7undo">Undo</div><div class="mi" data-c="redo">Redo</div><div class="msep"></div>
+        <div class="mi" data-c="selectAll">Select all</div><div class="msep"></div>
+        <div class="mi" data-c="delete" data-need="sel">Delete</div><div class="mi" data-c="rename" data-need="one">Rename</div>
+        <div class="mi" data-c="props" data-need="one">Properties</div><div class="msep"></div><div class="mi" data-c="close">Close</div></div></div>
+      <div class="w7c" id="w7new" data-c="newFolder">New folder</div>
+      <span class="sp"></span>
+      <div class="w7c w7ico w7views dd" data-c="views" title="Change your view."></div>
+      <div class="w7c w7ico w7pane" data-c="preview" title="Show the preview pane."></div>
+      <div class="w7c w7ico w7help" data-c="about" title="Get help."></div>
+    </div>
     <div class="bar menubar" id="menubar">
       <div class="m"><u>F</u>ile<div class="menu">
         <div class="mi" data-c="newFolder">New Folder</div><div class="msep"></div>
@@ -291,6 +418,20 @@
     </div>
     <div class="bar addr"><span>A<u>d</u>dress</span><input id="addr" spellcheck="false"><button id="go" style="min-width:40px">Go</button></div>
     <div class="body">
+      <div id="w7side">
+        <div class="nv top" data-c="favorites"><span class="ico16" data-i="star"></span>Favorites</div>
+        <div class="nv" data-c="desktop"><span class="ico16" data-i="desktop7"></span>Desktop</div>
+        <div class="nv" data-c="downloads"><span class="ico16" data-i="folder"></span>Downloads</div>
+        <div class="nv" data-c="recent"><span class="ico16" data-i="folder"></span>Recent Places</div><div class="gap"></div>
+        <div class="nv top" data-c="libraries"><span class="ico16" data-i="library"></span>Libraries</div>
+        <div class="nv" data-c="documents"><span class="ico16" data-i="documents"></span>Documents</div>
+        <div class="nv" data-c="music"><span class="ico16" data-i="music"></span>Music</div>
+        <div class="nv" data-c="pictures"><span class="ico16" data-i="pictures"></span>Pictures</div>
+        <div class="nv" data-c="videos"><span class="ico16" data-i="videos"></span>Videos</div><div class="gap"></div>
+        <div class="nv top" data-c="homegroup"><span class="ico16" data-i="homegroup"></span>Homegroup</div><div class="gap"></div>
+        <div class="nv top" data-c="mycomputer" id="nvcomputer"><span class="ico16" data-i="computer"></span>Computer</div><div class="gap"></div>
+        <div class="nv top" data-c="network"><span class="ico16" data-i="network"></span>Network</div>
+      </div>
       <div class="side" id="side">
         <div class="w98box"><div id="sideico"></div><div class="bigt" id="sidetitle"></div><div class="rule"></div><div id="sideinfo"></div></div>
         <div class="xpbox"><h3>File and Folder Tasks</h3><div>
@@ -307,8 +448,10 @@
       </div>
       <div class="pane95"><div class="phead">All Folders</div><div class="tree95" id="tree95"></div></div><div id="split95"></div>
       <div class="rcol"><div class="phead" id="conthead"></div>
-      <div class="main" id="main"><div id="list" class="icons"></div><div id="band"></div></div></div>
+      <div class="main" id="main"><div id="w7head"></div><div id="list" class="icons"></div><div id="band"></div></div></div>
+      <div id="w7prev"></div>
     </div>
+    <div id="w7det"></div>
     <div class="footer" id="footer">
       <label for="fname">File <u>n</u>ame:</label><input id="fname" spellcheck="false"><button id="accept">Open</button>
       <label>Files of <u>t</u>ype:</label><select id="ftype"></select><button id="cancel">Cancel</button>
@@ -358,9 +501,21 @@ const ALIAS={archive:'doc',pdf:'doc'};
 /* Windows 95 and NT 4.0: 95's own closed and open folder (PNGs, 16 and 32 px) and My Computer (Maik's SVG); see icons/README.txt. */
 const I95={folder:'folder',folderopen:'folderopen',computer:'computer'};
 const ALIASXP={floppy:'drive',removable:'drive',netdrive:'drive',desktop:'computer',network:'computer',font:'doc',programs:'folder',video:'audio'};
-function iconHTML(key,small){
+/* Windows 7's own (icons/win7, see its README): the sizes each comes in; drawn where neither audit package had one. */
+const P7={library:[16,48],documents:[16,48],music:[16,48],pictures:[16,48],videos:[16,48],folder:[16,32,48],computer:[16,32,48],
+  network:[16,32,48],text:[16,32,48],recycle:[16,32,48],recyclefull:[16,32,48],control:[16,32,48]};
+const ALIAS7={folderopen:'folder',mydocs:'documents',programs:'folder',recyclefull:'recycle'};
+const SV16=b=>'<svg viewBox="0 0 16 16">'+b+'</svg>';
+const DRAWN7={
+  star:SV16('<path d="M8 1.2l2 4.3 4.7.5-3.5 3.2 1 4.6L8 11.5l-4.2 2.3 1-4.6L1.3 6l4.7-.5z" fill="#ffd12a" stroke="#e1700e" stroke-width=".9" stroke-linejoin="round"/>'),
+  desktop7:SV16('<rect x="1" y="3" width="14" height="9" rx=".5" fill="#1e5bb8" stroke="#24364f"/><path d="M2 4h12v4H2z" fill="#4e8fe0"/><path d="M6 12h4l.6 2H5.4z" fill="#9aa7b4"/>'),
+  homegroup:SV16('<circle cx="5" cy="6" r="3.2" fill="#2f7fd8" stroke="#1d4f8c" stroke-width=".7"/><circle cx="11" cy="6" r="3.2" fill="#3fa83a" stroke="#226b20" stroke-width=".7"/><circle cx="8" cy="11" r="3.2" fill="#f0a020" stroke="#a76510" stroke-width=".7"/>')};
+function icon7(k,px){ const s=P7[k]; if(!s) return null;
+  const n=s.includes(px)?px:(s.filter(x=>x<=px).pop()||s[0]); return '<img src="icons/win7/'+k+'-'+n+'.png">'; }
+function iconHTML(key,small,big){
   if(key&&key.startsWith('app:')) return icons[key]?'<img src="'+icons[key]+'">':iconHTML('exe',small);
   let k=ALIAS[key]||key;
+  if(w7){ const k7=ALIAS7[k]||k; if(DRAWN7[k7]) return DRAWN7[k7]; const h=icon7(k7,small?16:big?48:32); if(h) return h; }
   if(era95&&theme==='win98'&&I95[k]) return k==='computer'?'<img class="i95" src="icons/95/computer.svg">'
     :'<img class="px" src="icons/95/'+I95[k]+'-'+(small?16:32)+'.png">';
   if(theme==='win98'&&PNG.has(k)) return '<img class="px" src="icons/'+k+'-'+(small?16:32)+'.png">';
@@ -373,7 +528,11 @@ let sortKey='name', sortAsc=true;
 const fmtSize=n=>n<0?'':n<1024?n+' bytes':n<1048576?Math.ceil(n/1024)+'KB':n<1073741824?(n/1048576).toFixed(1)+'MB':(n/1073741824).toFixed(1)+'GB';
 const fmtDate=t=>t?new Date(t*1000).toLocaleString([], {year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
 
-window.setTheme=function(k){ theme=(k==='winxp'||k==='win7')?'winxp':'win98'; document.body.className='theme-'+theme+(dialog?' dialog':'')+(era95?' w95':'')+(exploring?' exploring':''); paintChrome(); };
+window.setTheme=function(k){ theme=(k==='winxp'||k==='win7')?'winxp':'win98'; document.body.className='theme-'+theme+(dialog?' dialog':'')+(era95?' w95':'')+(exploring?' exploring':'')+(w7?' w7':'')+(isMax?' max':''); paintChrome(); };
+/* Windows 7 alone (Vista keeps the XP look): its own Explorer, and the frame without its edges when maximised. */
+let w7=false, isMax=false, place='', viewOverride=null, links=false, crumbs=[], detIcon='folder', preview=false;
+window.setSeven=function(on){ w7=on; document.body.classList.toggle('w7',on); paintChrome(); };
+window.setMax=function(on){ isMax=on; document.body.classList.toggle('max',on); };
 let era95=false, exploring=false;
 window.setEra95=function(on,ex){ era95=on; exploring=on&&ex; document.body.classList.toggle('w95',era95); document.body.classList.toggle('exploring',exploring); };
 /* 95's tree: dotted lines from each folder down to its children, a + or - box where a folder has any. */
@@ -424,10 +583,31 @@ window.render=function(p){
   setDis('tb95up',!p.canUp); setDis('tb95paste',!canPaste); setDis('tb95undo',!p.undo.can);
   setDis('tbundo',!p.undo.can); setDis('miundo',!p.undo.can); $('miundo').firstChild.textContent=p.undo.title;
   $('st3').textContent=cur?'':'My Computer'; free=p.free;
+  place=p.place||''; links=!!p.links; viewOverride=p.view||null;
+  if(w7) render7(p);
   draw(); if(keep.size){ const f=document.querySelector('.it.selected'); f&&f.scrollIntoView({block:'nearest'}); }
   if(p.select&&p.select.length===1){ const it=items.find(i=>i.path===p.select[0]); if(it&&it.name.startsWith('New Folder')) startRename(it.path); }
 };
 let free='';
+function render7(p){
+  crumbs=p.crumbs||[]; detIcon=p.detIcon||'folder';
+  $('crumbs').innerHTML=crumbs.map((c,i)=>'<span class="sep7">&#9654;</span><span class="cr" data-k="'+i+'">'+esc(c.name)+'</span>').join('')+'<span class="sep7">&#9654;</span>';
+  $('w7aico').innerHTML=iconHTML(p.placeIcon||'folder',true);
+  $('w7addrin').value=p.address;
+  $('w7q').placeholder='Search '+(p.searchIn||p.title);
+  if(place!=='search'&&document.activeElement!==$('w7q')) $('w7q').value='';
+  setDis('w7back',!p.canBack); setDis('w7fwd',!p.canForward); setDis('w7paste',!canPaste); setDis('w7undo',!p.undo.can);
+  document.querySelectorAll('.nv').forEach(n=>n.classList.toggle('cur',n.dataset.c===p.nav));
+  const nb=$('w7new');
+  if(place==='libraries'){ nb.textContent='New library'; nb.dataset.c='newFolder'; nb.classList.add('dis'); }
+  else if(!cur&&!place){ nb.textContent='Open Control Panel'; nb.dataset.c='control'; nb.classList.remove('dis'); }
+  else { nb.textContent='New folder'; nb.dataset.c='newFolder'; nb.classList.toggle('dis',!cur); }
+  $('w7head').innerHTML=place==='libraries'?'<h1>Libraries</h1><p>Open a library to see your files and arrange them by folder, date, and other properties.</p>':'';
+  note=p.note||(cur?'This folder is empty.':'');
+}
+let note='';
+const VIEWS7={icons:'list',list:'details',details:'tiles',tiles:'icons'};
+function effView(){ return w7&&viewOverride?viewOverride:view; }
 function setDis(id,d){ const e=$(id); if(e) e.classList.toggle('dis',d); }
 function paintChrome(){ for(const [k,[label,cell]] of Object.entries(TB)){ document.querySelectorAll('.tbtn[data-c="'+k+'"]').forEach(b=>{
     b.innerHTML=(theme==='winxp'?(TBXP.has(k)?'<img src="icons/xp/tb-'+k+'-24.png">':''):'<div class="tb" style="background-position:'+(-cell*20)+'px 0"></div>')+'<span>'+label+'</span>'; }); }
@@ -439,20 +619,24 @@ function sorted(){ if(!cur&&sortKey==='name'&&sortAsc) return [...items];   // M
     let r= sortKey==='size'?(a.size-b.size): sortKey==='type'?a.type.localeCompare(b.type): sortKey==='mod'?(a.mod-b.mod): a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'});
     return sortAsc?r:-r; }; return [...items].sort(f); }
 function draw(){
-  const list=$('list'); list.className=view;
+  const v=effView(), list=$('list'); list.className=v;
   document.querySelectorAll('.tb95[data-c^="view:"]').forEach(b=>b.classList.toggle('on',b.dataset.c==='view:'+view));
   const rows=sorted();
-  const head=view==='details'?'<div class="dhead"><span class="c0" data-s="name">Name</span><span class="c1" data-s="size">Size</span><span class="c2" data-s="type">Type</span><span class="c3" data-s="mod">Modified</span><span class="cf"></span></div>':'';
+  if(w7&&!rows.length){ list.innerHTML=note?'<div class="note">'+esc(note)+'</div>':''; status(); return; }
+  const head=v==='details'?'<div class="dhead"><span class="c0" data-s="name">Name</span><span class="c1" data-s="size">Size</span><span class="c2" data-s="type">Type</span><span class="c3" data-s="mod">Modified</span><span class="cf"></span></div>':'';
   list.style.setProperty('--c0','220px');
   list.innerHTML=head+rows.map(it=>{
     const meta=cur?'<span class="c1">'+fmtSize(it.size)+'</span><span class="c2">'+esc(it.type)+'</span><span class="c3">'+fmtDate(it.mod)+'</span>'
       :'<span class="c1">'+(it.total?fmtSize(it.freeBytes)+' free':'')+'</span><span class="c2">'+esc(it.type)+'</span><span class="c3"></span>';
-    return '<div class="it'+(sel.has(it.path)?' selected':'')+(cutSet.has(it.path)?' cut':'')+'" draggable="'+(!!cur)+'" data-p="'+esc(it.path)+'"'+(it.special?' data-special="'+it.special+'"':'')+'>'
-      +iconHTML(it.icon,view!=='icons')+'<span class="nm">'+esc(it.name)+'</span><span class="meta">'+meta+'</span></div>'; }).join('');
+    const open='<div class="it'+(sel.has(it.path||it.special)?' selected':'')+(cutSet.has(it.path)?' cut':'')+'" draggable="'+(!!cur)+'" data-p="'+esc(it.path)+'"'+(it.special?' data-special="'+it.special+'"':'')+'>';
+    if(v==='tiles') return open+iconHTML(it.icon,false,true)+'<span class="tx"><span class="nm">'+esc(it.name)+'</span>'
+      +(it.total?'<span class="bar7"><i style="width:'+Math.round(100*(1-it.freeBytes/it.total))+'%"></i></span><span class="sub">'+fmtSize(it.freeBytes)+' free of '+fmtSize(it.total)+'</span>'
+        :'<span class="sub">'+esc(it.sub||it.type)+'</span>')+'</span></div>';
+    return open+iconHTML(it.icon,v!=='icons',w7)+'<span class="nm">'+esc(it.name)+'</span><span class="meta">'+meta+'</span></div>'; }).join('');
   list.querySelectorAll('.dhead span[data-s]').forEach(s=>s.onclick=()=>{ if(sortKey===s.dataset.s) sortAsc=!sortAsc; else { sortKey=s.dataset.s; sortAsc=true; } draw(); });
   status();
 }
-function selected(){ return items.filter(i=>sel.has(i.path)&&!i.special); }
+function selected(){ return links?[]:items.filter(i=>sel.has(i.path)&&!i.special); }
 function status(){
   const s=selected(); const n=items.length;
   $('st1').textContent=s.length?s.length+' object(s) selected':n+' object(s)'+(!era95&&cur&&free?' (Disk free space: '+free+')':'');
@@ -464,6 +648,11 @@ function status(){
     :(s.length?s.length+' items selected.':'Select an item to view its description.');
   $('xpdet').innerHTML=one?'<b>'+esc(one.name)+'</b><br>'+esc(one.type)+(one.mod?'<br>Date Modified: '+fmtDate(one.mod):'')+(one.size>=0?'<br>Size: '+fmtSize(one.size):''):'<b>'+esc($('sidetitle').textContent)+'</b>';
   if(dialog&&one&&!one.folder) $('fname').value=one.name;
+  if(w7){ const n=items.length;
+    $('w7det').innerHTML=one?iconHTML(one.icon,false,true)+'<div class="dt"><b>'+esc(one.name)+'</b><br>'+esc(one.type)
+        +(one.mod?'&nbsp;&nbsp;&nbsp;Date modified: '+fmtDate(one.mod):'')+(one.size>=0?'<br>Size: '+fmtSize(one.size):'')+'</div>'
+      :iconHTML(detIcon,false,true)+'<div class="dt">'+(s.length>1?s.length+' items selected':n+(n===1?' item':' items'))+'</div>';
+    $('w7prev').innerHTML=one?iconHTML(one.icon,false,true)+'<div>No preview available.</div>':'<div>Select a file to preview.</div>'; }
 }
 
 /* ---- commands ---- */
@@ -471,12 +660,13 @@ function cmd(c){
   const s=selected(), paths=s.map(i=>i.path);
   if(c.startsWith('view:')){ view=c.slice(5); post({a:'view',mode:view}); draw(); return; }
   switch(c){
-    case 'views': view={icons:'list',list:'details',details:'icons'}[view]; post({a:'view',mode:view}); draw(); break;
-    case 'refresh': post({a:'nav',path:cur}); break;
+    case 'views': view=(w7?VIEWS7:{icons:'list',list:'details',details:'icons'})[effView()]||'icons'; viewOverride=null; post({a:'view',mode:view}); draw(); break;
+    case 'refresh': post(w7?{a:'refresh'}:{a:'nav',path:cur}); break;
+    case 'preview': preview=!preview; $('w7prev').classList.toggle('on',preview); break;
     case 'mycomputer': post({a:'nav',path:''}); break;
     case 'selectAll': items.forEach(i=>sel.add(i.path)); draw(); break;
     case 'rename': if(s.length===1&&canRename(s[0])) startRename(s[0].path); break;
-    case 'open': if(s.length) openItem(s[0]); break;
+    case 'open': { const o=items.find(i=>sel.has(i.path||i.special)); if(o) openItem(o); break; }
     case 'about': post({a:'about'}); break;
     case 'close': post({a:'close'}); break;
     case 'delete': case 'copy': case 'cut': case 'props': if(!s.length) return; post({a:c,paths,path:paths[0]}); break;
@@ -578,6 +768,10 @@ document.addEventListener('keydown',e=>{
     else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){ const i=b.indexOf(document.activeElement); b[(i+(e.key==='ArrowRight'?1:b.length-1))%b.length].focus(); }
     e.preventDefault(); return; }
   if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT') { if(e.target.id==='addr'&&e.key==='Enter') post({a:'address',text:$('addr').value});
+    if(e.target.id==='w7addrin'&&e.key==='Enter'){ post({a:'address',text:$('w7addrin').value}); e.target.blur(); }
+    if(e.target.id==='w7addrin'&&e.key==='Escape') e.target.blur();
+    if(e.target.id==='w7q'&&e.key==='Enter'){ clearTimeout(qT); post({a:'search',text:$('w7q').value}); }
+    if(e.target.id==='w7q'&&e.key==='Escape'){ e.target.value=''; clearTimeout(qT); post({a:'search',text:''}); }
     if(e.target.id==='fname'&&e.key==='Enter') accept(); return; }
   const k=e.key.toLowerCase(), m=e.metaKey||e.ctrlKey;
   if(m&&k==='c') cmd('copy'); else if(m&&k==='x') cmd('cut'); else if(m&&k==='v') cmd('paste');
@@ -593,6 +787,13 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();
 });
 $('go').onclick=()=>post({a:'address',text:$('addr').value});
+/* Windows 7's breadcrumb: a segment goes there, the empty rest of the bar turns it into the path to type. Search as you type. */
+$('crumbs').addEventListener('mousedown',e=>{ const c=e.target.closest('.cr');
+  if(c){ const k=crumbs[+c.dataset.k]; if(k) post(k.special?{a:k.special}:{a:'nav',path:k.path}); return; }
+  $('w7addr').classList.add('editing'); const i=$('w7addrin'); setTimeout(()=>{ i.focus(); i.select(); },0); });
+$('w7addrin').addEventListener('blur',()=>$('w7addr').classList.remove('editing'));
+let qT=null;
+$('w7q').addEventListener('input',()=>{ clearTimeout(qT); qT=setTimeout(()=>post({a:'search',text:$('w7q').value}),400); });
 function accept(){ const s=selected(); const one=s.length===1?s[0]:null;
   if(one&&one.folder&&!dialog.save){ post({a:'open',path:one.path}); return; }
   post({a:'accept',name:$('fname').value,path:(one&&!one.folder&&!dialog.save)?one.path:''}); }
