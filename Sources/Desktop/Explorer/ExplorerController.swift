@@ -18,6 +18,9 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     }
     /// Windows 7 (not Vista): its own Explorer with Libraries, the breadcrumb and search (Lastenheft 38, W05).
     static var isSeven: Bool { ThemeManager.shared.activeTheme?.config.id == "com.retromac.microsoft.windows7" }
+    /// Vista: 7's Aero Explorer (breadcrumb, search, navigation pane) without what 7 added, Libraries and Homegroup.
+    static var isVista: Bool { ThemeManager.shared.activeTheme?.config.id == "com.retromac.microsoft.windowsvista" }
+    static var isAero: Bool { isSeven || isVista }
     private static var windows: [ExplorerController] = []
     static let windowsChanged = Notification.Name("explorerWindowsChanged")
     static let finderBundleID = "com.apple.finder"
@@ -119,7 +122,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         current = url
         // Windows 7's window as measured in 7-Bibliotheken-normal.png.
         let size = fileManager ? NSSize(width: 640, height: 440) : dialog != nil ? NSSize(width: 560, height: 400)
-            : Self.isSeven ? NSSize(width: 832, height: 540) : NSSize(width: 720, height: 480)
+            : Self.isAero ? NSSize(width: 832, height: 540) : NSSize(width: 720, height: 480)
         let frame = NSRect(origin: .zero, size: size)
         let cfg = WKWebViewConfiguration()
         cfg.websiteDataStore = .nonPersistent()
@@ -148,7 +151,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         }
         let container = NSView(frame: frame)
         container.addSubview(wv); container.addSubview(ov)
-        if Self.isSeven && !fileManager && dialog == nil { addWin7Glass(to: container) }   // the blurred desktop under the glass, as real programs have it
+        if Self.isAero && !fileManager && dialog == nil { addWin7Glass(to: container) }   // the blurred desktop under the glass, as real programs have it
         let p = KeyableWidgetPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel, .miniaturizable], backing: .buffered, defer: false)
         p.level = dialog == nil ? .normal : .floating
         p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = true
@@ -228,7 +231,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         webView.evaluateJavaScript(RetroFrameTheme.widgetThemeJS(RetroFrameTheme.widgetKey()))   // setTheme, and Longhorn's Slate
         webView.evaluateJavaScript(Win98Scheme.widgetOverrideJS())   // the theme's title colours, as on its other windows
         webView.evaluateJavaScript("window.setEra95(\(Self.is95 && !fileManager), \(dialog == nil))")   // 95: every window explores (Maik)
-        webView.evaluateJavaScript("window.setSeven(\(Self.isSeven && !fileManager && dialog == nil))")
+        webView.evaluateJavaScript("window.setSeven(\(Self.isAero && !fileManager && dialog == nil), \(Self.isVista))")
         webView.evaluateJavaScript("window.setMax(\(restoreFrame != nil))")
         if let d = dialog { send("window.setDialog", ["save": d.save, "name": d.name, "types": d.extensions]) }
         let mode = UserDefaults.standard.string(forKey: "explorerView") ?? "icons"
@@ -250,12 +253,12 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         }
         let at = current, own = dialog?.extensions
         let tree = Self.is95 && dialog == nil, opened = treeOpened, closed = treeClosed
-        let seven = Self.isSeven && dialog == nil && !fileManager, found = found
+        let seven = Self.isAero && dialog == nil && !fileManager, libraries = Self.isSeven, found = found
         let searchIn = searchBase.map(ExplorerListing.placeTitle) ?? "Computer"
         DispatchQueue.global(qos: .userInitiated).async {
             var listing = ExplorerListing.placeName(at).map { ExplorerListing.placePage($0, found: found, searchIn: searchIn) }
                 ?? ExplorerListing.build(at, onlyExtensions: own)
-            if seven { listing.merge(ExplorerListing.seven(at, searchIn: searchIn)) { _, new in new } }
+            if seven { listing.merge(ExplorerListing.seven(at, searchIn: searchIn, libraries: libraries)) { _, new in new } }
             if tree {
                 listing["tree"] = ExplorerListing.tree95(for: at, opened: opened, closed: closed)
                 listing["title"] = "Exploring - " + (at.map(ExplorerListing.toWindows) ?? "My Computer")
@@ -298,7 +301,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
             return
         }
         current = url
-        if Self.isSeven, let u = url, u.isFileURL { ExplorerListing.noteRecent(u) }
+        if Self.isAero, let u = url, u.isFileURL { ExplorerListing.noteRecent(u) }
         render()
     }
 
@@ -352,7 +355,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         case "address":
             let text = b["text"] as? String ?? ""
             if let u = ExplorerListing.fromWindows(text) { go(u) }
-            else if Self.isSeven, text.caseInsensitiveCompare("Computer") == .orderedSame { go(nil) }
+            else if Self.isAero, text.caseInsensitiveCompare("Computer") == .orderedSame { go(nil) }
             else if Self.isSeven, let p = ExplorerListing.placeNamed(text) { go(p) }
             else if let t = RunTarget.resolve(text), case .url(let u) = t { NSWorkspace.shared.open(u) }
             else { alert("Cannot find \u{2018}\(text)\u{2019}. Make sure the path is correct.") }
@@ -717,7 +720,8 @@ enum ExplorerListing {
 
     /// What 7's window shows around the files: the breadcrumb, its icon, the details pane's icon, the
     /// navigation pane's row for the place, and the search box's place.
-    static func seven(_ at: URL?, searchIn: String) -> [String: Any] {
+    /// `libraries`: 7 shows a folder of Documents, Music, Pictures or Videos under Libraries; Vista had none.
+    static func seven(_ at: URL?, searchIn: String, libraries: Bool = true) -> [String: Any] {
         func crumb(_ name: String, path: String = "", special: String? = nil) -> [String: Any] {
             var c: [String: Any] = ["name": name, "path": path]
             if let special { c["special"] = special }
@@ -733,7 +737,7 @@ enum ExplorerListing {
         }
         let p = at.standardizedFileURL.path, home = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.path
         var crumbs: [[String: Any]], base: URL, placeIcon: String, nav = ""
-        if let lib = library(of: at) {
+        if libraries, let lib = library(of: at) {
             crumbs = [crumb("Libraries", special: "libraries"), crumb(lib.title, special: lib.key)]
             base = lib.base; placeIcon = "library"
             if p == base.path { nav = lib.key }
@@ -748,7 +752,7 @@ enum ExplorerListing {
             walk.appendPathComponent(String(part))
             crumbs.append(crumb(FileManager.default.displayName(atPath: walk.path), path: walk.path))
         }
-        let lib = library(of: at)
+        let lib = libraries ? library(of: at) : nil
         let detIcon = lib != nil && p == lib!.base.path ? lib!.key : p == base.path && lib == nil ? (p == "/" ? "sysdrive" : "drive") : "folder"
         return ["crumbs": crumbs, "placeIcon": placeIcon, "detIcon": detIcon, "nav": nav, "searchIn": placeTitle(at)]
     }

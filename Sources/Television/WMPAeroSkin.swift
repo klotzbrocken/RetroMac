@@ -10,7 +10,7 @@ import AppKit
 class WMPAeroSkin: StreamPlayerSkinView {
     /// WMP 12's compact window rather than WMP 11's full player.
     class var compact: Bool { false }
-    static let side: CGFloat = 8, titleH: CGFloat = 29, foot: CGFloat = 6
+    static let side: CGFloat = 8, titleH: CGFloat = 30, foot: CGFloat = 6
     static let navH: CGFloat = 33, gap: CGFloat = 8, bandH: CGFloat = 62, barW: CGFloat = 314
 
     let frameView = WMPFrameView()
@@ -199,11 +199,13 @@ final class WMPFrameView: NSView {
     // MARK: Geometry
 
     func rect(_ p: Part) -> NSRect {
-        let close = NSRect(x: bounds.width - 11 - 42, y: 1, width: 42, height: 19)
+        // The caption buttons of the program windows beside it (TitleBarOverlayController's Aero bar,
+        // Maik's measure): three 29 × 19 hanging from the top edge, 6 points in from the right.
+        let close = NSRect(x: bounds.width - 6 - 29, y: 0, width: 29, height: 19)
         switch p {
         case .close: return close
-        case .maximize: return close.offsetBy(dx: -27, dy: 0).with(width: 27)
-        case .minimize: return close.offsetBy(dx: -54, dy: 0).with(width: 27)
+        case .maximize: return close.offsetBy(dx: -29, dy: 0)
+        case .minimize: return close.offsetBy(dx: -58, dy: 0)
         case .library: return NSRect(x: 124, y: WMPAeroSkin.titleH + 2, width: 78, height: 28)
         case .retry:
             let m = skin?.mediaRect ?? bounds
@@ -256,7 +258,7 @@ final class WMPFrameView: NSView {
         let attrs: [NSAttributedString.Key: Any] = [.font: WMPAeroSkin.font(13), .foregroundColor: front ? NSColor.black : NSColor(white: 0.35, alpha: 1),
                                                     .shadow: glow, .paragraphStyle: para]
         let h = (name as NSString).size(withAttributes: attrs).height
-        (name as NSString).draw(in: NSRect(x: 12, y: ((WMPAeroSkin.titleH - h) / 2).rounded(), width: max(0, minR.minX - 20), height: h), withAttributes: attrs)
+        (name as NSString).draw(in: NSRect(x: 8, y: ((WMPAeroSkin.titleH - h) / 2).rounded(), width: max(0, minR.minX - 20), height: h), withAttributes: attrs)
 
         // The joined min/max/close group: glass with a dip in the middle, Close red over its whole width.
         let cluster = NSRect(x: minR.minX, y: close.minY, width: close.maxX - minR.minX, height: close.height)

@@ -39,6 +39,16 @@ final class ExplorerSevenTests: XCTestCase {
         XCTAssertEqual(sub["detIcon"] as? String, "folder")
     }
 
+    /// Vista had no Libraries: Pictures is a folder of the user's, reached from Computer.
+    func testVistaHasNoLibraries() {
+        let pictures = home.appendingPathComponent("Pictures")
+        let vista = ExplorerListing.seven(pictures, searchIn: "", libraries: false)
+        let names = (vista["crumbs"] as? [[String: Any]])?.compactMap { $0["name"] as? String } ?? []
+        XCTAssertEqual(names.first, "Computer")
+        XCTAssertFalse(names.contains("Libraries"))
+        XCTAssertEqual(vista["detIcon"] as? String, "folder")
+    }
+
     func testComputerAndAFolderOutsideTheLibraries() {
         let computer = ExplorerListing.seven(nil, searchIn: "")
         XCTAssertEqual((computer["crumbs"] as? [[String: Any]])?.compactMap { $0["name"] as? String }, ["Computer"])

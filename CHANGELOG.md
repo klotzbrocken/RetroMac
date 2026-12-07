@@ -6,6 +6,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 ## Unreleased
 
 ### New
+- **Vista's own windows match its programs.** Computer, Documents and every folder open in the Aero Explorer with breadcrumb, search and navigation pane, without 7's Libraries and Homegroup, where they had opened in XP's; Windows Media Player and Notepad wear the same caption as the program windows, 30 points high with three equal buttons hanging from the top edge.
 - **The fan has lost its grey fringe.** macOS drew the window's shadow round every icon and name in it, a ragged grey edge; the fan now keeps only the soft shadow under each icon.
 - **A dock on the left or right magnifies the way a bottom dock does.** The grown column stays centred where it rests instead of sliding along with the pointer, and its icons grow from the screen edge inward.
 - **Snow Leopard's open stacks agree with each other.** The List view has Options at its foot with the tile's Sort by, Display as and View content as, the choice ticked and kept for that stack; it opens above a bottom dock and beside a side one, and the tile shows its arrow while it is open. Open in Finder from any view, and a folder picked in the fan, open in the theme's own folder window; the grid comes back to where it was scrolled after a subfolder; and a stack fades in unless Reduce Motion is on.

@@ -187,19 +187,19 @@ final class StreamPlayerTests: XCTestCase {
     /// above and the transport band below, Windows 7 395 high with the bar floating over the foot.
     func testWMP11And12MatchTheDrafts() {
         let vista = WMP11Skin(media: NSView())
-        XCTAssertEqual(vista.frameSize(forMedia: NSSize(width: 640, height: 360)), NSSize(width: 656, height: 498))
-        vista.frame = NSRect(x: 0, y: 0, width: 656, height: 498)
+        XCTAssertEqual(vista.frameSize(forMedia: NSSize(width: 640, height: 360)), NSSize(width: 656, height: 499))
+        vista.frame = NSRect(x: 0, y: 0, width: 656, height: 499)
         vista.layout()
-        XCTAssertEqual(vista.media.frame, NSRect(x: 8, y: 62, width: 640, height: 360))
-        XCTAssertEqual(vista.transport.frame, NSRect(x: 7, y: 430, width: 642, height: 62), "the band never covers the picture")
+        XCTAssertEqual(vista.media.frame, NSRect(x: 8, y: 63, width: 640, height: 360))
+        XCTAssertEqual(vista.transport.frame, NSRect(x: 7, y: 431, width: 642, height: 62), "the band never covers the picture")
         XCTAssertFalse(vista.media.frame.intersects(vista.transport.frame))
 
         let seven = WMP12Skin(media: NSView())
-        XCTAssertEqual(seven.frameSize(forMedia: NSSize(width: 640, height: 360)), NSSize(width: 656, height: 395))
-        seven.frame = NSRect(x: 0, y: 0, width: 656, height: 395)
+        XCTAssertEqual(seven.frameSize(forMedia: NSSize(width: 640, height: 360)), NSSize(width: 656, height: 396))
+        seven.frame = NSRect(x: 0, y: 0, width: 656, height: 396)
         seven.layout()
-        XCTAssertEqual(seven.media.frame, NSRect(x: 8, y: 29, width: 640, height: 360))
-        XCTAssertEqual(seven.transport.frame, NSRect(x: 171, y: 322, width: 314, height: 62))
+        XCTAssertEqual(seven.media.frame, NSRect(x: 8, y: 30, width: 640, height: 360))
+        XCTAssertEqual(seven.transport.frame, NSRect(x: 171, y: 323, width: 314, height: 62))
         XCTAssertTrue(seven.subviews.last === seven.transport, "the bar lies over the picture")
         seven.addSubview(seven.media)   // back from full screen
         XCTAssertTrue(seven.subviews.last === seven.transport)
@@ -217,8 +217,17 @@ final class StreamPlayerTests: XCTestCase {
         vista.state.isWeb = true
         vista.frame.size = NSSize(width: 656, height: 498)
         vista.layout()
-        XCTAssertEqual(vista.media.frame, NSRect(x: 8, y: 62, width: 640, height: 498 - 62 - 6))
+        XCTAssertEqual(vista.media.frame, NSRect(x: 8, y: 63, width: 640, height: 498 - 63 - 6))
         XCTAssertTrue(vista.transport.isHidden)
+    }
+
+    /// The caption is the program windows' Aero bar (Maik): 30 high, three 29 × 19 buttons from the top, 6 in from the right.
+    func testWMPCaptionMatchesTheProgramWindows() {
+        XCTAssertEqual(WMPAeroSkin.titleH, 30)
+        let f = WMPFrameView(frame: NSRect(x: 0, y: 0, width: 656, height: 499))
+        XCTAssertEqual(f.rect(.close), NSRect(x: 656 - 6 - 29, y: 0, width: 29, height: 19))
+        XCTAssertEqual(f.rect(.maximize), NSRect(x: 656 - 6 - 58, y: 0, width: 29, height: 19))
+        XCTAssertEqual(f.rect(.minimize), NSRect(x: 656 - 6 - 87, y: 0, width: 29, height: 19))
     }
 
     /// Previous and next are channels, never ten-second steps, and greyed where the list has none.
