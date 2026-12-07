@@ -450,8 +450,10 @@ final class ScreenCaptureManager: NSObject, SCStreamOutput, SCStreamDelegate {
                 print("[Capture] → PID-matched window filter (\(ownWindows.count))")
                 return SCContentFilter(display: display, excludingWindows: ownWindows)
             }
-            print("[Capture] WARNING: no exclusion possible")
-            return SCContentFilter(display: display, excludingApplications: [], exceptingWindows: [])
+            // Without itself taken out, the overlay would film its own output and the shader
+            // would run over its result again every frame: darker and smeared each time.
+            print("[Capture] No exclusion possible, not starting")
+            throw CaptureError.cannotExcludeSelf
         }
     }
 
@@ -519,6 +521,12 @@ final class ScreenCaptureManager: NSObject, SCStreamOutput, SCStreamDelegate {
 
     enum CaptureError: Error, LocalizedError {
         case noDisplay
-        var errorDescription: String? { "No display found" }
+        case cannotExcludeSelf
+        var errorDescription: String? {
+            switch self {
+            case .noDisplay: return "No display found"
+            case .cannotExcludeSelf: return L("RetroMac could not keep its own effect out of the screen recording, so the shader did not start. Turn it off and on again; if this keeps happening, restart RetroMac.")
+            }
+        }
     }
 }

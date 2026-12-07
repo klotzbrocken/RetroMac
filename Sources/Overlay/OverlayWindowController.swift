@@ -293,6 +293,10 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
     }
 
     func start(presetName: String) async throws {
+        // A start that throws takes its windows down again: they are already in front, and
+        // left there they would sit over the screen, transparent, until the next start.
+        var started = false
+        defer { if !started { stop() } }
         try renderer.loadShader(named: presetName)
         loadOverlays()
 
@@ -412,6 +416,7 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
                             print("[Overlay] Started capture for display \(fallbackID) (fallback for \(screen.localizedName))")
                         } catch {
                             print("[Overlay] Failed to start display \(fallbackID): \(error)")
+                            if case ScreenCaptureManager.CaptureError.cannotExcludeSelf = error { throw error }   // every display would fail alike
                         }
                     }
                     continue
@@ -448,6 +453,7 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
                     print("[Overlay] Started capture for display \(displayID) (\(screen.localizedName))")
                 } catch {
                     print("[Overlay] Failed to start display \(displayID) (\(screen.localizedName)): \(error)")
+                    if case ScreenCaptureManager.CaptureError.cannotExcludeSelf = error { throw error }   // every display would fail alike
                 }
             }
 
@@ -509,6 +515,7 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
 
         }
 
+        started = true
         print("[Overlay] Active.")
     }
 

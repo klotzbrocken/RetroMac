@@ -3,6 +3,11 @@
 All notable changes to RetroMac are documented here. For older releases and the
 downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/RetroMac/releases).
 
+## Unreleased
+
+### Fixed
+- **A shader that cannot leave itself out of the recording no longer starts.** If macOS gave RetroMac no way to keep its own effect out of the screen capture, the overlay recorded everything, itself included, and the shader ran over its own picture again every frame, darker and more smeared each time. It now says so and stays off, and a start that fails takes its overlay windows down again instead of leaving them over the screen.
+
 ## 3.2.1
 
 ### New
