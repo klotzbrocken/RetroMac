@@ -118,11 +118,30 @@ struct WelcomeFlowView: View {
             VStack(spacing: 8) {
                 Image(systemName: "sparkles").font(.system(size: 40)).foregroundStyle(.yellow).padding(.top, 24)
                 Text("What's New in RetroMac \(whatsNewVersion)").font(.title2.bold())
-                Text("Rhapsody, Longhorn, a floppy drive and a dot matrix printer")
+                Text("Windows 7, Snow Leopard and NeXTSTEP rebuilt, OS/2 and BeOS in full")
                     .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }.padding(.bottom, 12)
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    feature("menubar.dock.rectangle.badge.record", .blue, "Windows 7\u{2019}s Superbar",
+                            "One button per program with live window previews and jump lists, 7\u{2019}s Start menu with recent documents, and an Explorer of its own that opens on Libraries.")
+                    feature("macwindow.on.rectangle", .cyan, "Windows Vista, all of a piece",
+                            "Computer, Documents and every folder open in the Aero Explorer, and Media Player and Notepad wear the same caption as the program windows.")
+                    feature("folder.fill", .gray, "Snow Leopard as 10.6.8",
+                            "10.6\u{2019}s Apple menu, Applications, Documents and Downloads as stacks with fan, grid and list, and a Finder of its own for Macintosh HD.")
+                    feature("cube.fill", .brown, "NeXTSTEP works like 3.3\u{2019}s Workspace",
+                            "The Dock, a File Viewer on real folders, Librarian, NeXT\u{2019}s window order and today\u{2019}s programs drawn in NeXT\u{2019}s paper, metal and wood.")
+                    feature("mountain.2.fill", .orange, "Mountain Lion speaks for 10.8.5",
+                            "About This Mac says Version 10.8.5 with this Mac\u{2019}s hardware, and windows wear the lighter title bar of 10.7 to 10.9.")
+                    feature("rectangle.bottomthird.inset.filled", .red, "OS/2 Warp 4 with its WarpCenter",
+                            "The WarpCenter along the bottom, the desktop objects and Presentation Manager\u{2019}s title bars on windows and widgets.")
+                    feature("b.circle.fill", .yellow, "BeOS R5\u{2019}s Deskbar and Be menu",
+                            "The Deskbar at the bottom left with tray and blackboard, the Be menu with Find, Recent Applications and every installed app.")
+                    feature("w.square.fill", .teal, "Windows 3.1 and IRIX 6.5",
+                            "Windows 3.1 gets its Task List, a Program Manager that reaches every program and icons for today\u{2019}s apps; IRIX gets the Toolchest at the top left.")
+
+                    sectionHeader("Also in 3.2")
+
                     feature("apple.logo", .gray, "Apple Rhapsody DR2",
                             "The 1998 developer release between NeXTSTEP and Mac OS X: Platinum windows, the Workspace Manager\u{2019}s menu bar and its own Apple menu, the Applications column and the About panel.")
                     feature("macwindow", .blue, "Windows \u{201C}Longhorn\u{201D} 4051",

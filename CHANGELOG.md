@@ -3,7 +3,7 @@
 All notable changes to RetroMac are documented here. For older releases and the
 downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/RetroMac/releases).
 
-## Unreleased
+## 3.2.1
 
 ### New
 - **Vista's own windows match its programs.** Computer, Documents and every folder open in the Aero Explorer with breadcrumb, search and navigation pane, without 7's Libraries and Homegroup, where they had opened in XP's; Windows Media Player and Notepad wear the same caption as the program windows, 30 points high with three equal buttons hanging from the top edge.

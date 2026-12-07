@@ -1868,3 +1868,23 @@
 "New Folder needs an open folder you may write to." = "New Folderには、書き込みできるフォルダを開いておく必要があります。";
 "This turns the NeXTSTEP theme off and brings back your Mac's own desktop. Your Mac stays logged in." = "NeXTSTEPテーマをオフにして、Mac本来のデスクトップに戻します。Macからはログアウトしません。";
 "Log Out" = "ログアウト";
+
+/* What's New 3.2.1 */
+"Windows 7, Snow Leopard and NeXTSTEP rebuilt, OS/2 and BeOS in full" = "Windows 7、Snow Leopard、NeXTSTEPを作り直し、OS/2とBeOSも本格的に";
+"Windows 7’s Superbar" = "Windows 7のスーパーバー";
+"One button per program with live window previews and jump lists, 7’s Start menu with recent documents, and an Explorer of its own that opens on Libraries." = "プログラムごとに1つのボタン、ウインドウのライブプレビューとジャンプリスト、最近使った書類のある7のスタートメニュー、ライブラリから開く独自のエクスプローラ。";
+"Windows Vista, all of a piece" = "Windows Vistaを統一";
+"Computer, Documents and every folder open in the Aero Explorer, and Media Player and Notepad wear the same caption as the program windows." = "コンピュータ、ドキュメント、すべてのフォルダがAeroエクスプローラで開き、Media Playerとメモ帳もプログラムのウインドウと同じタイトルバーになりました。";
+"Snow Leopard as 10.6.8" = "10.6.8としてのSnow Leopard";
+"10.6’s Apple menu, Applications, Documents and Downloads as stacks with fan, grid and list, and a Finder of its own for Macintosh HD." = "10.6のアップルメニュー、扇・グリッド・リスト表示のアプリケーション・書類・ダウンロードのスタック、Macintosh HD用の独自のFinder。";
+"NeXTSTEP works like 3.3’s Workspace" = "NeXTSTEPが3.3のWorkspaceのように動作";
+"The Dock, a File Viewer on real folders, Librarian, NeXT’s window order and today’s programs drawn in NeXT’s paper, metal and wood." = "Dock、実際のフォルダを開くFile Viewer、Librarian、NeXTのウインドウ順序、そしてNeXTの紙・金属・木の質感で描いた現代のアプリ。";
+"Mountain Lion speaks for 10.8.5" = "Mountain Lionは10.8.5として表示";
+"About This Mac says Version 10.8.5 with this Mac’s hardware, and windows wear the lighter title bar of 10.7 to 10.9." = "「このMacについて」はこのMacのハードウェアとともにバージョン10.8.5と表示し、ウインドウは10.7〜10.9の明るいタイトルバーになりました。";
+"OS/2 Warp 4 with its WarpCenter" = "WarpCenter付きのOS/2 Warp 4";
+"The WarpCenter along the bottom, the desktop objects and Presentation Manager’s title bars on windows and widgets." = "画面下のWarpCenter、デスクトップオブジェクト、ウインドウとウィジェットのPresentation Managerのタイトルバー。";
+"BeOS R5’s Deskbar and Be menu" = "BeOS R5のDeskbarとBeメニュー";
+"The Deskbar at the bottom left with tray and blackboard, the Be menu with Find, Recent Applications and every installed app." = "トレイと黒板のある左下のDeskbar、検索・最近使ったアプリケーション・インストール済みのすべてのアプリを並べたBeメニュー。";
+"Windows 3.1 and IRIX 6.5" = "Windows 3.1とIRIX 6.5";
+"Windows 3.1 gets its Task List, a Program Manager that reaches every program and icons for today’s apps; IRIX gets the Toolchest at the top left." = "Windows 3.1にはタスクリスト、すべてのプログラムに届くプログラムマネージャ、現代のアプリのアイコン。IRIXには左上のToolchest。";
+"Also in 3.2" = "3.2でも追加";
