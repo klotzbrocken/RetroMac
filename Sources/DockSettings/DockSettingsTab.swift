@@ -10,8 +10,6 @@ struct DockSettingsTab: View {
     @State private var iconOverrideRefresh: Bool = false
     @State private var showAllApps: Bool = false
     @State private var showAdvanced: Bool = false
-    /// Redraws the Kaleidoscope row when a choice is applied, cancelled or turned off.
-    @State private var kaleidoscopeTick = 0
     /// Where VoiceOver goes when the row it was on is removed: the next one, else "Add app…".
     /// Left to itself it landed far from Settings.
     @AccessibilityFocusState private var exclusionFocus: String?
@@ -410,25 +408,9 @@ struct DockSettingsTab: View {
         let hasScheme = cfg?.name == "Windows 98"
         let hasMessenger = ["Windows 95", "Windows 98", "Windows Me"].contains(cfg?.name ?? "")
         let isWin7 = cfg?.id == AeroSnap.themeID
-        let hasKaleidoscope = Kaleidoscope.themes.contains(cfg?.id ?? "")
-        if hasPacman || hasSlayer || hasScheme || hasMessenger || isWin98OrXP || isWin7 || hasKaleidoscope {
+        if hasPacman || hasSlayer || hasScheme || hasMessenger || isWin98OrXP || isWin7 {
             RMCard(title: String(format: L("%@ extras"), themeDisplayName), bodyPadding: 0) {
                 VStack(spacing: 0) {
-                    if hasKaleidoscope, let id = cfg?.id {
-                        // On opens the choice, off goes straight back to the theme's own Platinum.
-                        let _ = kaleidoscopeTick
-                        RMRow(label: "Kaleidoscope",
-                              hint: Kaleidoscope.scheme(for: id)?.name ?? "A Kaleidoscope scheme over the strip, Applications and the widgets.") {
-                            Toggle("", isOn: Binding(
-                                get: { Kaleidoscope.scheme(for: id) != nil },
-                                set: { on in
-                                    if on { KaleidoscopePicker.shared.open(for: id) { _ in kaleidoscopeTick += 1 } }
-                                    else { Kaleidoscope.choose(nil, for: id); kaleidoscopeTick += 1 }
-                                }
-                            ))
-                            .toggleStyle(.switch).tint(.rmAccent)
-                        }
-                    }
                     if isWin7 {
                         RMRow(label: "Aero Snap",
                               hint: "Drag a window by its title bar to the left or right edge for half the screen, to the top for all of it. Ctrl+Option+arrows do the same from the keyboard. Needs Accessibility.") {

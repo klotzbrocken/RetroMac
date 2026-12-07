@@ -1868,5 +1868,3 @@
 "New Folder needs an open folder you may write to." = "New Folderには、書き込みできるフォルダを開いておく必要があります。";
 "This turns the NeXTSTEP theme off and brings back your Mac's own desktop. Your Mac stays logged in." = "NeXTSTEPテーマをオフにして、Mac本来のデスクトップに戻します。Macからはログアウトしません。";
 "Log Out" = "ログアウト";
-"Kaleidoscope" = "Kaleidoscope";
-"A Kaleidoscope scheme over the strip, Applications and the widgets." = "コントロールバー、アプリケーション、ウィジェットにKaleidoscopeのスキームを適用します。";

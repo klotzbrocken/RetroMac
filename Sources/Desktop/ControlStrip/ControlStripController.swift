@@ -536,35 +536,24 @@ final class ControlStripView: NSView {
         ctx.interpolationQuality = .none
         ctx.scaleBy(x: Self.scale, y: Self.scale)   // everything below is in 1× units
         if mono { drawPowerBook(); return }
-        let denim = Kaleidoscope.denimActive
         let platinum = NSColor(calibratedWhite: 0.733, alpha: 1)
         let border = NSColor(calibratedWhite: 0.149, alpha: 1)
         let light = NSColor.white
         let shadow = NSColor(calibratedWhite: 0.502, alpha: 1)
         // The tab, from the theme's own picture (mirrored on the right edge).
-        drawCap(tabImage, in: tabRect, flip: mirrored, denim: denim)
+        drawCap(tabImage, in: tabRect, flip: mirrored)
         if collapsed { return }
         // The ledge: platinum with the dark edge and the bevel, between tab and size box.
         let ledge = mirrored
             ? NSRect(x: sizeBoxRect.maxX, y: 0, width: tabRect.minX - sizeBoxRect.maxX, height: Self.baseHeight)
             : NSRect(x: tabRect.maxX, y: 0, width: sizeBoxRect.minX - tabRect.maxX, height: Self.baseHeight)
-        if denim {
-            // Kaleidoscope DT • Denim: the cloth, folded dark at top and foot, stitched along both.
-            Denim.cloth(ledge)
-            Denim.seam.setFill()
-            NSRect(x: ledge.minX, y: 0, width: ledge.width, height: 1).fill()
-            NSRect(x: ledge.minX, y: Self.baseHeight - 1, width: ledge.width, height: 1).fill()
-            Denim.stitches(y: 3.5, from: ledge.minX, to: ledge.maxX)
-            Denim.stitches(y: Self.baseHeight - 3.5, from: ledge.minX, to: ledge.maxX)
-        } else {
-            platinum.setFill(); ledge.fill()
-            border.setFill()
-            NSRect(x: ledge.minX, y: 0, width: ledge.width, height: 1).fill()
-            NSRect(x: ledge.minX, y: Self.baseHeight - 1, width: ledge.width, height: 1).fill()
-            light.setFill(); NSRect(x: ledge.minX, y: 1, width: ledge.width, height: 2).fill()
-            shadow.setFill(); NSRect(x: ledge.minX, y: Self.baseHeight - 3, width: ledge.width, height: 2).fill()
-        }
-        drawCap(sizeBoxImage, in: sizeBoxRect, flip: mirrored, denim: denim)
+        platinum.setFill(); ledge.fill()
+        border.setFill()
+        NSRect(x: ledge.minX, y: 0, width: ledge.width, height: 1).fill()
+        NSRect(x: ledge.minX, y: Self.baseHeight - 1, width: ledge.width, height: 1).fill()
+        light.setFill(); NSRect(x: ledge.minX, y: 1, width: ledge.width, height: 2).fill()
+        shadow.setFill(); NSRect(x: ledge.minX, y: Self.baseHeight - 3, width: ledge.width, height: 2).fill()
+        drawCap(sizeBoxImage, in: sizeBoxRect, flip: mirrored)
         // Arrows, from the theme's pictures (the hollow Platinum arrows) when it has them:
         // full when there is something to scroll to, faint otherwise.
         drawArrow(in: leftArrowRect, pointsLeft: !mirrored, enabled: mirrored ? canScrollOn : canScrollBack)
@@ -587,7 +576,7 @@ final class ControlStripView: NSView {
             let t = NSBezierPath()
             let tx = r.maxX - 6, ty = Self.baseHeight / 2
             t.move(to: NSPoint(x: tx, y: ty - 3.5)); t.line(to: NSPoint(x: tx + 4, y: ty)); t.line(to: NSPoint(x: tx, y: ty + 3.5)); t.close()
-            (denim ? Denim.thread : NSColor.black).setFill(); t.fill()
+            NSColor.black.setFill(); t.fill()
             if i < placed.count - 1 { drawGroove(at: mirrored ? r.minX - Self.groove : r.maxX) }
         }
     }
@@ -619,30 +608,21 @@ final class ControlStripView: NSView {
         System7Strip.draw(System7Strip.tab, at: sizeBoxRect.origin, flipped: mirrored)
     }
 
-    private func drawCap(_ img: NSImage?, in rect: NSRect, flip: Bool, denim: Bool = false) {
+    private func drawCap(_ img: NSImage?, in rect: NSRect, flip: Bool) {
         guard let img, let ctx = NSGraphicsContext.current?.cgContext else { return }
-        let picture = {
-            ctx.saveGState()
-            if flip { ctx.translateBy(x: rect.minX + rect.maxX, y: 0); ctx.scaleBy(x: -1, y: 1) }
-            img.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: [.interpolation: NSImageInterpolation.none])
-            ctx.restoreGState()
-        }
-        if denim { Denim.cap(rect, in: ctx, rivetSize: min(rect.width, rect.height) - 6, drawCap: picture) } else { picture() }
+        ctx.saveGState()
+        if flip { ctx.translateBy(x: rect.minX + rect.maxX, y: 0); ctx.scaleBy(x: -1, y: 1) }
+        img.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: [.interpolation: NSImageInterpolation.none])
+        ctx.restoreGState()
     }
 
     private func drawGroove(at x: CGFloat) {
-        if Kaleidoscope.denimActive {
-            Denim.seam.setFill(); NSRect(x: x, y: 3, width: 1, height: Self.baseHeight - 6).fill()
-            Denim.stitch.withAlphaComponent(0.5).setFill(); NSRect(x: x + 1, y: 3, width: 1, height: Self.baseHeight - 6).fill()
-            return
-        }
         NSColor(calibratedWhite: 0.55, alpha: 1).setFill(); NSRect(x: x, y: 3, width: 1, height: Self.baseHeight - 6).fill()
         NSColor(calibratedWhite: 0.92, alpha: 1).setFill(); NSRect(x: x + 1, y: 3, width: 1, height: Self.baseHeight - 6).fill()
     }
 
     private func drawArrow(in rect: NSRect, pointsLeft: Bool, enabled: Bool) {
-        let denim = Kaleidoscope.denimActive   // the hollow Platinum arrows vanish on the cloth: thread-coloured ones
-        if !denim, let img = pointsLeft ? arrowLeft : arrowRight {
+        if let img = pointsLeft ? arrowLeft : arrowRight {
             let s: CGFloat = 12
             img.draw(in: NSRect(x: rect.midX - s / 2, y: rect.midY - s / 2, width: s, height: s), from: .zero, operation: .sourceOver,
                      fraction: enabled ? 1 : 0.4, respectFlipped: true, hints: [.interpolation: NSImageInterpolation.none])
@@ -656,8 +636,7 @@ final class ControlStripView: NSView {
             p.move(to: NSPoint(x: cx - 3, y: cy - 4)); p.line(to: NSPoint(x: cx + 3, y: cy)); p.line(to: NSPoint(x: cx - 3, y: cy + 4))
         }
         p.close()
-        if denim { Denim.thread.withAlphaComponent(enabled ? 1 : 0.35).setFill() }
-        else { (enabled ? NSColor(calibratedWhite: 0.2, alpha: 1) : NSColor(calibratedWhite: 0.6, alpha: 1)).setFill() }
+        (enabled ? NSColor(calibratedWhite: 0.2, alpha: 1) : NSColor(calibratedWhite: 0.6, alpha: 1)).setFill()
         p.fill()
     }
 
