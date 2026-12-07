@@ -41,7 +41,7 @@ final class DockItemView: NSView {
     /// that had the gesture is active — which is checked when the press happens, not when the
     /// tile is built, because the dock outlives a theme switch.
     var onLongPress: ((String) -> Void)?
-    private var holdArmed: Bool { onLongPress != nil && RetroFrameTheme.key() == "snowleopard" }
+    private var holdArmed: Bool { onLongPress != nil && MacDockGeneration.current != nil }   // every Mac OS X dock holds
     var magnificationEnabled = false
 
     init(bundleID: String, frame: NSRect) {

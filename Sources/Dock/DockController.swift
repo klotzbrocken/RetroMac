@@ -1623,6 +1623,17 @@ final class DockController {
             menu.addItem(.separator())
         }
 
+        // An app on a Mac OS X dock: the menu its generation had (Audit 45, point 3).
+        if let generation = MacDockGeneration.current,
+           AppManager.shared.apps.first(where: { $0.bundleID == bundleID })?.isFolder != true {
+            buildMacDockMenu(menu, for: bundleID, generation: generation)
+            if let window = window {
+                window.makeKeyAndOrderFront(nil)
+                menu.popUp(positioning: nil, at: window.convertPoint(fromScreen: point), in: window.contentView)
+            }
+            return
+        }
+
         let isRunning = AppLauncher.isRunning(bundleID: bundleID)
         let isPinned = AppManager.shared.apps.contains(where: { $0.bundleID == bundleID })
 
@@ -1751,6 +1762,97 @@ final class DockController {
         if !NSApp.sendAction(Selector(("quitApp")), to: nil, from: nil) {
             NSApp.terminate(nil)
         }
+    }
+
+    /// A Mac OS X dock tile's menu: the app's windows first (✓ the front one, ◆ a minimized one,
+    /// each brought back on its own), then the rows of that generation, Force Quit as Quit's
+    /// Option alternate, and RetroMac's own settings in one submenu at the foot. The rows are the
+    /// theme's words, English as the Dock had them.
+    private func buildMacDockMenu(_ menu: NSMenu, for bundleID: String, generation: MacDockGeneration) {
+        func item(_ title: String, _ action: Selector, _ object: Any) -> NSMenuItem {
+            let mi = NSMenuItem(title: title, action: action, keyEquivalent: "")
+            mi.target = self
+            mi.representedObject = object
+            return mi
+        }
+        let running = AppLauncher.isRunning(bundleID: bundleID)
+        let pinned = AppManager.shared.apps.contains { $0.bundleID == bundleID }
+        let windows = MinimizedWindowTracker.shared.allWindows.filter { $0.bundleID == bundleID && !$0.isAppLevel }
+        for w in windows {
+            let mi = item(w.title, #selector(menuShowWindow(_:)), w)
+            if w.isMinimized {
+                mi.state = .on
+                mi.onStateImage = NSImage(systemSymbolName: "diamond.fill", accessibilityDescription: "minimized")?
+                    .withSymbolConfiguration(.init(pointSize: 7, weight: .regular))
+            } else if w.isFocused {
+                mi.state = .on
+            }
+            menu.addItem(mi)
+        }
+        if !windows.isEmpty { menu.addItem(.separator()) }
+        func keepOrRemove() -> NSMenuItem {
+            if generation == .lion {   // Lion turned the pair into one row with a tick
+                let mi = item("Keep in Dock", pinned ? #selector(menuRemove(_:)) : #selector(menuAddToDock(_:)), bundleID)
+                mi.state = pinned ? .on : .off
+                return mi
+            }
+            return pinned ? item("Remove from Dock", #selector(menuRemove(_:)), bundleID)
+                          : item("Keep in Dock", #selector(menuAddToDock(_:)), bundleID)
+        }
+        for row in generation.rows(running: running) {
+            switch row {
+            case .options:
+                let options = NSMenuItem(title: "Options", action: nil, keyEquivalent: "")
+                let sub = NSMenu()
+                sub.addItem(keepOrRemove())
+                sub.addItem(item("Show in Finder", #selector(menuShowInFinder(_:)), bundleID))
+                options.submenu = sub
+                menu.addItem(options)
+                menu.addItem(.separator())
+            case .keepOrRemove:
+                menu.addItem(keepOrRemove())
+            case .showInFinder:
+                menu.addItem(item("Show in Finder", #selector(menuShowInFinder(_:)), bundleID))
+                menu.addItem(.separator())
+            case .showAllWindows:
+                menu.addItem(item("Show All Windows", #selector(menuShowAllWindows(_:)), bundleID))
+            case .hide:
+                menu.addItem(item("Hide", #selector(menuHide(_:)), bundleID))
+            case .quit:
+                let quit = item("Quit", #selector(menuQuit(_:)), bundleID)
+                quit.keyEquivalentModifierMask = []
+                menu.addItem(quit)
+                let force = item("Force Quit", #selector(menuForceQuit(_:)), bundleID)
+                force.keyEquivalentModifierMask = .option
+                force.isAlternate = true
+                menu.addItem(force)
+            case .open:
+                menu.addItem(item("Open", #selector(menuOpen(_:)), bundleID))
+            }
+        }
+        menu.addItem(.separator())
+        let retro = NSMenuItem(title: "RetroMac", action: nil, keyEquivalent: "")
+        let sub = NSMenu()
+        sub.addItem(item(L("Change Icon..."), #selector(menuChangeIcon(_:)), bundleID))
+        appendDockPositionItems(to: sub)
+        retro.submenu = sub
+        menu.addItem(retro)
+    }
+
+    @objc private func menuShowWindow(_ sender: NSMenuItem) {
+        guard let e = sender.representedObject as? MinimizedWindowTracker.Entry else { return }
+        MinimizedWindowTracker.shared.activate(e)
+    }
+
+    @objc private func menuShowAllWindows(_ sender: NSMenuItem) {
+        guard let bid = sender.representedObject as? String,
+              let app = NSRunningApplication.runningApplications(withBundleIdentifier: bid).first else { return }
+        ExposeController.shared.show(.application(app.processIdentifier))
+    }
+
+    @objc private func menuHide(_ sender: NSMenuItem) {
+        guard let bid = sender.representedObject as? String else { return }
+        NSRunningApplication.runningApplications(withBundleIdentifier: bid).forEach { $0.hide() }
     }
 
     @objc private func menuActivate(_ sender: NSMenuItem) {

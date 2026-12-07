@@ -1647,8 +1647,8 @@ final class DockView: NSView {
                 self?.updateRunningIndicators()
             }
         }
-        // 10.6 changed what holding a dock icon does: instead of the contextual menu it ran
-        // Expose for that application.
+        // Holding a dock icon opened its menu, except in 10.6, where it ran Exposé for that
+        // application (MacDockGeneration).
         //
         // Attached to every real app tile, not only the ones AppManager knows: a running app that
         // is not pinned reaches the dock through runningAppsNotInDock(), so it is by definition
@@ -1656,10 +1656,16 @@ final class DockView: NSView {
         // is running, and whether this theme is the one with the gesture, are both decided when
         // the press happens.
         if !bundleID.hasPrefix("__") {
-            itemView.onLongPress = { bid in
-                guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: bid).first
-                else { return }
-                ExposeController.shared.show(.application(app.processIdentifier))
+            itemView.onLongPress = { [weak itemView] bid in
+                let app = NSRunningApplication.runningApplications(withBundleIdentifier: bid).first
+                // 10.6 ran Exposé for a running app; 10.0 to 10.5 and Lion on open the menu.
+                if let app, MacDockGeneration.current?.holdRunsExpose(appRunning: true) == true {
+                    ExposeController.shared.show(.application(app.processIdentifier))
+                    return
+                }
+                guard let v = itemView, let w = v.window else { return }
+                let r = w.convertToScreen(v.convert(v.bounds, to: nil))
+                v.onRightClick?(bid, NSPoint(x: r.midX, y: r.maxY))
             }
         }
         itemView.onRightClick = { [weak self] bid, point in
