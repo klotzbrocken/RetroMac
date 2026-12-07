@@ -6,6 +6,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 ## Unreleased
 
 ### New
+- **Files dropped on the dock go where Mac OS X sent them.** Held over the middle of an app's icon, a file darkens the icon when the app can open it and opens in it on release; an app that cannot open it is no target and the drop does nothing. Let go between icons, the file or folder is kept on the right beside the stacks, as a reference that opens with a click while the original stays where it was. In Snow Leopard, files held on a running app's icon for a second open Exposé for its windows; resting on a window for half a second brings it forward so the drag ends in that window.
 - **The Mac OS X docks' menus follow their generation.** A tile's menu lists the app's windows first, the front one ticked and a minimized one marked with a diamond, each brought back on its own. Below them Cheetah and Tiger have Keep in Dock or Remove from Dock, Show in Finder, Hide and Quit; Snow Leopard, Mountain Lion and Mavericks gather the dock settings under Options and add Show All Windows. Holding the Option key turns Quit into Force Quit, and Change Icon and the dock position sit in a RetroMac submenu. Holding a tile opens this menu, except in Snow Leopard, where it shows the app's windows in Exposé as 10.6 did.
 
 ### Fixed

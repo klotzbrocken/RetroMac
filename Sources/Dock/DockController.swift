@@ -1618,7 +1618,8 @@ final class DockController {
 
         // A folder on a dock with stacks: 10.6's Sort by, Display as and View content as first.
         if ThemeManager.shared.activeTheme?.config.hasFolderStacks == true,
-           let folder = AppManager.shared.apps.first(where: { $0.bundleID == bundleID && $0.isFolder })?.folderPath {
+           let folder = AppManager.shared.apps.first(where: { $0.bundleID == bundleID && $0.isFolder })?.folderPath,
+           StackOptions.isFolder(URL(fileURLWithPath: folder)) {
             StackOptions.menuItems(for: folder).forEach(menu.addItem)
             menu.addItem(.separator())
         }
@@ -1862,7 +1863,14 @@ final class DockController {
 
     @objc private func menuOpen(_ sender: NSMenuItem) {
         guard let bid = sender.representedObject as? String else { return }
+        // A folder or document kept in the dock opens as Finder would open it.
+        if let path = Self.pinnedPath(bid) { NSWorkspace.shared.open(URL(fileURLWithPath: path)); return }
         AppLauncher.launchOrActivate(bundleID: bid)
+    }
+
+    /// The folder or document behind a dock item, nil for an app.
+    private static func pinnedPath(_ bid: String) -> String? {
+        AppManager.shared.apps.first { $0.bundleID == bid }?.folderPath
     }
 
     @objc private func menuQuit(_ sender: NSMenuItem) {
@@ -1901,6 +1909,7 @@ final class DockController {
 
     @objc private func menuShowInFinder(_ sender: NSMenuItem) {
         guard let bid = sender.representedObject as? String else { return }
+        if let path = Self.pinnedPath(bid) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]); return }
         AppLauncher.showInFinder(bundleID: bid)
     }
 

@@ -193,6 +193,7 @@ final class ExposeController {
                 guard let self, let card else { return }
                 if inside { self.select(card) } else if self.selected === card { self.select(nil) }
             }
+            card.registerForDraggedTypes([.fileURL])
             root.addSubview(card)
             cards[item.windowID] = card
             card.wantsLayer = true
@@ -661,4 +662,28 @@ final class ExposeCardView: NSView {
     override func mouseEntered(with event: NSEvent) { onHover?(true) }
     override func mouseExited(with event: NSEvent) { onHover?(false) }
     override func mouseDown(with event: NSEvent) { onPick?() }
+
+    // 10.6's spring-loaded Exposé (Audit 45, point 4): files held on a window's card for half a
+    // second bring that window forward, and the drag goes on into the window itself. Let go on
+    // the card before that, the files open in the window's app.
+    private var dragSince: CFTimeInterval?
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        onHover?(true)
+        dragSince = CACurrentMediaTime()
+        return .copy
+    }
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        if let t = dragSince, CACurrentMediaTime() - t >= 0.5 { dragSince = nil; onPick?() }
+        return .copy
+    }
+    override func draggingExited(_ sender: NSDraggingInfo?) { onHover?(false); dragSince = nil }
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        dragSince = nil
+        guard let urls = sender.draggingPasteboard.readObjects(forClasses: [NSURL.self],
+                                                               options: [.urlReadingFileURLsOnly: true]) as? [URL],
+              !urls.isEmpty, let app = NSRunningApplication(processIdentifier: item.pid)?.bundleURL else { return false }
+        onPick?()
+        NSWorkspace.shared.open(urls, withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
+        return true
+    }
 }

@@ -109,6 +109,26 @@ final class DockItemView: NSView {
         layoutReflection()
     }
 
+    /// A file held over this app's icon that the app can open: the icon darkens, as Mac OS X's
+    /// did for a drop target (Audit 45, point 4).
+    private var dropShade: CALayer?
+    func setDropTarget(_ on: Bool) {
+        guard on != (dropShade != nil) else { return }
+        guard on else { dropShade?.removeFromSuperlayer(); dropShade = nil; return }
+        iconImageView.wantsLayer = true
+        guard let layer = iconImageView.layer, let image = iconImageView.image else { return }
+        let shade = CALayer()
+        shade.frame = layer.bounds
+        shade.backgroundColor = NSColor(white: 0, alpha: 0.4).cgColor
+        let mask = CALayer()
+        mask.frame = layer.bounds
+        mask.contents = image
+        mask.contentsGravity = .resizeAspect
+        shade.mask = mask
+        layer.addSublayer(shade)
+        dropShade = shade
+    }
+
     /// The transparent rows under the picture, as a fraction of its height (measured at 64 px).
     static func bottomPadding(_ image: NSImage) -> CGFloat {
         let n = 64

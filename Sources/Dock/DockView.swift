@@ -1604,7 +1604,9 @@ final class DockView: NSView {
             itemView.onLeftClick = { [weak itemView] _ in
                 // Themes with folder stacks fan out the folder's recent files; otherwise
                 // a click just opens the folder in Finder.
-                guard theme.hasFolderStacks, let itemView = itemView, let win = itemView.window else {
+                // A document kept in the dock opens like a double-click in Finder.
+                guard theme.hasFolderStacks, StackOptions.isFolder(URL(fileURLWithPath: folderPath)),
+                      let itemView = itemView, let win = itemView.window else {
                     NSWorkspace.shared.open(URL(fileURLWithPath: folderPath)); return
                 }
                 let rect = win.convertToScreen(itemView.convert(itemView.bounds, to: nil))
@@ -1711,6 +1713,13 @@ final class DockView: NSView {
     }
 
     private func folderIcon(path: String, size: CGFloat) -> NSImage {
+        // A document kept in the dock (Audit 45, point 4): the user's own picture, else its Finder icon.
+        if !StackOptions.isFolder(URL(fileURLWithPath: path)) {
+            let custom = ThemeManager.shared.customIconPath(for: "__folder__" + path).flatMap(NSImage.init(contentsOfFile:))
+            let img = custom ?? (NSWorkspace.shared.icon(forFile: path).copy() as! NSImage)
+            img.size = NSSize(width: size, height: size)
+            return img
+        }
         // An open stack's tile turns into the arrow that closes it, as 10.5 to 10.9 drew it.
         if ThemeManager.shared.activeTheme?.config.hasStackPreview == true, DockStackController.shared.openPath == path {
             return StackPreview.openArrow(size: size)
@@ -4575,15 +4584,23 @@ final class DockView: NSView {
     // MARK: - Drag & Drop
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        if draggedDockItem(sender) != nil { return .move }
-        guard hasAppURL(sender) else { return [] }
-        return .copy
+        draggingUpdated(sender)
     }
 
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
         let internalDrag = draggedDockItem(sender) != nil
         guard internalDrag || hasAppURL(sender) else { return [] }
         let loc = convert(sender.draggingLocation, from: nil)
+        if !internalDrag, let drop = fileDrop(sender, at: loc) {
+            // Held over an app: no gap, the app is the target, or nothing is when it cannot open it.
+            dropMarker = nil
+            needsDisplay = true
+            showDropTarget(drop.opens ? drop.view : nil)
+            if drop.opens { springToExpose(drop.view) } else { springing = nil }
+            return drop.opens ? .copy : []
+        }
+        showDropTarget(nil)
+        springing = nil
         let target = dropTarget(sender, at: loc)
         dropMarker = marker(forSlot: target.slot, in: target.views)
         needsDisplay = true
@@ -4592,6 +4609,8 @@ final class DockView: NSView {
 
     override func draggingExited(_ sender: NSDraggingInfo?) {
         dropMarker = nil
+        showDropTarget(nil)
+        springing = nil
         needsDisplay = true
     }
 
@@ -4599,6 +4618,8 @@ final class DockView: NSView {
         let loc = convert(sender.draggingLocation, from: nil)
         let target = dropTarget(sender, at: loc)
         dropMarker = nil
+        showDropTarget(nil)
+        springing = nil
         needsDisplay = true
 
         // A pinned icon dragged along the dock: it moves to where it was let go, within its
@@ -4612,11 +4633,16 @@ final class DockView: NSView {
             .urlReadingFileURLsOnly: true
         ]) as? [URL], let url = urls.first else { return false }
 
-        var isDir: ObjCBool = false
-        FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir)
+        // Let go over an app: the files open in it, and nothing is pinned.
+        if let drop = fileDrop(sender, at: loc) {
+            guard drop.opens, let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: drop.view.bundleID) else { return false }
+            NSWorkspace.shared.open(urls, withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
+            return true
+        }
 
-        if isDir.boolValue && !url.pathExtension.lowercased().contains("app") {
-            // A folder: pinned where it was dropped among the folders.
+        if url.pathExtension.lowercased() != "app" {
+            // A folder or a document: a reference pinned where it was dropped among the folders,
+            // the original left where it is.
             AppManager.shared.addFolder(path: url.path, atSlot: target.slot, inRow: target.inRow)
             return true
         }
@@ -4650,9 +4676,8 @@ final class DockView: NSView {
             folder = AppManager.shared.apps.first { $0.bundleID == dragged }?.isFolder ?? false
         } else if let url = sender.draggingPasteboard.readObjects(forClasses: [NSURL.self],
                                                                     options: [.urlReadingFileURLsOnly: true])?.first as? URL {
-            var isDir: ObjCBool = false
-            FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir)
-            folder = isDir.boolValue && url.pathExtension.lowercased() != "app"
+            // Folders and documents sit with the stacks, as Mac OS X kept them right of the line.
+            folder = url.pathExtension.lowercased() != "app"
         } else {
             folder = false
         }
@@ -4688,6 +4713,49 @@ final class DockView: NSView {
         sender.draggingPasteboard.canReadObject(forClasses: [NSURL.self], options: [
             .urlReadingFileURLsOnly: true
         ])
+    }
+
+    /// Files (not an app) held over the middle of an app's icon (Audit 45, point 4): that app is
+    /// the target, and `opens` says whether it takes every one of them. nil anywhere else, where
+    /// the drop pins a reference between the icons. The outer fifth of an icon counts as between.
+    private func fileDrop(_ sender: NSDraggingInfo, at loc: NSPoint) -> (view: DockItemView, opens: Bool)? {
+        guard let urls = sender.draggingPasteboard.readObjects(forClasses: [NSURL.self],
+                                                               options: [.urlReadingFileURLsOnly: true]) as? [URL],
+              !urls.isEmpty, !urls.contains(where: { $0.pathExtension.lowercased() == "app" }),
+              let view = itemViews.first(where: {
+                  $0.frame.insetBy(dx: isVertical ? 0 : $0.frame.width / 5, dy: isVertical ? $0.frame.height / 5 : 0).contains(loc)
+              }),
+              !view.bundleID.hasPrefix("__"),
+              let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: view.bundleID)
+        else { return nil }
+        return (view, urls.allSatisfy { Self.app(app, opens: $0) })
+    }
+
+    /// Whether Launch Services lists the app among those that open the file.
+    static func app(_ app: URL, opens file: URL) -> Bool {
+        NSWorkspace.shared.urlsForApplications(toOpen: file).contains { $0.standardizedFileURL == app.standardizedFileURL }
+    }
+
+    private weak var dropTargetView: DockItemView?
+    private func showDropTarget(_ view: DockItemView?) {
+        guard view !== dropTargetView else { return }
+        dropTargetView?.setDropTarget(false)
+        view?.setDropTarget(true)
+        dropTargetView = view
+    }
+
+    /// 10.6: files held on a running app's icon for a second open Exposé for its windows, and the
+    /// drag goes on into one of them.
+    private var springing: (view: DockItemView, since: CFTimeInterval)?
+    private func springToExpose(_ view: DockItemView) {
+        guard MacDockGeneration.current == .snowLeopard,
+              let pid = NSRunningApplication.runningApplications(withBundleIdentifier: view.bundleID).first?.processIdentifier
+        else { springing = nil; return }
+        let now = CACurrentMediaTime()
+        guard let s = springing, s.view === view else { springing = (view, now); return }
+        guard now - s.since >= 1, !ExposeController.shared.isOpen else { return }
+        ExposeController.shared.show(.application(pid))
+        springing = (view, .infinity)   // once per stay on the icon
     }
 
     // MARK: - Magnification
