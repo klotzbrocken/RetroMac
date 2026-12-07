@@ -22,6 +22,15 @@ final class DockView: NSView {
     private var restTiles: [DockTile] = []
     private var runningBundleIDs: Set<String> = []
     private var lastItemBundleIDs: [String] = []
+    /// The minimized windows the dock last heard of, by app and title.
+    private var lastMinimizedSig: [String] = []
+
+    /// The ids of the icon tiles the current list would make, as relayoutItems computes them.
+    private func currentTileIDs() -> [String] {
+        let scale = CGFloat(AppSettings.shared.dockIconScale) * dynamicScale
+        let dock = ThemeManager.shared.activeTheme?.config.dock
+        return iconDockTiles(iconSize: (dock?.iconSize ?? 48) * scale, spacing: (dock?.spacing ?? 4) * scale).map(\.id)
+    }
     private var wsObserver: NSObjectProtocol?
     private var appsObserver: NSObjectProtocol?
     private var themeObserver: NSObjectProtocol?
@@ -769,8 +778,16 @@ final class DockView: NSView {
         // window must also resize, otherwise the dock stayed the wrong size until a hover/other
         // event forced a reposition (the "wrong size until mouse-over" bug on custom docks).
         minimizedObserver = nc2.addObserver(forName: .minimizedWindowsChanged, object: nil, queue: .main) { [weak self] _ in
-            self?.rebuildItems()
-            self?.onRunningAppsChanged?()   // resize the dock window to fit the new minimized-tile count
+            guard let self else { return }
+            // The tracker also reports focus and title changes, so every switch between apps
+            // came through here, and the rebuild dropped a running magnification for a moment.
+            // An icon dock only changes when a minimized window comes, goes or is renamed; a
+            // taskbar's buttons show titles and the front window, so it keeps rebuilding.
+            let minimized = MinimizedWindowTracker.shared.entries.map { "\($0.bundleID)|\($0.title)" }
+            defer { self.lastMinimizedSig = minimized }
+            if !self.isWindowsTaskbar, minimized == self.lastMinimizedSig, self.currentTileIDs() == self.lastItemBundleIDs { return }
+            self.rebuildItems()
+            self.onRunningAppsChanged?()   // resize the dock window to fit the new minimized-tile count
         }
         explorerObserver = nc2.addObserver(forName: ExplorerController.windowsChanged, object: nil, queue: .main) { [weak self] _ in
             self?.rebuildItems()
