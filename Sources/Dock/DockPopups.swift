@@ -395,6 +395,9 @@ final class DockStackController {
         view.onChanged = { [weak self] in self?.refresh() }
         p.contentView = view
         p.title = FileManager.default.displayName(atPath: url.path)   // what VoiceOver calls the stack
+        // The grid's slab casts the window's shadow; the fan has none, and macOS traced a ragged
+        // grey edge round each of its icons and names (Maik's screenshot), which carry their own.
+        p.hasShadow = !fan
         p.invalidateShadow()      // the outline changes shape between folders
         let opening = !p.isVisible
         if opening, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { p.alphaValue = 0 }

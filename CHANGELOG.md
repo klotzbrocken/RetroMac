@@ -6,6 +6,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 ## Unreleased
 
 ### New
+- **The fan has lost its grey fringe.** macOS drew the window's shadow round every icon and name in it, a ragged grey edge; the fan now keeps only the soft shadow under each icon.
 - **A dock on the left or right magnifies the way a bottom dock does.** The grown column stays centred where it rests instead of sliding along with the pointer, and its icons grow from the screen edge inward.
 - **Snow Leopard's open stacks agree with each other.** The List view has Options at its foot with the tile's Sort by, Display as and View content as, the choice ticked and kept for that stack; it opens above a bottom dock and beside a side one, and the tile shows its arrow while it is open. Open in Finder from any view, and a folder picked in the fan, open in the theme's own folder window; the grid comes back to where it was scrolled after a subfolder; and a stack fades in unless Reduce Motion is on.
 - **NeXTSTEP stacks its windows as NeXT did.** Loose app icons and miniwindows now lie under every window, so a window dragged over them takes the clicks; the File Viewer and the Librarian are ordinary windows; the Dock stays in front, and an Alternate-click (⌥) on the cube lets windows cover it until the same click brings it back; the Workspace menu sits in front of the Dock, its open submenus and alerts in front of both.
