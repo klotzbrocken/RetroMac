@@ -4930,10 +4930,9 @@ final class DockView: NSView {
         let barRect = dockBarRect
 
         // ── Vertical dock magnification ─────────────────────────────────────
-        // Cursor-anchored reflow: the icon under the pointer keeps its position (its
-        // fractional spot in the stack is preserved) while neighbours spread apart so
-        // they never overlap, each bulging toward the screen interior over the long
-        // edge. calculateDockSize reserves enough length headroom that this rarely
+        // The bottom dock turned on its side: the grown column stays centred where it rests,
+        // neighbours spread apart so they never overlap, each growing from the screen edge
+        // inward. calculateDockSize reserves enough length headroom that this rarely
         // clamps. The bar grows in LENGTH only (fixed thickness) to wrap the icons.
         if isVertical {
             let count = itemViews.count
@@ -4966,13 +4965,9 @@ final class DockView: NSView {
 
             let origTop = (originalCentersY.first ?? 0) + baseSize / 2
             let origBottom = (originalCentersY.last ?? 0) - baseSize / 2
-            let origTotal = max(1, origTop - origBottom)
-            // Anchor the stack using a cursor position CLAMPED to the icon range, so
-            // moving the mouse past the last icon (e.g. below the Trash) does not drag
-            // the whole stack along with it — it stays put while the end icon shrinks.
-            let anchorY = min(max(point.y, origBottom), origTop)
-            let frac = (origTop - anchorY) / origTotal
-            var newTop = anchorY + frac * totalMag
+            // Centred on where the column rests, as the bottom dock is: it had been pinned to
+            // the pointer, so the whole column slid along as the pointer moved (Maik, Dec 2026).
+            var newTop = (origTop + origBottom) / 2 + totalMag / 2
             if newTop > bounds.height - padding { newTop = bounds.height - padding }
             if newTop - totalMag < padding { newTop = max(bounds.height - padding, padding + totalMag) }
 
@@ -4985,7 +4980,8 @@ final class DockView: NSView {
             let restCenterX = barRect.midX
             for (i, item) in itemViews.enumerated() {
                 let magW = scales[i] * baseSize
-                let cx = restCenterX + popDir * (scales[i] - 1.0) * baseSize * 0.9  // pop interior
+                // Grown from the screen edge inward, as the bottom dock's icons grow up off its floor.
+                let cx = restCenterX + popDir * (scales[i] - 1.0) * baseSize / 2
                 let cy = newTop - posFromTop[i]
                 item.layer?.setAffineTransform(.identity)
                 item.layer?.zPosition = scales[i]
