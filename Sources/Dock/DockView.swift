@@ -4215,10 +4215,11 @@ final class DockView: NSView {
         let grooveWidth: CGFloat = 2
 
         // -- Colors (measured from PNG pixel values)
+        let denim = Kaleidoscope.denimActive   // Kaleidoscope DT • Denim over the Platinum
         let platinum = NSColor(calibratedWhite: 0.733, alpha: bgAlpha)       // #BBBBBB — main content fill
-        let grooveDark = NSColor(calibratedWhite: 0.55, alpha: bgAlpha)
-        let grooveLight = NSColor(calibratedWhite: 0.92, alpha: bgAlpha)
-        let arrowColor = NSColor(calibratedWhite: 0.20, alpha: bgAlpha)
+        let grooveDark = denim ? Denim.seam : NSColor(calibratedWhite: 0.55, alpha: bgAlpha)
+        let grooveLight = denim ? Denim.stitch.withAlphaComponent(0.5) : NSColor(calibratedWhite: 0.92, alpha: bgAlpha)
+        let arrowColor = denim ? Denim.thread : NSColor(calibratedWhite: 0.20, alpha: bgAlpha)
         let borderColor = NSColor(calibratedWhite: 0.149, alpha: bgAlpha)    // #262626 — dark border
         let bevelLight = NSColor(calibratedWhite: 1.0, alpha: bgAlpha)       // #FFFFFF — top highlight
         let bevelShadow = NSColor(calibratedWhite: 0.502, alpha: bgAlpha)    // #808080 — bottom shadow
@@ -4239,11 +4240,14 @@ final class DockView: NSView {
         let trailingCapW = right ? leftCapW : rightCapW
         func drawCap(_ img: NSImage?, at rect: NSRect, flip: Bool) {
             guard let img = img else { return }
-            ctx.saveGState()
-            ctx.interpolationQuality = .none  // nearest-neighbor for pixel art
-            if flip { ctx.translateBy(x: rect.minX + rect.maxX, y: 0); ctx.scaleBy(x: -1, y: 1) }
-            img.draw(in: rect, from: .zero, operation: .sourceOver, fraction: bgAlpha)
-            ctx.restoreGState()
+            let picture = {
+                ctx.saveGState()
+                ctx.interpolationQuality = .none  // nearest-neighbor for pixel art
+                if flip { ctx.translateBy(x: rect.minX + rect.maxX, y: 0); ctx.scaleBy(x: -1, y: 1) }
+                img.draw(in: rect, from: .zero, operation: .sourceOver, fraction: bgAlpha)
+                ctx.restoreGState()
+            }
+            if denim { Denim.cap(rect, in: ctx, rivetSize: min(rect.width, rect.height * 0.5), drawCap: picture) } else { picture() }
         }
         // Collapse tab (controlStripLeftCap graphic) at the anchored screen edge.
         let tabRect = right
@@ -4263,7 +4267,15 @@ final class DockView: NSView {
         // 2. Middle section background — matches PNG border structure exactly
         let midX = r.minX + leadingCapW
         let midW = r.width - leadingCapW - trailingCapW
-        if midW > 0 {
+        if midW > 0 && denim {
+            let mid = NSRect(x: midX, y: r.minY, width: midW, height: r.height)
+            Denim.cloth(mid)
+            Denim.seam.setFill()
+            NSRect(x: midX, y: r.maxY - darkBorderH, width: midW, height: darkBorderH).fill()
+            NSRect(x: midX, y: r.minY, width: midW, height: darkBorderH).fill()
+            Denim.stitches(y: r.maxY - darkBorderH - round(2 * scale) - 0.5, from: mid.minX, to: mid.maxX)
+            Denim.stitches(y: r.minY + darkBorderH + round(2 * scale) + 0.5, from: mid.minX, to: mid.maxX)
+        } else if midW > 0 {
             // a) Dark border — top 2px
             borderColor.setFill()
             NSBezierPath(rect: NSRect(x: midX, y: r.maxY - darkBorderH,

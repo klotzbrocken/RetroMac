@@ -6,6 +6,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 ## Unreleased
 
 ### New
+- **Kaleidoscope for Mac OS 9.2, starting with DT • Denim.** Both 9.2 themes have a Kaleidoscope switch in their extras: on opens the choice with a preview of title, folder, scroll bar, switch and default button, Apply dresses the Control Strip, the Applications window and the widgets' title bars in blue denim with gold stitching, copper rivets and a pale label for the title, off goes straight back to Platinum. Each theme keeps its own choice. The parts are RetroMac's own drawing in the scheme's manner; Slimes, Crayon OS and RainBlack follow.
 - **Vista's own windows match its programs.** Computer, Documents and every folder open in the Aero Explorer with breadcrumb, search and navigation pane, without 7's Libraries and Homegroup, where they had opened in XP's; Windows Media Player and Notepad wear the same caption as the program windows, 30 points high with three equal buttons hanging from the top edge.
 - **The fan has lost its grey fringe.** macOS drew the window's shadow round every icon and name in it, a ragged grey edge; the fan now keeps only the soft shadow under each icon.
 - **A dock on the left or right magnifies the way a bottom dock does.** The grown column stays centred where it rests instead of sliding along with the pointer, and its icons grow from the screen edge inward.
