@@ -27,6 +27,8 @@ final class DockItemView: NSView {
     private var indicatorYOrigin: CGFloat = 0
     private var previewTimer: Timer?
     private var holdTimer: Timer?
+    /// Dragging a pin off a Mac OS X dock (Audit 45, point 5): since when it has been off.
+    private var offDockSince: CFTimeInterval?
     private var didLongPress = false
     /// A press on a pinned item that may still become a drag along the dock: the click waits
     /// for the mouse-up, the way the Mac's Dock launches on release.
@@ -612,5 +614,44 @@ extension DockItemView: NSDraggingSource {
     /// Along the dock only: dropped anywhere else, the icon simply goes back to its place.
     func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
         context == .withinApplication ? .move : []
+    }
+
+    /// Mac OS X docks (Audit 45, point 5): a pin dragged off the dock and let go there goes in a
+    /// puff of smoke; brought back, it keeps its place. Mountain Lion and Mavericks wanted it held
+    /// off the dock a moment first, so a quick slip does not remove it. Finder and Trash stay.
+    func draggingSession(_ session: NSDraggingSession, movedTo screenPoint: NSPoint) {
+        guard let generation = MacDockGeneration.current, !Self.keptInDock.contains(bundleID),
+              let dock = window?.frame else { return }
+        let off = Self.isOffDock(screenPoint, dock: dock)
+        offDockSince = off ? (offDockSince ?? CACurrentMediaTime()) : nil
+        // Off the dock the icon no longer slides home on release; for 10.8 a quick slip still keeps the pin.
+        session.animatesToStartingPositionsOnCancelOrFail = !off
+        (removesNow(generation) ? NSCursor.disappearingItem : NSCursor.arrow).set()
+    }
+
+    func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
+        defer { offDockSince = nil }
+        guard operation == [], let generation = MacDockGeneration.current, removesNow(generation) else { return }
+        NSCursor.arrow.set()
+        NSAnimationEffect.poof.show(centeredAt: screenPoint, size: .zero)
+        AppManager.shared.removeApp(bundleID: bundleID)   // the pin only: the app stays, and runs on if it runs
+    }
+
+    private func removesNow(_ generation: MacDockGeneration) -> Bool {
+        guard !Self.keptInDock.contains(bundleID), let since = offDockSince else { return false }
+        return Self.removes(off: true, heldFor: CACurrentMediaTime() - since, generation: generation)
+    }
+
+    static let keptInDock: Set<String> = ["com.apple.finder", "__trash__"]
+
+    /// Off the dock: past its window by a third of its depth, so the drag along it never counts.
+    static func isOffDock(_ p: NSPoint, dock: NSRect) -> Bool {
+        let m = min(dock.width, dock.height) / 3
+        return !dock.insetBy(dx: -m, dy: -m).contains(p)
+    }
+
+    /// Whether letting go now removes the pin. 10.8 on: only after 0.6 s off the dock.
+    static func removes(off: Bool, heldFor: CFTimeInterval, generation: MacDockGeneration) -> Bool {
+        off && (generation != .lion || heldFor >= 0.6)
     }
 }
