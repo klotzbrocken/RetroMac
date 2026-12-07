@@ -6,6 +6,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 ## Unreleased
 
 ### Fixed
+- **A click on an app in the Mac docks brings back the right window.** It used to unminimize every minimized window of the app at once; now, as Apple's 2009 guidelines describe, nothing comes back while one of its windows is still open, and otherwise only the window minimized last. The others stay in the dock until they are picked one by one.
 - **A shader that cannot leave itself out of the recording no longer starts.** If macOS gave RetroMac no way to keep its own effect out of the screen capture, the overlay recorded everything, itself included, and the shader ran over its own picture again every frame, darker and more smeared each time. It now says so and stays off, and a start that fails takes its overlay windows down again instead of leaving them over the screen.
 
 ## 3.2.1

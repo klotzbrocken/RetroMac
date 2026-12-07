@@ -51,6 +51,15 @@ final class MinimizedWindowTracker {
     var isLimited: Bool { !AXIsProcessTrusted() }
 
     private(set) var entries: [Entry] = []      // minimized windows only (back-compat)
+    /// When each minimized window was first seen minimized, for the dock click that brings back
+    /// only the last one. shortcut: a poll sees two windows minimized within its 1.5 s as one
+    /// moment (the later one in the app's window list wins); `minimize` stamps its own at once.
+    private var minimizedAt: [WindowKey: Date] = [:]
+    struct WindowKey: Hashable {
+        let window: AXUIElement
+        static func == (a: WindowKey, b: WindowKey) -> Bool { CFEqual(a.window, b.window) }
+        func hash(into h: inout Hasher) { h.combine(CFHash(window)) }
+    }
     private(set) var allWindows: [Entry] = []   // every top-level window (task buttons)
     private var timer: Timer?
     private var scanInProgress = false   // don't pile up scans if an app responds slowly
@@ -92,6 +101,28 @@ final class MinimizedWindowTracker {
             }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.poll() }
+    }
+
+    /// A click on the app's dock tile, as the 2009 HIG has it: with one of its windows still open
+    /// nothing is unminimized (the app just comes forward), otherwise only the window minimized
+    /// last comes back, and the others stay in the dock until they are picked one by one.
+    func restoreForDockClick(bundleID: String) {
+        guard let e = Self.windowToRestore(allWindows.filter { $0.bundleID == bundleID }, minimizedAt: minimizedAt) else { return }
+        if e.isAppLevel { NSRunningApplication(processIdentifier: e.pid)?.unhide() }
+        else { AXUIElementSetAttributeValue(e.window, kAXMinimizedAttribute as CFString, kCFBooleanFalse) }
+        refreshSoon()
+    }
+
+    /// The window a dock click brings back, out of one app's windows: none while one is open,
+    /// else the one minimized last (the last in the list when no time is known).
+    static func windowToRestore(_ windows: [Entry], minimizedAt: [WindowKey: Date]) -> Entry? {
+        if windows.contains(where: { !$0.isMinimized }) { return nil }
+        let minimized = windows.filter(\.isMinimized)
+        return minimized.enumerated().max { a, b in
+            let ta = minimizedAt[WindowKey(window: a.element.window)] ?? .distantPast
+            let tb = minimizedAt[WindowKey(window: b.element.window)] ?? .distantPast
+            return ta != tb ? ta < tb : a.offset < b.offset
+        }?.element
     }
 
     /// Bring a specific window to the front (de-minimize, make main, raise, activate the app).
@@ -142,6 +173,7 @@ final class MinimizedWindowTracker {
         } else {
             AXUIElementSetAttributeValue(e.window, kAXMinimizedAttribute as CFString, kCFBooleanTrue)
         }
+        minimizedAt[WindowKey(window: e.window)] = Date()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in self?.poll() }
     }
 
@@ -207,6 +239,7 @@ final class MinimizedWindowTracker {
                 let changed = sig(all) != sig(self.allWindows)
                 self.allWindows = all
                 self.entries = minimized
+                self.stampMinimized(minimized)
                 if changed { self.notify() }
             }
         }
@@ -251,6 +284,7 @@ final class MinimizedWindowTracker {
         let changed = sig(all) != sig(allWindows)
         allWindows = all
         entries = all.filter { $0.isMinimized }
+        stampMinimized(entries)
         if changed { notify() }
     }
 
@@ -258,6 +292,17 @@ final class MinimizedWindowTracker {
     /// next poll (the NeXT miniwindows show up with it).
     func refreshSoon() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.poll() }
+    }
+
+    /// Notes when a window was first seen minimized and forgets the ones that came back.
+    private func stampMinimized(_ minimized: [Entry]) {
+        let now = Date()
+        var kept: [WindowKey: Date] = [:]
+        for (i, e) in minimized.enumerated() {
+            let key = WindowKey(window: e.window)
+            kept[key] = minimizedAt[key] ?? now.addingTimeInterval(Double(i) * 1e-6)   // list order within one poll
+        }
+        minimizedAt = kept
     }
 
     private func notify() {

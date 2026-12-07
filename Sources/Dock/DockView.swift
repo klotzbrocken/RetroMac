@@ -1640,9 +1640,9 @@ final class DockView: NSView {
                    NSRunningApplication.runningApplications(withBundleIdentifier: bid).isEmpty {
                     self?.bounceWhileLaunching(bid)
                 }
-                // With the system Dock hidden, the app tile is how minimized windows
-                // come back: de-miniaturize them before activating (macOS behavior).
-                MinimizedWindowTracker.shared.restoreWindows(for: bid)
+                // With the system Dock hidden, the app tile is how minimized windows come back:
+                // the last one minimized, and only when none of the app's windows is open.
+                MinimizedWindowTracker.shared.restoreForDockClick(bundleID: bid)
                 AppLauncher.launchOrActivate(bundleID: bid)
                 self?.updateRunningIndicators()
             }
