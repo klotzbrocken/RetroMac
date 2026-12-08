@@ -24,6 +24,15 @@ enum SnowLeopardChrome {
     static let lightGap: CGFloat = 7
     static let lightInset: CGFloat = 8
 
+    /// Widget and web-app windows take the size of the bar the title-bar overlay shows on every
+    /// other app (Maik, 8 December 2026): macOS's own 32 pt bar with the overlay's 15 pt lights
+    /// centred 16, 39 and 62 pt in and 15 pt down (TitleBarOverlayController.lightsFrame). The
+    /// widget CSS mirrors these; the TV players keep the 22 pt bar above.
+    static let windowBarH: CGFloat = 32
+    static let windowLightD: CGFloat = 15
+    static let windowLightCentres: [CGFloat] = [16, 39, 62]
+    static let windowLightCentreY: CGFloat = 15
+
     /// 10.7 to 10.9 (`chrome.titleBar: "lion"`): the same bar and lights, but a lighter ramp and a
     /// regular-weight title. Measured on a Mavericks Finder window, scaled back to 1x.
     static var lion: Bool { ThemeManager.shared.activeTheme?.config.chrome?.titleBar == "lion" }

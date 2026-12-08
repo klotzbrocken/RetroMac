@@ -539,7 +539,7 @@ final class WebAppChromeView: NSView {
     }
 
     private var titleH: CGFloat {
-        switch style { case .amiga: return AmigaChrome.barHeight; case .winxp, .win7: return 30; case .system6: return 20; case .system7: return System7Chrome.barHeight; case .aqua: return AquaChrome.barHeight; case .nextstep: return 22; case .futurama: return 26; default: return 22 }
+        switch style { case .amiga: return AmigaChrome.barHeight; case .winxp, .win7: return 30; case .system6: return 20; case .system7: return System7Chrome.barHeight; case .aqua: return AquaChrome.barHeight; case .nextstep: return 22; case .futurama: return 26; case .snowLeopard: return SnowLeopardChrome.windowBarH; default: return 22 }
     }
     private var pad: CGFloat { 4 }
     /// 10.6's Finder (Lastenheft 39): the content right under the title bar, edge to edge, so the
@@ -554,7 +554,7 @@ final class WebAppChromeView: NSView {
             return NSRect(x: f, y: top, width: bounds.width - 2 * f, height: bounds.height - top - AmigaChrome.sizerBorderHeight)
         }
         if unified && style == .snowLeopard {
-            return NSRect(x: 1, y: SnowLeopardChrome.barH, width: bounds.width - 2, height: bounds.height - SnowLeopardChrome.barH - 1)
+            return NSRect(x: 1, y: SnowLeopardChrome.windowBarH, width: bounds.width - 2, height: bounds.height - SnowLeopardChrome.windowBarH - 1)
         }
         let topOffset = pad + titleH + 2
         return NSRect(x: pad, y: topOffset,
@@ -690,14 +690,15 @@ final class WebAppChromeView: NSView {
         body.close()
         NSColor.white.setFill(); body.fill()
 
-        let bar = NSRect(x: 0, y: 0, width: b.width, height: SnowLeopardChrome.barH)
+        let barH = SnowLeopardChrome.windowBarH
+        let bar = NSRect(x: 0, y: 0, width: b.width, height: barH)
         ctx.saveGState(); body.addClip()
         SnowLeopardChrome.drawTitleBar(bar, active: active, flipped: true)
         ctx.restoreGState()
 
-        let d = SnowLeopardChrome.lightD
-        let ly = (SnowLeopardChrome.barH - d) / 2
-        let xs = SnowLeopardChrome.lightOrigins()
+        let d = SnowLeopardChrome.windowLightD
+        let ly = SnowLeopardChrome.windowLightCentreY - d / 2
+        let xs = SnowLeopardChrome.windowLightCentres.map { $0 - d / 2 }
         let closeR    = NSRect(x: xs[0], y: ly, width: d, height: d)
         let collapseR = NSRect(x: xs[1], y: ly, width: d, height: d)
         let zoomR     = NSRect(x: xs[2], y: ly, width: d, height: d)
@@ -719,7 +720,7 @@ final class WebAppChromeView: NSView {
 
         let inset = zoomR.maxX + 8
         SnowLeopardChrome.drawTitle(title,
-                                    in: NSRect(x: inset, y: (SnowLeopardChrome.barH - 15) / 2,
+                                    in: NSRect(x: inset, y: (barH - 15) / 2,
                                                width: max(0, b.width - inset * 2), height: 15),
                                     active: active, flipped: true)
 
