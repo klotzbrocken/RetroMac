@@ -58,4 +58,12 @@ final class SystemTweaksLiteralTests: XCTestCase {
             }
         }
     }
+
+    /// Audit 46: the user's own 0.5 is theirs; only the value RetroMac recorded writing is RetroMac's.
+    func testACornerValueIsOursOnlyWhenWeRecordedWritingIt() {
+        XCTAssertFalse(SystemTweaksAdapter.isOurs("0.5", written: nil))
+        XCTAssertTrue(SystemTweaksAdapter.isOurs("0.5", written: "0.5"))
+        XCTAssertFalse(SystemTweaksAdapter.isOurs("0.5", written: "2"))
+        XCTAssertFalse(SystemTweaksAdapter.isOurs(nil, written: "0.5"))
+    }
 }

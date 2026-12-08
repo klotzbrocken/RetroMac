@@ -15,6 +15,17 @@ import AppKit
 enum SystemTweaksAdapter {
 
     private static let d = UserDefaults.standard
+
+    /// Proof of ownership for the corner value (Audit 46): the value RetroMac last wrote to
+    /// NSConvolutionOverride1, kept where the release and the dev build both see it. A 0.5 alone
+    /// proves nothing; a user may have set it. Cleared once the original is back.
+    private static let shared = UserDefaults(suiteName: "com.retromac.shared")
+    private static let cornerOwnerKey = "cornerValueWritten"
+    static func isOurs(_ value: String?, written: String?) -> Bool {
+        guard let v = value.flatMap(Double.init), let w = written.flatMap(Double.init) else { return false }
+        return v == w
+    }
+    private static func isCorner(_ domain: String, _ key: String) -> Bool { domain == "-g" && key == "NSConvolutionOverride1" }
     private static let snapKey = "systemTweaksSnapshotTaken"
     /// Originals as [[domain,key,type,orig,refresh]]; `orig` == "" means the key was unset.
     private static let origKey = "systemTweaksOriginals"
@@ -204,10 +215,10 @@ enum SystemTweaksAdapter {
         queue.async { dropOrphanedSquareCorners() }
     }
 
-    /// The overlay's corner value (0.5) left on the system with nothing tracking it: a session
-    /// killed outright, or two RetroMacs (a dev build beside the release) where the second
-    /// snapshotted the first one's 0.5 as the "original" and put it back on restore. Nobody
-    /// sets 0.5 by hand, so an untracked 0.5 is ours and goes; every other value is the user's.
+    /// The overlay's corner value left on the system with nothing tracking it: a session killed
+    /// outright, or two RetroMacs (a dev build beside the release) where the second snapshotted
+    /// the first one's value as the "original" and put it back on restore. It goes only when it
+    /// is the value RetroMac recorded writing; anything else is the user's.
     private static func dropOrphanedSquareCorners() {
         // Another RetroMac running (the dev build beside the release) may be the one using the
         // value right now; it is then not an orphan, and deleting it would take that one's
@@ -220,9 +231,10 @@ enum SystemTweaksAdapter {
         let stored = (d.array(forKey: origKey) as? [[String: String]]) ?? []
         let tracked = stored.contains { $0["domain"] == "-g" && $0["key"] == "NSConvolutionOverride1" }
         guard !tracked, let value = SystemBridge.shared.readDefault("-g", "NSConvolutionOverride1"),
-              Double(value) == 0.5 else { return }
-        print("[SystemTweaks] untracked NSConvolutionOverride1=0.5 (ours, from a session that never restored): deleting")
+              isOurs(value, written: shared?.string(forKey: cornerOwnerKey)) else { return }
+        print("[SystemTweaks] untracked NSConvolutionOverride1=\(value) (ours, from a session that never restored): deleting")
         _ = SystemBridge.shared.runDefaults(["delete", "-g", "NSConvolutionOverride1"])
+        shared?.removeObject(forKey: cornerOwnerKey)
         for app in refreshTargets(domain: "-g", refresh: "Finder") { _ = SystemBridge.shared.killall(app) }
     }
 
@@ -268,6 +280,7 @@ enum SystemTweaksAdapter {
                 else { restored = false }
             }
             if !restored { remaining.append(e); continue }   // retry later — do NOT drop the original
+            if isCorner(domain, key) { shared?.removeObject(forKey: cornerOwnerKey) }
             kill.formUnion(refreshTargets(domain: domain, refresh: e["refresh"], key: key))
         }
         stored = remaining
@@ -282,10 +295,10 @@ enum SystemTweaksAdapter {
         //    stuck after a crash, since the next launch has no snapshot to revert).
         for t in target where !storedIDs.contains(id(t.domain, t.key)) {
             var orig = sb.readDefault(t.domain, t.key) ?? ""   // "" ⇒ was unset ⇒ restore deletes
-            // 0.5 on the corner key is the overlay's own, never the user's: another RetroMac
+            // A corner value RetroMac recorded writing is its own, not the user's: another RetroMac
             // (a dev build beside the release) or a session that never restored left it there.
             // Snapshotting it as the original would put it back for good on every restore.
-            if t.domain == "-g", t.key == "NSConvolutionOverride1", Double(orig) == 0.5 { orig = "" }
+            if isCorner(t.domain, t.key), isOurs(orig, written: shared?.string(forKey: cornerOwnerKey)) { orig = "" }
             stored.append([
                 "domain": t.domain, "key": t.key, "type": t.type,
                 "orig": orig, "refresh": t.refresh ?? ""
@@ -298,6 +311,7 @@ enum SystemTweaksAdapter {
         //    and restarting both on every pass made them flicker on each theme switch and display
         //    change, and on every Space switch with the theme on chosen Spaces.
         for t in target where !Self.holds(sb.readDefault(t.domain, t.key), type: t.type, value: t.value) {
+            if isCorner(t.domain, t.key) { shared?.set(t.value, forKey: cornerOwnerKey); shared?.synchronize() }   // before the write: a crash in between still knows
             sb.runDefaults(["write", t.domain, t.key, flag(t.type), literal(t.type, t.value)])
             kill.formUnion(refreshTargets(domain: t.domain, refresh: t.refresh, key: t.key))
         }
