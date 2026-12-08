@@ -256,16 +256,16 @@
   body.theme-macos6 .window{border:2px solid #000;background:#fff;box-shadow:2px 2px 0 rgba(0,0,0,.35);}
   body.theme-macos6 .body{border:none;box-shadow:none;margin-top:0;background:#fff;
     font-family:Geneva_9,Geneva,Chicago_12,sans-serif;}
-  body.theme-macos6 .m9-title{display:flex;position:relative;align-items:center;height:38px;box-sizing:border-box;
-    border-bottom:2px solid #000;image-rendering:auto;padding:5px 3px;margin:2px 0;
-    background:linear-gradient(#000 50%,transparent 50%);background-size:100% 4.4px;background-clip:content-box;}
+  body.theme-macos6 .m9-title{display:flex;position:relative;align-items:center;height:33.33px;box-sizing:border-box;
+    border-bottom:1.67px solid #000;image-rendering:auto;padding:5px 5px 1.67px;margin:0;
+    background:linear-gradient(#000 50%,transparent 50%);background-size:100% 3.33px;background-clip:content-box;}
   body.theme-macos6 .m9-collapse{display:none;}
   /* close + zoom boxes: white, 3px black border, ~26px (system.css 40px·scale.5, counter-scaled) */
-  body.theme-macos6 .m9-close,body.theme-macos6 .m9-zoom{position:relative;width:26px;height:26px;flex:0 0 26px;
-    background:#fff;border:3px solid #000;box-shadow:none;border-radius:0;box-sizing:border-box;}
-  body.theme-macos6 .m9-close{margin-left:6px;}
-  body.theme-macos6 .m9-zoom{margin-left:auto;margin-right:6px;}
-  body.theme-macos6 .m9-zoom::before{content:"";position:absolute;left:3px;top:3px;width:9px;height:9px;border:2px solid #000;background:#fff;}
+  body.theme-macos6 .m9-close,body.theme-macos6 .m9-zoom{position:relative;width:25px;height:25px;flex:0 0 25px;
+    background:#fff;border:2.5px solid #000;box-shadow:none;border-radius:0;box-sizing:border-box;}
+  body.theme-macos6 .m9-close{margin-left:8.33px;}
+  body.theme-macos6 .m9-zoom{margin-left:auto;margin-right:8.33px;}
+  body.theme-macos6 .m9-zoom::before{content:"";position:absolute;left:1.67px;top:1.67px;width:6.67px;height:6.67px;border:1.67px solid #000;background:#fff;}
   /* close ✕ — hidden by default, shown on press (system.css shows it on :active) */
   body.theme-macos6 .m9-close::before,body.theme-macos6 .m9-close::after{content:"";position:absolute;inset:0;opacity:0;
     background:linear-gradient(#000,#000) left center/32% 3px no-repeat,linear-gradient(#000,#000) right center/32% 3px no-repeat,
@@ -274,7 +274,7 @@
   body.theme-macos6 .m9-close.is-press::after{transform:rotate(45deg) scale(1.1);}
   body.theme-macos6 .m9-zoom.is-press{background:#000;}
   body.theme-macos6 .m9-plaque{background:#fff;padding:0 12px;height:auto;gap:0;color:#000;
-    font-family:Chicago_12,"ChiKareGo2",Chicago,sans-serif;font-weight:400;font-size:26px;line-height:1.1;}
+    font-family:Chicago_12,"ChiKareGo2",Chicago,sans-serif;font-weight:400;font-size:26.67px;line-height:1.1;}
   /* Monochrome 1-bit LED graph (System 6): black = lit, light = off, no glow, no textured well */
   body.theme-macos6 .led-well{background:#fff;background-image:none;border:2px solid #000;box-shadow:none;}
   body.theme-macos6 .led{border-radius:0;box-shadow:none;}

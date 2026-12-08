@@ -808,19 +808,19 @@ final class WebAppChromeView: NSView {
         NSColor.white.setFill(); ctx.fill(b)                        // white body
         let bar = NSRect(x: 0, y: 0, width: b.width, height: titleH)   // flipped: title bar at top
         System6Chrome.titleBar(bar, active: true)                   // racing stripes
-        // 1px black separator under the title bar + the window frame
-        System6Chrome.black.setFill(); ctx.fill(NSRect(x: 0, y: bar.maxY, width: b.width, height: 1))
+        // 1px black line along the bar's last row, as the title-bar overlay draws it, + the window frame
+        System6Chrome.black.setFill(); ctx.fill(NSRect(x: 0, y: bar.maxY - 1, width: b.width, height: 1))
         System6Chrome.windowFrame(b)
         // close box alone on the LEFT; no zoom/collapse in System 6
         let boxS = System6Chrome.boxSize
-        let boxY = (titleH - boxS) / 2
+        let boxY = ((titleH - boxS) / 2).rounded()
         let closeR = NSRect(x: cs.buttonInset, y: boxY, width: boxS, height: boxS)
         let zoomR  = NSRect(x: b.width - cs.buttonInset - boxS, y: boxY, width: boxS, height: boxS)
         tracker.reset()
         tracker.add(.close, closeR.insetBy(dx: -3, dy: -3), interactive: true)
         tracker.add(.zoom, zoomR.insetBy(dx: -3, dy: -3), interactive: true)
         System6Chrome.closeBox(closeR, state: tracker.state(for: .close))
-        System6Chrome.resizeBox(zoomR, state: tracker.state(for: .zoom))
+        System6Chrome.resizeBox(zoomR, state: tracker.state(for: .zoom), flipped: true)
         System6Chrome.titlePlaque(title, bar: bar, font: cs.titleFont, active: true)
     }
 

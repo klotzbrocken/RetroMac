@@ -174,7 +174,7 @@
     box-shadow:1px 1px #111,inset 1px 1px #fff,inset -1px -1px #999!important;}
   body.theme-macos9 .m9-title{height:22px;border:none!important;
     background:repeating-linear-gradient(#fff 0 1px,#737373 1px 2px) left 5px/100% 12px no-repeat,#dadada!important;}
-  body.theme-macos9 .m9-plaque{background-color:#dadada!important;font-family:'Charcoal','ChicagoFLF',sans-serif!important;font-weight:normal!important;}
+  body.theme-macos9 .m9-plaque{background-color:#dadada!important;font-family:'Charcoal','ChicagoFLF',sans-serif!important;font-weight:normal!important;font-size:13px!important;}
   body.theme-macos9 .m9-close,body.theme-macos9 .m9-collapse,body.theme-macos9 .m9-zoom{
     display:block!important;box-sizing:content-box!important;width:9px!important;height:9px!important;position:relative;flex:0 0 auto;
     border:1px solid #222!important;
@@ -415,19 +415,19 @@ body.theme-macos6 .tab,body.theme-macos6 .marker{display:none;}
 body.theme-macos6 #win{border:2px solid #000;background:#fff;box-shadow:2px 2px 0 rgba(0,0,0,.35);box-sizing:border-box;}
 body.theme-macos6 .window,body.theme-macos6 .body{border:none;box-shadow:none;background:#fff;font-family:Geneva_9,Geneva,sans-serif;}
 /* Title bar per system.css: height 1.5rem, stripes scale with height (6.667% × 13.333%). */
-body.theme-macos6 .m9-title{display:flex;align-items:center;position:relative;height:24px;flex:0 0 auto;box-sizing:border-box;
-  border-bottom:2px solid #000;image-rendering:auto;padding:3px 2px;
-  background:linear-gradient(#000 50%,transparent 50%);background-size:6.6667% 13.3333%;background-clip:content-box;}
+body.theme-macos6 .m9-title{display:flex;align-items:center;position:relative;height:20px;flex:0 0 auto;box-sizing:border-box;
+  border-bottom:1px solid #000;image-rendering:auto;padding:3px 3px 1px;
+  background:linear-gradient(#000 50%,transparent 50%);background-size:100% 2px;background-clip:content-box;}
 body.theme-macos6 .m9-right{display:none;}
-body.theme-macos6 .m9-close{position:relative;width:16px;height:16px;flex:0 0 16px;margin:0 4px;
-  background:#fff;border:2px solid #000;box-shadow:none;box-sizing:border-box;}
+body.theme-macos6 .m9-close{position:relative;width:15px;height:15px;flex:0 0 15px;margin:0 0 0 5px;
+  background:#fff;border:1.5px solid #000;box-shadow:none;box-sizing:border-box;}
 body.theme-macos6 .m9-close::before,body.theme-macos6 .m9-close::after{content:"";position:absolute;inset:0;opacity:0;
   background:linear-gradient(#000,#000) left center/32% 1.5px no-repeat,linear-gradient(#000,#000) right center/32% 1.5px no-repeat,
     linear-gradient(#000,#000) center top/1.5px 32% no-repeat,linear-gradient(#000,#000) center bottom/1.5px 32% no-repeat;}
 body.theme-macos6 .m9-close.is-press::before,body.theme-macos6 .m9-close.is-press::after{opacity:1;}
 body.theme-macos6 .m9-close.is-press::after{transform:rotate(45deg) scale(1.1);}
 body.theme-macos6 .m9-plaque{background:#fff;padding:0 8px;color:#000;
-  font-family:Chicago_12,"ChiKareGo2",Chicago,sans-serif;font-weight:700;font-size:18px;line-height:1.1;}
+  font-family:Chicago_12,"ChiKareGo2",Chicago,sans-serif;font-weight:400;font-size:16px;line-height:1.1;}
 
   /* ===== Mac OS X 10.6 Snow Leopard ===== */
   /* Layered ON TOP of the Cheetah rules above; `setTheme` gives this body BOTH classes

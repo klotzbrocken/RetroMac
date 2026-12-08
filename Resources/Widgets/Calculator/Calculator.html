@@ -58,6 +58,35 @@
     padding:0 8px;font-size:12px;font-weight:700;color:#000;
     font-family:"Charcoal","ChicagoFLF","Helvetica Neue",Helvetica,sans-serif;}
 
+  /* ===== Mac OS 9: the os9.ca bar the Clock and the title-bar overlay (PlatinumBar) draw ===== */
+  body.theme-macos9 .m9-plaque{padding:0 8px 0 26px;background:#dadada url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='13'%20height='13'%20viewBox='0%200%2013%2013'%3E%3Cpath%20d='M2%201h5l4%204v7H2z'%20fill='%23fff'%20stroke='%237a7a7a'/%3E%3Cpath%20d='M7%201v4h4'%20fill='%23dcdcdc'%20stroke='%237a7a7a'/%3E%3Cpath%20d='M4%207h5M4%209h5M4%2011h3'%20stroke='%239a9a9a'/%3E%3C/svg%3E") 5px center/16px no-repeat;}
+        /* ===== Mac OS 9 Platinum title bar — matched to os9.ca original (authoritative) ===== */
+  /* Reverse-engineered 1:1 from os9.ca window.min.css */
+  body.theme-macos9 #win{background:#dadada!important;border:1px solid #000!important;
+    box-shadow:1px 1px #111,inset 1px 1px #fff,inset -1px -1px #999!important;}
+  body.theme-macos9 .m9-title{height:22px;border:none!important;
+    background:repeating-linear-gradient(#fff 0 1px,#737373 1px 2px) left 5px/100% 12px no-repeat,#dadada!important;}
+  body.theme-macos9 .m9-plaque{background-color:#dadada!important;font-family:'Charcoal','ChicagoFLF',sans-serif!important;font-weight:normal!important;font-size:13px!important;}
+  body.theme-macos9 .m9-close,body.theme-macos9 .m9-collapse,body.theme-macos9 .m9-zoom{
+    display:block!important;box-sizing:content-box!important;width:9px!important;height:9px!important;position:relative;flex:0 0 auto;
+    border:1px solid #222!important;
+    background:linear-gradient(to bottom right,#999,#aaa,#bbb,#ccc,#ddd,#eee,#fff,#fff)!important;
+    box-shadow:inset 1px 1px #ccc,inset -1px -1px #888,-1px -1px 0 0 #808080,1px 1px 0 0 #fff!important;cursor:pointer;}
+  body.theme-macos9 .m9-close{margin:4px 0 0 5px!important;}
+  body.theme-macos9 .m9-right{margin-left:auto!important;display:flex!important;align-items:flex-start!important;gap:0!important;margin-right:0!important;padding-right:0!important;}
+  body.theme-macos9 .m9-zoom{order:1;margin:4px 4px 0 0!important;}
+  body.theme-macos9 .m9-collapse{order:2;margin:4px 5px 0 4px!important;}
+  body.theme-macos9 .m9-zoom::before{content:""!important;position:absolute;top:1px!important;left:1px!important;width:5px;height:5px;border-bottom:1px solid #202020!important;border-right:1px solid #202020!important;background:none!important;box-shadow:none!important;}
+  body.theme-macos9 .m9-zoom::after{content:none!important;}
+  body.theme-macos9 .m9-collapse::before{content:""!important;position:absolute;left:1px!important;right:1px!important;top:4px!important;height:1px!important;border-top:1px solid #202020!important;border-bottom:1px solid #202020!important;background:none!important;box-shadow:none!important;}
+  body.theme-macos9 .m9-collapse::after{content:none!important;}
+  body.theme-macos9 .body{margin:0 4px 4px 4px!important;border:1px solid #000!important;box-shadow:-1px -1px #9c9c9c,1px 1px #fff,inset 1px 1px #fff,inset -1px -1px #acacac!important;}
+  /* Inactive window: grey shadow and borders, 50% title, and as Mac OS 8 and 9 drew it no stripes and no boxes */
+  body.theme-macos9.rm-blur #win,body.theme-macos9.rm-blur .window,body.theme-macos9.rm-blur .be-win{box-shadow:1px 1px #525252!important;border-color:#525252!important;}
+  body.theme-macos9.rm-blur .m9-close,body.theme-macos9.rm-blur .m9-collapse,body.theme-macos9.rm-blur .m9-zoom{visibility:hidden!important;}
+  body.theme-macos9.rm-blur .m9-title{background:#dadada!important;}
+  body.theme-macos9.rm-blur .m9-plaque{opacity:.5;}
+
   /* ===== Windows XP (Luna) ===== */
   body.theme-winxp .tab{display:none;}
   body.theme-winxp #win{border-radius:8px 8px 2px 2px;background:#0831D9;overflow:hidden;box-shadow:2px 5px 14px rgba(0,0,0,.45);}
@@ -119,6 +148,26 @@
   .mx-glyph{display:none;}
   body.theme-macosx .k{border-radius:5px;border:1px solid #adadad;background:linear-gradient(180deg,#fefefe,#e2e2e2);box-shadow:0 1px 0 rgba(0,0,0,.08);}
   body.theme-macosx .k:active{background:linear-gradient(180deg,#d6e6ff,#a9c8f5);}
+  /* Cheetah's own bar, measured from 10.0.4 like Sources/Desktop/AquaChrome.swift: a #CBCBCB
+     top edge, 21 rows of white pinstripes, #919191 under them; 13px gems 22px apart, the first
+     10px in; the title in Lucida Grande 13, regular. Scale 1. Not for Snow Leopard, which
+     layers its own bar over the macosx rules. */
+  body.theme-macosx:not(.theme-snowleopard) #win{border-color:#9a9a9a;}
+  body.theme-macosx:not(.theme-snowleopard) .mx-title{box-sizing:border-box;height:23px;flex:0 0 23px;padding:0 0 0 9px;gap:0;
+    background:linear-gradient(to bottom,#cbcbcb 0px 1px,#ffffff 1px 2px,#ffffff 2px 3px,#f4f4f4 3px 4px,#eeeeee 4px 5px,#f4f4f4 5px 6px,#fefefe 6px 7px,#f3f3f3 7px 8px,#ededed 8px 9px,#f2f2f2 9px 10px,#fdfdfd 10px 11px,#f1f1f1 11px 12px,#ebebeb 12px 13px,#f0f0f0 13px 14px,#f9f9f9 14px 15px,#ededed 15px 16px,#e6e6e6 16px 17px,#e9e9e9 17px 18px,#f2f2f2 18px 19px,#e7e7e7 19px 20px,#e0e0e0 20px 21px,#e4e4e4 21px 22px);
+    border-bottom:1px solid #919191;box-shadow:none;}
+  body.theme-macosx:not(.theme-snowleopard) .mx-title::after{display:none;}
+  body.theme-macosx:not(.theme-snowleopard) .mx-lights{gap:9px;margin-top:-1px;}
+  body.theme-macosx:not(.theme-snowleopard) .mx-gel{width:13px;height:13px;flex:0 0 13px;
+    box-shadow:inset 0 1px 0 #080808,inset 0 0 0 1px var(--rim),0 2px 2.5px rgba(0,0,0,.55);
+    background:radial-gradient(circle 8px at 50% 81%,var(--glow) 0,var(--mid) 42%,var(--deep) 72%,var(--deep));}
+  body.theme-macosx:not(.theme-snowleopard) .mx-gel::before{left:2px;right:2px;top:1px;height:3.5px;
+    background:linear-gradient(to bottom,rgba(255,255,255,.97),rgba(255,255,255,.4));}
+  body.theme-macosx:not(.theme-snowleopard) .mx-close{--rim:#7d1105;--deep:#c5493b;--mid:#eb8877;--glow:#ffc9bd;}
+  body.theme-macosx:not(.theme-snowleopard) .mx-min{--rim:#b03d03;--deep:#e8a12e;--mid:#fac95f;--glow:#fffda3;}
+  body.theme-macosx:not(.theme-snowleopard) .mx-zoom{--rim:#2f6a0c;--deep:#6fb03c;--mid:#9dd364;--glow:#dffbab;}
+  body.theme-macosx:not(.theme-snowleopard) .mx-cap,body.theme-macosx:not(.theme-snowleopard) .mx-caption{font:400 13px "Lucida Grande","Helvetica Neue",Helvetica,Arial,sans-serif;
+    color:#000;text-shadow:none;}
 
   /* ===== Windows 98 ===== */
   .w98-ico{display:none;}

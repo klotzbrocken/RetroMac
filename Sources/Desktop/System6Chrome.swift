@@ -21,9 +21,11 @@ enum System6Chrome {
     static let boxSize: CGFloat = 15
 
     /// The System 6 title font (Chicago), bundled with the Mac OS 6 theme; falls back gracefully.
+    /// The theme's Chicago-12.ttf registers as "Chicago12-Medium"; "Chicago" alone never resolved,
+    /// so the bars fell back to ChiKareGo2 at 12 pt, a third smaller than Chicago 12.
     static var titleFont: NSFont {
-        NSFont(name: "Chicago", size: 12)
-            ?? NSFont(name: "ChiKareGo2", size: 12)
+        NSFont(name: "Chicago12-Medium", size: 12)
+            ?? NSFont(name: "ChiKareGo2", size: 16)
             ?? NSFont(name: "ChicagoFLF", size: 12)
             ?? .boldSystemFont(ofSize: 12)
     }
@@ -60,12 +62,12 @@ enum System6Chrome {
 
     /// Resize / zoom box (top-right, per system.css): a hollow square with a small concentric
     /// square inside — the classic Mac "zoom" glyph. Maps to fullscreen (TV) / maximise (WebApp).
-    static func resizeBox(_ r: NSRect, state: ChromeButtonState = .normal) {
+    static func resizeBox(_ r: NSRect, state: ChromeButtonState = .normal, flipped: Bool = false) {
         fill(r, white)
         black.setStroke()
         let outer = NSBezierPath(rect: r.insetBy(dx: 0.5, dy: 0.5)); outer.lineWidth = 1.5; outer.stroke()
         // small concentric square in the upper-left of the box (zoom glyph)
-        let g = NSRect(x: r.minX + 2.5, y: r.maxY - 2.5 - 4, width: 4, height: 4)
+        let g = NSRect(x: r.minX + 2.5, y: flipped ? r.minY + 2.5 : r.maxY - 2.5 - 4, width: 4, height: 4)
         let gp = NSBezierPath(rect: g); gp.lineWidth = 1; black.setStroke(); gp.stroke()
         if state == .pressed { fill(r.insetBy(dx: 3, dy: 3), black) }
     }
