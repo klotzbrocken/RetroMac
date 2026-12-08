@@ -14,7 +14,26 @@ final class StackPreview {
     private var watchers: [String: DispatchSourceFileSystemObject] = [:]
     private var pending: [String: DispatchWorkItem] = [:]
     private let thumbs = NSCache<NSString, NSImage>()
-    private var requested = Set<String>()
+    /// Previews being made now, and when one last failed (Audit 46: a set that remembered every
+    /// request forever stopped a preview the cache had dropped, or that failed once, from coming back).
+    private var inFlight = Set<String>()
+    private var failedAt: [String: CFTimeInterval] = [:]
+    static let retryAfter: CFTimeInterval = 60
+    static func mayRequest(inFlight: Bool, failedAt: CFTimeInterval?, now: CFTimeInterval) -> Bool {
+        !inFlight && failedAt.map { now - $0 >= retryAfter } ?? true
+    }
+
+    /// Lets go of the folders no longer shown as a pile (unpinned, or a theme without piles):
+    /// their watchers, which hold a file descriptor each, and their cached listings.
+    func keep(only folders: Set<String>) {
+        for (folder, src) in watchers where !folders.contains(folder) {
+            src.cancel()
+            watchers[folder] = nil
+            pending.removeValue(forKey: folder)?.cancel()
+        }
+        listed = listed.filter { key, _ in folders.contains { key.hasSuffix("|" + $0) } }
+    }
+    var watchedFolders: Set<String> { Set(watchers.keys) }
 
     /// The pile for `folder`, or nil when it is empty (the dock then shows the folder itself).
     /// The first three of what the open stack lists, in its order (Change 39): the tile and the
@@ -107,14 +126,19 @@ final class StackPreview {
         let mtime = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?.timeIntervalSince1970 ?? 0
         let key = "\(url.path)|\(mtime)" as NSString
         if let t = thumbs.object(forKey: key) { return (t, true) }
-        if requested.insert(key as String).inserted {
+        if Self.mayRequest(inFlight: inFlight.contains(key as String), failedAt: failedAt[key as String], now: CACurrentMediaTime()) {
+            inFlight.insert(key as String)
             let scale = NSScreen.main?.backingScaleFactor ?? 2
             let req = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: size, height: size), scale: scale,
                                                    representationTypes: .thumbnail)
             QLThumbnailGenerator.shared.generateBestRepresentation(for: req) { [weak self] rep, _ in
-                guard let self, let rep else { return }
+                let image = rep?.nsImage
                 DispatchQueue.main.async {
-                    self.thumbs.setObject(rep.nsImage, forKey: key)
+                    guard let self else { return }
+                    self.inFlight.remove(key as String)
+                    guard let image else { self.failedAt[key as String] = CACurrentMediaTime(); return }
+                    self.failedAt[key as String] = nil
+                    self.thumbs.setObject(image, forKey: key)
                     self.onChange?(folder)
                 }
             }

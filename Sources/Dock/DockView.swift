@@ -881,6 +881,8 @@ final class DockView: NSView {
     }
 
     func rebuildItems() {
+        // Folders unpinned, or no longer piled in this theme, stop being watched (Audit 46).
+        StackPreview.shared.keep(only: Set(AppManager.shared.apps.compactMap(\.folderPath).filter(Self.showsPile)))
         hoverNames.removeAll()
         itemViews.forEach { $0.removeFromSuperview() }
         itemViews.removeAll()
@@ -1729,6 +1731,14 @@ final class DockView: NSView {
         itemViews.first(where: { $0.bundleID == bid })?.stopBouncing()
     }
 
+    /// Mountain Lion and its forebears: the newest files piled up, live.
+    /// Not Applications: its pile was the apps last installed, and the tile looked like one of them.
+    /// Display as Folder or Stack on the tile's right-click overrides the theme either way.
+    static func showsPile(_ path: String) -> Bool {
+        StackOptions.load(path).display.map { $0 == .stack }
+            ?? (ThemeManager.shared.activeTheme?.config.hasStackPreview == true && path != "/Applications")
+    }
+
     private func folderIcon(path: String, size: CGFloat) -> NSImage {
         // A document kept in the dock (Audit 45, point 4): the user's own picture, else its Finder icon.
         if !StackOptions.isFolder(URL(fileURLWithPath: path)) {
@@ -1741,12 +1751,7 @@ final class DockView: NSView {
         if ThemeManager.shared.activeTheme?.config.hasStackPreview == true, DockStackController.shared.openPath == path {
             return StackPreview.openArrow(size: size)
         }
-        // Mountain Lion and its forebears: the newest files piled up, live.
-        // Not Applications: its pile was the apps last installed, and the tile looked like one of them.
-        // Display as Folder or Stack on the tile's right-click overrides the theme either way.
-        let pile = StackOptions.load(path).display.map { $0 == .stack }
-            ?? (ThemeManager.shared.activeTheme?.config.hasStackPreview == true && path != "/Applications")
-        if pile {
+        if Self.showsPile(path) {
             // The dock drawing now: each theme change builds a new one, and the first had kept the call.
             StackPreview.shared.onChange = { [weak self] folder in self?.refreshFolderTile(folder) }
             if let pile = StackPreview.shared.icon(for: path, size: size) { return pile }
