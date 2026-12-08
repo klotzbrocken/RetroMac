@@ -89,10 +89,21 @@ install_name_tool -add_rpath @executable_path/../Frameworks "$CONTENTS/MacOS/Ret
 # Swift release build carries ~7 MB of local symbols nobody reads at runtime; crash logs are
 # symbolicated against .build/RetroMac.dSYM instead. Debug builds stay unstripped so lldb works.
 if [ "$MODE" = "release" ]; then
-    dsymutil "$BIN_PATH/RetroMac" -o ".build/RetroMac.dSYM" 2>/dev/null \
-        && echo "  ✓ dSYM written to .build/RetroMac.dSYM" \
-        || echo "  ⚠ dsymutil failed — binary stays unstripped"
-    [ -d ".build/RetroMac.dSYM" ] && strip -x "$CONTENTS/MacOS/RetroMac"
+    # Into a fresh folder, and stripped only when its UUIDs match the binary's for every
+    # architecture: a dSYM left over from an earlier build must never stand in for this one.
+    DSYM_TMP=$(mktemp -d ".build/dsym.XXXXXX")
+    if dsymutil "$BIN_PATH/RetroMac" -o "$DSYM_TMP/RetroMac.dSYM" 2>/dev/null \
+        && [ "$(dwarfdump --uuid "$BIN_PATH/RetroMac" | awk '{print $2, $3}' | sort)" = \
+             "$(dwarfdump --uuid "$DSYM_TMP/RetroMac.dSYM" | awk '{print $2, $3}' | sort)" ]; then
+        rm -rf ".build/RetroMac.dSYM"
+        mv "$DSYM_TMP/RetroMac.dSYM" ".build/RetroMac.dSYM"
+        strip -x "$CONTENTS/MacOS/RetroMac"
+        echo "  ✓ dSYM written to .build/RetroMac.dSYM"
+    else
+        rm -rf ".build/RetroMac.dSYM"   # stale symbols would mislead crash reports
+        echo "  ⚠ dsymutil failed or its UUIDs differ — binary stays unstripped"
+    fi
+    rm -rf "$DSYM_TMP"
 fi
 cp Info.plist "$CONTENTS/Info.plist"
 # Debug builds use a separate bundle ID to avoid poisoning release TCC grants

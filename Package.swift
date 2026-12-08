@@ -31,7 +31,6 @@ let package = Package(
             exclude: ["CameraExtension", "SkyLightBridge", "DriveSynth"],
             resources: [
                 .copy("../Resources/Themes"),
-                .copy("../Resources/TV"),
                 .copy("../Resources/Widgets"),
                 .copy("../Resources/Savers"),
                 .copy("../Resources/Chrome"),
