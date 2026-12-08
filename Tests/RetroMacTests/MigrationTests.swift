@@ -4,14 +4,16 @@ import XCTest
 /// Updating from 2.8.8 to 3.0 (Lastenheft 3.0, release acceptance): the themes, shortcuts and
 /// choices of a 2.8 store come through, and the new defaults never take a shortcut of yours.
 final class MigrationTests: XCTestCase {
-    private var suite: String!
+    // A fixed name: cfprefsd writes an empty plist after removePersistentDomain, at a time of its
+    // own choosing, so a name per test left one file per test run in ~/Library/Preferences.
+    private let suite = "retromac.migration.tests"
     private var store: UserDefaults!
 
     override func setUp() {
-        suite = "retromac.migration.\(UUID().uuidString)"
+        UserDefaults().removePersistentDomain(forName: suite)
         store = UserDefaults(suiteName: suite)
     }
-    override func tearDown() { store.removePersistentDomain(forName: suite) }
+    override func tearDown() { UserDefaults().removePersistentDomain(forName: suite) }
 
     /// A store as 2.8.8 left it: a theme, a wallpaper choice, shortcuts of your own, and a
     /// switch 3.0 no longer has.
