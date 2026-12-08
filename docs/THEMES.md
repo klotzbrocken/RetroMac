@@ -266,7 +266,7 @@ picks a set. A set is a folder of PNGs with a `manifest.json` naming each cursor
 
 1. `id` is set and yours; `minAppVersion` names the build you tested on.
 2. Every file the manifest names exists, inside the folder, with the exact case.
-3. `preview.jpg` is a real screenshot of the theme, about 800 px wide.
+3. `preview.jpg` is a real screenshot of the theme, 1280 px wide, from the theme-screenshots set.
 4. `icons/CREDITS.txt` says where borrowed artwork came from and under what terms. See
    [LEGAL.md](../LEGAL.md) for how RetroMac handles that itself.
 5. It loads cleanly: `~/Library/Logs/RetroMac/retromac.log` shows no `[Theme] Failed to load`.
