@@ -3027,6 +3027,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func selectTheme(_ sender: NSMenuItem) {
         guard let name = sender.representedObject as? String else { return }
+        showTheme(name)
+    }
+
+    /// Switch to `name` (display name or stable id) and turn the theme on, with its shader and
+    /// widgets: the menu's theme items and Settings' "Show theme now" both come here.
+    func showTheme(_ name: String) {
         let settings = AppSettings.shared
         ThemeManager.shared.setActiveTheme(name: name, applyWallpaper: !AppSettings.shared.dockOnly)
         // Menu-bar Apple logo is driven by the theme in the .dockThemeChanged handler.

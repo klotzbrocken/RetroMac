@@ -454,8 +454,8 @@ struct DetailTitleBar: View {
             // Switches to the theme picked in the dropdown (which no longer switches by itself)
             // and turns it on; greyed out while that theme is the one running.
             Button("Show theme now") {
-                settings.dockTheme = settings.themeChoice
-                settings.dockEnabled = true
+                // Storing the pick alone switched nothing; the menu's path starts the dock too.
+                (NSApp.delegate as? AppDelegate)?.showTheme(settings.themeChoice.isEmpty ? settings.dockTheme : settings.themeChoice)
                 MenuKeyboard.announce("Theme on")
             }
             .buttonStyle(RMPrimaryButtonStyle())
