@@ -14,6 +14,7 @@ enum PacmanGame {
     static var isAvailable: Bool {
         guard let url = appURL else { return false }
         return FileManager.default.isExecutableFile(atPath: url.appendingPathComponent("Contents/MacOS/pacman").path)
+            && MachOCompat.cachedProblem(url, bundle: true) == nil   // its CPU and macOS, libraries included
     }
 
     static func launch() {

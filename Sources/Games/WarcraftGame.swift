@@ -53,7 +53,7 @@ enum WarcraftGame {
     static func isEngineAvailable(_ title: Title) -> Bool {
         guard let engine = engineURL, let base = gamesDir?.appendingPathComponent(title.baseFolder) else { return false }
         let fm = FileManager.default
-        return fm.isExecutableFile(atPath: engine.path)
+        return fm.isExecutableFile(atPath: engine.path) && MachOCompat.cachedProblem(engine, bundle: false) == nil
             && fm.fileExists(atPath: base.appendingPathComponent("scripts").path)
     }
 
@@ -101,7 +101,7 @@ enum WarcraftGame {
     /// than an assumption that both are always there.
     static func canExtract(_ title: Title) -> Bool {
         guard let tool = extractorURL(title) else { return false }
-        return FileManager.default.isExecutableFile(atPath: tool.path)
+        return FileManager.default.isExecutableFile(atPath: tool.path) && MachOCompat.cachedProblem(tool, bundle: false) == nil
     }
 
     /// Where RetroMac puts data it extracted itself.
@@ -319,7 +319,8 @@ enum WarcraftGame {
     // MARK: - Launch
 
     static func launch(_ title: Title) {
-        guard let engine = engineURL, FileManager.default.isExecutableFile(atPath: engine.path) else {
+        guard let engine = engineURL, FileManager.default.isExecutableFile(atPath: engine.path),
+              MachOCompat.cachedProblem(engine, bundle: false) == nil else {
             alert(String(format: L("%@ engine missing"), title.displayName),
                   L("The Stratagus engine was not bundled with this build."))
             return
