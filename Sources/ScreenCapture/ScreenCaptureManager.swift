@@ -12,6 +12,8 @@ final class ScreenCaptureManager: NSObject, SCStreamOutput, SCStreamDelegate {
     var onNewFrame: ((MTLTexture) -> Void)?
     private var hasReceivedFirstFrame = false
     var onFirstFrame: (() -> Void)?
+    /// The system ended the stream (display gone, permission withdrawn, …); on the main thread.
+    var onStopped: (() -> Void)?
     private var targetFPS: Int = 30
     /// Pixel scale used for this capture (backingScaleFactor of the window's display, or 1 in
     /// halfResolution). Persisted so a later window resize reuses the SAME scale instead of
@@ -517,6 +519,7 @@ final class ScreenCaptureManager: NSObject, SCStreamOutput, SCStreamDelegate {
 
     func stream(_ stream: SCStream, didStopWithError error: Error) {
         print("[Capture] Error: \(error.localizedDescription)")
+        DispatchQueue.main.async { self.onStopped?() }
     }
 
     enum CaptureError: Error, LocalizedError {

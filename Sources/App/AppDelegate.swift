@@ -2175,6 +2175,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     // MARK: - Actions
 
+    /// Audit 46: a shader whose last capture stream the system ended goes off properly, and one
+    /// that runs on only some screens says which ones it could not reach.
+    private func watchStreams(of controller: OverlayWindowController) {
+        controller.onStreamsLost = { [weak self, weak controller] in
+            guard let self, let controller, self.overlayController === controller else { return }
+            self.disableAll()
+        }
+        guard !controller.failedScreens.isEmpty else { return }
+        let names = ListFormatter.localizedString(byJoining: controller.failedScreens)
+        DispatchQueue.main.async {   // after the menu has caught up with the running shader
+            let alert = NSAlert()
+            alert.messageText = L("The effect is not on every display")
+            alert.informativeText = String(format: L("RetroMac could not record %@, so the shader runs on the other displays only."), names)
+            alert.addButton(withTitle: L("OK"))
+            alert.runModal()
+        }
+    }
+
     func disableAll() {
         print("[RetroMac] disableAll()")
 
@@ -2333,6 +2351,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.currentPresetName = presetID
                 self.isActive = true
                 self.overlayStartTask = nil
+                await MainActor.run { self.watchStreams(of: controller) }
                 await MainActor.run {
                     self.updateMenuBarIcon()
                     self.rebuildMenu()
@@ -2556,6 +2575,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.overlayController = controller
                 self.isActive = true
                 self.overlayStartTask = nil
+                await MainActor.run { self.watchStreams(of: controller) }
 
                 // Attach overlay as child of parent window (for TV overlay)
                 // Child windows follow parent automatically and ignoresMouseEvents

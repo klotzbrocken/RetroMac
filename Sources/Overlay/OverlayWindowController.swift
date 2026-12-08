@@ -292,6 +292,13 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
         renderer.reflectionIntensity = settings.reflectionIntensity
     }
 
+    /// Streams that started and have not been ended by the system (Audit 46).
+    private var liveStreams: Set<ObjectIdentifier> = []
+    /// Screens whose capture failed to start while others run.
+    private(set) var failedScreens: [String] = []
+    /// Called on the main thread when the system has ended every stream; the overlay is down by then.
+    var onStreamsLost: (() -> Void)?
+
     func start(presetName: String) async throws {
         // A start that throws takes its windows down again: they are already in front, and
         // left there they would sit over the screen, transparent, until the next start.
@@ -377,6 +384,7 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
             print("[Overlay] NSScreen displays: \(screens.map { "\($0.localizedName)(id=\($0.displayID))" })")
             print("[Overlay] SCDisplay displays: \(content.displays.map { "id=\($0.displayID) \($0.width)x\($0.height)" })")
 
+            var lastError: Error?
             for (index, screen) in screens.enumerated() {
                 guard index < metalViews.count else { break }
                 let metalView = metalViews[index]
@@ -414,8 +422,10 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
                                 try await manager.startDisplay(fallbackID, excludingWindowIDs: windowIDs, content: content)
                             }
                             print("[Overlay] Started capture for display \(fallbackID) (fallback for \(screen.localizedName))")
+                            liveStreams.insert(ObjectIdentifier(manager))
                         } catch {
                             print("[Overlay] Failed to start display \(fallbackID): \(error)")
+                            failedScreens.append(screen.localizedName); lastError = error
                             if case ScreenCaptureManager.CaptureError.cannotExcludeSelf = error { throw error }   // every display would fail alike
                         }
                     }
@@ -451,11 +461,15 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
                         try await manager.startDisplay(displayID, excludingWindowIDs: windowIDs, content: content)
                     }
                     print("[Overlay] Started capture for display \(displayID) (\(screen.localizedName))")
+                    liveStreams.insert(ObjectIdentifier(manager))
                 } catch {
                     print("[Overlay] Failed to start display \(displayID) (\(screen.localizedName)): \(error)")
+                    failedScreens.append(screen.localizedName); lastError = error
                     if case ScreenCaptureManager.CaptureError.cannotExcludeSelf = error { throw error }   // every display would fail alike
                 }
             }
+            // Audit 46: with no display delivering, the effect is not on, whatever the windows show.
+            guard !liveStreams.isEmpty else { throw lastError ?? ScreenCaptureManager.CaptureError.noDisplay }
 
         case .singleDisplay(let displayID):
             let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
@@ -494,6 +508,7 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
             setupSingleStreamCallbacks(manager: manager, metalView: metalViews[0], captureFPS: captureFPS)
             do {
                 try await manager.startDisplay(effectiveID, excludingWindowIDs: windowIDs, content: content)
+                liveStreams.insert(ObjectIdentifier(manager))
                 print("[Overlay] Started single-display capture for \(effectiveID)")
             } catch {
                 // Don't abort the whole overlay (which would leave a stuck transparent
@@ -510,11 +525,23 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
             }
             setupSingleStreamCallbacks(manager: manager, metalView: metalViews[0], captureFPS: captureFPS, hideSystemUI: false)
             try await manager.startWindow(scWindow, excludingWindowIDs: windowIDs)
+            liveStreams.insert(ObjectIdentifier(manager))
             self.trackedWindowID = scWindow.windowID
             startWindowTracking()
 
         }
 
+        for manager in captureManagers where liveStreams.contains(ObjectIdentifier(manager)) {
+            manager.onStopped = { [weak self, weak manager] in
+                guard let self, let manager, self.liveStreams.remove(ObjectIdentifier(manager)) != nil,
+                      self.liveStreams.isEmpty else { return }
+                // The last stream ended: the overlay would freeze on its last picture over a
+                // screen whose menu bar and Dock may still be hidden. Take it all down.
+                print("[Overlay] Every capture stream stopped — shutting down.")
+                self.stop()
+                self.onStreamsLost?()
+            }
+        }
         started = true
         print("[Overlay] Active.")
     }
@@ -574,8 +601,9 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
                 NotificationCenter.default.removeObserver(obs)
                 self.screenObserver = nil
             }
-            for manager in self.captureManagers { manager.stop() }
+            for manager in self.captureManagers { manager.onStopped = nil; manager.stop() }
             self.captureManagers.removeAll()
+            self.liveStreams.removeAll()
             for view in self.metalViews { view.isPaused = true }
             for window in self.windows { window.orderOut(nil) }
             self.textureLock.withLock {

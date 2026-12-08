@@ -1889,3 +1889,5 @@
 "Windows 3.1 gets its Task List, a Program Manager that reaches every program and icons for today’s apps; IRIX gets the Toolchest at the top left." = "Windows 3.1にはタスクリスト、すべてのプログラムに届くプログラムマネージャ、現代のアプリのアイコン。IRIXには左上のToolchest。";
 "Also in 3.2" = "3.2でも追加";
 "RetroMac could not keep its own effect out of the screen recording, so the shader did not start. Turn it off and on again; if this keeps happening, restart RetroMac." = "RetroMacは自身のエフェクトを画面収録から除外できなかったため、シェーダを開始しませんでした。一度オフにしてから再びオンにしてください。繰り返し起こる場合は、RetroMacを再起動してください。";
+"The effect is not on every display" = "すべてのディスプレイにエフェクトがかかっていません";
+"RetroMac could not record %@, so the shader runs on the other displays only." = "RetroMac は %@ を録画できなかったため、シェーダはほかのディスプレイでのみ動作します。";
