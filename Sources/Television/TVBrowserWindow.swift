@@ -619,7 +619,7 @@ final class TVBrowserWindow: NSObject {
         self.videoOutput = videoOut
         self.player = avPlayer
         avPlayer.play()
-        print("[TV] Stream with CRT shader '\(presetID)': \(url.absoluteString)")
+        print("[TV] Stream with CRT shader '\(presetID)': \(Self.logSafe(url))")
     }
 
     // MARK: - Stream Basic (AVPlayerView)
@@ -637,7 +637,7 @@ final class TVBrowserWindow: NSObject {
         self.playerView = pv
         self.contentMode = .streamBasic
         observePresentationSize(item: avPlayer.currentItem)
-        print("[TV] Stream basic: \(url.absoluteString)")
+        print("[TV] Stream basic: \(Self.logSafe(url))")
     }
 
     // MARK: - URL Classification
@@ -677,7 +677,7 @@ final class TVBrowserWindow: NSObject {
 
         self.webView = wv
         self.contentMode = .webContent
-        print("[TV] Web content (overlay preset: \(presetID ?? "none")): \(url.absoluteString)")
+        print("[TV] Web content (overlay preset: \(presetID ?? "none")): \(Self.logSafe(url))")
     }
 
     // MARK: - Aspect Ratio
@@ -1005,5 +1005,13 @@ extension TVBrowserWindow: WKNavigationDelegate {
         webStatus = "Cannot load: " + error.localizedDescription; webFailed = true
         pushState()
         if let win = window { installContextMenu(on: win) }   // Try Again
+    }
+}
+
+extension TVBrowserWindow {
+    /// What the log may say about a stream (Audit 46): scheme and host only. A private
+    /// channel's address can carry a token or a password in its path or query.
+    static func logSafe(_ url: URL) -> String {
+        "\(url.scheme ?? "?")://\(url.host ?? "local")/…"
     }
 }
