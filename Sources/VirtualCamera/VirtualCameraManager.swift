@@ -58,6 +58,9 @@ final class VirtualCameraManager: NSObject, ObservableObject {
 
     // Whether start() should be called after extension activation
     private var startAfterActivation = false
+    /// What the user last asked for (Audit 46): the permission prompt and the extension's
+    /// activation answer later, and a camera switched off meanwhile must not start then.
+    private(set) var wanted = false
 
     // Cached CMIO device id for the virtual camera (cross-user surface-ID channel).
     private var cmioDeviceID: CMIOObjectID = 0
@@ -82,8 +85,15 @@ final class VirtualCameraManager: NSObject, ObservableObject {
         OSSystemExtensionManager.shared.submitRequest(request)
     }
 
+    /// The user switches the camera on.
     func start() {
-        guard !isRunning else { return }
+        wanted = true
+        startIfWanted()
+    }
+
+    /// Starts unless the user has switched it off again since asking.
+    private func startIfWanted() {
+        guard wanted, !isRunning else { return }
 
         // Check Camera permission before attempting capture.
         // After a build/update the code signature changes and macOS
@@ -108,7 +118,7 @@ final class VirtualCameraManager: NSObject, ObservableObject {
         if cameraStatus == .notDetermined {
             AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
                 if granted {
-                    DispatchQueue.main.async { self?.start() }
+                    DispatchQueue.main.async { self?.startIfWanted() }
                 }
             }
             return
@@ -175,9 +185,19 @@ final class VirtualCameraManager: NSObject, ObservableObject {
         }
     }
 
+    /// The user switches the camera off: also while it is still waiting for permission or for
+    /// the extension, whose answer then starts nothing.
     func stop() {
-        guard isRunning else { return }
         dispatchPrecondition(condition: .onQueue(.main))
+        wanted = false
+        startAfterActivation = false
+        guard isRunning else {
+            if activationPending {
+                activationPending = false
+                NotificationCenter.default.post(name: .virtualCameraStateChanged, object: nil)
+            }
+            return
+        }
 
         stopSurfaceIDTimer()
 
@@ -552,7 +572,7 @@ extension VirtualCameraManager: OSSystemExtensionRequestDelegate {
                     self.startAfterActivation = false
                     // Small delay to let extension start polling before we publish IOSurface
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                        self.start()
+                        self.startIfWanted()
                     }
                 }
             }

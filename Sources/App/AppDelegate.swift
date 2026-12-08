@@ -2370,7 +2370,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             rememberShaderStateForActiveTheme(on: false)
         } else {
             // Mutual exclusivity: stop camera and viewport first
-            if VirtualCameraManager.shared.isRunning { VirtualCameraManager.shared.stop() }
+            VirtualCameraManager.shared.stop()   // also a start still waiting for the extension
             if retroViewport.isActive { retroViewport.hide() }
 
             startCurrentEffect()
@@ -2986,7 +2986,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } else {
             // Mutual exclusivity: stop shader and camera first
             if isActive { disableAll() }
-            if VirtualCameraManager.shared.isRunning { VirtualCameraManager.shared.stop() }
+            VirtualCameraManager.shared.stop()   // also a start still waiting for the extension
 
             let preset = AppSettings.shared.viewportPreset
             retroViewport.show(preset: preset)
@@ -5045,7 +5045,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func toggleVirtualCamera() {
         let vcam = VirtualCameraManager.shared
-        if vcam.isRunning {
+        // The pill shows on while the extension activates; a click then switches it off.
+        if vcam.isRunning || vcam.activationPending {
             vcam.stop()
         } else {
             // Virtual Camera requires license
