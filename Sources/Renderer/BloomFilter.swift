@@ -61,13 +61,29 @@ final class BloomFilter {
         guard intensity > 0 else { return }
 
         ensureTextures(width: source.width, height: source.height)
-        guard let half = halfTexture, let blurred = blurredTexture else { return }
+        guard let half = halfTexture else { return }
 
         // Step 1: Downsample source to half resolution (faster blur)
         scaleKernel.encode(commandBuffer: commandBuffer, sourceTexture: source, destinationTexture: half)
 
-        // Step 2: Gaussian blur at half resolution
-        blurKernel.encode(commandBuffer: commandBuffer, inPlaceTexture: &halfTexture!, fallbackCopyAllocator: nil)
+        // Step 2: Gaussian blur at half resolution. In place where the GPU can (Apple silicon
+        // can); otherwise into a second texture made only then (Audit 46: one was allocated
+        // for every filter and never read, and a declined in-place blur went unnoticed).
+        var inPlace: MTLTexture = half
+        let blurred: MTLTexture
+        if blurKernel.encode(commandBuffer: commandBuffer, inPlaceTexture: &inPlace, fallbackCopyAllocator: nil) {
+            blurred = inPlace
+        } else {
+            if blurredTexture == nil {
+                let desc = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: half.width, height: half.height, mipmapped: false)
+                desc.usage = [.shaderRead, .shaderWrite]
+                desc.storageMode = .private
+                blurredTexture = device.makeTexture(descriptor: desc)
+            }
+            guard let out = blurredTexture else { return }
+            blurKernel.encode(commandBuffer: commandBuffer, sourceTexture: half, destinationTexture: out)
+            blurred = out
+        }
 
         // Step 3: Composite blurred half-res texture back onto drawable with additive blend
         let renderDesc = MTLRenderPassDescriptor()
@@ -82,7 +98,7 @@ final class BloomFilter {
         var bloomThreshold = threshold
         encoder.setRenderPipelineState(pipeline)
         encoder.setVertexBuffer(vertexBuffer, offset: 0, index: 0)
-        encoder.setFragmentTexture(half, index: 0)
+        encoder.setFragmentTexture(blurred, index: 0)
         encoder.setFragmentSamplerState(sampler, index: 0)
         encoder.setFragmentBytes(&bloomIntensity, length: MemoryLayout<Float>.size, index: 0)
         encoder.setFragmentBytes(&bloomThreshold, length: MemoryLayout<Float>.size, index: 1)
@@ -107,7 +123,7 @@ final class BloomFilter {
         desc.storageMode = .private
 
         halfTexture = device.makeTexture(descriptor: desc)
-        blurredTexture = device.makeTexture(descriptor: desc)
+        blurredTexture = nil   // made on first need, at the new size
 
         print("[Bloom] Textures allocated: \(halfW)x\(halfH)")
     }
