@@ -128,6 +128,25 @@ final class FileOperationsTests: XCTestCase {
         XCTAssertEqual(text(a), "g")
     }
 
+    /// Audit 46: a name taken by someone else while the copy ran keeps its bytes, the operation
+    /// reports the conflict, and a failed move across volumes keeps its source.
+    func testARivalThatTakesTheNameDuringTheCopyKeepsIt() throws {
+        let source = try file("a/report.txt", "mine")
+        let dest = try folder("b")
+        let target = dest.appendingPathComponent("report.txt")
+        for kind in [FileOperationKind.copy, .move] {
+            ops.isSameVolume = { _, _ in false }
+            ops.beforePublish = { try? "theirs".write(to: $0, atomically: false, encoding: .utf8) }
+            let outcome = ops.transfer(kind, [source], to: dest, control: OperationControl(), resolve: { _ in .cancel }, progress: { _ in })
+            guard case .alreadyExists(let u)? = outcome.failure else { return XCTFail("\(kind): \(String(describing: outcome.failure))") }
+            XCTAssertEqual(u.lastPathComponent, "report.txt")
+            XCTAssertEqual(text(target), "theirs")
+            XCTAssertEqual(text(source), "mine")
+            XCTAssertEqual(try fm.contentsOfDirectory(atPath: dest.path), ["report.txt"])   // no staged copy left
+            try fm.removeItem(at: target)
+        }
+    }
+
     func testRenameRules() {
         XCTAssertEqual(RenameRules.check(original: "a.txt", typed: " a.txt ", isFolder: false), .unchanged)
         XCTAssertEqual(RenameRules.check(original: "a.txt", typed: "b.txt", isFolder: false), .accept("b.txt"))

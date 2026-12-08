@@ -99,16 +99,17 @@ struct FileOperations {
             return OperationOutcome(failure: .intoItself(item))
         }
         let needsCopy = { (item: URL) in kind == .copy || !isSameVolume(item, destination) }
-        let copies = items.filter(needsCopy)
-        let countsBytes = !copies.isEmpty
-        let total = countsBytes ? copies.reduce(0) { $0 + FileCopy.totalSize(of: $1, control: control) } : Int64(items.count)
+        let countsBytes = items.contains(where: needsCopy)
+        // Each tree is measured once (Audit 46: it was walked for the total and again per item).
+        let sizes = items.map { countsBytes && needsCopy($0) ? FileCopy.totalSize(of: $0, control: control) : 0 }
+        let total = countsBytes ? sizes.reduce(0, +) : Int64(items.count)
         var completed: Int64 = 0
         var outcome = OperationOutcome()
         var replaceAll = false
 
         for (index, item) in items.enumerated() {
             if control.isCancelled { outcome.failure = .cancelled; break }
-            let size = countsBytes && needsCopy(item) ? FileCopy.totalSize(of: item, control: control) : 0
+            let size = sizes[index]
             let advance = { (done: Int64) in
                 completed += done
                 progress(OperationProgress(item: item, completed: completed, total: total))
@@ -140,11 +141,35 @@ struct FileOperations {
     }
 
     /// Copies or moves one item to a free `target`; records the change, or returns why it stopped.
+    /// The target was free when checked, but something else may take the name while a long copy
+    /// runs (Audit 46): the copy goes in under a hidden name of its own and only takes the name
+    /// if it is still free, so a cancel or failure removes nothing but that copy.
     private func place(_ item: URL, at target: URL, kind: FileOperationKind, control: OperationControl,
                        onBytes: @escaping (Int64) -> Void, changes: inout [FileChange]) -> OperationFailure? {
-        let renames = kind == .move && isSameVolume(item, target.deletingLastPathComponent())
-        if let failure = put(item, at: target, renaming: renames, control: control, onBytes: onBytes) { return failure }
+        let folder = target.deletingLastPathComponent()
+        let renames = kind == .move && isSameVolume(item, folder)
+        if renames {
+            beforePublish(target)
+            if let failure = Self.publish(item, at: target, source: item) { return failure }
+        } else {
+            let staged = folder.appendingPathComponent(".retromac-\(UUID().uuidString)", isDirectory: false)
+            if let failure = put(item, at: staged, renaming: false, control: control, onBytes: onBytes) { return failure }
+            beforePublish(target)
+            if let failure = Self.publish(staged, at: target, source: item) {
+                try? FileManager.default.removeItem(at: staged)   // ours: made under a fresh name above
+                return failure
+            }
+        }
         return finish(item, at: target, kind: kind, renamed: renames, changes: &changes)
+    }
+
+    /// Tests only: runs just before an item takes its name, to let a rival take it first.
+    var beforePublish: (URL) -> Void = { _ in }
+
+    /// Gives `url` the name `target` unless something has it by now (rename(2) would replace it).
+    static func publish(_ url: URL, at target: URL, source: URL) -> OperationFailure? {
+        guard renamex_np(url.path, target.path, UInt32(RENAME_EXCL)) != 0 else { return nil }
+        return errno == EEXIST ? .alreadyExists(target) : .failed(source, FileCopy.reason(errno: errno))
     }
 
     /// Replacing: the new item first goes in under a hidden temporary name, so a cancel or a failure
