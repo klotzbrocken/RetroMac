@@ -461,11 +461,25 @@ final class TVBrowserWindow: NSObject {
         win.isOpaque = false
         win.backgroundColor = .clear
         win.hasShadow = true
-        let chrome = NextWindowFrameView(title: title, onClose: { [weak self] in self?.window?.close() })
+        let chrome = NextWindowFrameView(title: title, onClose: { [weak self] in self?.window?.close() },
+                                         onMiniaturize: { [weak self] in self?.miniaturizeNext() })
         chrome.frame = NSRect(origin: .zero, size: size)
         chrome.autoresizingMask = [.width, .height]
         chrome.embed(content)   // positions the content in the framed area, below the title bar
         win.contentView = chrome
+    }
+
+    private static let nextMiniID = "retromac.nextstep.tv"
+
+    /// The NeXT miniaturize box: the player leaves the screen for a miniwindow tile, as the File
+    /// Viewer does; the stream plays on, and a double-click on the tile brings the same window back.
+    private func miniaturizeNext() {
+        guard let w = window else { return }
+        w.orderOut(nil)
+        NextMiniwindowsController.shared.addOwn(id: Self.nextMiniID, title: taskTitle, icon: NSApp.applicationIconImage) { [weak w] in
+            NextMiniwindowsController.shared.removeOwn(id: Self.nextMiniID)
+            w?.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
+        }
     }
 
     /// Windows XP theme: borderless Luna window — gradient title bar with system icon left
@@ -740,6 +754,7 @@ final class TVBrowserWindow: NSObject {
         if let m = keyMonitor { NSEvent.removeMonitor(m); keyMonitor = nil }
         media = nil; skin = nil; videoSize = nil; savedFrame = nil
         webStatus = ""; webFailed = false
+        NextMiniwindowsController.shared.removeOwn(id: Self.nextMiniID)   // a closed player leaves no tile
     }
 
     func close() {
