@@ -1,6 +1,7 @@
 {
   "schemaVersion": 2,
   "id": "com.retromac.personal.maiks-favourite-2",
+  "desktopIconSize": 48,
   "family": {
     "id": "personal",
     "name": "Personal",

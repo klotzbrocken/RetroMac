@@ -1,6 +1,7 @@
 {
   "schemaVersion": 2,
   "id": "com.retromac.apple.aqua-cheetah",
+  "desktopIconSize": 48,
   "family": {
     "id": "apple",
     "name": "Apple Macintosh",

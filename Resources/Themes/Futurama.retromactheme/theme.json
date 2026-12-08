@@ -1,6 +1,7 @@
 {
   "schemaVersion": 2,
   "id": "com.retromac.tv.futurama",
+  "desktopIconSize": 48,
   "family": {
     "id": "screen",
     "name": "Screen & Sci-Fi",
