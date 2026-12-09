@@ -29,5 +29,8 @@ final class ClassicMenuBarTests: XCTestCase {
         XCTAssertTrue(ClassicMenuBarProfile.system7.movesHelpRight)
         XCTAssertFalse(ClassicMenuBarProfile.macOS9.movesHelpRight)   // Help is an ordinary title in Mac OS 9
         XCTAssertEqual(ClassicMenuBarProfile.system6.parts, [])
+        XCTAssertEqual(ClassicMenuBarProfile.forTheme(id: "com.retromac.apple.aqua-cheetah")?.parts, [.clock])   // no Spotlight before 10.4
+        XCTAssertEqual(ClassicMenuBarProfile.forTheme(id: "com.retromac.apple.mavericks")?.parts, [.clock, .spotlight])
+        XCTAssertFalse(ClassicMenuBarProfile.tiger.movesHelpRight)
     }
 }

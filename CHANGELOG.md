@@ -6,11 +6,12 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 ## Unreleased
 
 ### New
-- **System 6, System 7.1, Copland and Mac OS 9 have their own menu bars.** Each draws the era's bar over the whole Mac menu bar, with the apple, the front app's real menus in the era's style (the Finder's on the desktop) and the era's right end:
+- **System 6, System 7.1, Copland, Mac OS 9 and Mac OS X have their own menu bars.** Each draws the era's bar over the whole Mac menu bar, with the apple, the front app's real menus in the era's style (the Finder's on the desktop) and the era's right end:
   - **System 6:** a white bar with the black apple and its own Apple menu of desk accessories, and nothing at the right.
   - **System 7.1:** the balloon with the app's own Help, and the app's icon.
   - **Copland:** the keyboard flag, Help and the app's icon.
   - **Mac OS 9:** the app's icon and name, with Help among the menus as in 8.5 to 9.
+  - **Mac OS X (Cheetah, Tiger, Snow Leopard, Mountain Lion, Mavericks):** the era's bar, from 10.0's pinstripes to Mavericks' light grey, Lucida Grande with the application's name in bold, the blue selection, and at the right the clock (a click shows the date) and, from Tiger on, Spotlight.
   - **Showing the Mac's bar:** a button at the right end shows the Mac's own bar, with its clock, Control Center and status items, until the pointer leaves the menu bar. When an app's menus would run under the right end, as on a display with a notch, the Mac's bar takes over.
 - **Every theme's preview in Settings is a real screenshot of it.** All 34 themes show the 3.2 screenshot set, with the theme's menu open, its Read Me and a window in its title bar, where some showed an old picture, a strip of the dock or a placeholder.
 - **A pin dragged off a Mac OS X dock goes in a puff of smoke.** Let go away from the dock, the icon is removed with the poof Mac OS X played; the app stays installed and keeps running if it ran, and dragged back the icon keeps its place. Mountain Lion and Mavericks want it held off the dock for a moment first, so a quick slip does not remove it. Finder and the Trash stay.
