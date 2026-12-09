@@ -31,6 +31,7 @@ final class ClassicMenuBarTests: XCTestCase {
         XCTAssertEqual(ClassicMenuBarProfile.system6.parts, [])
         XCTAssertEqual(ClassicMenuBarProfile.forTheme(id: "com.retromac.apple.aqua-cheetah")?.parts, [.clock])   // no Spotlight before 10.4
         XCTAssertEqual(ClassicMenuBarProfile.forTheme(id: "com.retromac.apple.mavericks")?.parts, [.clock, .spotlight])
+        XCTAssertEqual(ClassicMenuBarProfile.tiger.parts, [.displays, .clock, .spotlight])
         XCTAssertFalse(ClassicMenuBarProfile.tiger.movesHelpRight)
     }
 }

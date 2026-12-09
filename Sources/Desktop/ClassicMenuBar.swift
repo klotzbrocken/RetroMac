@@ -40,7 +40,8 @@ enum ClassicMenuBarProfile: Equatable {
         case .copland: return [.keyboard, .help, .app]
         case .macOS9: return [.appNamed]
         case .cheetah: return [.clock]   // Spotlight came with 10.4
-        case .tiger, .snowLeopard, .mountainLion, .mavericks: return [.clock, .spotlight]
+        case .tiger: return [.displays, .clock, .spotlight]   // the Displays menu, as Tiger's reference bar shows it
+        case .snowLeopard, .mountainLion, .mavericks: return [.clock, .spotlight]
         }
     }
 
@@ -264,7 +265,7 @@ enum KeyboardInputSources {
 
 final class ClassicMenuBarView: NSView {
     /// What can sit at the right end.
-    enum Part: Equatable { case keyboard, help, balloon, app, appNamed, clock, spotlight }
+    enum Part: Equatable { case keyboard, help, balloon, app, appNamed, displays, clock, spotlight }
     /// RetroMac's own menus on the bar: the apple and the right end's.
     enum Own: Equatable { case apple, part(Part) }
     private(set) var openOwn: Own? { didSet { needsDisplay = true } }
@@ -329,7 +330,7 @@ final class ClassicMenuBarView: NSView {
         case .help: return width(helpTitle) + 12
         case .appNamed: return 8 + 16 + 6 + width(appName) + 10
         case .clock: return width(clockText) + 12
-        case .spotlight: return 26
+        case .spotlight, .displays: return 26
         }
     }
 
@@ -444,6 +445,7 @@ final class ClassicMenuBarView: NSView {
             case .appNamed:
                 picture(ApplicationMenuController.classicIcon(for: front), in: r, open: open, x: r.minX + 8)
                 label(appName, in: r, open: open, at: r.minX + 8 + 16 + 6, fill: false)   // the picture filled the selection
+            case .displays: drawDisplays(in: r, open: open)
             case .clock: label(clockText, in: r, open: open)
             case .spotlight:
                 // Tiger's blue disc; from 10.5 a plain black glass.
@@ -464,6 +466,23 @@ final class ClassicMenuBarView: NSView {
                                    width: sym.size.width, height: sym.size.height),
                         from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
         }
+    }
+
+    /// Tiger's Displays menu: a monitor, its screen dark, on two feet joined at the bottom.
+    private func drawDisplays(in r: NSRect, open: Bool) {
+        if open { select(r) }
+        let ink = open ? NSColor.white : NSColor.black
+        let x = (r.midX - 8).rounded(), y = ((barH - 14) / 2).rounded()
+        ink.set()
+        let body = NSBezierPath(roundedRect: NSRect(x: x + 0.75, y: y + 0.75, width: 14.5, height: 9.5), xRadius: 1.5, yRadius: 1.5)
+        body.lineWidth = 1.5; body.stroke()
+        NSColor(white: 0.15, alpha: 1).setFill()
+        NSRect(x: x + 2.5, y: y + 2.5, width: 11, height: 6).fill()
+        ink.set()
+        let stand = NSBezierPath()
+        stand.move(to: NSPoint(x: x + 3, y: y + 11)); stand.line(to: NSPoint(x: x + 2.5, y: y + 13.5))
+        stand.line(to: NSPoint(x: x + 13.5, y: y + 13.5)); stand.line(to: NSPoint(x: x + 13, y: y + 11))
+        stand.lineWidth = 1.2; stand.stroke()
     }
 
     // MARK: - Clicks
@@ -542,6 +561,12 @@ final class ClassicMenuBarView: NSView {
             menus.show([.label(date), .separator(), .action("Open Date & Time\u{2026}") {
                 if let url = URL(string: "x-apple.systempreferences:com.apple.Date-Time-Settings.extension") { NSWorkspace.shared.open(url) }
             }], below: anchor, look: profile == .cheetah ? .aqua : .lion)
+        case .part(.displays):
+            // Tiger listed the resolutions; the screen's own one, then the way to change it.
+            let size = (window.screen ?? NSScreen.main).map { "\(Int($0.frame.width)) \u{00D7} \(Int($0.frame.height))" } ?? ""
+            menus.show([.label(size), .separator(), .action("Open Displays Preferences\u{2026}") {
+                if let url = URL(string: "x-apple.systempreferences:com.apple.Displays-Settings.extension") { NSWorkspace.shared.open(url) }
+            }], below: anchor, look: .lion)
         case .part(.spotlight):
             SpotlightMenuController.shared.show(below: anchor)   // its own panel, closed by itself
         case .part(.app), .part(.appNamed):
@@ -599,6 +624,7 @@ final class ClassicMenuBarView: NSView {
             case .keyboard: return "Keyboard menu"
             case .help, .balloon: return "Help"
             case .app, .appNamed: return "Application menu, \(front?.localizedName ?? "")"
+            case .displays: return "Displays"
             case .clock: return clockText
             case .spotlight: return "Spotlight"
             }
