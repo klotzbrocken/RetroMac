@@ -468,21 +468,45 @@ final class ClassicMenuBarView: NSView {
         }
     }
 
-    /// Tiger's Displays menu: a monitor, its screen dark, on two feet joined at the bottom.
+    /// Tiger's Displays menu, pixel for pixel from the 10.4 bar: a white case with a dark rim, the
+    /// dark screen in it and the notch cut from its bottom.
+    private static let displaysPixels = [
+        "a################a",
+        "#wwwwwwwwwwwwwwww#",
+        "#wcsssssssssssscw#",
+        "#wsffffffffffffsw#",
+        "#wsffffffffffffsw#",
+        "#wsffffffffffffsw#",
+        "#wsffffffffffffsw#",
+        "#wsffffffffffffsw#",
+        "#wsffffffffffffsw#",
+        "#wcsssssssssssscw#",
+        "#wwwwwwwwwwwwwwww#",
+        "#wwa##########aww#",
+        "#ww#..........#ww#",
+        "#ww#..........#ww#",
+        "a##a..........a##a",
+    ]
     private func drawDisplays(in r: NSRect, open: Bool) {
         if open { select(r) }
-        let ink = open ? NSColor.white : NSColor.black
-        let x = (r.midX - 8).rounded(), y = ((barH - 14) / 2).rounded()
-        ink.set()
-        let body = NSBezierPath(roundedRect: NSRect(x: x + 0.75, y: y + 0.75, width: 14.5, height: 9.5), xRadius: 1.5, yRadius: 1.5)
-        body.lineWidth = 1.5; body.stroke()
-        NSColor(white: 0.15, alpha: 1).setFill()
-        NSRect(x: x + 2.5, y: y + 2.5, width: 11, height: 6).fill()
-        ink.set()
-        let stand = NSBezierPath()
-        stand.move(to: NSPoint(x: x + 3, y: y + 11)); stand.line(to: NSPoint(x: x + 2.5, y: y + 13.5))
-        stand.line(to: NSPoint(x: x + 13.5, y: y + 13.5)); stand.line(to: NSPoint(x: x + 13, y: y + 11))
-        stand.lineWidth = 1.2; stand.stroke()
+        let rows = Self.displaysPixels
+        let x0 = (r.midX - 9).rounded(), y0 = ((barH - CGFloat(rows.count)) / 2).rounded()
+        for (y, row) in rows.enumerated() {
+            for (x, c) in row.enumerated() {
+                let colour: NSColor
+                switch c {
+                case "#": colour = open ? .white : NSColor(white: 0x4C / 255.0, alpha: 1)
+                case "a": colour = open ? NSColor(white: 1, alpha: 0.5) : NSColor(white: 0x4C / 255.0, alpha: 0.5)   // the rim's softened corners
+                case "w": colour = open ? .clear : .white
+                case "s": colour = NSColor(white: 0x2D / 255.0, alpha: 1)
+                case "c": colour = NSColor(white: 0x73 / 255.0, alpha: 1)
+                case "f": colour = NSColor(white: 0x37 / 255.0, alpha: 1)
+                default: continue
+                }
+                colour.setFill()
+                NSRect(x: x0 + CGFloat(x), y: y0 + CGFloat(y), width: 1, height: 1).fill(using: .sourceOver)
+            }
+        }
     }
 
     // MARK: - Clicks
