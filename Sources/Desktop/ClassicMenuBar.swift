@@ -38,10 +38,31 @@ enum ClassicMenuBarProfile: Equatable {
         case .system6: return []
         case .system7: return [.balloon, .app]
         case .copland: return [.keyboard, .help, .app]
-        case .macOS9: return [.appNamed]
+        case .macOS9: return [.clock, .appNamed]
         case .cheetah: return [.clock]   // Spotlight came with 10.4
-        case .tiger: return [.displays, .clock, .spotlight]   // the Displays menu, as Tiger's reference bar shows it
-        case .snowLeopard, .mountainLion, .mavericks: return [.clock, .spotlight]
+        case .tiger: return [.wifi, .displays, .volume, .battery, .clock, .spotlight]   // the Displays menu, as Tiger's reference bar shows it
+        case .snowLeopard: return [.wifi, .volume, .battery, .clock, .spotlight]
+        case .mountainLion: return [.wifi, .battery, .volume, .clock, .spotlight, .notifications]
+        case .mavericks: return [.wifi, .volume, .battery, .clock, .spotlight, .notifications]
+        }
+    }
+
+    var statusMenuLook: RetroMenuLook {
+        switch self {
+        case .cheetah, .tiger: return .aqua
+        case .snowLeopard, .mountainLion, .mavericks: return .lion
+        default: return .platinum
+        }
+    }
+
+    func visibleParts(for status: MenuHardwareStatus) -> [ClassicMenuBarView.Part] {
+        parts.filter { part in
+            switch part {
+            case .wifi: return status.wifiPowered != nil
+            case .battery: return status.battery != nil
+            case .volume: return status.volume != nil
+            default: return true
+            }
         }
     }
 
@@ -265,7 +286,7 @@ enum KeyboardInputSources {
 
 final class ClassicMenuBarView: NSView {
     /// What can sit at the right end.
-    enum Part: Equatable { case keyboard, help, balloon, app, appNamed, displays, clock, spotlight }
+    enum Part: Equatable { case keyboard, help, balloon, app, appNamed, displays, clock, spotlight, wifi, volume, battery, notifications }
     /// RetroMac's own menus on the bar: the apple and the right end's.
     enum Own: Equatable { case apple, part(Part) }
     private(set) var openOwn: Own? { didSet { needsDisplay = true } }
@@ -288,7 +309,10 @@ final class ClassicMenuBarView: NSView {
         f.setLocalizedDateFormatFromTemplate("EEEjmm")
         return f
     }()
-    private var clockText: String { Self.clockFormat.string(from: Date()) }
+    private var clockText: String {
+        if profile == .macOS9 { return DateFormatter.localizedString(from: Date(), dateStyle: .none, timeStyle: .short) }
+        return Self.clockFormat.string(from: Date())
+    }
     private static let appleWidth: CGFloat = 34
     private let helpTitle = "Help"
 
@@ -330,14 +354,15 @@ final class ClassicMenuBarView: NSView {
         case .help: return width(helpTitle) + 12
         case .appNamed: return 8 + 16 + 6 + width(appName) + 10
         case .clock: return width(clockText) + 12
-        case .spotlight, .displays: return 26
+        case .spotlight, .displays, .wifi, .volume, .battery, .notifications: return 26
         }
     }
 
     /// The right end, right to left from the button, 8 pt apart (the guest's 7 to 9 px). It ends
     /// before the notch when it would run under it.
     var partRects: [(Part, NSRect)] {
-        let parts = profile.parts
+        let parts = profile.aqua && profile != .cheetah
+            ? profile.visibleParts(for: MenuHardwareStatus.current) : profile.parts
         let total = parts.map(partWidth).reduce(0, +) + CGFloat(max(0, parts.count - 1)) * 8
         var end = revealRect.minX - 9
         if let n = notch, end > n.lowerBound, end - total < n.upperBound { end = n.lowerBound - 8 }
@@ -445,6 +470,29 @@ final class ClassicMenuBarView: NSView {
             case .appNamed:
                 picture(ApplicationMenuController.classicIcon(for: front), in: r, open: open, x: r.minX + 8)
                 label(appName, in: r, open: open, at: r.minX + 8 + 16 + 6, fill: false)   // the picture filled the selection
+            case .battery:
+                if open { select(r) }
+                let image = MenuHardwareStatus.current.aquaBattery(ink: open ? .white : .black)
+                image.draw(at: NSPoint(x: (r.midX - image.size.width / 2).rounded(), y: ((barH - image.size.height) / 2).rounded()),
+                           from: .zero, operation: .sourceOver, fraction: 1)
+            case .wifi, .volume, .notifications:
+                let status = MenuHardwareStatus.current
+                let symbol: String
+                switch part {
+                case .wifi: symbol = status.wifiConnected ? "wifi" : (status.wifiPowered == true ? "wifi.exclamationmark" : "wifi.slash")
+                case .volume: symbol = status.speakerGlyph
+                default: symbol = "list.bullet"
+                }
+                if open { select(r) }
+                let artwork = part == .wifi && status.wifiConnected
+                    ? NSImage(systemSymbolName: symbol, variableValue: status.wifiStrength, accessibilityDescription: nil)
+                    : NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+                if let image = artwork?
+                    .withSymbolConfiguration(.init(pointSize: 13, weight: .medium))?.tinted(open ? .white : .black) {
+                    let rect = NSRect(x: r.midX - image.size.width / 2, y: (barH - image.size.height) / 2,
+                                      width: image.size.width, height: image.size.height)
+                    image.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+                }
             case .displays: drawDisplays(in: r, open: open)
             case .clock: label(clockText, in: r, open: open)
             case .spotlight:
@@ -584,13 +632,36 @@ final class ClassicMenuBarView: NSView {
             let date = DateFormatter.localizedString(from: Date(), dateStyle: .full, timeStyle: .none)
             menus.show([.label(date), .separator(), .action("Open Date & Time\u{2026}") {
                 if let url = URL(string: "x-apple.systempreferences:com.apple.Date-Time-Settings.extension") { NSWorkspace.shared.open(url) }
-            }], below: anchor, look: profile == .cheetah ? .aqua : .lion)
+            }], below: anchor, look: profile.statusMenuLook)
+        case .part(.wifi), .part(.battery):
+            let wifi = o == .part(.wifi)
+            let status = MenuHardwareStatus.current
+            let name = wifi ? (profile == .tiger || profile == .snowLeopard ? "AirPort" : "Wi-Fi") : "Battery"
+            let detail = wifi ? name + " — " + status.wifiLabel : status.batteryLabel
+            menus.show([.label(detail), .separator(), .action("Open " + name + " Settings…") {
+                let pane = wifi ? "wifi-settings.extension" : "Battery-Settings.extension"
+                if let url = URL(string: "x-apple.systempreferences:com.apple." + pane) { NSWorkspace.shared.open(url) }
+            }], below: anchor, look: profile.statusMenuLook)
+        case .part(.volume):
+            let menu = NSMenu()
+            let slider = NSSlider(value: Double(SystemVolume.level ?? 0), minValue: 0, maxValue: 1,
+                                  target: self, action: #selector(changeVolume(_:)))
+            slider.frame = NSRect(x: 0, y: 0, width: 140, height: 24)
+            slider.setAccessibilityLabel("Volume")
+            let item = NSMenuItem()
+            item.view = slider
+            menu.addItem(item)
+            menu.addItem(ControlStripActions.item("Open Sound Settings…", url: "x-apple.systempreferences:com.apple.Sound-Settings.extension"))
+            menu.popUp(positioning: nil, at: NSPoint(x: anchor.minX, y: anchor.minY), in: nil)
+        case .part(.notifications):
+            ClassicMenuBarController.shared.revealMac()
+            Self.openNotifications()
         case .part(.displays):
             // Tiger listed the resolutions; the screen's own one, then the way to change it.
             let size = (window.screen ?? NSScreen.main).map { "\(Int($0.frame.width)) \u{00D7} \(Int($0.frame.height))" } ?? ""
             menus.show([.label(size), .separator(), .action("Open Displays Preferences\u{2026}") {
                 if let url = URL(string: "x-apple.systempreferences:com.apple.Displays-Settings.extension") { NSWorkspace.shared.open(url) }
-            }], below: anchor, look: .lion)
+            }], below: anchor, look: profile.statusMenuLook)
         case .part(.spotlight):
             SpotlightMenuController.shared.show(below: anchor)   // its own panel, closed by itself
         case .part(.app), .part(.appNamed):
@@ -599,6 +670,36 @@ final class ClassicMenuBarView: NSView {
         guard menus.isOpen else { return }
         openOwn = o
         menus.onDismiss = { [weak self] in self?.openOwn = nil }
+    }
+
+    @objc private func changeVolume(_ slider: NSSlider) {
+        if SystemVolume.isMuted && slider.floatValue > 0 { SystemVolume.isMuted = false }
+        SystemVolume.level = slider.floatValue
+        MenuHardwareStatus.invalidate()
+        needsDisplay = true
+    }
+
+    /// The host clock opens Notification Center. If the host changes its AX
+    /// identifier the user still has the revealed native bar under the pointer.
+    private static func openNotifications() {
+        guard let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.controlcenter").first?.processIdentifier else { return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let app = AXUIElementCreateApplication(pid)
+            AXUIElementSetMessagingTimeout(app, 0.4)
+            var bar: CFTypeRef?, children: CFTypeRef?
+            guard AXUIElementCopyAttributeValue(app, kAXExtrasMenuBarAttribute as CFString, &bar) == .success,
+                  let bar, CFGetTypeID(bar) == AXUIElementGetTypeID(),
+                  AXUIElementCopyAttributeValue(bar as! AXUIElement, kAXChildrenAttribute as CFString, &children) == .success,
+                  let items = children as? [AXUIElement] else { return }
+            for item in items {
+                var identifier: CFTypeRef?
+                AXUIElementCopyAttributeValue(item, kAXIdentifierAttribute as CFString, &identifier)
+                if identifier as? String == "com.apple.menuextra.clock" {
+                    AXUIElementPerformAction(item, kAXPressAction as CFString)
+                    return
+                }
+            }
+        }
     }
 
     /// The Keyboard menu: every input source that can be chosen, the one in use ticked.
@@ -649,6 +750,10 @@ final class ClassicMenuBarView: NSView {
             case .help, .balloon: return "Help"
             case .app, .appNamed: return "Application menu, \(front?.localizedName ?? "")"
             case .displays: return "Displays"
+            case .wifi: return "Wi-Fi — " + MenuHardwareStatus.current.wifiLabel
+            case .notifications: return "Notification Center"
+            case .volume: return "Volume"
+            case .battery: return MenuHardwareStatus.current.batteryLabel
             case .clock: return clockText
             case .spotlight: return "Spotlight"
             }

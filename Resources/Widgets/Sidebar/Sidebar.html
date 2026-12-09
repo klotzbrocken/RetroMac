@@ -301,7 +301,9 @@
   window.setTray = function(list){
     var t = document.getElementById('tray'); t.innerHTML = '';
     list.forEach(function(l){ var i = document.createElement('img'); i.src = l.icon; i.title = l.name; i.alt = l.name;
-      i.onclick = function(){ post({tray: l.id}); }; t.appendChild(i); });
+      i.tabIndex = 0; i.setAttribute('role','button');
+      i.onclick = function(){ post({tray: l.id}); };
+      i.onkeydown = function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); i.click(); } }; t.appendChild(i); });
   };
   // Quick Launch: real programs, a click starts or brings one forward.
   window.setLaunchers = function(list){

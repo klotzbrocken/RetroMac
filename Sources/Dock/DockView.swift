@@ -45,6 +45,18 @@ final class DockView: NSView {
     private var trashSeparatorX: CGFloat?
     private var startButtonFrame: NSRect = .zero
     private var clockFrame: NSRect = .zero
+
+    /// The clock well also contains status buttons. Keep their areas out of the
+    /// clock button for both pointer input and VoiceOver exploration.
+    private var clockButtonFrame: NSRect {
+        guard !clockFrame.isEmpty else { return .zero }
+        let icons = RetroFrameTheme.key() == "win7"
+            ? [win7NetFrame, win7VolFrame, trayBatteryFrame]
+            : [trayNetworkFrame, trayBatteryFrame, trayIconFrame, traySpeakerFrame]
+        let rightmost = icons.filter { !$0.isEmpty && $0.intersects(clockFrame) }.map(\.maxX).max()
+        let left = min(clockFrame.maxX, rightmost.map { $0 + 4 } ?? clockFrame.minX)
+        return NSRect(x: left, y: clockFrame.minY, width: clockFrame.maxX - left, height: clockFrame.height)
+    }
     /// Windows 7's Show Desktop strip at the right end of the taskbar (Aero Peek).
     private var peekFrame: NSRect = .zero
     private var peekHovered = false
@@ -64,6 +76,17 @@ final class DockView: NSView {
     private var trayIconFrame: NSRect = .zero  // ICQ tray icon (right of clock)
     /// The tray speaker for the classic Windows themes. Win7 has its own pair of glyphs.
     private var traySpeakerFrame: NSRect = .zero
+    private var trayNetworkFrame = NSRect.zero
+    private var trayBatteryFrame = NSRect.zero
+
+    // Both layout passes use the same hardware-dependent slots before the messenger.
+    private func classicStatusSlots(at x: CGFloat, size: CGFloat, midY: CGFloat, hasBattery: Bool) -> CGFloat {
+        trayNetworkFrame = NSRect(x: x, y: midY - size / 2, width: size, height: size)
+        let step = size + ClassicTrayLayout.gap
+        trayBatteryFrame = hasBattery ? trayNetworkFrame.offsetBy(dx: step, dy: 0) : .zero
+        return x + step * (hasBattery ? 2 : 1)
+    }
+
     private var win7NetFrame: NSRect = .zero   // Win7 systray WLAN/network glyph (→ Network settings)
     private var win7VolFrame: NSRect = .zero   // Win7 systray volume glyph (→ Sound settings)
     private var magnificationTrackingArea: NSTrackingArea?
@@ -1075,6 +1098,8 @@ final class DockView: NSView {
                 peekFrame = .zero
             }
 
+            trayNetworkFrame = .zero
+            trayBatteryFrame = .zero
             // Pre-calculate tray icon size for Win98/XP (needed to widen systray clockFrame)
             let hasTrayIcon: Bool
             let traySize: CGFloat
@@ -1127,7 +1152,14 @@ final class DockView: NSView {
                         clockWidth += max(14, iconSize * 0.55) * 0.9 + 2
                     }
                 }
-                if RetroFrameTheme.key() == "win7" { clockWidth += 34 }
+                if hasTrayIcon {
+                    let hasBattery = MenuHardwareStatus.current.battery != nil
+                    if RetroFrameTheme.key() == "win7" {
+                        clockWidth += 34 + (hasBattery ? 24 : 0)
+                    } else {
+                        clockWidth += (traySize + ClassicTrayLayout.gap) * (hasBattery ? 2 : 1)
+                    }
+                }
                 let isSunkenClock = theme.dock.startButtonStyle == "sunken"
                 if isXP || isSunkenClock {
                     clockFrame = NSRect(x: rightEdge - clockWidth, y: barRect.minY, width: clockWidth, height: barRect.height)
@@ -1158,8 +1190,11 @@ final class DockView: NSView {
                 } else {
                     trayStartX = clockFrame.minX + (isClassicTray ? ClassicTrayLayout.gap : trayPad + 2)
                 }
+                let messengerX = RetroFrameTheme.key() == "win7" ? trayStartX :
+                    classicStatusSlots(at: trayStartX, size: traySize, midY: clockFrame.midY,
+                                       hasBattery: MenuHardwareStatus.current.battery != nil)
                 trayIconFrame = NSRect(
-                    x: trayStartX,
+                    x: messengerX,
                     y: clockFrame.midY - traySize / 2,
                     width: traySize,
                     height: traySize
@@ -1340,6 +1375,8 @@ final class DockView: NSView {
             clockFrame = .zero
             trayIconFrame = .zero
             traySpeakerFrame = .zero
+            trayNetworkFrame = .zero
+            trayBatteryFrame = .zero
             diskFreeFrame = .zero
 
             // The Control Strip has no right-hand section, so nothing moves out of the row and
@@ -1454,6 +1491,8 @@ final class DockView: NSView {
                 peekFrame = .zero
             }
 
+            trayNetworkFrame = .zero
+            trayBatteryFrame = .zero
             // Pre-calculate tray icon size for Win98/XP (needed to widen systray clockFrame)
             let hasTrayIcon: Bool
             let traySize: CGFloat
@@ -1506,7 +1545,14 @@ final class DockView: NSView {
                         clockWidth += max(14, iconSize * 0.55) * 0.9 + 2
                     }
                 }
-                if RetroFrameTheme.key() == "win7" { clockWidth += 34 }
+                if hasTrayIcon {
+                    let hasBattery = MenuHardwareStatus.current.battery != nil
+                    if RetroFrameTheme.key() == "win7" {
+                        clockWidth += 34 + (hasBattery ? 24 : 0)
+                    } else {
+                        clockWidth += (traySize + ClassicTrayLayout.gap) * (hasBattery ? 2 : 1)
+                    }
+                }
                 let isSunkenClock = theme.dock.startButtonStyle == "sunken"
                 if isXP || isSunkenClock {
                     clockFrame = NSRect(x: rightEdge - clockWidth, y: barRect.minY, width: clockWidth, height: barRect.height)
@@ -1537,8 +1583,11 @@ final class DockView: NSView {
                 } else {
                     trayStartX = clockFrame.minX + (isClassicTray ? ClassicTrayLayout.gap : trayPad + 2)
                 }
+                let messengerX = RetroFrameTheme.key() == "win7" ? trayStartX :
+                    classicStatusSlots(at: trayStartX, size: traySize, midY: clockFrame.midY,
+                                       hasBattery: MenuHardwareStatus.current.battery != nil)
                 trayIconFrame = NSRect(
-                    x: trayStartX,
+                    x: messengerX,
                     y: clockFrame.midY - traySize / 2,
                     width: traySize,
                     height: traySize
@@ -4146,6 +4195,21 @@ final class DockView: NSView {
             (diskFreeUnit as NSString).draw(at: NSPoint(x: curX, y: textY), withAttributes: blackAttrs)
         }
 
+        if !clockFrame.isEmpty, RetroFrameTheme.key() != "win7", !trayNetworkFrame.isEmpty {
+            let status = MenuHardwareStatus.current
+            let image = theme.isXPStartMenu && status.usesWiFi
+                ? status.wirelessTrayImage : (startMenuIcon("network.png") ?? startMenuIcon("lh_network.png"))
+            if let image {
+                image.draw(in: trayNetworkFrame, from: .zero, operation: .sourceOver, fraction: 1)
+            } else {
+                drawTrayPixels(StripArt.network, in: trayNetworkFrame)
+            }
+            if status.route == nil { Self.drawMutedMarker(in: trayNetworkFrame) }
+            if !trayBatteryFrame.isEmpty, let fraction = status.battery {
+                drawTrayPixels(StripArt.battery(fraction: fraction, charging: status.charging), in: trayBatteryFrame)
+            }
+        }
+
         // Tray speaker, for the Windows themes that are not Win7 (which draws its own pair).
         if !traySpeakerFrame.isEmpty {
             if let img = startMenuIcon("volume.png") {
@@ -4504,7 +4568,17 @@ final class DockView: NSView {
         }
         if !clockFrame.isEmpty {
             parts.append(AccessibleHotspot.make(in: self, label: "Clock, \(DateFormatter.localizedString(from: Date(), dateStyle: .none, timeStyle: .short))",
-                                           rect: clockFrame) { ClockWidgetController.shared.toggle() })
+                                           rect: clockButtonFrame) { ClockWidgetController.shared.toggle() })
+        }
+        if !clockFrame.isEmpty, !trayNetworkFrame.isEmpty {
+            parts.append(AccessibleHotspot.make(in: self, label: MenuHardwareStatus.current.networkLabel, rect: trayNetworkFrame) { [weak self] in
+                self?.openSettingsPane("com.apple.Network-Settings.extension")
+            })
+        }
+        if !clockFrame.isEmpty, !trayBatteryFrame.isEmpty {
+            parts.append(AccessibleHotspot.make(in: self, label: MenuHardwareStatus.current.batteryLabel, rect: trayBatteryFrame) { [weak self] in
+                self?.openSettingsPane("com.apple.Battery-Settings.extension")
+            })
         }
         if !traySpeakerFrame.isEmpty {
             parts.append(AccessibleHotspot.make(in: self, label: "Volume", rect: traySpeakerFrame) { [weak self] in
@@ -4517,7 +4591,7 @@ final class DockView: NSView {
             parts.append(AccessibleHotspot.make(in: self, label: "Messages", rect: trayIconFrame) { AppLauncher.launchOrActivate(bundleID: "com.apple.MobileSMS") })
         }
         if RetroFrameTheme.key() == "win7" {
-            if !win7NetFrame.isEmpty { parts.append(AccessibleHotspot.make(in: self, label: "Network", rect: win7NetFrame) { [weak self] in self?.openSettingsPane("com.apple.Network-Settings.extension") }) }
+            if !win7NetFrame.isEmpty { parts.append(AccessibleHotspot.make(in: self, label: MenuHardwareStatus.current.networkLabel, rect: win7NetFrame) { [weak self] in self?.openSettingsPane("com.apple.Network-Settings.extension") }) }
             if !win7VolFrame.isEmpty { parts.append(AccessibleHotspot.make(in: self, label: "Volume", rect: win7VolFrame) { [weak self] in self?.openSettingsPane("com.apple.Sound-Settings.extension") }) }
         }
         axParts = parts
@@ -4549,6 +4623,15 @@ final class DockView: NSView {
         // Control Strip: left cap click → collapse/expand
         if handleControlStripCollapseClick(at: local) { return }
         if handleAmiDockBarClick(at: local) { return }
+
+        if !clockFrame.isEmpty, trayNetworkFrame.contains(local) {
+            openSettingsPane("com.apple.Network-Settings.extension")
+            return
+        }
+        if !clockFrame.isEmpty, trayBatteryFrame.contains(local) {
+            openSettingsPane("com.apple.Battery-Settings.extension")
+            return
+        }
 
         // Tray speaker. Single click opens the little slider, double click opens the mixer —
         // which is what Windows did, and not the "click to mute" people remember.
@@ -4583,17 +4666,12 @@ final class DockView: NSView {
             }
         }
 
-        // Taskbar clock → open the themed analog-clock widget. Use a generous hit region
-        // covering the whole right-edge systray/clock strip (full bar height) so the click
-        // is reliably caught regardless of exact text metrics.
-        if !clockFrame.isEmpty {
-            let clockHit = NSRect(x: clockFrame.minX, y: 0,
-                                  width: max(clockFrame.width, bounds.maxX - clockFrame.minX),
-                                  height: bounds.height)
-            if clockHit.contains(local) {
-                ClockWidgetController.shared.toggle()
-                return
-            }
+        let clockHit = ["win98", "winxp", "win7"].contains(RetroFrameTheme.key())
+            ? clockButtonFrame
+            : NSRect(x: clockFrame.minX, y: 0, width: bounds.maxX - clockFrame.minX, height: bounds.height)
+        if !clockFrame.isEmpty, clockHit.contains(local) {
+            ClockWidgetController.shared.toggle()
+            return
         }
 
         if hasStartButton && startButtonFrame.contains(local) {
@@ -5486,9 +5564,11 @@ final class DockView: NSView {
     }
 
     /// Tint an SF Symbol to a flat colour (SF Symbols draw as templates that `draw(in:)` won't tint).
-    private func tintedSymbol(_ name: String, color: NSColor, pointSize: CGFloat) -> NSImage? {
+    private func tintedSymbol(_ name: String, color: NSColor, pointSize: CGFloat, value: Double? = nil) -> NSImage? {
         let cfg = NSImage.SymbolConfiguration(pointSize: pointSize, weight: .regular)
-        guard let base = NSImage(systemSymbolName: name, accessibilityDescription: nil)?.withSymbolConfiguration(cfg) else { return nil }
+        let artwork = value.flatMap { NSImage(systemSymbolName: name, variableValue: $0, accessibilityDescription: nil) }
+            ?? NSImage(systemSymbolName: name, accessibilityDescription: nil)
+        guard let base = artwork?.withSymbolConfiguration(cfg) else { return nil }
         let img = NSImage(size: base.size)
         img.lockFocus()
         base.draw(at: .zero, from: .zero, operation: .sourceOver, fraction: 1)
@@ -5515,6 +5595,11 @@ final class DockView: NSView {
         NSBezierPath(rect: NSRect(x: r.minX + 2.5, y: r.minY + 1.5, width: r.width - 4, height: r.height - 3)).stroke()
     }
 
+    private func drawTrayPixels(_ rows: [String], in rect: NSRect) {
+        StripArt.image(rows).draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true,
+                   hints: [.interpolation: NSImageInterpolation.none])
+    }
+
     private func drawWin7Systray(clockFrame: NSRect, scale: CGFloat, theme: DockThemeConfig) {
         let vista = RetroFrameTheme.isVista   // black glass: the time on one line
         let ink = NSColor.white   // 7 too: light glyphs and clock on its blue glass (Lastenheft 38, W06)
@@ -5533,11 +5618,21 @@ final class DockView: NSView {
         x += 8 + 9
         // Network + volume glyphs (clickable → Network / Sound settings)
         win7NetFrame = .zero; win7VolFrame = .zero
-        for (idx, name) in ["wifi", "speaker.wave.2.fill"].enumerated() {
-            if let g = tintedSymbol(name, color: ink, pointSize: 12) {
+        let status = MenuHardwareStatus.current
+        let wireless = status.usesWiFi
+        let network = status.route == nil ? "network.slash" : (wireless ? "cellularbars" : "display")
+        var symbols = [network, status.speakerGlyph]
+        trayBatteryFrame = .zero
+        if status.battery != nil { symbols.append(status.batteryGlyph) }
+        for (idx, name) in symbols.enumerated() {
+            if let g = tintedSymbol(name, color: ink, pointSize: 12, value: idx == 0 && wireless ? status.wifiStrength : nil) {
                 let r = NSRect(x: x, y: cy - g.size.height / 2, width: g.size.width, height: g.size.height)
                 g.draw(in: r, from: .zero, operation: .sourceOver, fraction: 1)
-                if idx == 0 { win7NetFrame = r } else { win7VolFrame = r }
+                switch idx {
+                case 0: win7NetFrame = r
+                case 1: win7VolFrame = r
+                default: trayBatteryFrame = r
+                }
                 x += g.size.width + 6
             }
         }

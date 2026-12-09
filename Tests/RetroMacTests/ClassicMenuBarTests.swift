@@ -30,8 +30,53 @@ final class ClassicMenuBarTests: XCTestCase {
         XCTAssertFalse(ClassicMenuBarProfile.macOS9.movesHelpRight)   // Help is an ordinary title in Mac OS 9
         XCTAssertEqual(ClassicMenuBarProfile.system6.parts, [])
         XCTAssertEqual(ClassicMenuBarProfile.forTheme(id: "com.retromac.apple.aqua-cheetah")?.parts, [.clock])   // no Spotlight before 10.4
-        XCTAssertEqual(ClassicMenuBarProfile.forTheme(id: "com.retromac.apple.mavericks")?.parts, [.clock, .spotlight])
-        XCTAssertEqual(ClassicMenuBarProfile.tiger.parts, [.displays, .clock, .spotlight])
+        XCTAssertEqual(ClassicMenuBarProfile.forTheme(id: "com.retromac.apple.mavericks")?.parts, [.wifi, .volume, .battery, .clock, .spotlight, .notifications])
+        XCTAssertEqual(ClassicMenuBarProfile.tiger.parts, [.wifi, .displays, .volume, .battery, .clock, .spotlight])
         XCTAssertFalse(ClassicMenuBarProfile.tiger.movesHelpRight)
     }
+
+    func testStatusItemsFollowHardwareAndEra() {
+        let desktop = MenuHardwareStatus(wifiPowered: nil, wifiSignal: 0, route: "en2", wifiInterface: nil,
+                                         battery: nil, charging: false, volume: nil, muted: false)
+        XCTAssertEqual(ClassicMenuBarProfile.tiger.visibleParts(for: desktop), [.displays, .clock, .spotlight])
+        let laptop = MenuHardwareStatus(wifiPowered: false, wifiSignal: 0, route: nil, wifiInterface: "en0",
+                                        battery: 0.53, charging: true, volume: 0.4, muted: true)
+        XCTAssertEqual(laptop.wifiLabel, "Off")
+        XCTAssertEqual(laptop.batteryLabel, "Battery — 53% (charging)")
+        XCTAssertEqual(laptop.speakerGlyph, "speaker.slash.fill")
+        XCTAssertEqual(laptop.wifiStrength, 0)
+        XCTAssertEqual(ClassicMenuBarProfile.snowLeopard.visibleParts(for: laptop), [.wifi, .volume, .battery, .clock, .spotlight])
+        XCTAssertEqual(ClassicMenuBarProfile.mountainLion.visibleParts(for: laptop), [.wifi, .battery, .volume, .clock, .spotlight, .notifications])
+        XCTAssertEqual(ClassicMenuBarProfile.macOS9.visibleParts(for: laptop), [.clock, .appNamed])
+        XCTAssertNotNil(laptop.aquaBattery(ink: .black).tiffRepresentation)
+    }
+
+    func testWirelessPrimaryRouteWithoutSignalReading() {
+        let status = MenuHardwareStatus(wifiPowered: true, wifiSignal: 0, route: "en0", wifiInterface: "en0",
+                                        battery: nil, charging: false, volume: 0.7, muted: false)
+        XCTAssertTrue(status.wifiConnected)
+        XCTAssertEqual(status.networkLabel, "Network — Wi-Fi")
+        XCTAssertEqual(status.wifiLabel, "Connected")
+    }
+
+    func testStatusAssignmentOfEveryBundledDesktopTheme() throws {
+        let themes = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Resources/Themes")
+        let bundles = try FileManager.default.contentsOfDirectory(at: themes, includingPropertiesForKeys: nil)
+        for bundle in bundles where bundle.pathExtension == "retromactheme" {
+            let manifest = try Data(contentsOf: bundle.appendingPathComponent("theme.json"))
+            let theme = try JSONDecoder().decode(DockThemeConfig.self, from: manifest)
+            if theme.family?.id == "apple" {
+                if theme.id == "com.retromac.apple.rhapsody-dr2" { continue }
+                XCTAssertNotNil(ClassicMenuBarProfile.forTheme(id: theme.id), bundle.lastPathComponent)
+            } else if bundle.lastPathComponent.hasPrefix("Windows") {
+                if theme.chrome?.style == "win31" { XCTAssertFalse(theme.hasClock) }
+                else {
+                    XCTAssertTrue(theme.hasClock, bundle.lastPathComponent)
+                    XCTAssertTrue(["win98", "winxp", "win7"].contains(theme.chrome?.style ?? ""), bundle.lastPathComponent)
+                }
+            }
+        }
+    }
+
 }

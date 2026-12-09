@@ -41,6 +41,13 @@ extension ControlStripModule {
 /// light grey, `g` grey, `m` mid grey, `d` dark grey, `.` nothing, `r` red, `y` yellow,
 /// `b` blue, `n` green.
 enum StripArt {
+    static func image(_ rows: [String]) -> NSImage {
+        NSImage(size: NSSize(width: 16, height: 16), flipped: true) { _ in
+            draw(rows, at: .zero)
+            return true
+        }
+    }
+
     static func draw(_ rows: [String], at origin: NSPoint) {
         for (y, row) in rows.enumerated() {
             for (x, ch) in row.enumerated() {

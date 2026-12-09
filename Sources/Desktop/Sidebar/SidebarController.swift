@@ -189,6 +189,7 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
     /// CPU and memory in percent, once a second. Only the system totals are read (no process
     /// list), so this costs next to nothing.
     private func sample() {
+        if loadedSkin == "longhorn" { pushTray() }
         guard let wv = webView, let now = SystemSampler.totalTicks() else { return }
         defer { lastTicks = now }
         guard let last = lastTicks, let load = SystemSampler.load(from: last, to: now) else { return }
@@ -213,7 +214,7 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
         if let skin { webView.evaluateJavaScript("window.setSkin && window.setSkin('\(skin)')") }
         pushGadgets()
         sample()
-        if skin == "longhorn" { pushLaunchers(); pushTray(); nextSlide(); pushTopInset() }
+        if skin == "longhorn" { pushLaunchers(); pushTray(force: true); nextSlide(); pushTopInset() }
     }
 
     // MARK: - Longhorn's tiles
@@ -276,20 +277,37 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
         webView?.evaluateJavaScript("window.setLaunchers && window.setLaunchers([\(items.joined(separator: ","))])")
     }
 
-    /// The tray 4074 put in the Sidebar: the speaker and the messenger, as on the taskbar.
-    private func pushTray() {
-        func png(_ file: String) -> String {
-            let data = ThemeManager.shared.activeTheme?.iconResource(file).flatMap { NSImage(contentsOf: $0)?.tiffRepresentation }
-                .flatMap { NSBitmapImageRep(data: $0)?.representation(using: .png, properties: [:]) }
-            return "data:image/png;base64," + (data?.base64EncodedString() ?? "")
+    private var lastTrayState = ""
+
+    private func pushTray(force: Bool = false) {
+        let status = MenuHardwareStatus.current
+        let messenger = DockView.trayMessengerIconName()
+        let key = [status.networkLabel, status.batteryLabel, String(status.muted), String(status.volume != nil), String(status.wifiStrength < 0.6), messenger].joined(separator: "|")
+        guard force || key != lastTrayState else { return }
+        lastTrayState = key
+        var items: [[String: String]] = []
+        func add(_ id: String, _ name: String, file: String? = nil, fallback: NSImage? = nil) {
+            let themed = file.flatMap { ThemeManager.shared.activeTheme?.iconResource($0) }.flatMap { NSImage(contentsOf: $0) }
+            guard let tiff = (themed ?? fallback)?.tiffRepresentation,
+                  let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) else { return }
+            items.append(["id": id, "name": name, "icon": "data:image/png;base64," + png.base64EncodedString()])
         }
-        let items = [("volume", "Volume", "volume.png"), ("messenger", "Messenger", DockView.trayMessengerIconName())]
-            .map { "{id:'\($0.0)',name:'\($0.1)',icon:'\(png($0.2))'}" }
-        webView?.evaluateJavaScript("window.setTray && window.setTray([\(items.joined(separator: ","))])")
+        if status.usesWiFi { add("network", status.networkLabel, fallback: status.wirelessTrayImage) }
+        else { add("network", status.networkLabel, file: "lh_network.png") }
+        if let fraction = status.battery {
+            add("battery", status.batteryLabel, fallback: StripArt.image(StripArt.battery(fraction: fraction, charging: status.charging)))
+        }
+        if status.volume != nil { add("volume", status.muted ? "Volume — muted" : "Volume", file: "volume.png") }
+        add("messenger", "Messenger", file: messenger)
+        if let data = try? JSONSerialization.data(withJSONObject: items), let json = String(data: data, encoding: .utf8) {
+            webView?.evaluateJavaScript("window.setTray && window.setTray(" + json + ")")
+        }
     }
 
     private func trayAction(_ id: String) {
         switch id {
+        case "network": NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Network-Settings.extension")!)
+        case "battery": NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Battery-Settings.extension")!)
         case "volume": NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Sound-Settings.extension")!)
         case "messenger": NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: "/System/Applications/Messages.app"), configuration: .init())
         default: break
