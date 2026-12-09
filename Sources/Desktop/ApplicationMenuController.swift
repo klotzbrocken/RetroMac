@@ -244,10 +244,16 @@ final class ApplicationMenuController: NSObject {
         guard let button = item?.button, let window = button.window else { return }
         let menu = PlatinumMenuController.shared
         if menu.isOpen { menu.dismissAll(); return }
-        if RetroFrameTheme.isRhapsody {
-            return openRhapsody(below: window.convertToScreen(button.convert(button.bounds, to: nil)), window: window)
-        }
-        let front = NSWorkspace.shared.frontmostApplication
+        let anchor = window.convertToScreen(button.convert(button.bounds, to: nil))
+        if RetroFrameTheme.isRhapsody { return openRhapsody(below: anchor, window: window) }
+        openClassic(below: anchor, window: window)
+    }
+
+    /// Mac OS 9's menu: Hide, Hide Others, Show All and the running applications, the front one
+    /// ticked (`front` instead, when the bar's own desktop counts as the Finder: Copland's).
+    func openClassic(below rect: NSRect, window: NSWindow, front given: NSRunningApplication? = nil) {
+        let menu = PlatinumMenuController.shared
+        let front = given ?? NSWorkspace.shared.frontmostApplication
         let apps = Self.listedApps(NSWorkspace.shared.runningApplications)
         var rows: [PlatinumMenuItem] = [
             .action("Hide \(front?.localizedName ?? "Application")", dimmed: front == nil || front?.bundleIdentifier == Bundle.main.bundleIdentifier) { front?.hide() },
@@ -261,6 +267,6 @@ final class ApplicationMenuController: NSObject {
             })
         }
         menu.ignoreClickWindow = window
-        menu.show(rows, below: window.convertToScreen(button.convert(button.bounds, to: nil)))
+        menu.show(rows, below: rect)
     }
 }

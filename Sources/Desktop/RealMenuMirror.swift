@@ -96,6 +96,15 @@ final class RealMenuMirror {
         }
     }
 
+    /// `pid`'s menus, read on the queue, handed over on main: Copland's desktop shows the Finder's.
+    func read(pid: pid_t, apply: @escaping ([RealMenu]) -> Void) {
+        let width = NSScreen.screens.first?.frame.width ?? 0
+        axQueue.async {
+            let menus = Self.readMenus(pid: pid, barWidth: width)
+            DispatchQueue.main.async { apply(menus) }
+        }
+    }
+
     /// Whether the frontmost ordinary window on screen belongs to `pid`.
     static func windowInFront(of pid: pid_t) -> Bool {
         let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
