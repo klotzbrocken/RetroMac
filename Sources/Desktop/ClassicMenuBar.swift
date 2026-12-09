@@ -643,16 +643,15 @@ final class ClassicMenuBarView: NSView {
                 if let url = URL(string: "x-apple.systempreferences:com.apple." + pane) { NSWorkspace.shared.open(url) }
             }], below: anchor, look: profile.statusMenuLook)
         case .part(.volume):
-            let menu = NSMenu()
-            let slider = NSSlider(value: Double(SystemVolume.level ?? 0), minValue: 0, maxValue: 1,
-                                  target: self, action: #selector(changeVolume(_:)))
-            slider.frame = NSRect(x: 0, y: 0, width: 140, height: 24)
-            slider.setAccessibilityLabel("Volume")
-            let item = NSMenuItem()
-            item.view = slider
-            menu.addItem(item)
-            menu.addItem(ControlStripActions.item("Open Sound Settings…", url: "x-apple.systempreferences:com.apple.Sound-Settings.extension"))
-            menu.popUp(positioning: nil, at: NSPoint(x: anchor.minX, y: anchor.minY), in: nil)
+            // The same click that just closed it does not open it again.
+            guard NSApp.currentEvent?.timestamp != AquaVolumeMenu.shared.closedBy else { return }
+            AquaVolumeMenu.shared.show(below: anchor, lion: profile.statusMenuLook == .lion) { [weak self] in
+                self?.openOwn = nil
+                MenuHardwareStatus.invalidate()
+                self?.needsDisplay = true
+            }
+            openOwn = o
+            return
         case .part(.notifications):
             ClassicMenuBarController.shared.revealMac()
             Self.openNotifications()
@@ -670,13 +669,6 @@ final class ClassicMenuBarView: NSView {
         guard menus.isOpen else { return }
         openOwn = o
         menus.onDismiss = { [weak self] in self?.openOwn = nil }
-    }
-
-    @objc private func changeVolume(_ slider: NSSlider) {
-        if SystemVolume.isMuted && slider.floatValue > 0 { SystemVolume.isMuted = false }
-        SystemVolume.level = slider.floatValue
-        MenuHardwareStatus.invalidate()
-        needsDisplay = true
     }
 
     /// The host clock opens Notification Center. If the host changes its AX
@@ -779,4 +771,122 @@ private extension NSImage {
             self.draw(in: r); colour.set(); r.fill(using: .sourceAtop); return true
         }
     }
+}
+
+/// The Mac OS X volume menu, 10.1 to 10.9: a narrow menu holding nothing but a vertical slider.
+/// Drawn, since an NSSlider in an NSMenu brings today's look into an Aqua bar.
+final class AquaVolumeMenu {
+    static let shared = AquaVolumeMenu()
+    private init() {}
+
+    private var panel: NSPanel?
+    private var monitors: [Any] = []
+    private var onClose: (() -> Void)?
+    /// The timestamp of the click that closed the menu, so the bar does not reopen it on it.
+    private(set) var closedBy: TimeInterval?
+
+    func show(below anchor: NSRect, lion: Bool, onClose: @escaping () -> Void) {
+        close()
+        let size = NSSize(width: 28, height: 126)
+        let p = NSPanel(contentRect: NSRect(x: (anchor.midX - size.width / 2).rounded(), y: anchor.minY - size.height,
+                                            width: size.width, height: size.height),
+                        styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        p.level = .popUpMenu
+        p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = true
+        p.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+        let view = AquaVolumeView(frame: NSRect(origin: .zero, size: size))
+        view.lion = lion
+        p.contentView = view
+        p.orderFrontRegardless()
+        panel = p
+        self.onClose = onClose
+        closedBy = nil
+        monitors = [
+            NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in self?.close() },
+            NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .keyDown]) { [weak self] e in
+                guard let self else { return e }
+                if e.type == .keyDown {
+                    if e.keyCode == 53 || e.keyCode == 36 { self.close(); return nil }   // Escape, Return
+                    return e
+                }
+                if e.window !== self.panel { self.closedBy = e.timestamp; self.close() }
+                return e
+            },
+        ].compactMap { $0 }
+    }
+
+    func close() {
+        monitors.forEach(NSEvent.removeMonitor); monitors = []
+        panel?.orderOut(nil); panel = nil
+        let done = onClose; onClose = nil
+        done?()
+    }
+}
+
+private final class AquaVolumeView: NSView {
+    var lion = false
+    private var level = CGFloat(SystemVolume.isMuted ? 0 : SystemVolume.level ?? 0.5)
+
+    private var track: NSRect { NSRect(x: bounds.midX - 2.5, y: 14, width: 5, height: bounds.height - 28) }
+    private var thumb: NSRect {
+        NSRect(x: bounds.midX - 7.5, y: (track.minY + level * track.height - 7.5).rounded(), width: 15, height: 15)
+    }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let b = bounds
+        if lion {
+            // Mountain Lion's menus: near-white, a little see-through, rounded.
+            NSColor(white: 0.97, alpha: 0.96).setFill()
+            NSBezierPath(roundedRect: b, xRadius: 5, yRadius: 5).fill()
+        } else {
+            // Tiger's: the faint pinstripes of the Aqua menu.
+            let ground: [CGFloat] = [0xF4, 0xEF, 0xE4, 0xEF].map { $0 / 255 }
+            for y in 0..<Int(b.height) {
+                let v = ground[y % 4]
+                NSColor(srgbRed: v, green: v + 0.008, blue: min(1, v + 0.02), alpha: 0.96).setFill()
+                NSRect(x: 0, y: CGFloat(y), width: b.width, height: 1).fill()
+            }
+        }
+        // The groove, darker along its edge.
+        let groove = NSBezierPath(roundedRect: track, xRadius: 2.5, yRadius: 2.5)
+        NSColor(white: 0.78, alpha: 1).setFill(); groove.fill()
+        NSColor(white: 0.55, alpha: 1).setStroke(); groove.lineWidth = 1; groove.stroke()
+        // The knob: a round glass bead, light above, darker below.
+        let knob = NSBezierPath(ovalIn: thumb.insetBy(dx: 0.5, dy: 0.5))
+        NSGradient(colors: [NSColor(white: 0.74, alpha: 1), NSColor(white: 0.99, alpha: 1)])?.draw(in: knob, angle: 90)
+        NSColor(white: 0.45, alpha: 1).setStroke(); knob.lineWidth = 1; knob.stroke()
+        NSColor(white: 1, alpha: 0.9).setFill()
+        NSBezierPath(ovalIn: NSRect(x: thumb.midX - 3.5, y: thumb.maxY - 6, width: 7, height: 4)).fill()
+    }
+
+    override func mouseDown(with event: NSEvent) { set(at: convert(event.locationInWindow, from: nil)) }
+    override func mouseDragged(with event: NSEvent) { set(at: convert(event.locationInWindow, from: nil)) }
+    override func mouseUp(with event: NSEvent) { NSSound(named: "Pop")?.play() }   // 10.x played a sample at the new level
+    override func keyDown(with event: NSEvent) {
+        switch event.keyCode {
+        case 126: step(0.0625)
+        case 125: step(-0.0625)
+        default: super.keyDown(with: event)
+        }
+    }
+
+    private func set(at p: NSPoint) {
+        level = min(max((p.y - track.minY) / track.height, 0), 1)
+        apply()
+    }
+    private func step(_ d: CGFloat) { level = min(max(level + d, 0), 1); apply() }
+    private func apply() {
+        SystemVolume.level = Float(level)
+        if SystemVolume.isMuted && level > 0 { SystemVolume.isMuted = false }
+        needsDisplay = true
+    }
+
+    override func isAccessibilityElement() -> Bool { true }
+    override func accessibilityRole() -> NSAccessibility.Role? { .slider }
+    override func accessibilityLabel() -> String? { "Volume" }
+    override func accessibilityValue() -> Any? { NSNumber(value: Double(level)) }
+    override func accessibilityPerformIncrement() -> Bool { step(0.0625); return true }
+    override func accessibilityPerformDecrement() -> Bool { step(-0.0625); return true }
 }
