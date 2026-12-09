@@ -669,7 +669,7 @@ final class AppSettings: ObservableObject {
         didSet {
             defaults.set(hideMenuBar, forKey: "hideMenuBar")
             if hideMenuBar { SystemUIHelper.setMenuBarAutoHide(true) } else { SystemUIHelper.restoreMenuBarAutoHide() }
-            CoplandMenuBarController.shared.update()   // its bar sits on the Mac's and goes with it
+            ClassicMenuBarController.shared.update()   // its bar sits on the Mac's and goes with it
             RainbowAppleController.shared.update()   // apple cover depends on menu-bar visibility
         }
     }

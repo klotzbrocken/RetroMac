@@ -2,18 +2,53 @@ import AppKit
 import ApplicationServices
 import Carbon
 
-/// Copland D11E4's menu bar over the Mac's (the guest's 01_desktop: the rainbow apple, the front
-/// app's titles, and at the right the keyboard's flag, "Help" and the front app's small icon). The
-/// titles are the real ones, read and pressed through `RealMenuMirror` as Rhapsody's are; with the
-/// desktop in front they are the Finder's, which the desktop is. It covers the whole bar, the
-/// Mac's status items too (Maik, 9 December 2026); the button at its right end puts it away until
-/// the pointer has left the menu bar, so the clock, Control Center and the rest are one click away.
-/// Without Accessibility, for an app without menus and on a full-screen Space the bar steps aside
-/// for the Mac's.
-final class CoplandMenuBarController {
-    static let shared = CoplandMenuBarController()
+/// Which classic Mac menu bar a theme draws over the Mac's, and what sits at its right end.
+enum ClassicMenuBarProfile: Equatable {
+    case system6, system7, copland, macOS9
+
+    static func forTheme(id: String?) -> ClassicMenuBarProfile? {
+        switch id {
+        case "com.retromac.apple.system6": return .system6
+        case "com.retromac.apple.system7-authentic": return .system7
+        case "com.retromac.apple.copland": return .copland
+        case "com.retromac.apple.macos9-authentic", "com.retromac.apple.macos9": return .macOS9
+        default: return nil
+        }
+    }
+
+    static var active: ClassicMenuBarProfile? { forTheme(id: ThemeManager.shared.activeTheme?.config.id) }
+
+    /// The grey Platinum bar (Copland, Mac OS 8 and 9); else System 6 and 7's white one.
+    var platinum: Bool { self == .copland || self == .macOS9 }
+
+    /// The right end, left to right. System 6: nothing (MultiFinder's icon is not shown). System 7:
+    /// the Help menu's balloon, then the Application menu's icon. Copland D11E4: the keyboard's
+    /// flag, "Help" and the app's icon. Mac OS 9: the app's icon and name; Help is an ordinary
+    /// title among the app's menus there.
+    var parts: [ClassicMenuBarView.Part] {
+        switch self {
+        case .system6: return []
+        case .system7: return [.balloon, .app]
+        case .copland: return [.keyboard, .help, .app]
+        case .macOS9: return [.appNamed]
+        }
+    }
+
+    /// The app's Help menu leaves the titles for the right end (System 7's balloon, Copland's Help).
+    var movesHelpRight: Bool { parts.contains(.balloon) || parts.contains(.help) }
+}
+
+/// A classic Mac menu bar over the Mac's: the apple, the front app's real titles, read and pressed
+/// through `RealMenuMirror` as Rhapsody's are (the Finder's while the desktop is in front, which
+/// the desktop is), and the profile's right end. It covers the whole bar, the Mac's status items
+/// too (Maik, 9 December 2026); the button at its right end puts it away until the pointer has
+/// left the menu bar, so the clock, Control Center and the rest are one click away. Without
+/// Accessibility, for an app without menus, on a full-screen Space and when a title would run
+/// under the right end, the bar steps aside for the Mac's.
+final class ClassicMenuBarController {
+    static let shared = ClassicMenuBarController()
     private var bar: NSPanel?
-    private let mirror = RealMenuMirror("copland")
+    private let mirror = RealMenuMirror("classicbar")
     private var observers: [NSObjectProtocol] = []
     private var inputObserver: NSObjectProtocol?
     /// The app whose menus the bar shows: the front app, or the Finder for the desktop.
@@ -23,12 +58,14 @@ final class CoplandMenuBarController {
     private var revealTimer: Timer?
     /// The localized names of the Help menu: the Finder's last title, and English.
     private(set) var helpTitles: Set<String> = ["Help"]
+    /// The menus last read, kept to split again when the profile changes.
+    private var lastMenus: [RealMenu] = []
 
-    var barView: CoplandMenuBarView? { bar?.contentView as? CoplandMenuBarView }
+    var barView: ClassicMenuBarView? { bar?.contentView as? ClassicMenuBarView }
 
     func update() {
         guard AppSettings.shared.dockEnabled, !AppSettings.shared.dockOnly, !AppSettings.shared.hideMenuBar,
-              PlatinumBar.isCopland else { hide(); return }
+              ClassicMenuBarProfile.active != nil else { hide(); return }
         show()
     }
 
@@ -50,7 +87,7 @@ final class CoplandMenuBarController {
             b.acceptsMouseMovedEvents = true
             b.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
             b.title = "Menu Bar"   // what VoiceOver calls it
-            b.contentView = CoplandMenuBarView(frame: .zero)
+            b.contentView = ClassicMenuBarView(frame: .zero)
             bar = b
             observers = [
                 NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
@@ -70,6 +107,8 @@ final class CoplandMenuBarController {
             }
         }
         layout()
+        // Another classic theme: the same menus, split and drawn for it.
+        if let pid = menuPID, !lastMenus.isEmpty { show(lastMenus, of: pid) }
         followFront()
     }
 
@@ -109,15 +148,17 @@ final class CoplandMenuBarController {
     }
 
     private func show(_ menus: [RealMenu], of pid: pid_t) {
+        guard !revealed else { return }
         menuPID = pid
-        let split = Self.split(menus, helpTitles: helpTitles)
+        lastMenus = menus
+        let split = ClassicMenuBarProfile.active?.movesHelpRight == true ? Self.split(menus, helpTitles: helpTitles) : (titles: menus, help: nil)
         barView?.appMenus = split.titles
         barView?.help = split.help
         setBar(barView?.overflows == false)
     }
 
-    /// The Help menu moves to the right end, as in Copland: it is the last title, under the
-    /// system's name for Help; the rest stay where the app puts them.
+    /// The Help menu moves to the right end: it is the last title, under the system's name for
+    /// Help; the rest stay where the app puts them.
     static func split(_ menus: [RealMenu], helpTitles: Set<String>) -> (titles: [RealMenu], help: RealMenu?) {
         guard let last = menus.last, helpTitles.contains(last.title) else { return (menus, nil) }
         return (Array(menus.dropLast()), last)
@@ -206,15 +247,11 @@ enum KeyboardInputSources {
     }
 }
 
-final class CoplandMenuBarView: NSView {
-    enum Own: Equatable { case apple, keyboard, help, app }
-    /// RetroMac's addition at the right end: shows the Mac's own bar.
-    private var revealRect: NSRect {
-        var end = bounds.width - 6
-        if let n = notch, end > n.lowerBound, end - 22 < n.upperBound { end = n.lowerBound - 6 }
-        return NSRect(x: end - 22, y: 0, width: 22, height: bounds.height - 2)
-    }
-    /// RetroMac's own menu that is open (the apple, the flag, Help, the application menu).
+final class ClassicMenuBarView: NSView {
+    /// What can sit at the right end.
+    enum Part: Equatable { case keyboard, help, balloon, app, appNamed }
+    /// RetroMac's own menus on the bar: the apple and the right end's.
+    enum Own: Equatable { case apple, part(Part) }
     private(set) var openOwn: Own? { didSet { needsDisplay = true } }
     var appMenus: [RealMenu] = [] { didSet { needsDisplay = true } }
     var help: RealMenu? { didSet { needsDisplay = true } }
@@ -223,6 +260,7 @@ final class CoplandMenuBarView: NSView {
     override var isFlipped: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
+    private var profile: ClassicMenuBarProfile { ClassicMenuBarProfile.active ?? .copland }
     private var font: NSFont { PlatinumMenuController.font }
     private func width(_ s: String) -> CGFloat { ceil(s.size(withAttributes: [.font: font]).width) }
     private static let appleWidth: CGFloat = 34
@@ -234,71 +272,125 @@ final class CoplandMenuBarView: NSView {
         return l.width...(screen.frame.width - r.width)
     }
 
-    /// The right group, measured off the guest at 640×480: the flag, 13 px, "Help", 15 px, the
-    /// app's 16 px icon, 15 px to the end. It ends before the notch when it would run under it.
-    var appRect: NSRect {
-        var end = revealRect.minX - 9
-        if let n = notch, end > n.lowerBound, end - groupWidth < n.upperBound { end = n.lowerBound - 8 }
-        return NSRect(x: end - 16 - 4, y: 0, width: 24, height: bounds.height - 2)
-    }
-    var helpRect: NSRect {
-        let w = width(helpTitle) + 12
-        return NSRect(x: appRect.minX - 9 - w, y: 0, width: w, height: bounds.height - 2)
-    }
-    var keyboardRect: NSRect { NSRect(x: helpRect.minX - 7 - 24, y: 0, width: 24, height: bounds.height - 2) }
-    private var groupWidth: CGFloat { 16 + 13 + width(helpTitle) + 15 + 16 }
-    private var appleRect: NSRect { NSRect(x: 0, y: 0, width: Self.appleWidth, height: bounds.height - 2) }
-
-    /// The titles that fit left of the right group.
-    private var shownMenus: [RealMenu] { appMenus.filter { $0.frame.maxX <= keyboardRect.minX - 4 } }
-    /// A title would run under the right group or past the bar (on a notched display the Mac puts
-    /// the last ones right of the notch): the bar steps aside, as a menu must stay reachable.
-    var overflows: Bool { shownMenus.count < appMenus.count }
-    private func titleRect(_ m: RealMenu) -> NSRect { NSRect(x: m.frame.minX, y: 0, width: m.frame.width, height: bounds.height - 2) }
-
     private var front: NSRunningApplication? {
-        guard let pid = CoplandMenuBarController.shared.menuPID else { return nil }
+        guard let pid = ClassicMenuBarController.shared.menuPID else { return nil }
         return NSRunningApplication(processIdentifier: pid)
     }
 
+    // MARK: - Layout
+
+    private var barH: CGFloat { bounds.height - (profile.platinum ? 2 : 1) }
+
+    /// RetroMac's addition at the right end: shows the Mac's own bar.
+    private var revealRect: NSRect {
+        var end = bounds.width - 6
+        if let n = notch, end > n.lowerBound, end - 22 < n.upperBound { end = n.lowerBound - 6 }
+        return NSRect(x: end - 22, y: 0, width: 22, height: barH)
+    }
+
+    /// The application menu's name, shortened past 180 pt (Mac OS 9 showed it whole; today's names run longer).
+    private var appName: String {
+        let full = front?.localizedName ?? ""
+        guard width(full) > 180 else { return full }
+        var name = full
+        while !name.isEmpty, width(name + "\u{2026}") > 180 { name.removeLast() }
+        return name + "\u{2026}"
+    }
+
+    private func partWidth(_ p: Part) -> CGFloat {
+        switch p {
+        case .keyboard, .app: return 24
+        case .balloon: return 28
+        case .help: return width(helpTitle) + 12
+        case .appNamed: return 8 + 16 + 6 + width(appName) + 10
+        }
+    }
+
+    /// The right end, right to left from the button, 8 pt apart (the guest's 7 to 9 px). It ends
+    /// before the notch when it would run under it.
+    var partRects: [(Part, NSRect)] {
+        let parts = profile.parts
+        let total = parts.map(partWidth).reduce(0, +) + CGFloat(max(0, parts.count - 1)) * 8
+        var end = revealRect.minX - 9
+        if let n = notch, end > n.lowerBound, end - total < n.upperBound { end = n.lowerBound - 8 }
+        var out: [(Part, NSRect)] = []
+        for p in parts.reversed() {
+            let w = partWidth(p)
+            out.insert((p, NSRect(x: end - w, y: 0, width: w, height: barH)), at: 0)
+            end -= w + 8
+        }
+        return out
+    }
+    private func rect(_ p: Part) -> NSRect? { partRects.first { $0.0 == p }?.1 }
+    private var rightStart: CGFloat { partRects.first?.1.minX ?? revealRect.minX - 4 }
+    private var appleRect: NSRect { NSRect(x: 0, y: 0, width: Self.appleWidth, height: barH) }
+
+    /// The titles that fit left of the right end.
+    private var shownMenus: [RealMenu] { appMenus.filter { $0.frame.maxX <= rightStart - 4 } }
+    /// A title would run under the right end (on a notched display the Mac puts the last ones right
+    /// of the notch): the bar steps aside, as a menu must stay reachable.
+    var overflows: Bool { shownMenus.count < appMenus.count }
+    private func titleRect(_ m: RealMenu) -> NSRect { NSRect(x: m.frame.minX, y: 0, width: m.frame.width, height: barH) }
+
+    // MARK: - Drawing
+
+    /// The selected title: inverted on the white bars, Platinum's blue on Mac OS 9 (black at 256 colours).
+    private var hilite: NSColor {
+        profile == .macOS9 && !Mac256.active ? NSColor(srgbRed: 0.2, green: 0.4, blue: 0.8, alpha: 1) : .black
+    }
+
     override func draw(_ dirtyRect: NSRect) {
-        // Measured off the guest: a white top line, flat #DDDDDD, a #999999 line over the black rule.
-        NSColor(white: 0xDD / 255.0, alpha: 1).setFill(); bounds.fill()
-        NSColor.white.setFill(); NSRect(x: 0, y: 0, width: bounds.width, height: 1).fill()
-        NSColor(white: 0x99 / 255.0, alpha: 1).setFill(); NSRect(x: 0, y: bounds.height - 2, width: bounds.width, height: 1).fill()
+        if profile.platinum {
+            // Measured off the D11E4 guest: a white top line, flat #DDDDDD, a #999999 line over the black rule.
+            NSColor(white: 0xDD / 255.0, alpha: 1).setFill(); bounds.fill()
+            NSColor.white.setFill(); NSRect(x: 0, y: 0, width: bounds.width, height: 1).fill()
+            NSColor(white: 0x99 / 255.0, alpha: 1).setFill(); NSRect(x: 0, y: bounds.height - 2, width: bounds.width, height: 1).fill()
+        } else {
+            // System 6 and 7: white, one black line along the bottom.
+            NSColor.white.setFill(); bounds.fill()
+        }
         NSColor.black.setFill(); NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1).fill()
-        let hilite = NSColor.black
+
         if realOpen == 0 || openOwn == .apple { hilite.setFill(); appleRect.fill() }
-        let apple = RainbowAppleController.shared.appleImage()
+        let apple = profile == .system6 ? RainbowAppleController.shared.monoApple() : RainbowAppleController.shared.appleImage()
         let ah: CGFloat = 16, aw = ah * apple.size.width / max(1, apple.size.height)
-        apple.draw(in: NSRect(x: 10, y: (bounds.height - 1 - ah) / 2, width: aw, height: ah), from: .zero,
-                   operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        let appleOpen = realOpen == 0 || openOwn == .apple
+        let appleImg = appleOpen && profile == .system6 ? apple.tinted(.white) : apple
+        appleImg.draw(in: NSRect(x: 10, y: ((barH - ah) / 2).rounded(), width: aw, height: ah), from: .zero,
+                      operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
         let textH = font.ascender - font.descender
-        func label(_ s: String, in r: NSRect, open: Bool, dimmed: Bool = false) {
-            if open { hilite.setFill(); r.fill() }
+        func label(_ s: String, in r: NSRect, open: Bool, dimmed: Bool = false, at x: CGFloat? = nil, fill: Bool = true) {
+            if open && fill { hilite.setFill(); r.fill() }
             let colour: NSColor = open ? .white : dimmed ? NSColor(white: 0x88 / 255.0, alpha: 1) : .black
-            s.draw(at: NSPoint(x: r.minX + ((r.width - width(s)) / 2).rounded(), y: ((bounds.height - 1 - textH) / 2).rounded()),
+            s.draw(at: NSPoint(x: x ?? r.minX + ((r.width - width(s)) / 2).rounded(), y: ((barH - textH) / 2).rounded()),
                    withAttributes: [.font: font, .foregroundColor: colour])
         }
         for m in shownMenus { label(m.title, in: titleRect(m), open: realOpen == m.slot) }
-        func picture(_ img: NSImage?, in r: NSRect, open: Bool) {
+        func picture(_ img: NSImage?, in r: NSRect, open: Bool, x: CGFloat? = nil) {
             if open { hilite.setFill(); r.fill() }
-            img?.draw(in: NSRect(x: r.midX - 8, y: ((bounds.height - 1 - 16) / 2).rounded(), width: 16, height: 16), from: .zero,
-                      operation: .sourceOver, fraction: 1, respectFlipped: true, hints: [.interpolation: NSImageInterpolation.high])
+            img?.draw(in: NSRect(x: x ?? r.midX - 8, y: ((barH - 16) / 2).rounded(), width: img.map { 16 * $0.size.width / max(1, $0.size.height) } ?? 16, height: 16),
+                      from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: [.interpolation: NSImageInterpolation.high])
         }
-        picture(KeyboardInputSources.current.flatMap(KeyboardInputSources.icon), in: keyboardRect, open: openOwn == .keyboard)
-        label(helpTitle, in: helpRect, open: openOwn == .help, dimmed: help == nil)
-        picture(ApplicationMenuController.classicIcon(for: front), in: appRect, open: openOwn == .app)
-        // A divider, then the Mac's own menu-bar symbol: RetroMac's addition, not Copland's.
-        NSColor(white: 0x99 / 255.0, alpha: 1).setFill()
-        NSRect(x: revealRect.minX - 4, y: 5, width: 1, height: bounds.height - 12).fill()
+        for (part, r) in partRects {
+            let open = openOwn == .part(part)
+            switch part {
+            case .keyboard: picture(KeyboardInputSources.current.flatMap(KeyboardInputSources.icon), in: r, open: open)
+            case .help: label(helpTitle, in: r, open: open, dimmed: help == nil)
+            case .balloon: picture(ApplicationMenuController.balloonImage(), in: r, open: open, x: r.midX - 9)
+            case .app: picture(ApplicationMenuController.classicIcon(for: front), in: r, open: open)
+            case .appNamed:
+                picture(ApplicationMenuController.classicIcon(for: front), in: r, open: open, x: r.minX + 8)
+                label(appName, in: r, open: open, at: r.minX + 8 + 16 + 6, fill: false)   // the picture filled the selection
+            }
+        }
+        // A divider, then the Mac's own menu-bar symbol: RetroMac's addition, not the era's.
+        NSColor(white: profile.platinum ? 0x99 / 255.0 : 0, alpha: 1).setFill()
+        NSRect(x: revealRect.minX - 4, y: 5, width: 1, height: barH - 10).fill()
         if let sym = NSImage(systemSymbolName: "menubar.arrow.up.rectangle", accessibilityDescription: nil)?
             .withSymbolConfiguration(.init(pointSize: 12, weight: .regular)) {
-            let tinted = NSImage(size: sym.size, flipped: false) { r in
-                sym.draw(in: r); NSColor(white: 0.2, alpha: 1).set(); r.fill(using: .sourceAtop); return true
-            }
+            let tinted = sym.tinted(NSColor(white: 0.2, alpha: 1))
             let r = revealRect
-            tinted.draw(in: NSRect(x: (r.midX - sym.size.width / 2).rounded(), y: ((bounds.height - 1 - sym.size.height) / 2).rounded(),
+            tinted.draw(in: NSRect(x: (r.midX - sym.size.width / 2).rounded(), y: ((barH - sym.size.height) / 2).rounded(),
                                    width: sym.size.width, height: sym.size.height),
                         from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
         }
@@ -310,9 +402,7 @@ final class CoplandMenuBarView: NSView {
     private func hit(_ p: NSPoint) -> Hit? {
         if revealRect.contains(p) { return .reveal }
         if appleRect.contains(p) { return .own(.apple) }
-        if keyboardRect.contains(p) { return .own(.keyboard) }
-        if helpRect.contains(p) { return .own(.help) }
-        if appRect.contains(p) { return .own(.app) }
+        if let part = partRects.first(where: { $0.1.contains(p) })?.0 { return .own(.part(part)) }
         return shownMenus.first { titleRect($0).contains(p) }.map { .real($0) }
     }
 
@@ -335,10 +425,10 @@ final class CoplandMenuBarView: NSView {
             open(o)
         case .real(let m)?:
             if PlatinumMenuController.shared.isOpen { PlatinumMenuController.shared.dismissAll() }
-            CoplandMenuBarController.shared.press(m)
+            ClassicMenuBarController.shared.press(m)
         case .reveal?:
             PlatinumMenuController.shared.dismissAll()
-            CoplandMenuBarController.shared.revealMac()
+            ClassicMenuBarController.shared.revealMac()
         case nil:
             PlatinumMenuController.shared.dismissAll()
         }
@@ -359,24 +449,25 @@ final class CoplandMenuBarView: NSView {
         guard openOwn != o, let window else { return }
         let menus = PlatinumMenuController.shared
         if menus.isOpen { menus.dismissAll() }
-        if o == .apple, NSEvent.modifierFlags.contains(.option) { CoplandMenuBarController.shared.pressApple(); return }
+        if o == .apple, NSEvent.modifierFlags.contains(.option) { ClassicMenuBarController.shared.pressApple(); return }
         let r: NSRect
         switch o {
         case .apple: r = appleRect
-        case .keyboard: r = keyboardRect
-        case .help: r = helpRect
-        case .app: r = appRect
+        case .part(let p): guard let pr = rect(p) else { return }; r = pr
         }
         let anchor = window.convertToScreen(convert(NSRect(x: r.minX, y: 0, width: r.width, height: bounds.height), to: nil))
+        menus.ignoreClickWindow = window
         switch o {
-        case .apple: AppleMenuController.shared.popUp(below: anchor, in: window)
-        case .keyboard:
-            menus.ignoreClickWindow = window
-            menus.show(keyboardItems(), below: anchor)
-        case .help:
-            menus.ignoreClickWindow = window
-            menus.show(helpItems(), below: anchor)
-        case .app:
+        case .apple:
+            if profile == .system6 { menus.show(AppleMenuController.shared.system6Items(), below: anchor) }
+            else { AppleMenuController.shared.popUp(below: anchor, in: window) }
+        case .part(.keyboard): menus.show(keyboardItems(), below: anchor)
+        case .part(.help): menus.show(helpItems(), below: anchor)
+        case .part(.balloon):
+            // System 7's Help menu: the balloon rows it always had, then the app's own help.
+            menus.show([.action("About Balloon Help\u{2026}", dimmed: true) {}, .action("Show Balloons", dimmed: true) {}, .separator()]
+                       + helpItems(), below: anchor)
+        case .part(.app), .part(.appNamed):
             ApplicationMenuController.shared.openClassic(below: anchor, window: window, front: front)
         }
         guard menus.isOpen else { return }
@@ -398,9 +489,7 @@ final class CoplandMenuBarView: NSView {
 
     /// The front app's real Help menu, row for row, each pressing the real row.
     private func helpItems() -> [PlatinumMenuItem] {
-        guard let element = help?.element else {
-            return [.label("No Help Available")]
-        }
+        guard let element = help?.element else { return [.label("No Help Available")] }
         var ch: CFTypeRef?
         AXUIElementSetMessagingTimeout(element, 0.25)
         guard AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &ch) == .success,
@@ -428,18 +517,32 @@ final class CoplandMenuBarView: NSView {
     override func isAccessibilityElement() -> Bool { true }
     override func accessibilityRole() -> NSAccessibility.Role? { .menuBar }
     override func accessibilityChildren() -> [Any]? {
+        func label(_ p: Part) -> String {
+            switch p {
+            case .keyboard: return "Keyboard menu"
+            case .help, .balloon: return "Help"
+            case .app, .appNamed: return "Application menu, \(front?.localizedName ?? "")"
+            }
+        }
         axParts = [AccessibleHotspot.make(in: self, label: "Apple menu", rect: appleRect, role: .menuBarItem) { [weak self] in self?.open(.apple) }]
             + shownMenus.map { m in
-                AccessibleHotspot.make(in: self, label: m.title, rect: titleRect(m), role: .menuBarItem) { CoplandMenuBarController.shared.press(m) }
+                AccessibleHotspot.make(in: self, label: m.title, rect: titleRect(m), role: .menuBarItem) { ClassicMenuBarController.shared.press(m) }
             }
-            + [AccessibleHotspot.make(in: self, label: "Keyboard menu", rect: keyboardRect, role: .menuBarItem) { [weak self] in self?.open(.keyboard) },
-               AccessibleHotspot.make(in: self, label: "Help", rect: helpRect, role: .menuBarItem) { [weak self] in self?.open(.help) },
-               AccessibleHotspot.make(in: self, label: "Application menu, \(front?.localizedName ?? "")", rect: appRect, role: .menuBarItem) { [weak self] in
-                   self?.open(.app)
-               },
-               AccessibleHotspot.make(in: self, label: "Show macOS menu bar", rect: revealRect, role: .menuBarItem) {
-                   CoplandMenuBarController.shared.revealMac()
-               }]
+            + partRects.map { part, r in
+                AccessibleHotspot.make(in: self, label: label(part), rect: r, role: .menuBarItem) { [weak self] in self?.open(.part(part)) }
+            }
+            + [AccessibleHotspot.make(in: self, label: "Show macOS menu bar", rect: revealRect, role: .menuBarItem) {
+                ClassicMenuBarController.shared.revealMac()
+            }]
         return axParts
+    }
+}
+
+private extension NSImage {
+    /// The picture in one colour, its shape kept.
+    func tinted(_ colour: NSColor) -> NSImage {
+        NSImage(size: size, flipped: false) { r in
+            self.draw(in: r); colour.set(); r.fill(using: .sourceAtop); return true
+        }
     }
 }

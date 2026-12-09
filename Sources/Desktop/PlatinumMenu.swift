@@ -250,7 +250,7 @@ final class PlatinumMenuView: NSView {
     private var padBottom: CGFloat { gem ? 1 : aqua ? 3 : 2 }
     /// System 7.1 (authentic), at 256 colours: a white menu in a black line with a 1 px
     /// shadow, the selected row inverted, dimmed rows in #888888; else Platinum.
-    private let mono = Mac256.active
+    private let mono = Mac256.active || ClassicMenuBarProfile.active == .system6   // System 6: black and white
     /// The rows' icons in the 256 colours, converted once per menu (the conversion walks every pixel).
     private var monoIcons: [Int: NSImage] = [:]
     private func monoIcon(_ row: Int, _ icon: NSImage) -> NSImage {

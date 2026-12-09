@@ -98,6 +98,22 @@ final class AppleMenuController {
         ]
     }
 
+    /// System 6's Apple menu: About the Finder, then the desk accessories a fresh System 6.0.8 had,
+    /// each in the modern app that does the job. No Control Panels folder or Applications, which
+    /// came with System 7.
+    func system6Items() -> [PlatinumMenuItem] {
+        [open("About the Finder\u{2026}", "x-apple.systempreferences:com.apple.SystemProfiler.AboutExtension"),
+         .separator(),
+         app("Alarm Clock", "/System/Applications/Clock.app"),
+         app("Calculator", "/System/Applications/Calculator.app"),
+         open("Chooser", "x-apple.systempreferences:com.apple.Print-Scan-Settings.extension"),
+         app("Control Panel", "/System/Applications/System Settings.app"),
+         app("Find File", "/System/Library/CoreServices/Spotlight.app"),
+         open("Key Caps", "x-apple.systempreferences:com.apple.Keyboard-Settings.extension"),
+         app("Note Pad", "/System/Applications/Notes.app"),
+         app("Scrapbook", "/System/Applications/Photos.app")]
+    }
+
     /// System 7.1's Apple menu: About This Macintosh, then the desk accessories and Control
     /// Panels, in the modern app that does each job, and — as every System 7 user put an alias
     /// of it into Apple Menu Items — the Applications folder, to start programs from. Sorted

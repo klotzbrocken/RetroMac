@@ -319,6 +319,14 @@ final class RainbowAppleController {
 
     // MARK: - Image
 
+    /// The 1-bit Mac's solid black apple, whatever the style setting says (System 6's bar).
+    func monoApple() -> NSImage {
+        if let c = imageCache["mono_apple"] { return c }
+        let img = drawnSolidApple(.black)
+        imageCache["mono_apple"] = img
+        return img
+    }
+
     func appleImage() -> NSImage {
         // Futurama: a solid teal-green apple, drawn (no bundled PNG needed).
         if AppSettings.shared.menuBarAppleStyle == 5 {
