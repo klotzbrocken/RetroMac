@@ -372,7 +372,7 @@ final class DockController {
         KDEDesktopController.shared.hide()
         GEMDesktopController.shared.hide()
         RhapsodyMenuBarController.shared.hide()
-        ClassicMenuBarController.shared.hide()
+        ClassicMenuBarController.shared.update()   // Mac OS X themes have a dock AND their menu bar
         WindowSwitcher.shared.update()   // a dock theme may have a switcher too (Snow Leopard)
         AeroSnap.shared.update()
         NextRunningAppsController.shared.hide()
