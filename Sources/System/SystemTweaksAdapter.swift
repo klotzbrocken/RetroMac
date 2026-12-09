@@ -47,7 +47,7 @@ enum SystemTweaksAdapter {
         "-g\tNSAutomaticWindowAnimationsEnabled", "-g\tNSConvolutionOverride1",
         "-g\tNSScrollAnimationEnabled",
         "-g\tNSSplitViewItemSidebarDefaultsToFloatingAppearance", "-g\tNSTableViewDefaultSizeMode",
-        "-g\tNSUseAnimatedFocusRing",
+        "-g\tNSUseAnimatedFocusRing", "-g\tSLSMenuBarUseBlurredAppearance",
         "com.apple.dock\tlaunchanim", "com.apple.dock\tmineffect",
         "com.apple.finder\tDisableAllAnimations", "com.apple.finder\tFXPreferredViewStyle",
         "com.apple.finder\tShowPathbar", "com.apple.finder\tShowStatusBar",
@@ -74,6 +74,7 @@ enum SystemTweaksAdapter {
         var target: [DockThemeConfig.SystemTweak] = []
         if AppSettings.shared.themeApplySystemTweaks, isBuiltIn { target = config.systemTweaks ?? [] }
         target = withSquareCorners(target)
+        if config.id?.hasPrefix("com.retromac.apple.") == true { target.append(menuBarBackground) }
         guard !target.isEmpty || d.bool(forKey: snapKey) else { return }   // nothing to write, nothing to undo
         queue.async { reconcile(to: target) }
     }
@@ -87,6 +88,20 @@ enum SystemTweaksAdapter {
 
     static func cornerTweaks(radius: CGFloat) -> [DockThemeConfig.SystemTweak] {
         [.init(domain: "-g", key: "NSConvolutionOverride1", type: "float", value: String(format: "%g", radius), refresh: "Finder")]
+    }
+
+    /// The Apple themes turn on macOS's "Show menu bar background": without it a white shimmer
+    /// shows around the bar drawn over the Mac's (Maik, 9 December 2026). Not behind the Classic
+    /// Finder switch, as the corners are not: the drawn bar needs it. Same snapshot and restore.
+    static let menuBarBackground = DockThemeConfig.SystemTweak(domain: "-g", key: "SLSMenuBarUseBlurredAppearance", type: "bool", value: "true")
+
+    /// WindowServer reads the key only when System Settings tells it to: tell it ourselves.
+    private static func showMenuBarBackgroundNow() {
+        guard let sky = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight", RTLD_NOW),
+              let conn = dlsym(sky, "SLSMainConnectionID"), let set = dlsym(sky, "SLSSetMenuBarUseBlurredAppearance") else { return }
+        let cid = unsafeBitCast(conn, to: (@convention(c) () -> Int32).self)()
+        let on = Self.holds(SystemBridge.shared.readDefault("-g", menuBarBackground.key), type: "bool", value: "true")
+        _ = unsafeBitCast(set, to: (@convention(c) (Int32, Bool) -> Int32).self)(cid, on)
     }
 
     private static func withSquareCorners(_ tweaks: [DockThemeConfig.SystemTweak]) -> [DockThemeConfig.SystemTweak] {
@@ -257,6 +272,7 @@ enum SystemTweaksAdapter {
         var stored = (d.array(forKey: origKey) as? [[String: String]]) ?? []
         let targetIDs = Set(target.map { id($0.domain, $0.key) })
         var kill = Set<String>()
+        var menuBarChanged = false
 
         // 1. Revert any tracked key that the new target no longer includes. CRITICAL: only stop
         //    tracking a key once the restore actually reached the user's original state. If a
@@ -281,6 +297,7 @@ enum SystemTweaksAdapter {
             }
             if !restored { remaining.append(e); continue }   // retry later — do NOT drop the original
             if isCorner(domain, key) { shared?.removeObject(forKey: cornerOwnerKey) }
+            if key == menuBarBackground.key { menuBarChanged = true; continue }   // no app to restart
             kill.formUnion(refreshTargets(domain: domain, refresh: e["refresh"], key: key))
         }
         stored = remaining
@@ -313,12 +330,14 @@ enum SystemTweaksAdapter {
         for t in target where !Self.holds(sb.readDefault(t.domain, t.key), type: t.type, value: t.value) {
             if isCorner(t.domain, t.key) { shared?.set(t.value, forKey: cornerOwnerKey); shared?.synchronize() }   // before the write: a crash in between still knows
             sb.runDefaults(["write", t.domain, t.key, flag(t.type), literal(t.type, t.value)])
+            if t.key == menuBarBackground.key { menuBarChanged = true; continue }
             kill.formUnion(refreshTargets(domain: t.domain, refresh: t.refresh, key: t.key))
         }
         persistSnapshot(stored)   // re-persist (keeps the empty-after-revert case in sync)
 
         // 4. One refresh per affected app + a color/appearance nudge for freshly-launched apps.
         for app in kill.sorted() { sb.killall(app) }
+        if menuBarChanged { showMenuBarBackgroundNow() }
         notifyChanged()
         print("[SystemTweaks] target=\(target.count) tracked=\(stored.count) refreshed=\(kill.sorted())")
     }

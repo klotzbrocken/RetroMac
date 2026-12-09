@@ -180,6 +180,7 @@ enum ThemeSystemChanges {
         "-g\tNSSplitViewItemSidebarDefaultsToFloatingAppearance": "Floating sidebars",
         "-g\tNSTableViewDefaultSizeMode": "Sidebar icon size",
         "-g\tNSUseAnimatedFocusRing": "Animated focus ring",
+        "-g\tSLSMenuBarUseBlurredAppearance": "Menu bar background",
         "com.apple.dock\tlaunchanim": "Bouncing app launch",
         "com.apple.dock\tmineffect": "Minimise effect",
         "com.apple.finder\tDisableAllAnimations": "Finder animations off",
