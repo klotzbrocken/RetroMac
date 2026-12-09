@@ -19,13 +19,4 @@ final class CoplandMenuBarTests: XCTestCase {
         XCTAssertEqual(split.titles.count, 2)
         XCTAssertNil(split.help)
     }
-
-    func testStatusItemsEdgeIsTheLeftmostItemInTheBar() {
-        let items = [CGRect(x: 1333, y: 0, width: 22, height: 24), CGRect(x: 961, y: 4, width: 49, height: 24),
-                     CGRect(x: 500, y: 900, width: 20, height: 20),    // not in the menu bar
-                     CGRect(x: 2000, y: 0, width: 20, height: 24),     // another display
-                     CGRect(x: 700, y: 0, width: 0, height: 24)]       // no size
-        XCTAssertEqual(CoplandMenuBarController.extrasLeftEdge(items, screenWidth: 1470), 961)
-        XCTAssertNil(CoplandMenuBarController.extrasLeftEdge([], screenWidth: 1470))
-    }
 }

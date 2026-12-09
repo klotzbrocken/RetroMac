@@ -5,10 +5,11 @@ import Carbon
 /// Copland D11E4's menu bar over the Mac's (the guest's 01_desktop: the rainbow apple, the front
 /// app's titles, and at the right the keyboard's flag, "Help" and the front app's small icon). The
 /// titles are the real ones, read and pressed through `RealMenuMirror` as Rhapsody's are; with the
-/// desktop in front they are the Finder's, which the desktop is. The bar stops short of the Mac's
-/// status items, so the clock, Control Center and the recording and microphone indicators stay
-/// the system's own. Without Accessibility, for an app without menus and on a full-screen Space
-/// the bar steps aside for the Mac's.
+/// desktop in front they are the Finder's, which the desktop is. It covers the whole bar, the
+/// Mac's status items too (Maik, 9 December 2026); the button at its right end puts it away until
+/// the pointer has left the menu bar, so the clock, Control Center and the rest are one click away.
+/// Without Accessibility, for an app without menus and on a full-screen Space the bar steps aside
+/// for the Mac's.
 final class CoplandMenuBarController {
     static let shared = CoplandMenuBarController()
     private var bar: NSPanel?
@@ -17,12 +18,9 @@ final class CoplandMenuBarController {
     private var inputObserver: NSObjectProtocol?
     /// The app whose menus the bar shows: the front app, or the Finder for the desktop.
     private(set) var menuPID: pid_t?
-    /// Left edge of the Mac's status items on the main display, in its coordinates (nil: unknown yet).
-    private var extrasEdge: CGFloat?
-    private var extrasPIDs: Set<pid_t> = []
-    private var lastFullScan = Date.distantPast
-    private var scanning = false
-    private let extrasQueue = DispatchQueue(label: "com.retromac.copland.extras", qos: .utility)
+    /// The Mac's bar is shown on request: the bar stays away until the pointer has left it.
+    private(set) var revealed = false
+    private var revealTimer: Timer?
     /// The localized names of the Help menu: the Finder's last title, and English.
     private(set) var helpTitles: Set<String> = ["Help"]
 
@@ -38,6 +36,7 @@ final class CoplandMenuBarController {
         observers.forEach(NotificationCenter.default.removeObserver); observers = []
         if let o = inputObserver { DistributedNotificationCenter.default().removeObserver(o); inputObserver = nil }
         mirror.stop()
+        revealTimer?.invalidate(); revealTimer = nil; revealed = false
         if bar?.isVisible == true, PlatinumMenuController.shared.isOpen { PlatinumMenuController.shared.dismissAll() }
         bar?.orderOut(nil); bar = nil
         menuPID = nil
@@ -55,7 +54,7 @@ final class CoplandMenuBarController {
             bar = b
             observers = [
                 NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
-                    self?.lastFullScan = .distantPast; self?.followFront()
+                    self?.layout(); self?.followFront()
                 },
             ]
             inputObserver = DistributedNotificationCenter.default().addObserver(
@@ -77,9 +76,7 @@ final class CoplandMenuBarController {
     private func layout() {
         guard let bar, let screen = NSScreen.screens.first else { return }
         let h = max(22, screen.frame.maxY - screen.visibleFrame.maxY)
-        // shortcut: with no status item found yet, the last 120 pt stay free, where the clock is.
-        let edge = min(extrasEdge ?? screen.frame.width - 120, screen.frame.width)
-        let frame = NSRect(x: screen.frame.minX, y: screen.frame.maxY - h, width: max(0, edge - 4), height: h)
+        let frame = NSRect(x: screen.frame.minX, y: screen.frame.maxY - h, width: screen.frame.width, height: h)
         if bar.frame != frame { bar.setFrame(frame, display: true) }
         barView?.needsDisplay = true
         if bar.isVisible, barView?.overflows == true { setBar(false) }
@@ -92,8 +89,7 @@ final class CoplandMenuBarController {
     /// The desktop shows the Finder's menus, any other app its own; RetroMac's other windows and a
     /// full-screen Space get the Mac's bar.
     func followFront() {
-        guard bar != nil else { return }
-        scanExtras()
+        guard bar != nil, !revealed else { return }
         let key = NSApp.keyWindow
         mirror.follow(ownDesktopKey: key == nil || key === bar) { [weak self] shown in
             guard let self else { return }
@@ -150,55 +146,34 @@ final class CoplandMenuBarController {
         mirror.press(pid: pid, slot: menu.slot, element: menu.element)
     }
 
-    // MARK: - Where the Mac's status items begin
+    // MARK: - The Mac's own bar
 
-    /// Asks the apps that have status items where they sit (`AXExtrasMenuBar`). All running apps
-    /// now and then (one may have added an item), those known to have items otherwise.
-    private func scanExtras() {
-        guard !scanning, AXIsProcessTrusted() else { return }
-        let full = Date().timeIntervalSince(lastFullScan) > 10 || extrasPIDs.isEmpty
-        let pids = full ? NSWorkspace.shared.runningApplications.map(\.processIdentifier) : Array(extrasPIDs)
-        let width = NSScreen.screens.first?.frame.width ?? 0
-        scanning = true
-        if full { lastFullScan = Date() }
-        extrasQueue.async { [weak self] in
-            var found: [pid_t: [CGRect]] = [:]
-            for pid in pids where pid != getpid() {
-                let rects = Self.extras(of: pid)
-                if !rects.isEmpty { found[pid] = rects }
-            }
-            let edge = Self.extrasLeftEdge(found.values.flatMap { $0 }, screenWidth: width)
-            DispatchQueue.main.async {
-                guard let self else { return }
-                self.scanning = false
-                if full { self.extrasPIDs = Set(found.keys) }
-                if let edge, edge != self.extrasEdge { self.extrasEdge = edge; self.layout() }
-            }
+    /// The bar's button: away until the pointer has left the menu bar for a moment and no menu
+    /// is open (the pointer may be in a status item's menu below the bar), then back.
+    func revealMac() {
+        guard let bar else { return }
+        revealed = true
+        setBar(false)
+        let barBottom = bar.frame.minY
+        var awaySince: Date?
+        revealTimer?.invalidate()
+        revealTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] timer in
+            guard let self else { timer.invalidate(); return }
+            if NSEvent.mouseLocation.y >= barBottom - 4 || Self.menuUp() { awaySince = nil; return }
+            let since = awaySince ?? Date()
+            awaySince = since
+            guard Date().timeIntervalSince(since) >= 1 else { return }
+            timer.invalidate(); self.revealTimer = nil
+            self.revealed = false
+            self.followFront()
         }
     }
 
-    private static func extras(of pid: pid_t) -> [CGRect] {
-        let app = AXUIElementCreateApplication(pid)
-        AXUIElementSetMessagingTimeout(app, 0.1)
-        var mb: CFTypeRef?, ch: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(app, kAXExtrasMenuBarAttribute as CFString, &mb) == .success, let mb,
-              CFGetTypeID(mb) == AXUIElementGetTypeID(),
-              AXUIElementCopyAttributeValue(mb as! AXUIElement, kAXChildrenAttribute as CFString, &ch) == .success,
-              let items = ch as? [AXUIElement] else { return [] }
-        return items.compactMap { item in
-            var p: CFTypeRef?, s: CFTypeRef?
-            var pos = CGPoint.zero, size = CGSize.zero
-            guard AXUIElementCopyAttributeValue(item, kAXPositionAttribute as CFString, &p) == .success, let p,
-                  AXUIElementCopyAttributeValue(item, kAXSizeAttribute as CFString, &s) == .success, let s else { return nil }
-            AXValueGetValue(p as! AXValue, .cgPoint, &pos); AXValueGetValue(s as! AXValue, .cgSize, &size)
-            return CGRect(origin: pos, size: size)
-        }
-    }
-
-    /// The leftmost status item in the main display's menu bar (Accessibility's top-left coordinates).
-    static func extrasLeftEdge(_ items: [CGRect], screenWidth: CGFloat) -> CGFloat? {
-        items.filter { $0.width > 0 && $0.minY >= -1 && $0.minY < 12 && $0.minX >= 0 && $0.minX < screenWidth }
-            .map(\.minX).min()
+    /// Whether any app has a menu open: a window at the pop-up menu level is on screen.
+    private static func menuUp() -> Bool {
+        let level = Int(CGWindowLevelForKey(.popUpMenuWindow))
+        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        return list.contains { $0[kCGWindowLayer as String] as? Int == level }
     }
 }
 
@@ -233,6 +208,12 @@ enum KeyboardInputSources {
 
 final class CoplandMenuBarView: NSView {
     enum Own: Equatable { case apple, keyboard, help, app }
+    /// RetroMac's addition at the right end: shows the Mac's own bar.
+    private var revealRect: NSRect {
+        var end = bounds.width - 6
+        if let n = notch, end > n.lowerBound, end - 22 < n.upperBound { end = n.lowerBound - 6 }
+        return NSRect(x: end - 22, y: 0, width: 22, height: bounds.height - 2)
+    }
     /// RetroMac's own menu that is open (the apple, the flag, Help, the application menu).
     private(set) var openOwn: Own? { didSet { needsDisplay = true } }
     var appMenus: [RealMenu] = [] { didSet { needsDisplay = true } }
@@ -256,7 +237,7 @@ final class CoplandMenuBarView: NSView {
     /// The right group, measured off the guest at 640×480: the flag, 13 px, "Help", 15 px, the
     /// app's 16 px icon, 15 px to the end. It ends before the notch when it would run under it.
     var appRect: NSRect {
-        var end = bounds.width - 15
+        var end = revealRect.minX - 9
         if let n = notch, end > n.lowerBound, end - groupWidth < n.upperBound { end = n.lowerBound - 8 }
         return NSRect(x: end - 16 - 4, y: 0, width: 24, height: bounds.height - 2)
     }
@@ -308,12 +289,26 @@ final class CoplandMenuBarView: NSView {
         picture(KeyboardInputSources.current.flatMap(KeyboardInputSources.icon), in: keyboardRect, open: openOwn == .keyboard)
         label(helpTitle, in: helpRect, open: openOwn == .help, dimmed: help == nil)
         picture(ApplicationMenuController.classicIcon(for: front), in: appRect, open: openOwn == .app)
+        // A divider, then the Mac's own menu-bar symbol: RetroMac's addition, not Copland's.
+        NSColor(white: 0x99 / 255.0, alpha: 1).setFill()
+        NSRect(x: revealRect.minX - 4, y: 5, width: 1, height: bounds.height - 12).fill()
+        if let sym = NSImage(systemSymbolName: "menubar.arrow.up.rectangle", accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 12, weight: .regular)) {
+            let tinted = NSImage(size: sym.size, flipped: false) { r in
+                sym.draw(in: r); NSColor(white: 0.2, alpha: 1).set(); r.fill(using: .sourceAtop); return true
+            }
+            let r = revealRect
+            tinted.draw(in: NSRect(x: (r.midX - sym.size.width / 2).rounded(), y: ((bounds.height - 1 - sym.size.height) / 2).rounded(),
+                                   width: sym.size.width, height: sym.size.height),
+                        from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        }
     }
 
     // MARK: - Clicks
 
-    private enum Hit { case own(Own), real(RealMenu) }
+    private enum Hit { case own(Own), real(RealMenu), reveal }
     private func hit(_ p: NSPoint) -> Hit? {
+        if revealRect.contains(p) { return .reveal }
         if appleRect.contains(p) { return .own(.apple) }
         if keyboardRect.contains(p) { return .own(.keyboard) }
         if helpRect.contains(p) { return .own(.help) }
@@ -341,6 +336,9 @@ final class CoplandMenuBarView: NSView {
         case .real(let m)?:
             if PlatinumMenuController.shared.isOpen { PlatinumMenuController.shared.dismissAll() }
             CoplandMenuBarController.shared.press(m)
+        case .reveal?:
+            PlatinumMenuController.shared.dismissAll()
+            CoplandMenuBarController.shared.revealMac()
         case nil:
             PlatinumMenuController.shared.dismissAll()
         }
@@ -438,6 +436,9 @@ final class CoplandMenuBarView: NSView {
                AccessibleHotspot.make(in: self, label: "Help", rect: helpRect, role: .menuBarItem) { [weak self] in self?.open(.help) },
                AccessibleHotspot.make(in: self, label: "Application menu, \(front?.localizedName ?? "")", rect: appRect, role: .menuBarItem) { [weak self] in
                    self?.open(.app)
+               },
+               AccessibleHotspot.make(in: self, label: "Show macOS menu bar", rect: revealRect, role: .menuBarItem) {
+                   CoplandMenuBarController.shared.revealMac()
                }]
         return axParts
     }
