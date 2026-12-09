@@ -98,10 +98,11 @@ enum SystemTweaksAdapter {
     /// WindowServer reads the key only when System Settings tells it to: tell it ourselves.
     private static func showMenuBarBackgroundNow() {
         guard let sky = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight", RTLD_NOW),
-              let conn = dlsym(sky, "SLSMainConnectionID"), let set = dlsym(sky, "SLSSetMenuBarUseBlurredAppearance") else { return }
-        let cid = unsafeBitCast(conn, to: (@convention(c) () -> Int32).self)()
+              let set = dlsym(sky, "SLSSetMenuBarUseBlurredAppearance") else { return }
         let on = Self.holds(SystemBridge.shared.readDefault("-g", menuBarBackground.key), type: "bool", value: "true")
-        _ = unsafeBitCast(set, to: (@convention(c) (Int32, Bool) -> Int32).self)(cid, on)
+        // One argument, no connection: a connection id passed first read as "on" (macOS 27.3).
+        // WindowServer then writes the key itself (false deletes it), as System Settings does.
+        _ = unsafeBitCast(set, to: (@convention(c) (Bool) -> Int32).self)(on)
     }
 
     private static func withSquareCorners(_ tweaks: [DockThemeConfig.SystemTweak]) -> [DockThemeConfig.SystemTweak] {
