@@ -20,7 +20,8 @@ Task {
             return (b.hasPrefix("com.retromac.app") && t != "RetroMac") || extra.contains(b) || t == "Wallpaper" || t == "Menubar"
         }
         let cfg = SCStreamConfiguration()
-        cfg.width = d.width * 2; cfg.height = d.height * 2; cfg.showsCursor = false
+        let scale = (CGDisplayCopyDisplayMode(d.displayID)?.pixelWidth ?? d.width * 2) / d.width   // 1 on a screen that is not Retina
+        cfg.width = d.width * scale; cfg.height = d.height * scale; cfg.showsCursor = false
         let img = try await SCScreenshotManager.captureImage(contentFilter: SCContentFilter(display: d, including: keep), configuration: cfg)
         try NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: out))
     } catch { print("capture failed: \(error)"); failed = true }

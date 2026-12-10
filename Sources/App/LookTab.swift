@@ -101,7 +101,7 @@ struct LookTab: View {
     private var wide: Bool { settings.settingsSidebarCollapsed }
     private var boxHeight: CGFloat { wide ? 288 : 169 }
     private var previewSize: CGSize {
-        let s = NSScreen.main?.frame.size ?? NSSize(width: 1470, height: 956), k = wide ? min(600 / s.width, (boxHeight - 4) / s.height) : min(420 / s.width, (boxHeight - 18) / s.height)
+        let s = NSScreen.main?.frame.size ?? NSSize(width: 1470, height: 956), k = wide ? min(560 / s.width, (boxHeight - 4) / s.height) : min(420 / s.width, (boxHeight - 18) / s.height)
         return CGSize(width: (s.width * k).rounded(), height: (s.height * k).rounded())
     }
 
@@ -121,9 +121,26 @@ struct LookTab: View {
                 .frame(width: previewSize.width, height: previewSize.height)
                 .clipShape(RoundedRectangle(cornerRadius: 3))
                 .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
+                .overlay(alignment: .bottomTrailing) { zoomButton.offset(x: 36) }
             }
         }
         .frame(maxWidth: .infinity).frame(height: boxHeight)
+    }
+
+    /// Folds the sidebar for the larger picture and back, like the button above the sidebar. Beside
+    /// the picture: on it, it would cover the taskbar's clock or the menu bar.
+    private var zoomButton: some View {
+        let name = L(wide ? "Smaller preview" : "Larger preview")
+        return Button { settings.settingsSidebarCollapsed.toggle() } label: {
+            Image(systemName: wide ? "minus.magnifyingglass" : "plus.magnifyingglass")
+                .font(.system(size: 14))
+                .foregroundColor(.rmTextSecondary)
+                .frame(width: 28, height: 28)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(name)
+        .accessibilityLabel(name)
     }
 
     private func scene(_ theme: ThemeBundle, menu: Bool = false, _ change: (inout LookTheme) -> Void = { _ in }) -> LookScene {

@@ -133,8 +133,10 @@ final class ThemeReadmeController: NSObject, WKScriptMessageHandler, WKNavigatio
             let top = win.frame.maxY
             var f = win.frame
             f.size.height = newH
-            f.origin.y = top - f.height   // keep the top edge anchored
+            // The top edge stays, unless the page would then run under the taskbar.
+            f.origin.y = max(top - f.height, screen.visibleFrame.minY + 36)
             win.setFrame(f, display: true, animate: false)
+            self.webView?.evaluateJavaScript("scrollTo(0, 0)")   // growing had left a long page at its end, without its title bar
         }
     }
 
