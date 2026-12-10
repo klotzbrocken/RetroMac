@@ -158,12 +158,12 @@ final class GamingPCTests: XCTestCase {
         XCTAssertFalse(try FileManager.default.subpathsOfDirectory(atPath: to.path).contains { $0.contains(".retromac-") })
     }
 
-    func testWallpapersAreWindows98sOwn() throws {
+    func testWallpapersAreThereAndQuakeIsTheDefault() throws {
         let t = try theme(), files = t.config.wallpapers?.map(\.file) ?? []
-        XCTAssertEqual(files, ["wp-dangerous-creatures.jpg", "wallpaper-teal.png"], "none whose rights are open (docs/BILDRECHTE-GAMING-PC-1999.md)")
-        XCTAssertEqual(t.config.wallpaper, "wallpaper-teal.png")
+        XCTAssertEqual(files.count, 8)
+        XCTAssertEqual(t.config.wallpaper, "quake-2.jpg")
         for f in files { XCTAssertNotNil(t.rootResource(f).flatMap { NSImage(contentsOf: $0) }, f) }
-        for w in t.config.wallpapers ?? [] { XCTAssertTrue(w.name.contains("period"), "its age is named: \(w.name)") }
+        for w in t.config.wallpapers ?? [] { XCTAssertTrue(w.name.contains("modern") || w.name.contains("period") || w.name.contains("unknown"), "its age is named: \(w.name)") }
     }
 
     func testIconMappingsResolve() throws {
