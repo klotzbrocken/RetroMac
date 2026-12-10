@@ -1,7 +1,7 @@
-@font-face{font-family:"W95FA";src:url("W95FA.woff") format("woff");}
+/* Smooth, as the taskbar writes it: W95FA without smoothing ran together on a 1x screen. */
 *{box-sizing:border-box;margin:0;padding:0;}
 html,body{height:100%;overflow:hidden;background:#c0c0c0;}
-body{color:#000;font:12px/13px "W95FA","MS Sans Serif",Tahoma,sans-serif;-webkit-font-smoothing:none;-webkit-user-select:none;user-select:none;cursor:default;}
+body{color:#000;font:11px/13px "Microsoft Sans Serif",Tahoma,sans-serif;-webkit-user-select:none;user-select:none;cursor:default;}
 /* A picture: nothing in it takes the pointer. */
 #view{height:100%;display:flex;flex-direction:column;pointer-events:none;white-space:nowrap;}
 svg{display:block;flex:none;shape-rendering:crispEdges;}

@@ -17,6 +17,7 @@ final class GamingPCTests: XCTestCase {
                                                                     "The Curse of Monkey Island", "X-Wing Alliance", "Command & Conquer: Tiberian Sun"])
         XCTAssertEqual(icons.filter { $0.gridX == 2 }.map(\.name), ["Tweak UI", "Norton Commander", "Norton Utilities 3.0", "GameSpy 3D",
                                                                     "Nero Burning ROM", "Winamp", "Netscape Communicator 4", "Regedit", "SiSoft Sandra"])
+        XCTAssertEqual(t.config.finder, "explorer", "My Computer and My Documents open 98's Explorer")
         XCTAssertEqual(icons.filter { $0.type == "sandra" }.map(\.name), ["SiSoft Sandra"])
         for e in icons {
             XCTAssertNotNil(t.iconResource(e.icon), e.icon)

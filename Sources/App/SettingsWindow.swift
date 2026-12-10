@@ -1118,8 +1118,27 @@ final class SettingsWindowController {
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         self.window = window
+        alignWindowButtons()
+        // macOS puts them back on its own line whenever it lays out the title bar.
+        for button in Self.windowButtons.compactMap(window.standardWindowButton) {
+            button.postsFrameChangedNotifications = true
+            NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification, object: button, queue: nil) { [weak self] _ in
+                self?.alignWindowButtons()
+            }
+        }
     }
 
+    private static let windowButtons: [NSWindow.ButtonType] = [.closeButton, .miniaturizeButton, .zoomButton]
+
+    /// The window buttons on the line of the page's title (the middle of DetailTitleBar's 46 points).
+    private func alignWindowButtons() {
+        guard let window else { return }
+        for button in Self.windowButtons.compactMap(window.standardWindowButton) {
+            guard let bar = button.superview else { continue }
+            let y = bar.convert(NSPoint(x: 0, y: window.frame.height - 23), from: nil).y - button.frame.height / 2
+            if abs(button.frame.minY - y) > 0.5 { button.setFrameOrigin(NSPoint(x: button.frame.minX, y: y)) }
+        }
+    }
 }
 
 private final class SettingsWindowDelegate: NSObject, NSWindowDelegate {

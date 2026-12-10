@@ -13,7 +13,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   - **Themes** can be switched on the page. Each keeps its changes until you apply or discard them.
 - **Settings' sidebar folds** to its symbols with the button beside RetroMac's name. "Make the look complete" then shows its small desktop larger.
 - **New theme: Gaming PC 1999.** A Windows 98 SE as it stood under many desks in December 1999, next to the Windows 98 theme and with settings of its own.
-  - **Desktop:** the system's icons, nine games and nine tools in columns on the left, over the Quake II wallpaper. They can be reached with the arrow keys. My Computer, My Documents and Network Neighborhood open your Mac's.
+  - **Desktop:** the system's icons, nine games and nine tools in columns on the left, over the Quake II wallpaper. They can be reached with the arrow keys. My Computer and My Documents open your Mac's files in the Windows 98 Explorer, Network Neighborhood opens the Mac's network.
   - **The games start on your Mac** once they are set up; until then a double-click opens the setup, which asks for the files of your own copy and installs the engine with them: vkQuake, Yamagi Quake II, Xash3D FWGS for Half-Life, DevilutionX for Diablo, ScummVM for The Curse of Monkey Island, OpenXWA for X-Wing Alliance (Apple silicon) and OpenTS for Tiberian Sun. Quake and Diablo also install their shareware, Quake II its demo. StarCraft is Blizzard's own Mac version, through Battle.net. Age of Empires has no Mac version yet and opens nothing.
   - **Norton Commander, Netscape and Winamp** open Nimble Commander, Reframe in Netscape's look and Re:Amp, or offer them when they are missing.
   - **Norton Utilities, Regedit, GameSpy 3D and Nero** open a window each with a fixed view of that PC. Tweak UI, the 3dfx and DirectX tools and the Recycle Bin are there to look at.
@@ -45,6 +45,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 - **The shader rests while the picture stands still.** It was drawn 30 to 120 times a second even with nothing moving on screen. Now a still picture is drawn once a second, and a change still shows at once. This helps the full-screen effects that do not move by themselves, zfast CRT, CRT Era and TFT Era among them, the same effects on the Live Wallpaper, and the LCD and Scanlines Lite overlays. Effects with flicker, grain or tape noise, the beam simulator and a fading afterglow run on as before.
 
 ### Fixed
+- **Notepad in the Windows 95 to 2000 themes:** its title and About box no longer run together on a screen without Retina resolution.
 - **The shader comes back when macOS interrupts the screen recording.** Where it used to freeze on one display or switch off, RetroMac now tries up to four times within eight seconds and shows the plain desktop meanwhile. Stopping the recording from macOS's own menu still turns the effect off.
 - **No white shimmer around the menu bar in the Apple themes.** They turn on macOS's "Show menu bar background" and put it back as it was when you leave them or quit.
 - **The NeXTSTEP TV player miniaturizes.** Its miniaturize box started a window drag; it now puts the player away as a miniwindow tile, the stream playing on, and a double-click on the tile brings the same player back.
