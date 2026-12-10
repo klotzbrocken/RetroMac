@@ -30,7 +30,7 @@ theme, around sleep.
 
 **Themes** — the selected theme and the retro dock. Behaviour (RetroMac in the Dock, activate
 on launch, boot screens), Dock (on/off, position, per-theme dock styles, indicators, clock),
-the theme's own extras (Plus! schemes, tray messenger, Re:Amp, Pac-Man, Doom Slayer), System
+the theme's own extras (Plus! schemes, tray messenger, Ferramp, Pac-Man, Doom Slayer), System
 integration (everything the theme changes outside RetroMac's windows and undoes afterwards),
 Apps in the dock, and under Advanced the dock's transparency, icon scale, target display and
 the theme files. The second sub-page is the Screensaver.

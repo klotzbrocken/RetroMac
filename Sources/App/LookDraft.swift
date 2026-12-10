@@ -374,10 +374,10 @@ struct LiveLookStore: LookStore {
         }
         if fields.contains("pins") {
             for id in draft.pins.subtracting(base.pins) {
-                id == ReAmpHelper.bundleID ? ReAmpHelper.setPinned(true) : AppManager.shared.addApp(bundleID: id)
+                id == Ferramp.bundleID ? Ferramp.setPinned(true) : AppManager.shared.addApp(bundleID: id)
             }
             for id in base.pins.subtracting(draft.pins) {
-                id == ReAmpHelper.bundleID ? ReAmpHelper.setPinned(false) : AppManager.shared.removeApp(bundleID: id)
+                id == Ferramp.bundleID ? Ferramp.setPinned(false) : AppManager.shared.removeApp(bundleID: id)
             }
         }
     }

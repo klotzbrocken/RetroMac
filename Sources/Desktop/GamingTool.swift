@@ -1,9 +1,10 @@
 import WebKit
 
-/// The Gaming PC 1999's four tools for show: a Windows 98 window each, with one view of the simulated
-/// PC in it (Widgets/GamingTools), drawn, or for GameSpy cut from the picture in its own help file. Only the window works; the page has nothing to press and reads nothing.
+/// The Gaming PC 1999's five tools: a Windows 98 window each, with a page of Widgets/GamingTools in it.
+/// Four can be used, on the simulated PC alone: they read and change nothing of the Mac's and keep
+/// what is typed into them in the page's own storage. Tweak UI is for show.
 enum GamingTool: String, CaseIterable {
-    case nortonUtilities = "norton-utilities", regedit, gamespy, nero
+    case nortonUtilities = "norton-utilities", regedit, gamespy, nero, tweakUI = "tweakui"
 
     var title: String {
         switch self {
@@ -11,6 +12,7 @@ enum GamingTool: String, CaseIterable {
         case .regedit: return "Registry Editor"
         case .gamespy: return "GameSpy 3D - Zob The Slayer"
         case .nero: return "Nero - Burning Rom"
+        case .tweakUI: return "Tweak UI"
         }
     }
     var icon: String { "\(rawValue).png" }
@@ -20,13 +22,20 @@ enum GamingTool: String, CaseIterable {
         case .regedit: return NSSize(width: 600, height: 400)
         case .gamespy: return NSSize(width: 766, height: 479)   // the original's 758 × 447 inside the frame
         case .nero: return NSSize(width: 600, height: 420)
+        case .tweakUI: return NSSize(width: 372, height: 468)
         }
     }
 
-    /// The Integrator wore a silver frame of its own instead of a Windows title bar.
+    /// The Integrator wore a silver frame of its own instead of a Windows title bar; Tweak UI is a
+    /// dialog, which has ? and × in its title bar and cannot be resized.
     private var ownFrame: WebAppController.OwnFrame? {
-        self != .nortonUtilities ? nil : .init(bar: NSRect(x: 0, y: 0, width: 600, height: 34),
-                                               minimize: NSRect(x: 542, y: 9, width: 21, height: 18), close: NSRect(x: 564, y: 9, width: 21, height: 18))
+        switch self {
+        case .nortonUtilities: return .init(bar: NSRect(x: 0, y: 0, width: 600, height: 34),
+                                            minimize: NSRect(x: 542, y: 9, width: 21, height: 18), close: NSRect(x: 564, y: 9, width: 21, height: 18))
+        case .tweakUI: return .init(bar: NSRect(x: 0, y: 0, width: 372, height: 21), close: NSRect(x: 351, y: 5, width: 16, height: 14),
+                                    idle: NSRect(x: 333, y: 5, width: 16, height: 14))
+        default: return nil
+        }
     }
 
     private static let tasks = Dictionary(uniqueKeysWithValues: allCases.map { ($0, PanelTask()) })
@@ -40,7 +49,7 @@ enum GamingTool: String, CaseIterable {
                               messageHandler: ("tool", keys), taskbar: taskbar, ownFrame: ownFrame)
     }
 
-    /// The keys that close or minimise the window.
+    /// The keys that close or minimise the window, and one tool opening another.
     private final class Keys: NSObject, WKScriptMessageHandler {
         let tool: GamingTool
         init(tool: GamingTool) { self.tool = tool }
@@ -48,6 +57,7 @@ enum GamingTool: String, CaseIterable {
             switch message.body as? String {
             case "close": if let page = tool.page { WebAppController.close(url: page) }
             case "minimize": tool.taskbar.minimize()
+            case let other?: GamingTool(rawValue: other)?.show()
             default: break
             }
         }

@@ -236,9 +236,6 @@
 "RetroMac could not be moved" = "RetroMacを移動できませんでした";
 "Drag it from the disk image into Applications yourself. (%@)" = "ディスクイメージから「アプリケーション」フォルダへご自分でドラッグしてください。（%@）";
 
-/* Sources/App/ReAmpHelper.swift */
-"Re:Amp not found" = "Re:Ampが見つかりません";
-"Re:Amp is a free Winamp-style music player for macOS.\n\nWould you like to download it?" = "Re:Ampは、macOS用の無料のWinamp風ミュージックプレーヤーです。\n\nダウンロードしますか？";
 "Download" = "ダウンロード";
 
 /* Sources/App/LicenseManager.swift */
@@ -1311,7 +1308,7 @@
 "A Windows 98 Plus! desktop theme: colours, wallpaper, icons and cursors." = "Windows 98 Plus!のデスクトップテーマ：色、壁紙、アイコン、カーソル。";
 "Messenger in the tray" = "トレイのメッセンジャー";
 "ICQ arrived in 1996 and MSN Messenger in 1999." = "ICQは1996年、MSN Messengerは1999年に登場しました。";
-"Re:Amp in the taskbar" = "タスクバーにRe:Amp";
+"Ferramp in the taskbar" = "タスクバーにFerramp";
 "The Winamp-style player for macOS, with a shortcut in the taskbar and the Start menu." = "macOS用のWinamp風プレーヤー。タスクバーとスタートメニューにショートカットを置きます。";
 "Animate Pac-Man border" = "Pac-Manの枠をアニメーション";
 "Pac-Man runs once around the dock eating the dots." = "Pac-Manがドットを食べながらDockを一周します。";
@@ -1945,9 +1942,9 @@
 "That is the shareware of Quake: pak1.pak of the full version is missing." = "これはQuakeのシェアウェアです。製品版のpak1.pakがありません。";
 "That is the shareware or demo of %@, not the full version." = "これは%@のシェアウェアまたは体験版で、製品版ではありません。";
 "%@ is not installed" = "%@はインストールされていません";
-"%@ comes from its own website." = "%@は公式サイトから入手します。";
-"Comes from its own website." = "公式サイトから入手します。";
-"The player in the Winamp style: skins, playlist, equalizer. The Winamp on the Gaming PC 1999 opens it." = "Winampスタイルのプレーヤー。スキン、プレイリスト、イコライザーを備えています。Gaming PC 1999のWinampはこのアプリを開きます。";
+"Winamp 2 rebuilt from scratch: main window, equalizer and playlist editor docked together, internet radio and every classic .wsz skin. The Winamp on the Gaming PC 1999 opens it." = "ゼロから作り直されたWinamp 2。メインウインドウ、イコライザー、プレイリストエディタが連結し、インターネットラジオとクラシックな.wszスキンに対応します。Gaming PC 1999のWinampはこのアプリを開きます。";
+"The two blue panels of the DOS commanders in a Terminal window: function-key bar, command line, viewer, editor, and archives that open like folders." = "DOS時代のコマンダーの青い2画面をターミナルのウインドウで。ファンクションキーのバー、コマンドライン、ビューア、エディタ、フォルダのように開けるアーカイブ。";
+"Runs in Terminal. For its Alt keys turn on “Use Option as Meta key” in Terminal’s settings." = "ターミナルで動作します。Altキーを使うには、ターミナルの設定で「OptionキーをMetaキーとして使用」をオンにします。";
 "A two-panel file manager for the Mac, run from the keyboard as the Norton Commander was: function keys, quick search, viewer, archives. The Norton Commander on the Gaming PC 1999 opens it." = "Mac用の2画面ファイルマネージャ。Norton Commanderのようにキーボードで操作します。ファンクションキー、クイック検索、ビューア、アーカイブに対応。Gaming PC 1999のNorton Commanderはこのアプリを開きます。";
 "Free and open source, also in the Mac App Store. No longer actively maintained." = "無料のオープンソースで、Mac App Storeにもあります。現在は活発には開発されていません。";
 
@@ -2017,7 +2014,6 @@
 "Remove from taskbar" = "タスクバーから外す";
 "Keep in Dock" = "Dockに追加";
 "Shows in the preview first and takes effect with Apply." = "まずプレビューに表示され、「適用」で反映されます。";
-"Download page" = "ダウンロードページ";
 "Try again" = "再試行";
 "Choose another folder…" = "別のフォルダを選択…";
 "Add full version…" = "製品版を追加…";

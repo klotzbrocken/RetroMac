@@ -1,46 +1,28 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Nero - Burning Rom</title><link rel="stylesheet" href="tools.css">
 <style>
-  /* After the dialog in Ahead's manual on the Nero 4 CD, page 62, in English. */
-  #dialog{width:566px;padding:3px;}
-  #dialog header{background:linear-gradient(90deg,#000080,#1084d0);color:#fff;height:18px;padding:3px 4px;font-weight:bold;}
-  #types{width:112px;display:flex;}
-  .type{height:56px;display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:5px;}
-  .type b{font-weight:normal;padding:0 2px;}
-  #sheet{display:flex;flex-direction:column;}
-  #tabs{display:flex;height:20px;align-items:flex-end;padding-left:2px;}
-  #tabs div{height:18px;padding:3px 5px 0;border-radius:2px 2px 0 0;box-shadow:inset 1px 1px #fff,inset -1px 0 #000,inset -2px 0 #808080;}
-  #tabs .on{height:21px;margin:0 -2px -2px;padding:4px 7px 0;background:#c0c0c0;z-index:1;}
-  #page{flex:1;box-shadow:inset 1px 1px #fff,inset -1px -1px #000,inset -2px -2px #808080;padding:12px 10px;}
-  fieldset{border:1px solid #808080;box-shadow:1px 1px #fff,inset 1px 1px #fff;padding:6px 10px 8px;margin-bottom:12px;}
-  legend{padding:0 3px;}
-  p{height:20px;padding:3px 0 0 18px;position:relative;}
-  p::before{content:"";position:absolute;left:0;top:3px;width:12px;height:12px;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;}
-  p.r::before{border-radius:50%;}
-  p.r.on::after{content:"";position:absolute;left:4px;top:7px;width:4px;height:4px;border-radius:50%;background:#000;}
-  .off{color:#808080;text-shadow:1px 1px #fff;}
-  .off p::before{background:#c0c0c0;}
+  /* Begins with the dialog in Ahead's manual on the Nero 4 CD, page 62, in English. */
+  #work{background:#808080;margin:0 1px;position:relative;}
+  #new{width:566px;padding:3px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);}
+  #types{width:112px;flex:none;}
+  #types .li{height:56px;flex-direction:column;justify-content:center;gap:3px;padding:0;}
+  #types .li[aria-selected=true]{background:none;color:inherit;outline:none;}
+  #types .li>b{font-weight:normal;padding:0 2px;}
+  #types .li[aria-selected=true]>b{background:#000080;color:#fff;}
   #buttons{display:flex;flex-direction:column;gap:6px;}
-  .sb{width:16px;height:16px;flex:none;}
+  #new .page{gap:12px;}
+  .child{flex:1;min-width:0;padding:3px;margin:2px;display:flex;flex-direction:column;}
+  .child .li>:nth-child(2){flex:1;}
+  .num{width:64px;text-align:right;}
+  .bar{height:28px;flex:none;display:flex;gap:2px;padding:2px;}
+  #room{height:17px;margin:2px;flex:none;position:relative;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff;}
+  #room div{position:absolute;left:1px;top:1px;bottom:1px;background:#0000ff;}
+  #room span{position:absolute;top:2px;padding-left:2px;border-left:1px solid #808080;mix-blend-mode:difference;color:#fff;}
+  #room .end{border-color:#0ff;}
+  .drop{outline:1px dotted #000;outline-offset:-3px;}
 </style></head>
-<body><div id="view" role="img" aria-label="Nero Burning ROM 4, New Compilation: the kinds of CD on the left with CD-ROM (ISO) chosen, the Multisession page with No Multisession, and the buttons New, Cancel and Open. A view of the simulated PC of December 1999; nothing in it can be used.">
-<div class="menu"><span><u>F</u>ile</span><span><u>E</u>dit</span><span><u>V</u>iew</span><span><u>R</u>ecorder</span><span><u>H</u>elp</span></div>
-<div class="sunken grow" style="background:#808080;display:flex;align-items:center;justify-content:center;margin:0 1px">
-  <div class="raised" id="dialog">
-    <header>New Compilation</header>
-    <div class="row" style="padding:8px;gap:8px;height:303px">
-      <div class="sunken" id="types"><div class="grow"><div class="type"><svg width="32" height="32"><circle cx="16" cy="16" r="14.5" fill="#dfdfdf" stroke="#000"/><path d="M16 16L6 5a15 15 0 0 1 8-3.500z" fill="#ff0"/><path d="M16 16l10 11a15 15 0 0 1-8 3.500z" fill="#0ff"/><path d="M16 16L29 9a15 15 0 0 1 1.500 6z" fill="#fff"/><circle cx="16" cy="16" r="5" fill="#c0c0c0" stroke="#808080"/><circle cx="16" cy="16" r="2" fill="#fff" stroke="#000"/></svg><b class=sel>CD-ROM (ISO)</b></div><div class="type"><svg width="32" height="32"><circle cx="16" cy="16" r="14.5" fill="#dfdfdf" stroke="#000"/><path d="M16 16L6 5a15 15 0 0 1 8-3.500z" fill="#f0f"/><path d="M16 16l10 11a15 15 0 0 1-8 3.500z" fill="#ff0"/><path d="M16 16L29 9a15 15 0 0 1 1.500 6z" fill="#fff"/><circle cx="16" cy="16" r="5" fill="#c0c0c0" stroke="#808080"/><circle cx="16" cy="16" r="2" fill="#fff" stroke="#000"/></svg><b>Audio-CD</b></div><div class="type"><svg width="32" height="32"><circle cx="16" cy="16" r="14.5" fill="#dfdfdf" stroke="#000"/><path d="M16 16L6 5a15 15 0 0 1 8-3.500z" fill="#0f0"/><path d="M16 16l10 11a15 15 0 0 1-8 3.500z" fill="#f0f"/><path d="M16 16L29 9a15 15 0 0 1 1.500 6z" fill="#fff"/><circle cx="16" cy="16" r="5" fill="#c0c0c0" stroke="#808080"/><circle cx="16" cy="16" r="2" fill="#fff" stroke="#000"/></svg><b>Mixed Mode CD</b></div><div class="type"><svg width="32" height="32"><circle cx="16" cy="16" r="14.5" fill="#dfdfdf" stroke="#000"/><path d="M16 16L6 5a15 15 0 0 1 8-3.500z" fill="#0ff"/><path d="M16 16l10 11a15 15 0 0 1-8 3.500z" fill="#00f"/><path d="M16 16L29 9a15 15 0 0 1 1.500 6z" fill="#fff"/><circle cx="16" cy="16" r="5" fill="#c0c0c0" stroke="#808080"/><circle cx="16" cy="16" r="2" fill="#fff" stroke="#000"/></svg><b>CD-Copy</b></div><div class="type"><svg width="32" height="32"><circle cx="16" cy="16" r="14.5" fill="#dfdfdf" stroke="#000"/><path d="M16 16L6 5a15 15 0 0 1 8-3.500z" fill="#f80"/><path d="M16 16l10 11a15 15 0 0 1-8 3.500z" fill="#0f0"/><path d="M16 16L29 9a15 15 0 0 1 1.500 6z" fill="#fff"/><circle cx="16" cy="16" r="5" fill="#c0c0c0" stroke="#808080"/><circle cx="16" cy="16" r="2" fill="#fff" stroke="#000"/></svg><b>CD EXTRA</b></div></div>
-        <div style="width:16px;background:#dfdfdf;display:flex;flex-direction:column"><div class="raised sb"><svg width="16" height="16"><path d="M8 5l4 4H4z"/></svg></div><div class="raised" style="height:170px"></div><div class="grow"></div><div class="raised sb"><svg width="16" height="16"><path d="M8 11l4-4H4z"/></svg></div></div></div>
-      <div class="grow" id="sheet">
-        <div id="tabs"><div>Info</div><div class="on">Multisession</div><div>File options</div><div>Vol. Descriptor</div><div>Dates</div><div>Burn</div></div>
-        <div id="page">
-          <fieldset><legend>Multisession</legend><p class="r">Start Multisession disc</p><p class="r">Continue Multisession disc</p><p class="r on">No Multisession</p></fieldset>
-          <fieldset class="off"><legend>Options for continuing</legend><p>Replace files in compilation</p><p>Add new files to compilation</p><p>Remove deleted files from compilation</p></fieldset>
-        </div>
-      </div>
-      <div id="buttons"><div class="btn raised" style="outline:1px solid #000"><u>N</u>ew</div><div class="btn raised">Cancel</div><div class="btn raised" style="margin-top:34px"><u>O</u>pen...</div></div>
-    </div>
-  </div>
-</div>
-<div class="status"><div class="grow">For Help, press F1</div><div style="width:150px;margin-right:1px">D: ATAPI CD-RW</div></div>
-</div><script src="tools.js"></script></body></html>
+<body><div id="view" role="application" aria-label="Nero Burning ROM 4 on the simulated PC of December 1999. Compilations can be put together and burnt; no file of your Mac's is read and no disc is written.">
+<div class="menu" id="menu"></div>
+<div class="sunken grow row" id="work"></div>
+<div class="status"><div class="grow" id="status" aria-live="polite">For Help, press F1</div><div style="width:150px;margin-right:1px">D: ATAPI CD-RW</div></div>
+</div><script src="tools.js"></script><script src="nero.js"></script></body></html>

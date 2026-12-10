@@ -16,8 +16,9 @@ enum AppCatalog {
         case direct(URL)
         /// Only the store hands it out.
         case appStore(URL)
-        /// Only its own page hands it out.
-        case website
+        /// Like `github`, but a program for Terminal without an app around it: it must be signed and
+        /// notarized under `bundleID`, and lives in a folder of RetroMac's.
+        case terminal(repo: String, asset: (String) -> Bool)
         /// A bare program, not an app, with data the user brings: Johnny Castaway's, see there.
         case castaway
     }
@@ -105,13 +106,13 @@ enum AppCatalog {
             page: repoPage("ucodia/desktop-games-nostalgia"),
             screenshot: URL(string: "https://raw.githubusercontent.com/ucodia/desktop-games-nostalgia/main/docs/demo.gif")!,
             caveat: "Plays on a picture of your real screen, which needs Screen Recording; without it, on your wallpaper."),
-        App(id: "reamp", name: "Re:Amp", author: "re-amp.ru",
-            blurb: "The player in the Winamp style: skins, playlist, equalizer. The Winamp on the Gaming PC 1999 opens it.",
-            bundleID: ReAmpHelper.bundleID, appName: "Reamp",
-            source: .website,
-            page: ReAmpHelper.downloadURL,
-            screenshot: URL(string: "https://re-amp.ru/user/pages/01.home/03._callout/Reamp-interface.png")!,
-            caveat: "Comes from its own website."),
+        App(id: "ferramp", name: "Ferramp", author: "Jonas Millard",
+            blurb: "Winamp 2 rebuilt from scratch: main window, equalizer and playlist editor docked together, internet radio and every classic .wsz skin. The Winamp on the Gaming PC 1999 opens it.",
+            bundleID: Ferramp.bundleID, appName: "Ferramp",
+            source: .github(repo: "404-persona/ferramp", asset: { $0.hasSuffix("macos-universal.dmg") }),
+            page: repoPage("404-persona/ferramp"),
+            screenshot: URL(string: "https://raw.githubusercontent.com/404-persona/ferramp/main/docs/screenshot.png")!,
+            caveat: "Not signed with a Developer ID; RetroMac asks before installing it.", unsigned: true),
         App(id: "mojavepaint", name: "Mojave Paint", author: "Skull Rock Software",
             blurb: "An image editor with modern GPU internals and the clean look of the best 1990s paint programs: layers, masks, blend modes.",
             bundleID: "com.skullrocksoftware.mojavepaint", appName: "Mojave Paint",
@@ -147,6 +148,13 @@ enum AppCatalog {
             page: repoPage("konzertblock/retron-commander"),
             screenshot: URL(string: "https://raw.githubusercontent.com/konzertblock/retron-commander/main/Screenshots/RetronCommander-norton-commander.png")!,
             caveat: "Not signed with a Developer ID; RetroMac asks before installing it.", unsigned: true),
+        App(id: "twinc", name: "twinc", author: "Walter van der Heiden",
+            blurb: "The two blue panels of the DOS commanders in a Terminal window: function-key bar, command line, viewer, editor, and archives that open like folders.",
+            bundleID: "org.vanderheiden.twinc", appName: "twinc",
+            source: .terminal(repo: "wvdheiden/twinc", asset: { $0.hasPrefix("twinc") && $0.hasSuffix("macos.zip") }),
+            page: URL(string: "https://twinc.tech")!,
+            screenshot: URL(string: "https://raw.githubusercontent.com/wvdheiden/twinc/main/docs/screenshot.png")!,
+            caveat: "Runs in Terminal. For its Alt keys turn on \u{201C}Use Option as Meta key\u{201D} in Terminal\u{2019}s settings.", plainWindow: true),
         App(id: "nimblecommander", name: "Nimble Commander", author: "Michael Kazakov",
             blurb: "A two-panel file manager for the Mac, run from the keyboard as the Norton Commander was: function keys, quick search, viewer, archives. The Norton Commander on the Gaming PC 1999 opens it.",
             bundleID: "info.filesmanager.Files", appName: "Nimble Commander",
@@ -203,7 +211,10 @@ enum AppCatalog {
     }
 
     static func installedURL(_ a: App) -> URL? {
-        if a.bundleID == ReAmpHelper.bundleID { return ReAmpHelper.installedURL }
+        if case .terminal = a.source {
+            let program = terminalProgram(a)
+            return FileManager.default.isExecutableFile(atPath: program.path) ? program : nil
+        }
         let ids = [a.bundleID, a.otherBundleID].compactMap { $0 }
         if let url = ids.lazy.compactMap(NSWorkspace.shared.urlForApplication(withBundleIdentifier:)).first { return url }
         // Just installed: macOS takes a moment to know a new app by its ID.
@@ -211,17 +222,29 @@ enum AppCatalog {
         return Bundle(url: here)?.bundleIdentifier.flatMap { ids.contains($0) ? here : nil }
     }
 
+    private static func terminalProgram(_ a: App) -> URL {
+        URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support/RetroMac/\(a.appName)/\(a.appName)")
+    }
+
+    /// Starts an installed one, a Terminal program in a window of Terminal's.
+    static func launch(_ a: App, args: [String] = []) {
+        if case .castaway = a.source { JohnnyCastaway.launch(); return }
+        guard let url = installedURL(a) else { return }
+        let c = NSWorkspace.OpenConfiguration()
+        if case .terminal = a.source {
+            guard let terminal = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Terminal") else { return }
+            NSWorkspace.shared.open([url], withApplicationAt: terminal, configuration: c)
+            return
+        }
+        c.arguments = args
+        NSWorkspace.shared.openApplication(at: url, configuration: c)
+    }
+
     /// A desktop link's app: opened when it is there, offered when it is not. `args` count for
     /// this start only, and an app that already runs just comes to the front as it is.
-    static func openOrOffer(id: String, args: [String] = []) {
+    static func openOrOffer(id: String, args: [String] = [], then: @escaping () -> Void = {}) {
         guard let a = catalogue.first(where: { $0.id == id }) else { return }
-        if case .website = a.source { ReAmpHelper.launchOrInstall(); return }
-        func open() {
-            guard let url = installedURL(a) else { return }
-            let c = NSWorkspace.OpenConfiguration()
-            c.arguments = args
-            NSWorkspace.shared.openApplication(at: url, configuration: c)
-        }
+        func open() { launch(a, args: args); then() }
         guard !isInstalled(a) else { open(); return }
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
@@ -258,7 +281,7 @@ enum AppCatalog {
     }
 
     static func canInstall(_ a: App) -> Bool {
-        switch a.source { case .appStore, .website: return false; default: break }
+        if case .appStore = a.source { return false }
         return !(a.onlyArch == "arm64" && !isAppleSilicon)
     }
 
@@ -310,7 +333,6 @@ enum AppCatalog {
         }
         switch a.source {
         case .appStore: finish(String(format: L("%@ comes from the App Store."), a.name))
-        case .website: finish(String(format: L("%@ comes from its own website."), a.name))
         case .direct(let url): DispatchQueue.global(qos: .userInitiated).async { finish(fetch(a, url, win)) }
         case .castaway:
             TrustedDownloadInstaller.latestReleaseAsset(repo: JohnnyCastaway.repo, matches: { $0 == JohnnyCastaway.asset }) { result in
@@ -320,7 +342,7 @@ enum AppCatalog {
                 if error == nil { DispatchQueue.main.async { DesktopIconsController.shared.update(); ProgramManagerController.shared.update() } }
                 finish(error.map { String(format: L("%@ could not be installed (%@)."), a.name, $0) })
             }
-        case .github(let repo, let asset):
+        case .github(let repo, let asset), .terminal(let repo, let asset):
             TrustedDownloadInstaller.latestReleaseAsset(repo: repo, matches: asset) { result in
                 switch result {
                 case .success(let r): finish(fetch(a, r.url, win))
@@ -343,6 +365,23 @@ enum AppCatalog {
         }
         DispatchQueue.main.async { InstallProgressWindow.update(win, detail: String(format: L("Installing %@…"), a.name)) }
         let found: URL?
+        if case .terminal = a.source {
+            let out = tmp.appendingPathComponent("x")
+            guard TrustedDownloadInstaller.unzip(archive, into: out),
+                  let program = fm.enumerator(at: out, includingPropertiesForKeys: nil)?.compactMap({ $0 as? URL }).first(where: { file in
+                      file.lastPathComponent == a.appName && (try? file.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true
+                  }) else { return String(format: L("%@ was not in the download."), a.name) }
+            guard AppSignatureVerifier.verifyProgram(at: program.path, identifier: a.bundleID) else {
+                return String(format: L("%@ could not be installed (%@)."), a.name, L("it is not signed and notarized by its developer"))
+            }
+            let target = terminalProgram(a)
+            do {
+                try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try? fm.removeItem(at: target)
+                try fm.moveItem(at: program, to: target)
+            } catch { return String(format: L("%@ could not be installed (%@)."), a.name, error.localizedDescription) }
+            return nil
+        }
         if isZip {
             let out = tmp.appendingPathComponent("x")
             found = TrustedDownloadInstaller.unzip(archive, into: out)

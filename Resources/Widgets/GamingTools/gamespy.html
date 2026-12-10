@@ -1,36 +1,61 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>GameSpy 3D</title><link rel="stylesheet" href="tools.css">
 <style>
-  /* GameSpy 3D 2.08: gamespy.png is the picture "User Interface" from the program's own help file
-     (bm116 in GAMESPY.HLP, PC Games CD 06/99), 766 x 473 pixels. Each piece below is cut from it at
-     1:1 and lies where it was; only the lines, the white and the scroll tracks between them grow. */
-  i{display:block;flex:none;background:url(gamespy.png) no-repeat;image-rendering:pixelated;}
-  #bar{height:45px;background:linear-gradient(#808080 50%,#fff 0) 0 20px/100% 2px no-repeat;}
-  #bar,#tree,#filter,.sheet,.up,.left{overflow:hidden;flex:none;}
-  #tree{width:144px;}
-  .col{display:flex;flex-direction:column;}
+  /* GameSpy 3D 2.08 at 1:1 after the picture "User Interface" in the program's own help file (bm116 in
+     GAMESPY.HLP, PC Games CD 06/99). gamespy.png is that picture, 766 x 473 pixels: the symbols are
+     cut from it, the texts are set in its bitmap font and stand on the same pixels. */
+  @font-face{font-family:"MS Sans Serif 8";src:url(fonts/ms_sans_serif.ttf);}
+  body{font:11px/13px "MS Sans Serif 8","Microsoft Sans Serif",sans-serif;font-kerning:none;-webkit-font-smoothing:none;}
+  .s{display:block;flex:none;background:url(gamespy.png) no-repeat;image-rendering:pixelated;}
+  .menu{height:20px;padding-left:2px;}
+  .menu button{height:17px;margin-right:1px;padding:0 6px 1px 5px;}
+  #bar{height:25px;flex:none;position:relative;overflow:hidden;background:linear-gradient(#808080 50%,#fff 0) 0 0/100% 2px no-repeat;}
+  #bar button{position:absolute;top:2px;height:23px;}
+  #bar button:hover,#bar button:focus-visible{box-shadow:inset 1px 1px #fff,inset -1px -1px #808080;}
+  #bar button:active{box-shadow:inset 1px 1px #808080,inset -1px -1px #fff;}
+  #tree{width:144px;flex:none;overflow:hidden;padding-top:2px;outline:none;}
+  #tree div{height:20px;width:141px;position:relative;padding:3px 0 0 37px;}
+  #tree .s{position:absolute;}
+  #tree .on{background:#fff;box-shadow:inset 1px 1px #808080;padding:4px 0 0 38px;}
+  #tree:focus .now{outline:1px dotted #000;outline-offset:-2px;}
+  #filter{height:26px;flex:none;position:relative;padding:6px 0 0 1px;}
+  #filter .combo{position:absolute;left:122px;top:1px;width:183px;height:23px;padding:0 2px 0 24px;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #c0c0c0;}
+  #filter .combo::after{width:16px;height:19px;background-position:4px 7px,5px 8px,6px 9px,7px 10px;background-size:7px 1px,5px 1px,3px 1px,1px 1px;box-shadow:inset 1px 1px #c0c0c0,inset -1px -1px #000,inset 2px 2px #fff,inset -2px -2px #808080;}
   .box{box-shadow:inset -1px -1px #fff,inset 1px 1px #808080,inset -2px -2px #c0c0c0,inset 2px 2px #000;padding:2px;background:#fff;overflow:hidden;}
-  .sheet{flex:1;min-width:0;min-height:0;background:linear-gradient(#fff 1px,#c0c0c0 1px 15px,#808080 15px 16px,#000 16px) 0 0/100% 17px no-repeat #fff;}
-  .track{flex:1;min-width:0;min-height:0;overflow:hidden;background:repeating-conic-gradient(#fff 0 25%,#c0c0c0 0 50%) 0 0/2px 2px;}
+  .scroll{height:100%;}
+  .heads{position:sticky;top:0;z-index:1;display:flex;height:17px;min-width:100%;width:max-content;background:#c0c0c0;box-shadow:inset 0 1px #fff,inset 0 -1px #000,inset 0 -2px #808080;}
+  .heads button{height:17px;flex:none;overflow:hidden;white-space:nowrap;padding:1px 0 0 7px;box-shadow:inset 1px 1px #fff,inset -1px -1px #000,inset -2px -2px #808080;}
+  .heads button.right{padding:0 9px 1px 0;text-align:right;}
+  .heads span{flex:none;box-shadow:inset 1px 1px #fff,inset -1px -1px #000,inset -2px -2px #808080;}
+  .li{gap:0;padding:0;align-items:flex-start;scroll-margin:17px 0 0;}
+  .li[aria-selected=true]{background:none;color:inherit;}
+  .list:focus .li[aria-selected=true]{outline:none;}
+  .li>*{text-overflow:clip;height:17px;padding:2px 0 0 7px;}
+  .li>.s{padding:0;}
+  .li>.name{padding-left:2px;}
+  .li[aria-selected=true]>.name{background:#000080;color:#fff;outline:1px dotted #ffff80;outline-offset:-1px;}
+  .li>.num{text-align:right;padding:2px 3px 0 0;}
+  #low{flex:none;height:147px;padding-top:3px;gap:3px;}
+  #rules{overflow-x:hidden;}
+  #rules .li{height:14px;}
+  #rules .li>*{height:14px;padding:0 0 0 5px;}
+  #rules .li>.num{text-align:left;padding:0 0 0 8px;}
+  #rules .li[aria-selected=true]>.name{outline:none;}
+  #status{white-space:pre;height:18px;flex:none;padding:3px 0 0 4px;}
 </style></head>
-<body><div id="view" role="img" aria-label="GameSpy 3D 2.08 of Zob The Slayer: the games Quake, QuakeWorld, Quake2 and Hexen2 with their server sources on the left, the filter Favorites, and a list of Quake servers in which FvF-Non Custom is chosen, with ping 291, the map Introduction and 5 of 16 players. Below it those five players with their frags, and the server's rules, such as fraglimit 30 and sv_gravity 800. A view of the simulated PC of December 1999; nothing in it can be used.">
-<div id="bar"><i style="background-position:-4px -22px;width:758px;height:45px"></i></div>
+<body><div id="view" role="application" aria-label="GameSpy 3D 2.08 on the simulated PC of December 1999. The servers are made up around the ten in the program's own help; nothing is asked on the Internet.">
+<div class="menu" id="menu"></div>
+<div id="bar" role="toolbar"></div>
 <div class="row grow">
-  <div id="tree"><i style="background-position:-4px -67px;width:144px;height:384px"></i></div>
+  <div id="tree" role="tree" tabindex="0" aria-label="Server sources"></div>
   <div class="grow col">
-    <div id="filter"><i style="background-position:-148px -67px;width:306px;height:26px"></i></div>
-    <div class="box grow row">
-      <div class="grow col">
-        <div class="sheet"><i style="background-position:-150px -95px;width:594px;height:191px"></i></div>
-        <div class="row"><div class="track"><i style="background-position:-150px -286px;width:578px;height:16px"></i></div><i style="background-position:-728px -286px;width:16px;height:16px"></i></div>
-      </div>
-      <div class="col"><div class="track"><i style="background-position:-744px -95px;width:16px;height:175px"></i></div><i style="background-position:-744px -270px;width:16px;height:32px"></i></div>
-    </div>
-    <div class="row" style="flex:none;height:147px;padding-top:3px;gap:3px">
-      <div class="box grow row"><div class="sheet"><i style="background-position:-150px -309px;width:454px;height:140px"></i></div></div>
-      <div class="box" style="flex:none;width:153px"><i style="background-position:-611px -309px;width:149px;height:140px"></i></div>
+    <div id="filter">Only show these servers:</div>
+    <div class="box grow"><div class="scroll" id="servers"><div class="heads"></div><div aria-label="Servers"></div></div></div>
+    <div class="row" id="low">
+      <div class="box grow"><div class="scroll" id="players"><div class="heads"></div><div aria-label="Players"></div></div></div>
+      <div class="box" style="flex:none;width:153px"><div class="scroll" id="rules"><div class="heads"></div><div aria-label="Rules"></div></div></div>
     </div>
   </div>
 </div>
-<div style="flex:none"><i style="background-position:-4px -451px;width:330px;height:18px"></i></div>
-</div><script src="tools.js"></script></body></html>
+<div id="status" aria-live="polite"></div>
+</div><script src="tools.js"></script><script src="gamespy.js"></script></body></html>

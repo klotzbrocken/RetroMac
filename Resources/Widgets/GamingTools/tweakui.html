@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Tweak UI</title><link rel="stylesheet" href="tools.css">
+<style>
+  /* Tweak UI from the Windows 98 CD, its Mouse page, after Figure 2 in PC World, August 1998, page 104.
+     For show: nothing in the page answers. The window's frame is GamingTool.ownFrame. */
+  #view{padding:3px;pointer-events:none;}
+  .bar98{height:18px;justify-content:flex-start;}
+  .bar98 span{flex:1;}
+  .cap{width:16px;height:14px;background:#c0c0c0;color:#000;margin-right:2px;font:bold 11px/13px "Microsoft Sans Serif",sans-serif;text-align:center;}
+  .cap:last-child{margin:0;}
+  #sheet{margin:9px 6px 0;flex:1;position:relative;}
+  .tab{position:absolute;height:20px;text-align:center;padding-top:4px;border-radius:2px 2px 0 0;box-shadow:inset 1px 1px #fff,inset -1px 0 #000,inset -2px 0 #808080;background:#c0c0c0;}
+  .tab.on{height:22px;z-index:2;padding-top:4px;}
+  #body{position:absolute;left:0;right:0;top:38px;bottom:0;box-shadow:inset 1px 1px #fff,inset -1px -1px #000,inset -2px -2px #808080;}
+  #body>*,#body fieldset>*{position:absolute;}
+  fieldset{padding:0;}
+  .spin{width:34px;height:21px;padding:4px 20px 0 0;text-align:right;}
+  .spin::after{content:"";position:absolute;right:2px;top:2px;width:15px;height:17px;background:linear-gradient(#000,#000) 7px 3px/1px 1px no-repeat,linear-gradient(#000,#000) 6px 4px/3px 1px no-repeat,linear-gradient(#000,#000) 5px 5px/5px 1px no-repeat,linear-gradient(#000,#000) 5px 11px/5px 1px no-repeat,linear-gradient(#000,#000) 6px 12px/3px 1px no-repeat,linear-gradient(#000,#000) 7px 13px/1px 1px no-repeat,linear-gradient(transparent 8px,#000 8px 9px,transparent 9px),#c0c0c0;box-shadow:inset 1px 1px #fff,inset -1px -1px #000;}
+  .box{width:13px;height:13px;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;}
+  .round{border-radius:50%;}
+  .round.on::after{content:"";position:absolute;left:4px;top:4px;width:5px;height:5px;border-radius:50%;background:#000;}
+</style></head>
+<body><div id="view" class="raised" role="img" aria-label="Tweak UI, the Mouse page: menu speed between Fast and Slow, double-click and drag sensitivity 2, the mouse wheel scrolls 3 lines at a time. A view of the simulated PC of December 1999; nothing in it can be used.">
+<div class="bar98"><span>Tweak UI</span><div class="raised cap">?</div><div class="raised cap"><svg width="16" height="14"><path d="M4 3h2v1h1v1h2V4h1V3h2v1h-1v1h-1v1H9v1h1v1h1v1h1v1h-2V9H9V8H7v1H6v1H4V9h1V8h1V7h1V6H6V5H5V4H4z"/></svg></div></div>
+<div id="sheet">
+  <div class="tab" style="left:2px;top:2px;width:57px">Network</div><div class="tab" style="left:59px;top:2px;width:43px">New</div><div class="tab" style="left:102px;top:2px;width:88px">Add/Remove</div><div class="tab" style="left:190px;top:2px;width:48px">Boot</div><div class="tab" style="left:238px;top:2px;width:49px">Repair</div><div class="tab" style="left:287px;top:2px;width:65px">Paranoia</div>
+  <div class="tab on" style="left:0;top:18px;width:65px">Mouse</div><div class="tab" style="left:65px;top:20px;width:66px">General</div><div class="tab" style="left:131px;top:20px;width:67px">Explorer</div><div class="tab" style="left:198px;top:20px;width:69px">Desktop</div><div class="tab" style="left:267px;top:20px;width:87px">My Computer</div>
+  <div id="body">
+    <fieldset style="left:13px;top:12px;width:326px;height:82px"><legend style="position:static;margin-left:8px"><u>M</u>enu speed</legend>
+      <span style="left:9px;top:7px">Fast</span><span style="left:189px;top:7px">Slow</span>
+      <svg style="left:9px;top:25px" width="206" height="36"><path d="M.5 35.500V.5h205" stroke="#808080" fill="none"/><path d="M205.500.5v35H.5" stroke="#fff" fill="none"/><path d="M10 11.500h186" stroke="#808080"/><path d="M10 12.500h186" stroke="#000"/><path d="M10 13.500h187v-2" stroke="#fff" fill="none"/><path d="M13.500 26v4M33.500 26v4M53.500 26v4M73.500 26v4M93.500 26v4M113.500 26v4M133.500 26v4M153.500 26v4M173.500 26v4M193.500 26v4" stroke="#000"/>
+        <path d="M81 4h10v15l-5 5-5-5z" fill="#c0c0c0"/><path d="M81.500 19V4.500H90" stroke="#fff" fill="none"/><path d="M91 4v15l-5 5-5-5" stroke="#000" fill="none"/><path d="M90.500 5v14l-4 4" stroke="#808080" fill="none"/></svg></fieldset>
+    <fieldset style="left:13px;top:104px;width:254px;height:75px"><legend style="position:static;margin-left:8px">Mouse sensiti<u>v</u>ity</legend>
+      <span style="left:9px;top:12px"><u>D</u>ouble-click</span><div class="sunken spin" style="left:71px;top:7px;width:38px">2</div><span style="left:9px;top:37px">Dra<u>g</u></span><div class="sunken spin" style="left:71px;top:31px;width:38px">2</div>
+      <span style="left:116px;top:6px;line-height:14px">Drag or double-click the test<br>icon with the left mouse<br>button to test settings.</span></fieldset>
+    <fieldset style="left:276px;top:104px;width:63px;height:75px"><legend style="position:static;margin-left:5px">Test Icon</legend>
+      <svg style="left:14px;top:15px" width="34" height="34"><g stroke="#000"><path d="M8 3h4v3l3 1 2-2 3 3-2 2 1 3h3v4h-3l-1 3 2 2-3 3-2-2-3 1v3H8v-3l-3-1-2 2-2-3 1-2-1-3v-4h1l1-3-2-2 3-3 2 2 2-1z" fill="#ffff80"/><circle cx="10" cy="15" r="3.500" fill="#c0c0c0"/><path d="M22 17h3v2l2 1 2-1 2 2-1 2 1 2h2v3h-2l-1 2 1 2-2 2-2-1-2 1h-3v-2l-2-1-2 1-2-2 1-2-1-2v-3l1-2-1-2 2-2 2 1z" fill="#e0e0a0"/><circle cx="24" cy="25.500" r="3" fill="#c0c0c0"/></g></svg></fieldset>
+    <fieldset style="left:13px;top:193px;width:326px;height:78px"><legend style="position:static;margin-left:8px;display:flex;gap:6px"><span class="box"><svg width="13" height="13"><path d="M3 5v3l2 2 5-5V2L5 7z"/></svg></span><span><u>U</u>se mouse wheel for scrolling</span></legend>
+      <span class="box round" style="left:15px;top:9px"></span><span style="left:34px;top:9px">Scroll a <u>p</u>age at a time</span><span class="box round on" style="left:15px;top:32px"></span><span style="left:34px;top:32px"><u>S</u>croll by</span><div class="sunken spin" style="left:83px;top:27px;width:38px">3</div><span style="left:126px;top:32px">lines at a time</span></fieldset>
+    <div class="btn raised" style="left:124px;top:325px;width:75px"><u>T</u>ips</div><div class="btn raised" style="left:206px;top:325px;width:133px"><u>R</u>estore Factory Settings</div>
+  </div>
+</div>
+<div class="row" style="justify-content:flex-end;gap:6px;padding:8px 6px 6px;flex:none"><div class="btn raised first">OK</div><div class="btn raised">Cancel</div><div class="btn raised gray"><u>A</u>pply</div></div>
+</div><script src="tools.js"></script></body></html>

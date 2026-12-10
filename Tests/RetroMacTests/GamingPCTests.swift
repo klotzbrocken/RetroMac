@@ -1,5 +1,6 @@
 import XCTest
 import JavaScriptCore
+import WebKit
 @testable import RetroMac
 
 /// The Gaming PC 1999 (LASTENHEFT-GAMING-PC-1999, chapter 6).
@@ -40,23 +41,76 @@ final class GamingPCTests: XCTestCase {
         }
         XCTAssertEqual(icons.filter { $0.type == "game" }.count, 8)
         XCTAssertEqual(icons.filter { $0.type == "unported" }.map(\.name), ["Age of Empires"])
-        XCTAssertEqual(icons.filter { $0.type == "shortcut" }.map(\.name), ["Tweak UI"])
+        XCTAssertEqual(icons.filter { $0.type == "shortcut" }.map(\.name), [])
         XCTAssertEqual(icons.first { $0.name.hasPrefix("Netscape") }?.args, ["reframe", "--theme=netscape"])
         XCTAssertEqual(Set(icons.filter { $0.type == "tool" }.compactMap { $0.args?.first }), Set(GamingTool.allCases.map(\.rawValue)))
         XCTAssertEqual(JohnnyCastaway.desktopEntry(themeID: t.stableID)?.name, nil, "nobody else's icons")
         XCTAssertNil(AppCatalog.stressExeEntry(themeID: t.stableID))
     }
 
-    /// The drawn tools take no input, name themselves as a picture and load nothing from elsewhere.
-    func testToolPagesArePictures() throws {
+    /// The tools say whose PC they show and load nothing from elsewhere; Tweak UI alone is a picture.
+    func testToolPagesStayOnTheSimulatedPC() throws {
         let dir = Self.resources.appendingPathComponent("Widgets/GamingTools"), t = try theme()
         for tool in GamingTool.allCases {
             let html = try String(contentsOf: dir.appendingPathComponent("\(tool.rawValue).html"), encoding: .utf8)
-            XCTAssertTrue(html.contains("role=\"img\"") && html.contains("simulated PC"), tool.rawValue)
-            for s in ["http", "<button", "<input", "<a ", "tabindex", "onclick"] { XCTAssertFalse(html.contains(s), "\(tool.rawValue): \(s)") }
+            XCTAssertTrue(html.contains("simulated PC"), tool.rawValue)
+            XCTAssertTrue(html.contains(tool == .tweakUI ? "role=\"img\"" : "role=\"application\""), tool.rawValue)
+            if tool == .tweakUI { for s in ["<button", "<input", "<a ", "tabindex", "onclick"] { XCTAssertFalse(html.contains(s), s) } }
             XCTAssertNotNil(t.iconResource(tool.icon), tool.icon)
         }
-        XCTAssertTrue(try String(contentsOf: dir.appendingPathComponent("tools.css"), encoding: .utf8).contains("pointer-events:none"))
+        for f in try FileManager.default.contentsOfDirectory(atPath: dir.path) where ["html", "js", "css"].contains((f as NSString).pathExtension) {
+            let text = try String(contentsOf: dir.appendingPathComponent(f), encoding: .utf8)
+            for s in ["http", "fetch(", "XMLHttpRequest"] { XCTAssertFalse(text.contains(s), "\(f): \(s)") }
+        }
+    }
+
+    /// One of the pages, off screen, with a storage of its own.
+    @MainActor private func page(_ tool: GamingTool, store: WKWebsiteDataStore) async throws -> WKWebView {
+        let c = WKWebViewConfiguration()
+        c.websiteDataStore = store
+        let w = WKWebView(frame: NSRect(x: 0, y: 0, width: tool.size.width, height: tool.size.height), configuration: c)
+        let root = Self.resources.appendingPathComponent("Widgets/GamingTools")
+        w.loadFileURL(root.appendingPathComponent("\(tool.rawValue).html"), allowingReadAccessTo: root)
+        for _ in 0..<100 where w.isLoading || w.url == nil { try await Task.sleep(nanoseconds: 50_000_000) }
+        return w
+    }
+    @MainActor @discardableResult private func run(_ w: WKWebView, _ js: String) async throws -> String? {
+        try await w.callAsyncJavaScript("const pause = () => new Promise(r => setTimeout(r, 20)); const ok = async t => { [...document.querySelectorAll('.dlg footer button')].find(b => b.textContent === t).click(); await pause(); }; \(js)",
+                                        contentWorld: .page) as? String
+    }
+
+    /// Keys and values are created, changed, renamed and deleted, the six roots share what they
+    /// shared, and it is all still there the next time, until the registry is restored.
+    @MainActor func testRegeditEditsTheSimulatedRegistry() async throws {
+        let store = WKWebsiteDataStore.nonPersistent(), w = try await page(.regedit, store: store)
+        let key = "'HKEY_LOCAL_MACHINE\\\\Software\\\\RetroMac'", enter = "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));"
+        var r = try await run(w, "go('HKEY_LOCAL_MACHINE\\\\Software'); newKey(); document.activeElement.value = 'RetroMac'; \(enter) newValue('d'); document.activeElement.value = '<b>Level</b>'; \(enter) modify(values.row); document.querySelector('.dlg input:not([readonly])').value = 'ff'; await ok('OK'); return JSON.stringify(find(\(key)).v)")
+        XCTAssertEqual(r, "[[\"<b>Level</b>\",\"d\",255]]")
+        r = try await run(w, "return document.querySelector('#values').textContent + document.querySelectorAll('#values b').length")
+        XCTAssertEqual(r, "(Default)(value not set)<b>Level</b>0x000000ff (255)0", "a name is text, never markup")
+        r = try await run(w, "modify(values.row); document.querySelector('.dlg input:not([readonly])').value = 'xyz'; await ok('OK'); const n = document.querySelectorAll('.dlg').length; await ok('OK'); for (const d of [...document.querySelectorAll('.dlg header button')].reverse()) d.click(); await pause(); return n + ' ' + find(\(key)).v[0][2]")
+        XCTAssertEqual(r, "2 255", "nonsense is refused")
+
+        let again = try await page(.regedit, store: store)
+        r = try await run(again, "return String(find(\(key))?.v.length)")
+        XCTAssertEqual(r, "1", "kept for the next time")
+        r = try await run(again, "go(\(key)); values.choose(1); deleteValue(); await ok('No'); const a = find(\(key)).v.length; values.choose(1); deleteValue(); await ok('Yes'); const b = find(\(key)).v.length; deleteKey(); await ok('Yes'); return [a, b, !!find(\(key)), at].join()")
+        XCTAssertEqual(r, "1,0,false,HKEY_LOCAL_MACHINE\\Software")
+        r = try await run(again, "go('HKEY_LOCAL_MACHINE'); deleteKey(); await ok('OK'); go('HKEY_CLASSES_ROOT\\\\.txt'); deleteKey(); await ok('Yes'); const gone = !find('HKEY_LOCAL_MACHINE\\\\Software\\\\CLASSES\\\\.txt'); restore(); await ok('Yes'); return [!!find('HKEY_LOCAL_MACHINE'), gone, !!find('HKEY_CLASSES_ROOT\\\\.txt')].join()")
+        XCTAssertEqual(r, "true,true,true", "a root stays, a shared key goes in both places, and Restore brings it back")
+    }
+
+    @MainActor func testGameSpyNeroAndNortonCanBeUsed() async throws {
+        let store = WKWebsiteDataStore.nonPersistent()
+        let spy = try await page(.gamespy, store: store)
+        var r = try await run(spy, "for (let i = 0; i < 50 && !servers.rows.length; i++) await pause(); const a = [servers.rows.length, servers.row.name, players.rows.length]; document.querySelectorAll('#servers .heads button')[1].click(); const p = servers.rows.map(s => s.ping); a.push(p.every((x, i) => !i || p[i - 1] <= x)); remove(); await ok('Yes'); a.push(servers.rows.length); choose(tree[2].of[0]); a.push(servers.rows.every(s => s.game === 'Quake2')); return a.join()")
+        XCTAssertEqual(r, "324,FvF-Non Custom-Teamplay,5,true,323,true")
+        let nero = try await page(.nero, store: store)
+        r = try await run(nero, "const a = [document.querySelectorAll('fieldset:disabled').length]; document.querySelectorAll('input[type=radio]')[1].click(); a.push(document.querySelectorAll('fieldset:disabled').length); begin(); add('Games'); add('MP3'); mine.choose(0); remove(); a.push(comp.items.length); save(); document.querySelector('.dlg input').value = 'Backup'; await ok('Save'); a.push(Object.keys(saved()).join()); return a.join()")
+        XCTAssertEqual(r, "1,0,1,Backup")
+        let norton = try await page(.nortonUtilities, store: store)
+        r = try await run(norton, "const a = []; for (const b of [0, 1, 2, 3]) { document.querySelectorAll('[aria-pressed]')[b].dispatchEvent(new MouseEvent('click')); a.push(document.querySelectorAll('.tool-row').length); } document.querySelector('.tool-row').dispatchEvent(new MouseEvent('click')); a.push(document.querySelector('.dlg').getAttribute('aria-label')); return a.join()")
+        XCTAssertEqual(r, "5,3,3,3,System Information")
     }
 
     // MARK: - The games' files
@@ -104,12 +158,12 @@ final class GamingPCTests: XCTestCase {
         XCTAssertFalse(try FileManager.default.subpathsOfDirectory(atPath: to.path).contains { $0.contains(".retromac-") })
     }
 
-    func testWallpapersAreThereAndQuakeIsTheDefault() throws {
+    func testWallpapersAreWindows98sOwn() throws {
         let t = try theme(), files = t.config.wallpapers?.map(\.file) ?? []
-        XCTAssertEqual(files.count, 8)
-        XCTAssertEqual(t.config.wallpaper, "quake-2.jpg")
+        XCTAssertEqual(files, ["wp-dangerous-creatures.jpg", "wallpaper-teal.png"], "none whose rights are open (docs/BILDRECHTE-GAMING-PC-1999.md)")
+        XCTAssertEqual(t.config.wallpaper, "wallpaper-teal.png")
         for f in files { XCTAssertNotNil(t.rootResource(f).flatMap { NSImage(contentsOf: $0) }, f) }
-        for w in t.config.wallpapers ?? [] { XCTAssertTrue(w.name.contains("modern") || w.name.contains("period") || w.name.contains("unknown"), "its age is named: \(w.name)") }
+        for w in t.config.wallpapers ?? [] { XCTAssertTrue(w.name.contains("period"), "its age is named: \(w.name)") }
     }
 
     func testIconMappingsResolve() throws {

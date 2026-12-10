@@ -838,9 +838,8 @@ final class AppLibraryModel: ObservableObject {
     }
 
     func open(_ a: AppCatalog.App) {
-        if case .castaway = a.source { JohnnyCastaway.launch(); return }
-        guard let url = AppCatalog.installedURL(a) else { refresh(); return }
-        NSWorkspace.shared.openApplication(at: url, configuration: .init())
+        guard AppCatalog.isInstalled(a) else { refresh(); return }
+        AppCatalog.launch(a)
     }
 
     /// Cached next to the game covers, under the app's id, for the same reasons.

@@ -376,8 +376,6 @@ struct SetupWizardView: View {
                     .labelStyle(.titleAndIcon).font(.caption).foregroundStyle(.green)
             } else if case .appStore(let url) = a.source {
                 Button("App Store") { NSWorkspace.shared.open(url) }
-            } else if case .website = a.source {
-                Button("Website") { NSWorkspace.shared.open(a.page) }
             } else if AppCatalog.canInstall(a) {
                 Button("Install") { apps.install(a) }.disabled(apps.activeID != nil)
             }

@@ -584,9 +584,9 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(themeCustomWallpaper, forKey: "themeCustomWallpaper") }
     }
 
-    // Re:Amp integration (Win98/XP themes)
-    @Published var reampEnabled: Bool {
-        didSet { defaults.set(reampEnabled, forKey: "reampEnabled") }
+    // The Winamp of the Win98/XP themes; the key is from when that was Re:Amp
+    @Published var winampEnabled: Bool {
+        didSet { defaults.set(winampEnabled, forKey: "reampEnabled") }
     }
 
     // Dock
@@ -1381,7 +1381,7 @@ final class AppSettings: ObservableObject {
         screensaverEnabled = defaults.bool(forKey: "screensaverEnabled")
         screensaverIdleMinutes = defaults.object(forKey: "screensaverIdleMinutes") as? Int ?? 5
         themeScreensaverOverrides = defaults.dictionary(forKey: "themeScreensaverOverrides") as? [String: String] ?? [:]
-        reampEnabled = defaults.bool(forKey: "reampEnabled")
+        winampEnabled = defaults.bool(forKey: "reampEnabled")
 
         // Television
         if let data = defaults.data(forKey: "tvBookmarks"),

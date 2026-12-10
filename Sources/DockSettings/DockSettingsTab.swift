@@ -190,7 +190,7 @@ struct DockSettingsTab: View {
         return !c.hidesDock && !c.isFullWidth && !c.isControlStrip
     }
 
-    /// Whether the current theme is Windows 98 or Windows XP (for Re:Amp integration)
+    /// Whether the current theme is Windows 98 or Windows XP (for Ferramp, their Winamp)
     private var isWin98OrXP: Bool {
         let name = selectedThemeName
         return name == "Windows 98" || name == "Windows XP"
@@ -458,16 +458,15 @@ struct DockSettingsTab: View {
                         }
                     }
                     if isWin98OrXP {
-                        RMRow(label: "Re:Amp in the taskbar",
+                        RMRow(label: "Ferramp in the taskbar",
                               hint: "The Winamp-style player for macOS, with a shortcut in the taskbar and the Start menu.") {
                             Toggle("", isOn: Binding(
-                                get: { settings.reampEnabled },
+                                get: { settings.winampEnabled },
                                 set: { on in
-                                    if on { ReAmpHelper.launchOrInstall() }
-                                    ReAmpHelper.setPinned(on)
+                                    Ferramp.setPinned(on)
                                     refreshApps()
-                                    // It may be installing right now.
-                                    if on { DispatchQueue.main.asyncAfter(deadline: .now() + 5) { AppManager.shared.addApp(bundleID: ReAmpHelper.bundleID); refreshApps() } }
+                                    // Pinned again once it has been installed.
+                                    if on { Ferramp.openOrOffer { Ferramp.setPinned(true); refreshApps() } }
                                 }
                             ))
                             .toggleStyle(.switch).tint(.rmAccent)

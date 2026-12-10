@@ -1,23 +1,28 @@
 import AppKit
 
-/// What "Apps & Games" offers under a theme, out of RetroHub's two catalogues and Re:Amp.
+/// What "Apps & Games" offers under a theme, out of RetroHub's two catalogues.
 enum LookOffer: Identifiable, Equatable {
-    case reamp, app(String), game(String)
+    case app(String), game(String)
 
-    var id: String { switch self { case .reamp: return "reamp"; case .app(let i), .game(let i): return i } }
+    var id: String { switch self { case .app(let i), .game(let i): return i } }
     var isGame: Bool { if case .game = self { return true }; return false }
     var app: AppCatalog.App? { if case .app(let i) = self { return AppCatalog.catalogue.first { $0.id == i } }; return nil }
     var game: InternetArchive.Title? { if case .game(let i) = self { return InternetArchive.title(id: i) }; return nil }
 
-    var name: String { app?.name ?? game?.name ?? "Re:Amp" }
-    var bundleID: String? { self == .reamp ? ReAmpHelper.bundleID : app.flatMap { $0.bundleID.isEmpty ? nil : $0.bundleID } }
+    var name: String { app?.name ?? game?.name ?? id }
+    /// Nil for what cannot stand in the Dock: a game, and a program that is not an app.
+    var bundleID: String? {
+        guard let a = app, !a.bundleID.isEmpty else { return nil }
+        if case .terminal = a.source { return nil }
+        return a.bundleID
+    }
 
     /// What it is for, in a few words.
     var purpose: String {
         switch id {
-        case "reamp": return "Music player in the Winamp style"
+        case "ferramp": return "Music player in the Winamp style"
         case "reframe": return "Today\u{2019}s web in the browsers of the time"
-        case "retrofind", "classicfinder", "macsplorer", "retroncommander", "dopusmac", "nimblecommander": return "File manager"
+        case "retrofind", "classicfinder", "macsplorer", "retroncommander", "dopusmac", "nimblecommander", "twinc": return "File manager"
         case "retrocal": return "Calendar"
         case "retrocontacts": return "Address book"
         case "retroreminder": return "Reminders"
@@ -36,11 +41,12 @@ enum LookOffer: Identifiable, Equatable {
     /// system or belongs to its time; a theme that is not here has no such page.
     private static func ids(_ themeID: String) -> [String] {
         let dos = ["doom", "doom2", "heretic", "duke3d", "shadowwarrior", "warcraft1", "warcraft2", "freedoom"]
-        let win9x = ["reamp", "reframe", "quake", "quake2", "icquel", "macsplorer", "desktopgames", "johnnycastaway", "retroncommander"] + dos
+        let win9x = ["ferramp", "reframe", "quake", "quake2", "icquel", "macsplorer", "desktopgames", "johnnycastaway", "retroncommander", "twinc"] + dos
         switch themeID.split(separator: ".").last.map(String.init) ?? "" {
-        case "windows31": return ["johnnycastaway", "retroncommander", "doom", "heretic", "warcraft1", "duke3d", "freedoom"]
-        case "windows95", "windows98", "windowsme", "gaming-pc-1999", "windowsxp", "windows2000", "windows-nt4-workstation": return win9x
-        case "longhorn4051", "windowsvista", "windows7": return ["reframe", "reamp", "quake2", "quake"]
+        case "windows31": return ["johnnycastaway", "retroncommander", "twinc", "doom", "heretic", "warcraft1", "duke3d", "freedoom"]
+        case "windows95", "windows98", "windowsme", "gaming-pc-1999", "windowsxp", "windows-nt4-workstation": return win9x
+        case "windows2000": return ["macsplorer"] + win9x.filter { $0 != "macsplorer" }   // its own Explorer
+        case "longhorn4051", "windowsvista", "windows7": return ["reframe", "ferramp", "quake2", "quake"]
         case "system6": return ["classicfinder"]
         case "system7-authentic", "copland": return ["classicfinder", "reframe", "warcraft1", "doom", "doom2", "freedoom"]
         case "macos9", "macos9-authentic": return ["reframe", "classicfinder", "quake", "quake2", "warcraft2", "doom", "doom2", "duke3d", "shadowwarrior", "heretic", "freedoom"]
@@ -52,7 +58,7 @@ enum LookOffer: Identifiable, Equatable {
         case "workbench41": return ["dopusmac", "arose", "quake", "doom", "quake2", "heretic", "freedoom"]
         case "kde1", "solaris8-cde", "irix": return ["reframe", "quake", "doom", "quake2", "freedoom"]
         case "nextstep": return ["reframe", "doom", "doom2", "freedoom"]
-        case "os2warp4": return ["reframe", "doom", "doom2", "heretic", "freedoom"]
+        case "os2warp4": return ["reframe", "twinc", "doom", "doom2", "heretic", "freedoom"]
         case "halloween", "maiks-favourite-2": return ["doom", "doom2", "freedoom"]
         default: return []
         }
@@ -60,7 +66,6 @@ enum LookOffer: Identifiable, Equatable {
 
     static func fitting(themeID: String) -> [LookOffer] {
         ids(themeID).compactMap { i in
-            if i == "reamp" { return .reamp }
             if InternetArchive.title(id: i) != nil { return .game(i) }
             guard let a = AppCatalog.catalogue.first(where: { $0.id == i }) else { return nil }
             if case .appStore = a.source { return .app(i) }

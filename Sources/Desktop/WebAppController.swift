@@ -16,7 +16,8 @@ final class WebAppController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDo
 
     /// A page that draws its whole window, as programs with a frame of their own did: where it is
     /// dragged and where its two buttons are, from the page's top left.
-    struct OwnFrame { let bar, minimize, close: NSRect }
+    /// `idle`: a button drawn there that does nothing, so that a click on it is not taken for its neighbour.
+    struct OwnFrame { let bar: NSRect; var minimize = NSRect.zero; let close: NSRect; var idle = NSRect.zero }
 
     /// `messageHandler`: a bundled page's own bridge to the app (SETI@home), local pages only.
     /// `taskbar`: the window's taskbar button; with one it minimises into it and zooms.
@@ -240,6 +241,7 @@ final class WebAppController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDo
         func inBar(_ r: NSRect) -> NSRect { NSRect(x: r.minX - own.bar.minX, y: own.bar.maxY - r.maxY, width: r.width, height: r.height) }
         bar.closeRect = inBar(own.close)
         bar.collapseRect = inBar(own.minimize)
+        bar.zoomRect = inBar(own.idle)
         bar.onClose = { [weak self] in self?.close() }
         bar.onCollapse = { [weak self] in self?.taskbar?.minimize() }
         container.addSubview(bar)

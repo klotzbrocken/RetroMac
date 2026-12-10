@@ -21,32 +21,8 @@
   "author": "RetroMac",
   "splashScreen": "splash.png",
   "splashFullscreen": true,
-  "wallpaper": "quake-2.jpg",
+  "wallpaper": "wallpaper-teal.png",
   "wallpapers": [
-    {
-      "name": "Quake II (logo art, date unknown)",
-      "file": "quake-2.jpg"
-    },
-    {
-      "name": "StarCraft (modern, AI-generated)",
-      "file": "starcraft.jpg"
-    },
-    {
-      "name": "Unreal Tournament (modern, AI-generated)",
-      "file": "unreal-tournament.jpg"
-    },
-    {
-      "name": "Tomb Raider (modern, Remastered art)",
-      "file": "tomb-raider.jpg"
-    },
-    {
-      "name": "StarCraft: Terran (period, Blizzard)",
-      "file": "blizzard-terran.jpg"
-    },
-    {
-      "name": "Half-Life (period, 1998 fan theme)",
-      "file": "half-life-1998.bmp"
-    },
     {
       "name": "Dangerous Creatures (period, Microsoft)",
       "file": "wp-dangerous-creatures.jpg"
@@ -257,7 +233,8 @@
     {
       "name": "Tweak UI",
       "icon": "tweakui.png",
-      "type": "shortcut",
+      "type": "tool",
+      "args": ["tweakui"],
       "gridX": 2,
       "gridY": 0
     },
@@ -297,7 +274,7 @@
       "name": "Winamp",
       "icon": "winamp.png",
       "type": "hubapp",
-      "args": ["reamp"],
+      "args": ["ferramp"],
       "gridX": 2,
       "gridY": 5
     },

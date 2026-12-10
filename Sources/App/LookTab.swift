@@ -654,13 +654,13 @@ struct LookTab: View {
         .accessibilityElement(children: .contain).accessibilityLabel(o.name)
     }
 
-    private func installed(_ o: LookOffer) -> URL? { o == .reamp ? ReAmpHelper.installedURL : o.app.flatMap(AppCatalog.installedURL) }
+    private func installed(_ o: LookOffer) -> URL? { o.app.flatMap(AppCatalog.installedURL) }
     private func icon(_ o: LookOffer) -> NSImage {
         if o.isGame {
             return DesktopIconsController.loadIconImage(for: .init(name: o.name, icon: "", type: o.id), theme: theme, size: 32)
         }
         if let url = installed(o) { return NSWorkspace.shared.icon(forFile: url.path) }
-        if o == .reamp, let url = theme?.iconResource("reamp.png"), let img = NSImage(contentsOf: url) { return img }
+        if o.id == "ferramp", let url = theme?.iconResource("reamp.png"), let img = NSImage(contentsOf: url) { return img }
         return NSWorkspace.shared.icon(for: .applicationBundle)
     }
     private func detail(_ o: LookOffer) -> String {
@@ -669,11 +669,10 @@ struct LookTab: View {
         if apps.activeID == o.id { return L("Installing now\u{2026}") }
         let from: String
         switch o.app?.source {
-        case .github: from = "GitHub"
+        case .github, .terminal, nil: from = "GitHub"
         case .direct(let url): from = url.host ?? ""
         case .appStore: from = "Mac App Store"
         case .castaway: from = o.app?.page.host ?? ""
-        case .website, nil: from = ReAmpHelper.downloadURL.host ?? ""
         }
         return L(o.purpose) + " \u{00B7} " + from
     }
@@ -688,9 +687,6 @@ struct LookTab: View {
         }
         if apps.activeID == o.id {
             ProgressView().controlSize(.small).accessibilityLabel(L("Installing now\u{2026}"))
-        } else if o == .reamp {
-            Button(L(installed(o) == nil ? "Download page" : "Open")) { NSWorkspace.shared.open(installed(o) ?? ReAmpHelper.downloadURL) }
-                .buttonStyle(RMDefaultButtonStyle())
         } else if let a = o.app {
             if AppCatalog.isInstalled(a) {
                 Button(L("Open")) { apps.open(a) }.buttonStyle(RMDefaultButtonStyle())

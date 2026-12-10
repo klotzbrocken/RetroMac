@@ -25,6 +25,20 @@ enum AppSignatureVerifier {
         return run("/usr/sbin/spctl", ["--assess", "--type", "execute", path])
     }
 
+    /// The same for a bare program, which `spctl` does not judge: intact, signed with a Developer ID
+    /// under `identifier`, and notarized.
+    static func verifyProgram(at path: String, identifier: String) -> Bool {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
+        p.arguments = ["--verify", "--strict", "--check-notarization",
+                       "-R=notarized and anchor apple generic and identifier \"\(identifier)\" and certificate leaf[field.1.2.840.113635.100.6.1.13]", path]
+        p.standardOutput = FileHandle.nullDevice
+        p.standardError = FileHandle.nullDevice
+        do { try p.run() } catch { return false }
+        p.waitUntilExit()
+        return p.terminationStatus == 0
+    }
+
     /// Reads a bundle's code-signing identity via `codesign -dv --verbose=4` (which writes to
     /// stderr). Used to enforce a per-download allowlist so a compromised endpoint can't swap in a
     /// DIFFERENT (but still notarized) app. Returns nil fields when unsigned/unreadable.

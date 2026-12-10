@@ -1,30 +1,33 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Registry Editor</title><link rel="stylesheet" href="tools.css">
-</head>
-<body><div id="view" role="img" aria-label="Registry Editor: My Computer with its six root keys, HKEY_LOCAL_MACHINE\Software selected, its default value not set. A view of the simulated PC of December 1999; nothing in it can be used.">
-<div class="menu"><span><u>R</u>egistry</span><span><u>E</u>dit</span><span><u>V</u>iew</span><span><u>H</u>elp</span></div>
-<div class="row grow" style="gap:3px">
-  <div class="sunken tree" style="width:250px;padding:3px 2px">
-    <div><svg width="16" height="16" style="margin-left:2px"><path d="M3 1h11v9H3z" fill="#c0c0c0" stroke="#000"/><path d="M5 3h7v5H5z" fill="#008080"/><path d="M1 11h14v4H1z" fill="#c0c0c0" stroke="#000"/><path d="M11 13h2v1h-2z" fill="#0f0"/></svg><b>My Computer</b></div>
-    <div><i class="box"></i><svg width="16" height="16"><path d="M1 4h5l1 2h8v8H1z" fill="#ff0" stroke="#808000"/><path d="M2 14h13V7" fill="none" stroke="#000"/></svg><b>HKEY_CLASSES_ROOT</b></div>
-    <div><i class="box"></i><svg width="16" height="16"><path d="M1 4h5l1 2h8v8H1z" fill="#ff0" stroke="#808000"/><path d="M2 14h13V7" fill="none" stroke="#000"/></svg><b>HKEY_CURRENT_USER</b></div>
-    <div><i class="box minus"></i><svg width="16" height="16"><path d="M1 4h5l1 2h6v8H1z" fill="#ff0" stroke="#808000"/><path d="M4 8h12l-3 6H1z" fill="#ffff80" stroke="#808000"/><path d="M1 14.5h13" stroke="#000"/></svg><b>HKEY_LOCAL_MACHINE</b></div>
-    <div><i class="line"></i><i class="box"></i><svg width="16" height="16"><path d="M1 4h5l1 2h8v8H1z" fill="#ff0" stroke="#808000"/><path d="M2 14h13V7" fill="none" stroke="#000"/></svg><b>Config</b></div>
-    <div><i class="line"></i><i class="box"></i><svg width="16" height="16"><path d="M1 4h5l1 2h8v8H1z" fill="#ff0" stroke="#808000"/><path d="M2 14h13V7" fill="none" stroke="#000"/></svg><b>Driver</b></div>
-    <div><i class="line"></i><i class="box"></i><svg width="16" height="16"><path d="M1 4h5l1 2h8v8H1z" fill="#ff0" stroke="#808000"/><path d="M2 14h13V7" fill="none" stroke="#000"/></svg><b>Enum</b></div>
-    <div><i class="line"></i><i class="box"></i><svg width="16" height="16"><path d="M1 4h5l1 2h8v8H1z" fill="#ff0" stroke="#808000"/><path d="M2 14h13V7" fill="none" stroke="#000"/></svg><b>hardware</b></div>
-    <div><i class="line"></i><i class="box"></i><svg width="16" height="16"><path d="M1 4h5l1 2h8v8H1z" fill="#ff0" stroke="#808000"/><path d="M2 14h13V7" fill="none" stroke="#000"/></svg><b>Network</b></div>
-    <div><i class="line"></i><i class="box"></i><svg width="16" height="16"><path d="M1 4h5l1 2h8v8H1z" fill="#ff0" stroke="#808000"/><path d="M2 14h13V7" fill="none" stroke="#000"/></svg><b>Security</b></div>
-    <div><i class="line"></i><i class="box"></i><svg width="16" height="16"><path d="M1 4h5l1 2h6v8H1z" fill="#ff0" stroke="#808000"/><path d="M4 8h12l-3 6H1z" fill="#ffff80" stroke="#808000"/><path d="M1 14.5h13" stroke="#000"/></svg><b class="sel">Software</b></div>
-    <div><i class="line"></i><i class="box"></i><svg width="16" height="16"><path d="M1 4h5l1 2h8v8H1z" fill="#ff0" stroke="#808000"/><path d="M2 14h13V7" fill="none" stroke="#000"/></svg><b>System</b></div>
-    <div><i class="box"></i><svg width="16" height="16"><path d="M1 4h5l1 2h8v8H1z" fill="#ff0" stroke="#808000"/><path d="M2 14h13V7" fill="none" stroke="#000"/></svg><b>HKEY_USERS</b></div>
-    <div><i class="box"></i><svg width="16" height="16"><path d="M1 4h5l1 2h8v8H1z" fill="#ff0" stroke="#808000"/><path d="M2 14h13V7" fill="none" stroke="#000"/></svg><b>HKEY_CURRENT_CONFIG</b></div>
-    <div><i class="box"></i><svg width="16" height="16"><path d="M1 4h5l1 2h8v8H1z" fill="#ff0" stroke="#808000"/><path d="M2 14h13V7" fill="none" stroke="#000"/></svg><b>HKEY_DYN_DATA</b></div>
+<style>
+  #tree{width:250px;flex:none;}
+  #tree input,#values input{height:15px;padding:0 2px;box-shadow:none;outline:1px solid #000;width:130px;}
+  #split{width:4px;flex:none;cursor:ew-resize;}
+  #values .li{width:max-content;min-width:100%;}
+  #values .li>:nth-child(2){width:112px;padding:1px 2px;height:15px;}
+  #values .li[aria-selected=true]{background:none;color:inherit;outline:none;}
+  #values .li[aria-selected=true]>:nth-child(2){background:#000080;color:#fff;}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="pc" viewBox="0 0 16 16"><path d="M3 1h11v9H3z" fill="#c0c0c0" stroke="#000"/><path d="M5 3h7v5H5z" fill="#008080"/><path d="M1 11h14v4H1z" fill="#c0c0c0" stroke="#000"/><path d="M11 13h2v1h-2z" fill="#0f0"/></symbol>
+  <symbol id="shut" viewBox="0 0 16 16"><path d="M1 4h5l1 2h8v8H1z" fill="#ff0" stroke="#808000"/><path d="M2 14h13V7" fill="none" stroke="#000"/></symbol>
+  <symbol id="open" viewBox="0 0 16 16"><path d="M1 4h5l1 2h6v8H1z" fill="#ff0" stroke="#808000"/><path d="M4 8h12l-3 6H1z" fill="#ffff80" stroke="#808000"/><path d="M1 14.5h13" stroke="#000"/></symbol>
+  <symbol id="text" viewBox="0 0 16 16"><path d="M2 1h9l3 3v11H2z" fill="#fff" stroke="#808080"/><path d="M4 5h3v1h1v5H4V8h3V6H4zM5 9v1h2V9zM9 4h1v3h2v4H9zM10 8v2h1V8z" fill="#f00"/></symbol>
+  <symbol id="bits" viewBox="0 0 16 16"><path d="M2 1h9l3 3v11H2z" fill="#fff" stroke="#808080"/><path d="M4 4h3v4H4zM5 5v2h1V5zM9 4h1v4H9zM4 9h1v4H4zM7 9h1v4H7zM10 9h3v4h-3zM11 10v2h1v-2z" fill="#000080"/></symbol>
+</svg>
+<div id="view" role="application" aria-label="Registry Editor of the simulated PC of December 1999. Its keys and values can be changed; none of them is your Mac's.">
+  <div class="menu" id="menu"></div>
+  <div class="row grow">
+    <div class="sunken" id="tree"><div class="tree scroll" style="height:100%;padding:1px 0" tabindex="0" role="tree" aria-label="Keys"></div></div>
+    <div id="split"></div>
+    <div class="sunken grow col">
+      <div class="head"><div class="raised" style="width:133px;flex:none">Name</div><div class="raised grow">Data</div></div>
+      <div class="scroll grow" id="values" aria-label="Values"></div>
+    </div>
   </div>
-  <div class="sunken grow">
-    <div class="head"><div class="raised" style="width:130px">Name</div><div class="raised grow">Data</div></div>
-    <div class="row" style="align-items:center;height:18px"><svg width="16" height="16" style="margin:0 3px 0 2px"><path d="M2 1h9l3 3v11H2z" fill="#fff" stroke="#808080"/><path d="M4 5h1v3h2V5h1v6H7V9H5v2H4z" fill="none"/><path d="M4 5h3v1h1v5H4V8h3V6H4zM5 9v1h2V9zM9 4h1v3h2v4H9zM10 8v2h1V8z" fill="#f00"/></svg><span style="width:115px">(Default)</span><span>(value not set)</span></div>
-  </div>
+  <div class="status" id="status"><div class="grow" style="margin-right:1px" aria-live="polite"></div></div>
 </div>
-<div class="status"><div class="grow" style="margin-right:1px">My Computer\HKEY_LOCAL_MACHINE\Software</div></div>
-</div><script src="tools.js"></script></body></html>
+<script src="tools.js"></script><script src="registry.js"></script><script src="regedit.js"></script>
+</body></html>

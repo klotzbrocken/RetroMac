@@ -7,7 +7,7 @@ final class AppCatalogTests: XCTestCase {
 
     func testEntriesAreUnique() {
         let c = AppCatalog.catalogue
-        XCTAssertEqual(c.count, 19)
+        XCTAssertEqual(c.count, 20)
         XCTAssertEqual(Set(c.map(\.id)).count, c.count)
         XCTAssertEqual(Set(c.map(\.bundleID)).count, c.count)
     }
@@ -30,6 +30,8 @@ final class AppCatalogTests: XCTestCase {
             "retroncommander": ["retron-commander-1.0-macos-universal.dmg", "retron-commander-1.0-macos-universal.zip"],
             "macsplorer": ["macsplorer-macos.zip", "macsplorer-macos.zip.sha256", "macsplorer-linux-x86_64.tar.gz"],
             "nimblecommander": ["nimble-commander-1.9.0.dmg"],
+            "ferramp": ["ferramp-v0.2.0-macos-universal.dmg", "ferramp-v0.2.0-windows-x86_64.zip", "ferramp-v0.2.0-linux-x86_64.tar.gz"],
+            "twinc": ["twinc-1.2.0-macos.zip", "twinc-1.2.0.pkg", "twinc-1.2.0-windows-x86_64.zip", "twinc-1.2.0-linux-arm64.tar.gz"],
             "dopusmac": ["dopusmac-macos.zip", "dopusmac-macos.zip.sha256"],
             "icquel": ["icquel-1.0.dmg", "appcast.xml"],
             "desktopgames": ["desktop-games-1.0.0.dmg"],
@@ -38,8 +40,12 @@ final class AppCatalogTests: XCTestCase {
         ]
         for (id, assets) in files {
             let app = try XCTUnwrap(AppCatalog.catalogue.first { $0.id == id })
-            guard case .github(_, let matches) = app.source else { return XCTFail("\(id) comes from GitHub") }
-            XCTAssertEqual(assets.filter(matches).count, 1, id)
+            let matches: (String) -> Bool
+            switch app.source {
+            case .github(_, let m), .terminal(_, let m): matches = m
+            default: return XCTFail("\(id) comes from GitHub")
+            }
+            XCTAssertEqual(assets.filter(matches), [assets[0]], id)
         }
     }
 
@@ -65,8 +71,21 @@ final class AppCatalogTests: XCTestCase {
     func testStoreOnlyAppIsNotInstalledByRetroMac() throws {
         let paint = try XCTUnwrap(AppCatalog.catalogue.first { $0.id == "mojavepaint" })
         XCTAssertFalse(AppCatalog.canInstall(paint))
-        let reamp = try XCTUnwrap(AppCatalog.catalogue.first { $0.id == "reamp" })
-        XCTAssertFalse(AppCatalog.canInstall(reamp))
+    }
+
+    /// A bare program passes only under its developer's signature: Apple's own tool is signed, but
+    /// neither with a Developer ID nor under the name asked for.
+    func testABareProgramNeedsItsDevelopersSignature() {
+        XCTAssertFalse(AppSignatureVerifier.verifyProgram(at: "/bin/ls", identifier: "com.apple.ls"))
+        XCTAssertFalse(AppSignatureVerifier.verifyProgram(at: "/nowhere", identifier: "org.vanderheiden.twinc"))
+    }
+
+    /// A Terminal program is no app: the themes offer it, but not for their Dock or taskbar.
+    func testTerminalProgramsAreOfferedWithoutAPlaceInTheDock() throws {
+        let dos = LookOffer.fitting(themeID: "com.retromac.microsoft.windows98")
+        XCTAssertNil(try XCTUnwrap(dos.first { $0.id == "twinc" }).bundleID)
+        XCTAssertEqual(dos.first?.bundleID, Ferramp.bundleID)
+        XCTAssertEqual(LookOffer.fitting(themeID: "com.retromac.microsoft.windows2000").first?.id, "macsplorer")
     }
 }
 

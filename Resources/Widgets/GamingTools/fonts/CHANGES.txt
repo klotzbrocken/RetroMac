@@ -1,0 +1,4 @@
+ms_sans_serif.ttf is the FontStruction "MS Sans Serif" by "lou" (license.txt, readme.txt), taken from
+98.css, with changed letter widths: they were read off a picture of Windows' own 8-point bitmap font,
+so that texts run as long as they did there. The changed font stays under the same licence,
+Creative Commons Attribution-ShareAlike 3.0.

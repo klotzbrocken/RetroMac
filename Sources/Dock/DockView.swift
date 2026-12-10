@@ -5722,8 +5722,8 @@ final class DockView: NSView {
             }
         }
 
-        // Re:Amp (Winamp clone) — pinned in XP start menu (if enabled in theme settings)
-        if AppSettings.shared.reampEnabled {
+        // Ferramp (Winamp clone) — pinned in XP start menu (if enabled in theme settings)
+        if AppSettings.shared.winampEnabled {
             if !leftItems.isEmpty {
                 leftItems.append(MI(separator: true))
             }
@@ -5734,8 +5734,8 @@ final class DockView: NSView {
                 img.size = NSSize(width: xpIconSize, height: xpIconSize)
                 return img
             }()
-            leftItems.append(MI(title: "Re:Amp", icon: reampXPIcon, action: {
-                ReAmpHelper.launchOrInstall()
+            leftItems.append(MI(title: "Ferramp", icon: reampXPIcon, action: {
+                Ferramp.openOrOffer()
             }))
         }
 
@@ -5971,7 +5971,7 @@ final class DockView: NSView {
                 MI(title: "Restart", action: events("restart")), MI(title: "Sleep", action: events("sleep"))]
     }
 
-    /// The Programs list — every dock app, then whatever else is running, then Re:Amp.
+    /// The Programs list — every dock app, then whatever else is running, then Ferramp.
     /// Shared by all three Start menus: the classic Programs submenu and the XP and
     /// Windows 7 "All Programs" flyouts show the same list.
     /// Windows NT 4.0's program groups, each pointing at the Mac's own tool for the job:
@@ -6097,11 +6097,11 @@ final class DockView: NSView {
             }))
         }
 
-        // Re:Amp (Winamp clone) — shown if enabled in theme settings
-        if AppSettings.shared.reampEnabled {
+        // Ferramp (Winamp clone) — shown if enabled in theme settings
+        if AppSettings.shared.winampEnabled {
             let reampIcon = startMenuIcon("reamp.png")
-            let reampItem = MI(title: "Re:Amp", icon: reampIcon, action: {
-                ReAmpHelper.launchOrInstall()
+            let reampItem = MI(title: "Ferramp", icon: reampIcon, action: {
+                Ferramp.openOrOffer()
             })
             programItems.append(MI(separator: true))
             programItems.append(reampItem)
