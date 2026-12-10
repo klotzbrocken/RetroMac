@@ -27,7 +27,10 @@ final class LookTabTests: XCTestCase {
 
     func testThePageFitsItsWindow() throws {
         let out = ProcessInfo.processInfo.environment["RETROMAC_LOOK"].map { URL(fileURLWithPath: $0) }
+        let folded = AppSettings.shared.settingsSidebarCollapsed
+        defer { AppSettings.shared.settingsSidebarCollapsed = folded }
         for (folder, width) in [("WindowsXP", 499.0), ("Windows7", 499), ("WindowsXP", 643), ("MacOSX-Tiger", 499), ("BeOSClassic", 499)] {
+            AppSettings.shared.settingsSidebarCollapsed = width > 600
             let t = try theme(folder), s = LookSession(store: Store(activeThemeID: t.stableID))
             s.lookup = { $0 == t.stableID ? t : nil }
             s.choose(t)
@@ -47,6 +50,10 @@ final class LookTabTests: XCTestCase {
                 window.contentView = view
                 view.layoutSubtreeIfNeeded()
                 XCTAssertLessThanOrEqual(view.fittingSize.width, width, "\(folder) \(name)")
+                if open == nil {   // a chooser scrolls, the page does not
+                    let free = NSHostingView(rootView: LookTab(session: s).frame(width: width).fixedSize(horizontal: false, vertical: true))
+                    XCTAssertLessThanOrEqual(free.fittingSize.height, 593, "\(folder) \(name)")
+                }
                 if let out {
                     let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
                     view.cacheDisplay(in: view.bounds, to: rep)

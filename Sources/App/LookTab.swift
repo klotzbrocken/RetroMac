@@ -94,8 +94,11 @@ struct LookTab: View {
         .buttonStyle(RMDefaultButtonStyle())
     }
 
+    /// With the sidebar folded the page is wider: the picture takes the room, the rows move closer.
+    private var wide: Bool { settings.settingsSidebarCollapsed }
+    private var boxHeight: CGFloat { wide ? 226 : 169 }
     private var previewSize: CGSize {
-        let s = NSScreen.main?.frame.size ?? NSSize(width: 1470, height: 956), k = min(420 / s.width, 151 / s.height)
+        let s = NSScreen.main?.frame.size ?? NSSize(width: 1470, height: 956), k = min(420 / s.width, (boxHeight - 18) / s.height)
         return CGSize(width: (s.width * k).rounded(), height: (s.height * k).rounded())
     }
 
@@ -117,8 +120,7 @@ struct LookTab: View {
                 .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
             }
         }
-        .frame(maxWidth: 459).frame(height: 169)
-        .frame(maxWidth: .infinity)
+        .frame(height: boxHeight)
     }
 
     private func scene(_ theme: ThemeBundle, menu: Bool = false, _ change: (inout LookTheme) -> Void = { _ in }) -> LookScene {
@@ -259,7 +261,7 @@ struct LookTab: View {
                 }
                 Spacer(minLength: 0)
             }
-            .frame(minHeight: 46)
+            .frame(minHeight: wide ? 38 : 46)
             Rectangle().fill(Color.rmDivider).frame(height: 1)
         }
         .accessibilityElement(children: .contain)
@@ -644,7 +646,7 @@ struct LookTab: View {
                 Spacer(minLength: 4)
                 if let t = o.game { gameActions(t, all: all) } else { appActions(o) }
             }
-            .frame(minHeight: 56)
+            .frame(minHeight: wide ? 48 : 56)
             Rectangle().fill(Color.rmDivider).frame(height: 1)
         }
         .accessibilityElement(children: .contain).accessibilityLabel(o.name)

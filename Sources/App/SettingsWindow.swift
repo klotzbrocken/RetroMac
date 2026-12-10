@@ -133,9 +133,13 @@ struct SettingsView: View {
                 .accessibilitySortPriority(2)
 
             // Vertical divider
-            Rectangle()
-                .fill(Color.rmBorder)
-                .frame(width: 1)
+            VStack(spacing: 0) {
+                // Folded, the sidebar is narrower than the window buttons: the page's title bar
+                // runs on over it, so they lie on one surface.
+                if settings.settingsSidebarCollapsed { DetailTitleBar.strip }
+                Rectangle().fill(Color.rmBorder)
+            }
+            .frame(width: 1)
 
             // Detail pane
             SettingsDetailPane(selectedTab: page, updater: updater)
@@ -203,7 +207,8 @@ struct SettingsSidebar: View {
         VStack(spacing: 0) {
             // Brand mark area (44 px title bar)
             if collapsed {
-                collapseButton.frame(height: 44).padding(.top, 24)
+                DetailTitleBar.strip
+                collapseButton.frame(height: 40)
             } else {
             HStack(spacing: 8) {
                 // App icon
@@ -475,6 +480,14 @@ struct DetailTitleBar: View {
     var tab: SettingsTab
     let updater: SPUUpdater
 
+    /// Its ground and lower edge without the content.
+    static var strip: some View {
+        VStack(spacing: 0) {
+            Color.rmSurface.frame(height: 46)
+            Color.rmBorder.frame(height: 1)
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
@@ -500,7 +513,7 @@ struct DetailTitleBar: View {
                 toolbarButtons
             }
             .frame(height: 46)
-            .padding(.horizontal, 20)
+            .padding(.leading, settings.settingsSidebarCollapsed ? 34 : 20).padding(.trailing, 20)   // clear of the window buttons
             .background(Color.rmSurface)
 
             Rectangle()
