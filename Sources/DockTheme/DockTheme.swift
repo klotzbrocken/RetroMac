@@ -291,7 +291,7 @@ struct DockThemeConfig: Codable {
         var showQuickLaunch: Bool?   // Windows Quick Launch (pinned tiles + Show Desktop); false = Win95, which had none
         /// Which classic Start menu: "win95" (no Windows Update, Favorites or Log Off), "nt4" (the same,
         /// with NT's program groups), "win2000" (Search instead of Find, no Favorites or Log Off) or
-        /// "gaming1999" (98's in German, its programs the Gaming-PC's).
+        /// "gaming1999" (98's, its programs the Gaming PC's).
         /// Absent: Windows 98's.
         var startMenuProfile: String?
         /// The side banner's text, "|" alternating bold and regular ("Windows NT|Workstation",
@@ -430,7 +430,7 @@ extension DockThemeConfig {
 
     /// Themes whose real-world dock/taskbar supported auto-hide.
     var supportsAutoHide: Bool {
-        ["Mac OS X Tiger", "Snow Leopard", "Mountain Lion", "Mavericks", "Windows XP", "Windows 98", "Gaming-PC 1999", "Windows 95", "Windows NT 4.0", "Windows 2000", "Windows Me", "Windows 7", "Windows Vista", "OS/2 Warp 4"].contains(name)
+        ["Mac OS X Tiger", "Snow Leopard", "Mountain Lion", "Mavericks", "Windows XP", "Windows 98", "Gaming PC 1999", "Windows 95", "Windows NT 4.0", "Windows 2000", "Windows Me", "Windows 7", "Windows Vista", "OS/2 Warp 4"].contains(name)
     }
     var dockAutoHideEnabled: Bool {
         supportsAutoHide && (AppSettings.shared.themeDockAutoHide[settingsKey] ?? false)

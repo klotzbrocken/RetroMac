@@ -115,7 +115,7 @@ Everything under `"dock"`. Sizes are points.
 | `taskbarStyle` | `superbar`: Windows 7's taskbar, one icon button per program holding its pin and all its windows, no Quick Launch; the theme's `apps` come first in their order |
 | `startMenuPins` | Windows 7's Start menu: the bundle IDs pinned above its line; below it the programs the Mac opened last, ten rows in all. Without it the Start menu lists the dock's pins |
 | `showQuickLaunch` | `false` for Windows 95, which had none |
-| `startMenuProfile` | Which classic Start menu: `win95` (no Windows Update, Favorites or Log Off), `nt4` (the same with NT's program groups), `win2000` (Search instead of Find, no Favorites or Log Off), `gaming1999` (German, with the desktop's shortcuts under Programme and the Mac's programs in a folder); absent, Windows 98's |
+| `startMenuProfile` | Which classic Start menu: `win95` (no Windows Update, Favorites or Log Off), `nt4` (the same with NT's program groups), `win2000` (Search instead of Find, no Favorites or Log Off), `gaming1999` (the desktop's shortcuts under Programs and the Mac's programs in a folder); absent, Windows 98's |
 | `startMenuBanner` | The side banner's text, `\|` alternating bold and regular (`"Windows \|2000\| Professional"`); absent, the theme's name |
 | `showClock`, `clockFormat`, `clockFontSize` | The tray clock; `clockFormat` in the `h:mm a` / `HH:mm` family |
 | `trayVolumeOnly` | `true`: the tray holds the speaker and the clock, without messenger, network and battery |
@@ -199,7 +199,7 @@ too is stored per theme `id`. The `type` decides what a double-click does:
 | `app` | `bundleID`, with optional `args` |
 | `url` | `url` in the default browser |
 | `webapp` | `url` inside a themed window (the era's chrome around a web page) |
-| `sandra` | SiSoft Sandra with the fixed hardware of the Gaming-PC 1999 |
+| `sandra` | SiSoft Sandra with the fixed hardware of the Gaming PC 1999 |
 | `shortcut`, `object` | Nothing: a program's shortcut (with the arrow under `desktopStyle` `"windows"`) or a system icon that is only looked at |
 | `trash` | The Trash; `iconFull` is shown while it has contents |
 | `volumes` | One icon per mounted volume, each with this entry's `icon`, in the rows from this one down |

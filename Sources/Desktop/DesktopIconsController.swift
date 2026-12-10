@@ -94,7 +94,7 @@ final class DesktopIconsController {
         // ships a readme.html AND shows a themed desktop (skips NeXT, whose desktop has no icons).
         // Not on Rhapsody's: DR2's desktop had none (its Read Me is Help › Rhapsody Help).
         // Nor where the theme has its own (OS/2's Assistance Center).
-        // Nor on the Gaming-PC, whose desktop is its owner's.
+        // Nor on the Gaming PC, whose desktop is its owner's.
         if !entries.isEmpty, !RetroFrameTheme.isRhapsody, !entries.contains(where: { $0.type == "readme" }), ThemeManager.shared.activeTheme?.config.hasWindowsDesktop != true, let theme = ThemeManager.shared.activeTheme, ThemeReadmeController.activeThemeHasReadme() {
             let col0Rows = entries.compactMap { ($0.gridX ?? 0) == 0 ? ($0.gridY ?? 0) : nil }
             var e = DockThemeConfig.DesktopIconEntry(name: "Read Me", icon: readmeIconName(for: theme), type: "readme")
@@ -679,9 +679,9 @@ final class DesktopIconsController {
         update()
     }
 
-    // MARK: - The Windows desktop (Gaming-PC 1999)
+    // MARK: - The Windows desktop (Gaming PC 1999)
 
-    /// The Gaming-PC's links carry Windows' shortcut arrow. "shortcut" ones open nothing, whatever
+    /// The Gaming PC's links carry Windows' shortcut arrow. "shortcut" ones open nothing, whatever
     /// asks for it: `DesktopLauncher` does not know the type.
     static func isShortcut(_ e: DockThemeConfig.DesktopIconEntry) -> Bool { e.type == "shortcut" || e.type == "sandra" }
 
@@ -737,17 +737,12 @@ final class DesktopIconsController {
     /// Right-click on an icon.
     private func showIconMenu(_ v: DesktopIconView, _ event: NSEvent) {
         let menu = NSMenu()
-        if ThemeManager.shared.activeTheme?.config.hasWindowsDesktop == true {   // the Gaming-PC's shell is German
-            deselectAll(); v.select()
-            menu.addItem(withTitle: "Öffnen", action: #selector(menuOpen(_:)), keyEquivalent: "").representedObject = v
-            menu.addItem(.separator())
-            menu.addItem(withTitle: "Entfernen", action: #selector(menuRemove(_:)), keyEquivalent: "").representedObject = v
-            for it in menu.items { it.target = self }
-            NSMenu.popUpContextMenu(menu, with: event, for: v)
-            return
-        }
+        let windows = ThemeManager.shared.activeTheme?.config.hasWindowsDesktop == true
+        if windows { deselectAll(); v.select() }
         menu.addItem(withTitle: L("Open"), action: #selector(menuOpen(_:)), keyEquivalent: "").representedObject = v
-        menu.addItem(withTitle: L("Change Icon…"), action: #selector(menuChangeIcon(_:)), keyEquivalent: "").representedObject = v
+        if !windows {   // the Gaming PC's dummies open nothing, a file panel included
+            menu.addItem(withTitle: L("Change Icon…"), action: #selector(menuChangeIcon(_:)), keyEquivalent: "").representedObject = v
+        }
         menu.addItem(.separator())
         menu.addItem(withTitle: L("Remove"), action: #selector(menuRemove(_:)), keyEquivalent: "").representedObject = v
         for it in menu.items { it.target = self }

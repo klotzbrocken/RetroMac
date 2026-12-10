@@ -2516,7 +2516,7 @@ final class DockView: NSView {
             item.updateIcon(img)
         }
         item.updateTheme(theme)
-        item.toolTip = theme.dock.startMenuProfile == "gaming1999" ? "Desktop anzeigen" : "Show Desktop"
+        item.toolTip = "Show Desktop"
         item.onLeftClick = { _ in DockView.toggleShowDesktop() }
         item.onRightClick = { [weak self] bid, point in self?.onContextMenu?(bid, point) }
         addSubview(item)
@@ -6105,7 +6105,7 @@ final class DockView: NSView {
         return programItems
     }
 
-    /// The Gaming-PC's programs, as its desktop lists them: the games, the tools and the folder its
+    /// The Gaming PC's programs, as its desktop lists them: the games, the tools and the folder its
     /// owner made for the two diagnostics, then the Mac's own in a folder. Only Sandra opens.
     private func gamingProgramItems() -> [StartMenuPanel.MenuItem] {
         typealias MI = StartMenuPanel.MenuItem
@@ -6114,19 +6114,13 @@ final class DockView: NSView {
         func row(_ e: DockThemeConfig.DesktopIconEntry) -> MI {
             MI(title: e.name, icon: startMenuIcon(e.icon), action: { DesktopLauncher.launch(e) })
         }
-        let dummies = [("3dfx Voodoo2", "3dfx.png"), ("DirectX-Diagnoseprogramm", "dxdiag.png")]
+        let dummies = [("3dfx Voodoo2", "3dfx.png"), ("DirectX Diagnostic Tool", "dxdiag.png")]
             .map { row(DockThemeConfig.DesktopIconEntry(name: $0.0, icon: $0.1, type: "shortcut")) }
-        return [MI(title: "Spiele", icon: folder, submenuItems: links.filter { $0.gridX == 1 }.map(row)),
-                MI(title: "Diagnose", icon: folder, submenuItems: links.filter { $0.type == "sandra" }.map(row) + dummies),
-                MI(title: "Programme dieses Macs", icon: folder, submenuItems: startMenuProgramItems()),
+        return [MI(title: "Games", icon: folder, submenuItems: links.filter { $0.gridX == 1 }.map(row)),
+                MI(title: "Diagnostics", icon: folder, submenuItems: links.filter { $0.type == "sandra" }.map(row) + dummies),
+                MI(title: "Programs on This Mac", icon: folder, submenuItems: startMenuProgramItems()),
                 MI(separator: true)] + links.filter { $0.gridX == 2 && $0.type != "sandra" }.map(row)
     }
-
-    /// What Windows 98's German edition called the Start menu's entries.
-    static let germanStartMenu = [
-        "Programs": "Programme", "Favorites": "Favoriten", "Documents": "Dokumente", "Settings": "Einstellungen", "Find…": "Suchen…",
-        "Help": "Hilfe", "Run…": "Ausführen…", "Shut Down…": "Beenden…", "(empty)": "(Leer)", "My Music": "Eigene Musik",
-        "Control Panel": "Systemsteuerung", "RetroMac Settings…": "RetroMac-Einstellungen…"]
 
     private func showClassicStartMenu() {
         typealias MI = StartMenuPanel.MenuItem
@@ -6139,9 +6133,7 @@ final class DockView: NSView {
 
         let config = ThemeManager.shared.activeTheme?.config
         let profile = config?.dock.startMenuProfile
-        let german = profile == "gaming1999"
-        let t = { (title: String) in german ? Self.germanStartMenu[title] ?? title : title }
-        let programItems = german ? gamingProgramItems() : profile == "nt4" ? ntProgramGroups() + startMenuProgramItems() : startMenuProgramItems()
+        let programItems = profile == "gaming1999" ? gamingProgramItems() : profile == "nt4" ? ntProgramGroups() + startMenuProgramItems() : startMenuProgramItems()
 
         // Favorites submenu items
         var favItems: [MI] = []
@@ -6155,7 +6147,7 @@ final class DockView: NSView {
             }))
         }
         if favItems.isEmpty {
-            favItems.append(MI(title: t("(empty)")))
+            favItems.append(MI(title: "(empty)"))
         }
 
         // Documents submenu items
@@ -6170,18 +6162,18 @@ final class DockView: NSView {
             }))
         }
         if docItems.isEmpty {
-            docItems.append(MI(title: t("(empty)")))
+            docItems.append(MI(title: "(empty)"))
         }
         // My Music at the head of Documents, with the streams in it, as 98 and Me kept it in My Documents.
-        docItems.insert(contentsOf: [MI(title: t("My Music"), icon: win98Icon("menu-documents.png"), submenuItems: Self.musicStreams(icon: win98Icon("menu-internet.png"))),
+        docItems.insert(contentsOf: [MI(title: "My Music", icon: win98Icon("menu-documents.png"), submenuItems: Self.musicStreams(icon: win98Icon("menu-internet.png"))),
                                      MI(separator: true)], at: 0)
 
         // Settings submenu items
         let settingsSubItems: [MI] = [
-            MI(title: t("RetroMac Settings…"), icon: win98Icon("menu-settings.png"), action: {
+            MI(title: "RetroMac Settings…", icon: win98Icon("menu-settings.png"), action: {
                 NSApp.sendAction(Selector(("openSettings")), to: nil, from: nil)
             }),
-            MI(title: t("Control Panel"), icon: win98Icon("menu-controlpanel.png") ?? win98Icon("menu-sysguard.png"), action: {
+            MI(title: "Control Panel", icon: win98Icon("menu-controlpanel.png") ?? win98Icon("menu-sysguard.png"), action: {
                 NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:")!)
             }),
         ]
@@ -6197,12 +6189,12 @@ final class DockView: NSView {
             }))
             items.append(MI(separator: true))
         }
-        items.append(MI(title: t("Programs"), icon: win98Icon("menu-programs.png"), submenuItems: programItems))
+        items.append(MI(title: "Programs", icon: win98Icon("menu-programs.png"), submenuItems: programItems))
         if !isWin95 && profile != "win2000" {   // 2000 Professional's default menu had no Favorites
-            items.append(MI(title: t("Favorites"), icon: win98Icon("menu-favorites.png"), submenuItems: favItems))
+            items.append(MI(title: "Favorites", icon: win98Icon("menu-favorites.png"), submenuItems: favItems))
         }
-        items.append(MI(title: t("Documents"), icon: win98Icon("menu-documents.png"), submenuItems: docItems))
-        items.append(MI(title: t("Settings"), icon: win98Icon("menu-settings.png"), submenuItems: settingsSubItems))
+        items.append(MI(title: "Documents", icon: win98Icon("menu-documents.png"), submenuItems: docItems))
+        items.append(MI(title: "Settings", icon: win98Icon("menu-settings.png"), submenuItems: settingsSubItems))
         let openFinder = {
             if let finderURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.finder") {
                 NSWorkspace.shared.open(finderURL)
@@ -6224,20 +6216,20 @@ final class DockView: NSView {
                     if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.AddressBook") { NSWorkspace.shared.open(url) }
                 })]))
         } else {
-            items.append(MI(title: t("Find…"), icon: win98Icon("menu-find.png"), action: openFinder))
+            items.append(MI(title: "Find…", icon: win98Icon("menu-find.png"), action: openFinder))
         }
-        items.append(MI(title: t("Help"), icon: win98Icon("menu-help.png"), action: {
+        items.append(MI(title: "Help", icon: win98Icon("menu-help.png"), action: {
             NSApp.sendAction(Selector(("showAbout")), to: nil, from: nil)
         }))
-        items.append(MI(title: t("Run…"), icon: win98Icon("menu-run.png"), action: { RunDialogController.shared.show() }))
+        items.append(MI(title: "Run…", icon: win98Icon("menu-run.png"), action: { RunDialogController.shared.show() }))
         items.append(MI(separator: true))
         if !isWin95 && profile != "win2000" {   // Log Off appeared in 2000's menu only on a domain
-            items.append(MI(title: german ? "\(NSFullUserName()) abmelden…" : "Log Off \(NSFullUserName())…", icon: win98Icon("menu-logoff.png"), action: {
+            items.append(MI(title: "Log Off \(NSFullUserName())…", icon: win98Icon("menu-logoff.png"), action: {
                 let src = "tell application \"System Events\" to log out"
                 NSAppleScript(source: src)?.executeAndReturnError(nil)
             }))
         }
-        items.append(MI(title: t("Shut Down…"), icon: win98Icon("menu-shutdown.png"), action: {
+        items.append(MI(title: "Shut Down…", icon: win98Icon("menu-shutdown.png"), action: {
             let src = "tell application \"System Events\" to shut down"
             NSAppleScript(source: src)?.executeAndReturnError(nil)
         }))

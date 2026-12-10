@@ -1,7 +1,7 @@
-// The Gaming-PC 1999's fixed hardware profile and Sandra's 46 modules, in the original's order.
+// The Gaming PC 1999's fixed hardware profile and Sandra's 46 modules, in the original's order.
 // Every module takes its values from PC, so no two of them can differ, on any Mac.
 const PC = {
-  os: "Windows 98 Second Edition", osVersion: "4.10.2222 A", shell: "German", directx: "7.0",
+  os: "Windows 98 Second Edition", osVersion: "4.10.2222 A", shell: "English", directx: "7.0",
   cpu: "AMD Athlon (K7 “Pluto”)", slot: "Slot A", multiplier: 7.5, clock: 100, busRate: 200,
   board: "MSI MS-6191", chipset: "AMD-750 “Irongate”", bios: "Unknown",
   modules: 2, moduleSize: 128, moduleClass: "PC133", memoryClock: 100, memoryMode: "PC100",

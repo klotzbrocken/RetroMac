@@ -2,7 +2,7 @@ import XCTest
 import JavaScriptCore
 @testable import RetroMac
 
-/// The Gaming-PC 1999 (LASTENHEFT-GAMING-PC-1999, chapter 6).
+/// The Gaming PC 1999 (LASTENHEFT-GAMING-PC-1999, chapter 6).
 final class GamingPCTests: XCTestCase {
     private static let resources = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Resources")
@@ -10,9 +10,9 @@ final class GamingPCTests: XCTestCase {
         try ThemeBundle(url: Self.resources.appendingPathComponent("Themes/GamingPC1999.retromactheme"), isBuiltIn: true)
     }
 
-    func testDesktopCarriesTheSpecifiedLinksAndOnlySandraOpens() throws {
+    func testDesktopCarriesTheSpecifiedLinksAndItsDummiesOpenNothing() throws {
         let t = try theme(), icons = t.config.desktopIcons ?? []
-        XCTAssertEqual(icons.filter { $0.gridX == 0 }.map(\.name), ["Arbeitsplatz", "Eigene Dateien", "Netzwerkumgebung", "Papierkorb"])
+        XCTAssertEqual(icons.filter { $0.gridX == 0 }.map(\.name), ["My Computer", "My Documents", "Network Neighborhood", "Recycle Bin"])
         XCTAssertEqual(icons.filter { $0.gridX == 1 }.map(\.name), ["GLQuake", "Quake II", "Half-Life", "Age of Empires", "StarCraft", "Diablo",
                                                                     "The Curse of Monkey Island", "X-Wing Alliance", "Command & Conquer: Tiberian Sun"])
         XCTAssertEqual(icons.filter { $0.gridX == 2 }.map(\.name), ["Tweak UI", "Norton Commander", "Norton Utilities 3.0", "GameSpy 3D",
@@ -22,7 +22,9 @@ final class GamingPCTests: XCTestCase {
             XCTAssertNotNil(t.iconResource(e.icon), e.icon)
             XCTAssertEqual(DesktopIconsController.isShortcut(e), e.gridX != 0, "only links carry the arrow: \(e.name)")
             // Nothing a dummy could hand on: no address, path, program or argument, and a type nothing opens.
-            if e.type != "sandra" {
+            if e.gridX == 0, e.name != "Recycle Bin" {
+                XCTAssertTrue(["folder", "network"].contains(e.type), "opens the Mac's: \(e.name)")
+            } else if e.type != "sandra" {
                 XCTAssertTrue(["object", "shortcut"].contains(e.type), e.name)
                 XCTAssertTrue(e.url == nil && e.path == nil && e.bundleID == nil && e.args == nil, e.name)
                 DesktopLauncher.launch(e)

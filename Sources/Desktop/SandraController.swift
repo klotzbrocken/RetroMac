@@ -1,6 +1,6 @@
 import WebKit
 
-/// SiSoft Sandra 99 on the Gaming-PC 1999: one window with the module overview, whose fixed
+/// SiSoft Sandra 99 on the Gaming PC 1999: one window with the module overview, whose fixed
 /// hardware profile lives in its page (Widgets/Sandra). It reads nothing of the Mac.
 final class SandraController: NSObject, WKScriptMessageHandler {
     static let title = "SiSoft Sandra"

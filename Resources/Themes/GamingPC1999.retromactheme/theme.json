@@ -14,7 +14,7 @@
   "chrome": {
     "style": "win98"
   },
-  "name": "Gaming-PC 1999",
+  "name": "Gaming PC 1999",
   "hideMenuBarDefault": true,
   "version": "1.0",
   "author": "RetroMac",
@@ -153,28 +153,30 @@
   ],
   "desktopIcons": [
     {
-      "name": "Arbeitsplatz",
+      "name": "My Computer",
       "icon": "computer.png",
-      "type": "object",
+      "type": "folder",
       "gridX": 0,
-      "gridY": 0
+      "gridY": 0,
+      "path": "/"
     },
     {
-      "name": "Eigene Dateien",
+      "name": "My Documents",
       "icon": "documents.png",
-      "type": "object",
+      "type": "folder",
       "gridX": 0,
-      "gridY": 1
+      "gridY": 1,
+      "path": "~/Documents"
     },
     {
-      "name": "Netzwerkumgebung",
+      "name": "Network Neighborhood",
       "icon": "network.png",
-      "type": "object",
+      "type": "network",
       "gridX": 0,
       "gridY": 2
     },
     {
-      "name": "Papierkorb",
+      "name": "Recycle Bin",
       "icon": "trash.png",
       "type": "object",
       "gridX": 0,
