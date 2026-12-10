@@ -1,0 +1,49 @@
+import WebKit
+
+/// The Gaming PC 1999's four drawn tools: a Windows 98 window each, with one view of the simulated
+/// PC in it (Widgets/GamingTools). Only the window works; the page has nothing to press and reads nothing.
+enum GamingTool: String, CaseIterable {
+    case nortonUtilities = "norton-utilities", regedit, gamespy, nero
+
+    var title: String {
+        switch self {
+        case .nortonUtilities: return "Norton Utilities"
+        case .regedit: return "Registry Editor"
+        case .gamespy: return "GameSpy 3D"
+        case .nero: return "Nero - Burning Rom"
+        }
+    }
+    var icon: String { "\(rawValue).png" }
+    var size: NSSize {
+        switch self {
+        case .nortonUtilities: return NSSize(width: 520, height: 380)
+        case .regedit: return NSSize(width: 600, height: 400)
+        case .gamespy: return NSSize(width: 640, height: 440)
+        case .nero: return NSSize(width: 560, height: 420)
+        }
+    }
+
+    private static let tasks = Dictionary(uniqueKeysWithValues: allCases.map { ($0, PanelTask()) })
+    private static let keys = Dictionary(uniqueKeysWithValues: allCases.map { ($0, Keys(tool: $0)) })
+    var taskbar: PanelTask { Self.tasks[self]! }
+    var page: String? { Bundle.main.resourceURL?.appendingPathComponent("Widgets/GamingTools/\(rawValue).html").path }
+
+    func show() {
+        guard let page, let keys = Self.keys[self] else { return }
+        WebAppController.open(name: title, url: page, width: size.width, height: size.height, icon: icon, titleOnly: true,
+                              messageHandler: ("tool", keys), taskbar: taskbar)
+    }
+
+    /// The keys that close or minimise the window.
+    private final class Keys: NSObject, WKScriptMessageHandler {
+        let tool: GamingTool
+        init(tool: GamingTool) { self.tool = tool }
+        func userContentController(_ uc: WKUserContentController, didReceive message: WKScriptMessage) {
+            switch message.body as? String {
+            case "close": if let page = tool.page { WebAppController.close(url: page) }
+            case "minimize": tool.taskbar.minimize()
+            default: break
+            }
+        }
+    }
+}

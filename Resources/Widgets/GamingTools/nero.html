@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Nero - Burning Rom</title><link rel="stylesheet" href="tools.css">
+<style>
+  #dialog{width:520px;padding:3px;}
+  #dialog header{background:linear-gradient(90deg,#000080,#1084d0);color:#fff;height:18px;padding:3px 4px;font-weight:bold;}
+  #types{width:124px;}
+  .type{display:flex;align-items:center;gap:6px;height:24px;padding:0 5px;}
+  #sheet{display:flex;flex-direction:column;}
+  #tabs{display:flex;height:20px;align-items:flex-end;padding-left:2px;}
+  #tabs div{height:18px;padding:3px 6px 0;border-radius:2px 2px 0 0;box-shadow:inset 1px 1px #fff,inset -1px 0 #000,inset -2px 0 #808080;}
+  #tabs .on{height:21px;margin:0 -2px -2px;padding:4px 8px 0;background:#c0c0c0;z-index:1;}
+  #page{flex:1;box-shadow:inset 1px 1px #fff,inset -1px -1px #000,inset -2px -2px #808080;padding:10px;}
+  fieldset{border:1px solid #808080;box-shadow:1px 1px #fff,inset 1px 1px #fff;padding:4px 10px 6px;margin-bottom:9px;}
+  legend{padding:0 3px;}
+  p{height:17px;padding:2px 0 0 18px;position:relative;}
+  p::before{content:"";position:absolute;left:0;top:2px;width:12px;height:12px;background:#fff;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;}
+  p.r::before{border-radius:50%;}
+  p.r.on::after{content:"";position:absolute;left:4px;top:6px;width:4px;height:4px;border-radius:50%;background:#000;}
+  p.c.on::after{content:"";position:absolute;left:4px;top:3px;width:3px;height:6px;border:solid #000;border-width:0 2px 2px 0;transform:rotate(40deg);}
+</style></head>
+<body><div id="view" role="img" aria-label="Nero Burning ROM 4, New Compilation: CD-ROM (ISO) with the options for a data CD, recorder D, ATAPI CD-RW. A view of the simulated PC of December 1999; nothing in it can be used.">
+<div class="menu"><span><u>F</u>ile</span><span><u>E</u>dit</span><span><u>V</u>iew</span><span><u>R</u>ecorder</span><span><u>H</u>elp</span></div>
+<div class="sunken grow" style="background:#808080;display:flex;align-items:center;justify-content:center;margin:0 1px">
+  <div class="raised" id="dialog">
+    <header>New Compilation</header>
+    <div class="row" style="padding:8px;gap:8px;height:297px">
+      <div class="sunken" id="types">
+        <div class="type sel"><svg width="16" height="16"><circle cx="8" cy="8" r="7" fill="#dfdfdf" stroke="#000"/><path d="M8 8L3 3a7 7 0 0 1 4-2z" fill="#ff0"/><path d="M8 8l5 5a7 7 0 0 1-4 2z" fill="#0ff"/><circle cx="8" cy="8" r="2" fill="#fff" stroke="#000"/></svg>CD-ROM (ISO)</div>
+        <div class="type"><svg width="16" height="16"><circle cx="8" cy="8" r="7" fill="#dfdfdf" stroke="#000"/><path d="M8 8L3 3a7 7 0 0 1 4-2z" fill="#ff0"/><path d="M8 8l5 5a7 7 0 0 1-4 2z" fill="#0ff"/><circle cx="8" cy="8" r="2" fill="#fff" stroke="#000"/></svg>Audio-CD</div>
+        <div class="type"><svg width="16" height="16"><circle cx="8" cy="8" r="7" fill="#dfdfdf" stroke="#000"/><path d="M8 8L3 3a7 7 0 0 1 4-2z" fill="#ff0"/><path d="M8 8l5 5a7 7 0 0 1-4 2z" fill="#0ff"/><circle cx="8" cy="8" r="2" fill="#fff" stroke="#000"/></svg>Mixed Mode CD</div>
+        <div class="type"><svg width="16" height="16"><circle cx="8" cy="8" r="7" fill="#dfdfdf" stroke="#000"/><path d="M8 8L3 3a7 7 0 0 1 4-2z" fill="#ff0"/><path d="M8 8l5 5a7 7 0 0 1-4 2z" fill="#0ff"/><circle cx="8" cy="8" r="2" fill="#fff" stroke="#000"/></svg>CD-Copy</div>
+        <div class="type"><svg width="16" height="16"><circle cx="8" cy="8" r="7" fill="#dfdfdf" stroke="#000"/><path d="M8 8L3 3a7 7 0 0 1 4-2z" fill="#ff0"/><path d="M8 8l5 5a7 7 0 0 1-4 2z" fill="#0ff"/><circle cx="8" cy="8" r="2" fill="#fff" stroke="#000"/></svg>CD EXTRA</div>
+        <div class="type"><svg width="16" height="16"><circle cx="8" cy="8" r="7" fill="#dfdfdf" stroke="#000"/><path d="M8 8L3 3a7 7 0 0 1 4-2z" fill="#ff0"/><path d="M8 8l5 5a7 7 0 0 1-4 2z" fill="#0ff"/><circle cx="8" cy="8" r="2" fill="#fff" stroke="#000"/></svg>CD-ROM (Boot)</div>
+        <div class="type"><svg width="16" height="16"><circle cx="8" cy="8" r="7" fill="#dfdfdf" stroke="#000"/><path d="M8 8L3 3a7 7 0 0 1 4-2z" fill="#ff0"/><path d="M8 8l5 5a7 7 0 0 1-4 2z" fill="#0ff"/><circle cx="8" cy="8" r="2" fill="#fff" stroke="#000"/></svg>CD-ROM (UDF)</div>
+      </div>
+      <div class="grow" id="sheet">
+        <div id="tabs"><div>Info</div><div>Multisession</div><div class="on">File options</div><div>Label</div><div>Burn</div></div>
+        <div id="page">
+          <fieldset><legend>File-/Directory names</legend><p class="r on">8 + 3 characters (ISO Level 1)</p><p class="r">31 characters (ISO Level 2)</p></fieldset>
+          <fieldset><legend>Format</legend><p class="r on">Mode 1</p><p class="r">Mode 2 / XA</p></fieldset>
+          <fieldset><legend>Character set</legend><p class="r on">ISO 9660</p><p class="r">DOS</p><p class="c on">Joliet</p></fieldset>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px"><div class="btn raised" style="outline:1px solid #000"><u>N</u>ew</div><div class="btn raised"><u>O</u>pen...</div><div class="btn raised">Cancel</div><div class="btn raised"><u>H</u>elp</div></div>
+    </div>
+  </div>
+</div>
+<div class="status"><div class="grow">For Help, press F1</div><div style="width:150px;margin-right:1px">D: ATAPI CD-RW</div></div>
+</div><script src="tools.js"></script></body></html>

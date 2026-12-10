@@ -39,7 +39,7 @@ struct SetupWizardView: View {
     @State private var page: WizardPage = .intro
     @State private var screenRecordingGranted = false
     @State private var accessibilityGranted = false
-    @StateObject private var apps = AppLibraryModel()
+    @ObservedObject private var apps = AppLibraryModel.shared
 
     // Games page
     @State private var gamesSetup = false
@@ -376,6 +376,8 @@ struct SetupWizardView: View {
                     .labelStyle(.titleAndIcon).font(.caption).foregroundStyle(.green)
             } else if case .appStore(let url) = a.source {
                 Button("App Store") { NSWorkspace.shared.open(url) }
+            } else if case .website = a.source {
+                Button("Website") { NSWorkspace.shared.open(a.page) }
             } else if AppCatalog.canInstall(a) {
                 Button("Install") { apps.install(a) }.disabled(apps.activeID != nil)
             }

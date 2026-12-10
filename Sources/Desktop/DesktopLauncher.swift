@@ -124,6 +124,14 @@ enum DesktopLauncher {
         case "sandra":
             SandraController.show()
 
+        // The Gaming PC's links: a game (or its setup), a Mac app of RetroHub's, a drawn tool.
+        case "game":
+            if let id = entry.args?.first { GamePorts.open(id) }
+        case "hubapp":
+            if let id = entry.args?.first { AppCatalog.openOrOffer(id: id, args: Array(entry.args?.dropFirst() ?? [])) }
+        case "tool":
+            entry.args?.first.flatMap(GamingTool.init(rawValue:))?.show()
+
         case "seti":
             SETIController.shared.showWindow()
 

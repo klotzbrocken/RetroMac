@@ -396,6 +396,40 @@ enum InternetArchive {
         }
     }
 
+    /// The free episodes' files carry the full games' names, so the size tells them apart: the
+    /// least a full version's data file has. Quake's registered version is known by its second
+    /// PAK; the 2021 edition has everything in one.
+    private static let fullVersionBytes: [String: Int] = [
+        "doom": 10_000_000, "doom2": 10_000_000, "heretic": 10_000_000, "duke3d": 20_000_000,
+        "quake": 50_000_000, "quake2": 100_000_000]
+
+    /// A title's data in what the user picked: the files themselves, the folder they are in or
+    /// (Quake's `id1`, Quake II's `baseq2`) the one above it.
+    static func dataFiles(_ t: Title, in picked: URL) -> [URL] {
+        let fm = FileManager.default
+        var isDir: ObjCBool = false
+        guard fm.fileExists(atPath: picked.path, isDirectory: &isDir) else { return [] }
+        guard isDir.boolValue else { return matches(t, picked.lastPathComponent.lowercased()) ? [picked] : [] }
+        var folders = [picked]
+        if case .subfolder(_, let name) = t.destination { folders.insert(picked.appendingPathComponent(name), at: 0) }
+        for f in folders {
+            let hits = ((try? fm.contentsOfDirectory(at: f, includingPropertiesForKeys: nil)) ?? [])
+                .filter { matches(t, $0.lastPathComponent.lowercased()) }
+            if !hits.isEmpty { return hits.sorted { $0.path < $1.path } }
+        }
+        return []
+    }
+
+    static func isFullVersion(_ t: Title, _ files: [URL]) -> Bool {
+        files.contains { f in
+            let size = (try? FileManager.default.attributesOfItem(atPath: f.path)[.size] as? Int) ?? 0
+            if size >= fullVersionBytes[t.id] ?? 0 { return true }
+            guard t.id == "quake" else { return false }
+            let beside = (try? FileManager.default.contentsOfDirectory(atPath: f.deletingLastPathComponent().path)) ?? []
+            return beside.contains { $0.lowercased() == "pak1.pak" }
+        }
+    }
+
     /// Which filenames belong to this title. Loose enough to recognise the user's own copy
     /// (HERETIC1.WAD as well as HERETIC.WAD), tight enough to keep the cards apart.
     private static func matches(_ t: Title, _ lower: String) -> Bool {

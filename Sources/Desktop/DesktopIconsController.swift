@@ -681,9 +681,9 @@ final class DesktopIconsController {
 
     // MARK: - The Windows desktop (Gaming PC 1999)
 
-    /// The Gaming PC's links carry Windows' shortcut arrow. "shortcut" ones open nothing, whatever
-    /// asks for it: `DesktopLauncher` does not know the type.
-    static func isShortcut(_ e: DockThemeConfig.DesktopIconEntry) -> Bool { e.type == "shortcut" || e.type == "sandra" }
+    /// The Gaming PC's links carry Windows' shortcut arrow. "shortcut" and "unported" ones (a game
+    /// without a Mac version) open nothing, whatever asks for it: `DesktopLauncher` does not know them.
+    static func isShortcut(_ e: DockThemeConfig.DesktopIconEntry) -> Bool { ["shortcut", "unported", "game", "hubapp", "tool", "sandra"].contains(e.type) }
 
     /// The cells of icons listed group by group: every group starts a column and runs on into the
     /// next when it reaches the last row.
@@ -739,7 +739,15 @@ final class DesktopIconsController {
         let menu = NSMenu()
         let windows = ThemeManager.shared.activeTheme?.config.hasWindowsDesktop == true
         if windows { deselectAll(); v.select() }
-        menu.addItem(withTitle: L("Open"), action: #selector(menuOpen(_:)), keyEquivalent: "").representedObject = v
+        if v.entry.type == "unported" {
+            menu.autoenablesItems = false
+            menu.addItem(withTitle: L("No Mac Version Yet"), action: nil, keyEquivalent: "").isEnabled = false
+        } else {
+            menu.addItem(withTitle: L("Open"), action: #selector(menuOpen(_:)), keyEquivalent: "").representedObject = v
+        }
+        if v.entry.type == "game" {   // the full version after the shareware, or another copy
+            menu.addItem(withTitle: L("Set Up…"), action: #selector(menuSetUp(_:)), keyEquivalent: "").representedObject = v
+        }
         if !windows {   // the Gaming PC's dummies open nothing, a file panel included
             menu.addItem(withTitle: L("Change Icon…"), action: #selector(menuChangeIcon(_:)), keyEquivalent: "").representedObject = v
         }
@@ -786,6 +794,9 @@ final class DesktopIconsController {
 
     @objc private func menuOpen(_ sender: NSMenuItem) {
         if let v = sender.representedObject as? DesktopIconView { DesktopLauncher.launch(v.entry) }
+    }
+    @objc private func menuSetUp(_ sender: NSMenuItem) {
+        if let id = (sender.representedObject as? DesktopIconView)?.entry.args?.first { GamePorts.setUp(id) }
     }
     @objc private func menuChangeIcon(_ sender: NSMenuItem) {
         guard let v = sender.representedObject as? DesktopIconView else { return }

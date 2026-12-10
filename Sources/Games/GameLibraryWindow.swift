@@ -13,8 +13,8 @@ import AppKit
 /// and so does the Games menu.
 struct GameLibraryView: View {
 
-    @StateObject private var model = GameLibraryModel()
-    @StateObject private var apps = AppLibraryModel()
+    @ObservedObject private var model = GameLibraryModel.shared
+    @ObservedObject private var apps = AppLibraryModel.shared
     @StateObject private var themes = ThemeLibraryModel()
     enum Tab: String, CaseIterable { case apps = "Apps", games = "Games", themes = "Themes" }
     /// Apps from the menu; the games pages (Settings ▸ Games, the Setup Assistant) open on Games.
@@ -411,6 +411,8 @@ struct GameLibraryView: View {
 
 /// Keeps the gallery's state: what is installed, what is downloading, and the cover art.
 final class GameLibraryModel: ObservableObject {
+    /// One for RetroHub, the Setup Assistant and Settings: a job shows in all and runs once.
+    static let shared = GameLibraryModel()
 
     @Published var installed: Set<String> = []
     @Published var covers: [String: NSImage] = [:]
@@ -524,6 +526,68 @@ final class GameLibraryModel: ObservableObject {
         refresh()
     }
 
+    /// "Choose game files…" in Settings: asks for what this title needs and takes a full version
+    /// only. What was set before stays until the new files are known to be one.
+    func importFullVersion(_ t: InternetArchive.Title, done: @escaping () -> Void = {}) {
+        guard activeID == nil else { return }
+        let panel = NSOpenPanel()
+        var ask = String(format: L("Choose the file %@ of your own copy of %@, or the folder it is in."), t.members.first.map { ($0 as NSString).lastPathComponent.uppercased() } ?? "", t.name)
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = true
+        switch t.destination {
+        case .flat: break
+        case .subfolder(_, let name):
+            panel.canChooseFiles = false
+            ask = String(format: L("Choose the folder of your own copy of %@, the one with \u{201C}%@\u{201D} in it."), t.name, name)
+        case .warcraftInstall:
+            panel.canChooseFiles = false
+            ask = String(format: L("Choose the folder of your own copy of %@, or its DATA folder."), t.name)
+        }
+        if !t.engine.isInstalled, t.engine != .bundled {
+            ask += " " + String(format: L("RetroMac then also installs %@ (%@), which plays it."), t.engine.name, t.engine.sizeNote)
+        }
+        panel.message = ask
+        panel.prompt = L("Use")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        adoptFullVersion(t, url, done: done)
+    }
+
+    /// `done`: the files are in place, or `errors` says why not.
+    func adoptFullVersion(_ t: InternetArchive.Title, _ url: URL, done: @escaping () -> Void = {}) {
+        errors[t.id] = nil
+        var later = false
+        defer { if !later { done() } }
+        if case .warcraftInstall = t.destination { adoptWarcraft(t, url); return }
+        let files = InternetArchive.dataFiles(t, in: url)
+        guard !files.isEmpty else {
+            errors[t.id] = String(format: L("No %@ data found in that folder."), t.name) + " " + InternetArchive.neededFilesText(t)
+            return
+        }
+        guard InternetArchive.isFullVersion(t, files) else {
+            errors[t.id] = t.id == "quake"
+                ? L("That is the shareware of Quake: pak1.pak of the full version is missing.")
+                : String(format: L("That is the shareware or demo of %@, not the full version."), t.name)
+            return
+        }
+        func link() {
+            if case .subfolder = t.destination {
+                errors[t.id] = InternetArchive.useFolder(files[0].deletingLastPathComponent(), for: t)
+            } else { adoptFiles(t, files) }
+            refresh()
+        }
+        guard !t.engine.isInstalled, let delegate = NSApp.delegate as? AppDelegate else { link(); return }
+        activeID = t.id
+        indeterminate = true
+        status = String(format: L("Installing %@\u{2026}"), t.engine.name)
+        later = true
+        delegate.ensureEngine(t.engine) { [weak self] ok in
+            guard let self else { return }
+            self.finishJob()
+            if ok { link() } else { self.errors[t.id] = String(format: L("%@ is needed to play %@, and was not installed."), t.engine.name, t.name) }
+            done()
+        }
+    }
+
     /// Take a copy another store already has: the file is copied into the folder the engine
     /// reads rather than the setting being repointed, because `doomWadFolder` is shared by Doom,
     /// Doom II, Heretic and Freedoom — moving it to Steam's Doom folder would un-find the rest.
@@ -576,10 +640,11 @@ final class GameLibraryModel: ObservableObject {
                 let to = dest.appendingPathComponent(f.lastPathComponent)
                 // Picking the file that already sits there: removing the "old" one would erase it.
                 if FileOperations.sameFolder(f, to) { continue }
-                if FileManager.default.fileExists(atPath: to.path) {
-                    try FileManager.default.removeItem(at: to)
-                }
-                try FileManager.default.copyItem(at: f, to: to)
+                // Whole beside the old one first: a copy that breaks off leaves that playable.
+                let new = dest.appendingPathComponent(".retromac-\(UUID().uuidString)")
+                defer { try? FileManager.default.removeItem(at: new) }
+                try FileManager.default.copyItem(at: f, to: new)
+                _ = try FileManager.default.replaceItemAt(to, withItemAt: new)
             }
         } catch {
             errors[t.id] = error.localizedDescription
@@ -679,7 +744,7 @@ final class GameLibraryModel: ObservableObject {
     /// Same route the launchers have always taken: these downloaders are what happens today when
     /// a game is started with no data at all. The only difference here is that the press said
     /// "get me the data", so the game is not started afterwards.
-    func downloadShareware(_ t: InternetArchive.Title) {
+    func downloadShareware(_ t: InternetArchive.Title, done: @escaping () -> Void = {}) {
         guard let sw = t.shareware, activeID == nil else { return }
         errors[t.id] = nil
         activeID = t.id
@@ -693,14 +758,15 @@ final class GameLibraryModel: ObservableObject {
             guard ok else {
                 self.finishJob()
                 self.errors[t.id] = String(format: L("%@ is needed to play %@, and was not installed."), t.engine.name, t.name)
+                done()
                 return
             }
-            self.runBuiltIn(sw.source, for: t, label: String(format: L("Downloading %@…"), sw.episode))
+            self.runBuiltIn(sw.source, for: t, label: String(format: L("Downloading %@…"), sw.episode), done: done)
         }
     }
 
     /// Everything that comes from its own downloader rather than from the Archive catalogue.
-    private func runBuiltIn(_ kind: InternetArchive.BuiltIn, for t: InternetArchive.Title, label: String) {
+    private func runBuiltIn(_ kind: InternetArchive.BuiltIn, for t: InternetArchive.Title, label: String, done: @escaping () -> Void = {}) {
         activeID = t.id
         indeterminate = true
         status = label
@@ -710,6 +776,7 @@ final class GameLibraryModel: ObservableObject {
             self.finishJob()
             if !ok { self.errors[t.id] = String(format: L("The %@ download did not finish."), t.name) }
             self.refresh()
+            done()
         }
     }
 
@@ -747,6 +814,7 @@ final class GameLibraryModel: ObservableObject {
 
 /// The Apps tab's state: what is installed, which install runs, and the screenshots.
 final class AppLibraryModel: ObservableObject {
+    static let shared = AppLibraryModel()
     @Published var installed: Set<String> = []
     @Published var shots: [String: NSImage] = [:]
     @Published var errors: [String: String] = [:]
@@ -757,7 +825,7 @@ final class AppLibraryModel: ObservableObject {
         AppCatalog.excludeInstalledFromTitleBars()
     }
 
-    func install(_ a: AppCatalog.App) {
+    func install(_ a: AppCatalog.App, done: @escaping (String?) -> Void = { _ in }) {
         guard activeID == nil else { return }
         errors[a.id] = nil
         activeID = a.id
@@ -765,12 +833,13 @@ final class AppLibraryModel: ObservableObject {
             self?.activeID = nil
             self?.errors[a.id] = error
             self?.refresh()
+            done(error)
         }
     }
 
     func open(_ a: AppCatalog.App) {
         if case .castaway = a.source { JohnnyCastaway.launch(); return }
-        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: a.bundleID) else { refresh(); return }
+        guard let url = AppCatalog.installedURL(a) else { refresh(); return }
         NSWorkspace.shared.openApplication(at: url, configuration: .init())
     }
 

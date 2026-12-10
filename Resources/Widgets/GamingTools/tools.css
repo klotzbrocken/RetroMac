@@ -1,0 +1,28 @@
+@font-face{font-family:"W95FA";src:url("W95FA.woff") format("woff");}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;background:#c0c0c0;}
+body{color:#000;font:12px/13px "W95FA","MS Sans Serif",Tahoma,sans-serif;-webkit-font-smoothing:none;-webkit-user-select:none;user-select:none;cursor:default;}
+/* A picture: nothing in it takes the pointer. */
+#view{height:100%;display:flex;flex-direction:column;pointer-events:none;white-space:nowrap;}
+svg{display:block;flex:none;shape-rendering:crispEdges;}
+u{text-underline-offset:1px;}
+.raised{box-shadow:inset 1px 1px #fff,inset -1px -1px #000,inset 2px 2px #dfdfdf,inset -2px -2px #808080;background:#c0c0c0;}
+.sunken{box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;padding:2px;background:#fff;overflow:hidden;}
+.menu{height:19px;display:flex;align-items:center;padding-left:1px;flex:none;}
+.menu span{padding:0 6px;}
+.row{display:flex;}
+.grow{flex:1;min-width:0;min-height:0;}
+.status{height:20px;flex:none;display:flex;gap:2px;padding-top:2px;}
+.status div{box-shadow:inset 1px 1px #808080,inset -1px -1px #fff;height:18px;padding:3px 4px 0;overflow:hidden;}
+.btn{width:75px;height:23px;display:flex;align-items:center;justify-content:center;}
+.head{display:flex;height:17px;}
+.head div{padding:2px 6px 0;overflow:hidden;}
+.sel{background:#000080;color:#fff;}
+.tree>div{height:16px;display:flex;align-items:center;gap:3px;}
+.tree>div>b{font-weight:normal;padding:1px 2px;height:15px;}
+.tree i{width:16px;height:16px;flex:none;position:relative;background:linear-gradient(#808080 50%,transparent 0) 8px 0/1px 2px repeat-y,linear-gradient(90deg,#808080 50%,transparent 0) 8px 8px/2px 1px repeat-x;}
+.tree i.none{background:none;}
+.tree i.last{background:linear-gradient(#808080 50%,transparent 0) 8px 0/1px 2px no-repeat,linear-gradient(90deg,#808080 50%,transparent 0) 8px 8px/2px 1px repeat-x;background-size:1px 2px,2px 1px;}
+.tree i.line{background:linear-gradient(#808080 50%,transparent 0) 8px 0/1px 2px repeat-y;}
+.tree i.box::after{content:"+";position:absolute;left:4px;top:4px;width:9px;height:9px;border:1px solid #808080;background:#fff;font:9px/7px Tahoma,sans-serif;text-align:center;}
+.tree i.minus::after{content:"\2212";}

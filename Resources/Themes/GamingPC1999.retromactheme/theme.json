@@ -185,63 +185,71 @@
     {
       "name": "GLQuake",
       "icon": "glquake.png",
-      "type": "shortcut",
+      "type": "game",
+      "args": ["quake"],
       "gridX": 1,
       "gridY": 0
     },
     {
       "name": "Quake II",
       "icon": "quake-2.png",
-      "type": "shortcut",
+      "type": "game",
+      "args": ["quake2"],
       "gridX": 1,
       "gridY": 1
     },
     {
       "name": "Half-Life",
       "icon": "half-life.png",
-      "type": "shortcut",
+      "type": "game",
+      "args": ["halflife"],
       "gridX": 1,
       "gridY": 2
     },
     {
       "name": "Age of Empires",
       "icon": "age-of-empires.png",
-      "type": "shortcut",
+      "type": "unported",
       "gridX": 1,
       "gridY": 3
     },
     {
       "name": "StarCraft",
       "icon": "starcraft.png",
-      "type": "shortcut",
+      "type": "game",
+      "args": ["starcraft"],
       "gridX": 1,
       "gridY": 4
     },
     {
       "name": "Diablo",
       "icon": "diablo.png",
-      "type": "shortcut",
+      "type": "game",
+      "args": ["diablo"],
       "gridX": 1,
       "gridY": 5
     },
     {
       "name": "The Curse of Monkey Island",
       "icon": "monkey-island.png",
-      "type": "shortcut",
+      "type": "game",
+      "args": ["comi"],
       "gridX": 1,
       "gridY": 6
     },
     {
       "name": "X-Wing Alliance",
       "icon": "x-wing-alliance.png",
-      "type": "shortcut",
+      "type": "game",
+      "args": ["xwa"],
       "gridX": 1,
       "gridY": 7
     },
     {
       "name": "Command & Conquer: Tiberian Sun",
       "icon": "tiberian-sun.png",
-      "type": "shortcut",
+      "type": "game",
+      "args": ["tiberiansun"],
       "gridX": 1,
       "gridY": 8
     },
@@ -255,51 +263,65 @@
     {
       "name": "Norton Commander",
       "icon": "norton-commander.png",
-      "type": "shortcut",
+      "type": "hubapp",
+      "args": ["nimblecommander"],
       "gridX": 2,
       "gridY": 1
     },
     {
       "name": "Norton Utilities 3.0",
       "icon": "norton-utilities.png",
-      "type": "shortcut",
+      "type": "tool",
+      "args": ["norton-utilities"],
       "gridX": 2,
       "gridY": 2
     },
     {
       "name": "GameSpy 3D",
       "icon": "gamespy.png",
-      "type": "shortcut",
+      "type": "tool",
+      "args": ["gamespy"],
       "gridX": 2,
       "gridY": 3
     },
     {
       "name": "Nero Burning ROM",
       "icon": "nero.png",
-      "type": "shortcut",
+      "type": "tool",
+      "args": ["nero"],
       "gridX": 2,
       "gridY": 4
     },
     {
       "name": "Winamp",
       "icon": "winamp.png",
-      "type": "shortcut",
+      "type": "hubapp",
+      "args": ["reamp"],
       "gridX": 2,
       "gridY": 5
     },
     {
       "name": "Netscape Communicator 4",
       "icon": "netscape.png",
-      "type": "shortcut",
+      "type": "hubapp",
+      "args": ["reframe", "--theme=netscape"],
       "gridX": 2,
       "gridY": 6
+    },
+    {
+      "name": "Regedit",
+      "icon": "regedit.png",
+      "type": "tool",
+      "args": ["regedit"],
+      "gridX": 2,
+      "gridY": 7
     },
     {
       "name": "SiSoft Sandra",
       "icon": "sandra.png",
       "type": "sandra",
       "gridX": 2,
-      "gridY": 7
+      "gridY": 8
     }
   ],
   "chromeColors": {

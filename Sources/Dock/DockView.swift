@@ -2255,6 +2255,10 @@ final class DockView: NSView {
         if let t = SandraController.taskbar.task(SandraController.title) {
             models.append((t.title, startMenuIcon("sandra.png") ?? explorerIcon, t.active, false, nil, "com.retromac.sandra", t.toggle, t.window, nil))
         }
+        for tool in GamingTool.allCases {
+            guard let t = tool.taskbar.task(tool.title) else { continue }
+            models.append((t.title, startMenuIcon(tool.icon) ?? explorerIcon, t.active, false, nil, "com.retromac.\(tool.rawValue)", t.toggle, t.window, nil))
+        }
         // Notepad, Calculator and Task Manager, RetroMac windows too, sit there like the programs they were.
         if ExplorerController.isEnabled {
             let widgets: [(PanelTask, String, String, String)] = [
@@ -6106,7 +6110,7 @@ final class DockView: NSView {
     }
 
     /// The Gaming PC's programs, as its desktop lists them: the games, the tools and the folder its
-    /// owner made for the two diagnostics, then the Mac's own in a folder. Only Sandra opens.
+    /// owner made for the two diagnostics, then the Mac's own in a folder. They open what the desktop's do.
     private func gamingProgramItems() -> [StartMenuPanel.MenuItem] {
         typealias MI = StartMenuPanel.MenuItem
         let folder = startMenuIcon("menu-programs.png")

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>GameSpy 3D</title><link rel="stylesheet" href="tools.css">
+<style>
+  #bar{height:44px;flex:none;display:flex;align-items:center;gap:2px;padding:0 4px;border-top:1px solid #808080;box-shadow:inset 0 1px #fff;}
+  #bar div{width:52px;display:flex;flex-direction:column;align-items:center;gap:2px;}
+  .srv,.srvhead{display:grid;grid-template-columns:22px 1fr 82px 58px 48px;}
+  .srv{height:17px;align-items:center;}
+  .srv svg{margin-left:3px;}
+  .srv span{padding:0 6px;}
+</style></head>
+<body><div id="view" role="img" aria-label="GameSpy 3D, offline: Quake and Quake II on the left, nine Quake II servers of an earlier session on the right. A view of the simulated PC of December 1999; nothing in it can be used.">
+<div class="menu"><span><u>F</u>ile</span><span><u>E</u>dit</span><span><u>V</u>iew</span><span><u>S</u>erver</span><span><u>T</u>ools</span><span><u>H</u>elp</span></div>
+<div id="bar">
+  <div><svg width="20" height="20"><path d="M4 9a6 6 0 0 1 11-3l2-2v6h-6l2-2a4 4 0 0 0-7 1z" fill="#008000"/><path d="M16 12a6 6 0 0 1-11 3l-2 2v-6h6l-2 2a4 4 0 0 0 7-1z" fill="#008000"/></svg>Refresh</div>
+  <div><svg width="20" height="20"><path d="M3 3h14v14H3z" fill="#f00" stroke="#800000"/><path d="M6 9h8v2H6z" fill="#fff"/></svg>Stop</div>
+  <div><svg width="20" height="20"><path d="M2 8h9V4l7 6-7 6v-4H2z" fill="#00f" stroke="#000080"/></svg>Join</div>
+</div>
+<div class="row grow" style="gap:3px">
+  <div class="sunken tree" style="width:140px;padding:3px 2px">
+    <div><i class="box minus none"></i><svg width="16" height="16"><path d="M1 4h5l1 2h8v8H1z" fill="#ff0" stroke="#808000"/></svg><b>Games</b></div>
+    <div><i class="none"></i><i></i><svg width="16" height="16"><circle cx="8" cy="7" r="6" fill="#804000"/><path d="M4 5a4 4 0 0 0 8 0h2a6 6 0 0 1-5 6v4H7v-4a6 6 0 0 1-5-6z" fill="#ffc080"/></svg><b>Quake</b></div>
+    <div><i class="none"></i><i class="last"></i><svg width="16" height="16"><path d="M8 1l6 13-6-3-6 3z" fill="#008000" stroke="#000"/><path d="M7 5h2v6H7z" fill="#80ff80"/></svg><b class="sel">Quake II</b></div>
+  </div>
+  <div class="grow" style="display:flex;flex-direction:column;gap:3px">
+    <div class="sunken grow">
+      <div class="head srvhead"><div class="raised"></div><div class="raised">Server Name</div><div class="raised">Map</div><div class="raised">Players</div><div class="raised">Ping</div></div>
+      <div class="srv"><svg width="16" height="16"><path d="M1 10h3v4H1z" fill="#008000"/><path d="M6 6h3v8H6z" fill="#008000"/><path d="M11 2h3v12h-3z" fill="#008000"/></svg><span>The Edge DM</span><span>q2dm1</span><span>7/12</span><span>48</span></div>
+      <div class="srv"><svg width="16" height="16"><path d="M1 10h3v4H1z" fill="#008000"/><path d="M6 6h3v8H6z" fill="#008000"/><path d="M11 2h3v12h-3z" fill="#008000"/></svg><span>Rail Arena</span><span>q2dm3</span><span>4/8</span><span>56</span></div>
+      <div class="srv"><svg width="16" height="16"><path d="M1 10h3v4H1z" fill="#008000"/><path d="M6 6h3v8H6z" fill="#008000"/><path d="M11 2h3v12h-3z" fill="#008000"/></svg><span>Tokay's Night Shift</span><span>q2dm2</span><span>11/16</span><span>63</span></div>
+      <div class="srv"><svg width="16" height="16"><path d="M1 10h3v4H1z" fill="#008000"/><path d="M6 6h3v8H6z" fill="#008000"/><path d="M11 2h3v12h-3z" fill="#008000"/></svg><span>CTF: McKinley Base</span><span>q2ctf1</span><span>9/16</span><span>71</span></div>
+      <div class="srv"><svg width="16" height="16"><path d="M1 10h3v4H1z" fill="#008000"/><path d="M6 6h3v8H6z" fill="#008000"/><path d="M11 2h3v12h-3z" fill="#c0c0c0"/></svg><span>Warehouse FFA</span><span>q2dm7</span><span>2/8</span><span>94</span></div>
+      <div class="srv"><svg width="16" height="16"><path d="M1 10h3v4H1z" fill="#008000"/><path d="M6 6h3v8H6z" fill="#008000"/><path d="M11 2h3v12h-3z" fill="#c0c0c0"/></svg><span>Frag Pipe, no camping</span><span>q2dm4</span><span>6/10</span><span>118</span></div>
+      <div class="srv"><svg width="16" height="16"><path d="M1 10h3v4H1z" fill="#008000"/><path d="M6 6h3v8H6z" fill="#008000"/><path d="M11 2h3v12h-3z" fill="#c0c0c0"/></svg><span>Lost Hallways</span><span>q2dm5</span><span>0/8</span><span>146</span></div>
+      <div class="srv"><svg width="16" height="16"><path d="M1 10h3v4H1z" fill="#008000"/><path d="M6 6h3v8H6z" fill="#c0c0c0"/><path d="M11 2h3v12h-3z" fill="#c0c0c0"/></svg><span>Slimy Place</span><span>q2dm6</span><span>3/12</span><span>183</span></div>
+      <div class="srv"><svg width="16" height="16"><path d="M1 10h3v4H1z" fill="#008000"/><path d="M6 6h3v8H6z" fill="#c0c0c0"/><path d="M11 2h3v12h-3z" fill="#c0c0c0"/></svg><span>The Long Way Round</span><span>q2dm8</span><span>1/16</span><span>231</span></div>
+    </div>
+    <div class="sunken" style="height:92px"></div>
+  </div>
+</div>
+<div class="status"><div style="width:140px">Offline</div><div class="grow" style="margin-right:1px">Quake II: 9 servers, from the last session</div></div>
+</div><script src="tools.js"></script></body></html>

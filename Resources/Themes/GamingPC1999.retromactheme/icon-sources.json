@@ -78,6 +78,12 @@
   "sha256": "4cfe127d5827b78fdac2976ce388a6c41af7d94cac1f64ebbdba96282394ec4c"
  },
  {
+  "file": "icons/regedit.png",
+  "origin": "Win98-Katalog, Programmsymbol w98_regedit.ico",
+  "source": "https://raw.githubusercontent.com/ryokun6/ryos/main/public/resources/windows-icon-catalogs/win98/applications/regedit.png",
+  "sha256": "4bf447fc0c17a37ccaf4b524c06be5a268a2ae45453b333732492daa5a32ef09"
+ },
+ {
   "file": "icons/sandra.png",
   "origin": "sandra.exe · Dateiversion 5.30.99.8",
   "source": "https://archive.org/details/san530_zip",

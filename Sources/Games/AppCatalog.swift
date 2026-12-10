@@ -16,6 +16,8 @@ enum AppCatalog {
         case direct(URL)
         /// Only the store hands it out.
         case appStore(URL)
+        /// Only its own page hands it out.
+        case website
         /// A bare program, not an app, with data the user brings: Johnny Castaway's, see there.
         case castaway
     }
@@ -36,6 +38,10 @@ enum AppCatalog {
         var onlyArch: String? = nil
         /// Ships without a Developer ID, so it may install unverified after asking.
         var unsigned = false
+        /// The same app under another bundle ID: its App Store edition.
+        var otherBundleID: String? = nil
+        /// A standard Mac window, which a theme's title bar suits like any other app's.
+        var plainWindow = false
     }
 
     private static let isAppleSilicon: Bool = {
@@ -99,6 +105,13 @@ enum AppCatalog {
             page: repoPage("ucodia/desktop-games-nostalgia"),
             screenshot: URL(string: "https://raw.githubusercontent.com/ucodia/desktop-games-nostalgia/main/docs/demo.gif")!,
             caveat: "Plays on a picture of your real screen, which needs Screen Recording; without it, on your wallpaper."),
+        App(id: "reamp", name: "Re:Amp", author: "re-amp.ru",
+            blurb: "The player in the Winamp style: skins, playlist, equalizer. The Winamp on the Gaming PC 1999 opens it.",
+            bundleID: ReAmpHelper.bundleID, appName: "Reamp",
+            source: .website,
+            page: ReAmpHelper.downloadURL,
+            screenshot: URL(string: "https://re-amp.ru/user/pages/01.home/03._callout/Reamp-interface.png")!,
+            caveat: "Comes from its own website."),
         App(id: "mojavepaint", name: "Mojave Paint", author: "Skull Rock Software",
             blurb: "An image editor with modern GPU internals and the clean look of the best 1990s paint programs: layers, masks, blend modes.",
             bundleID: "com.skullrocksoftware.mojavepaint", appName: "Mojave Paint",
@@ -134,6 +147,14 @@ enum AppCatalog {
             page: repoPage("konzertblock/retron-commander"),
             screenshot: URL(string: "https://raw.githubusercontent.com/konzertblock/retron-commander/main/Screenshots/RetronCommander-norton-commander.png")!,
             caveat: "Not signed with a Developer ID; RetroMac asks before installing it.", unsigned: true),
+        App(id: "nimblecommander", name: "Nimble Commander", author: "Michael Kazakov",
+            blurb: "A two-panel file manager for the Mac, run from the keyboard as the Norton Commander was: function keys, quick search, viewer, archives. The Norton Commander on the Gaming PC 1999 opens it.",
+            bundleID: "info.filesmanager.Files", appName: "Nimble Commander",
+            source: .github(repo: "mikekazakov/nimble-commander", asset: dmg("nimble-commander")),
+            page: URL(string: "https://magnumbytes.com/")!,
+            screenshot: URL(string: "https://raw.githubusercontent.com/mikekazakov/nimble-commander/main/Docs/nc.png")!,
+            caveat: "Free and open source, also in the Mac App Store. No longer actively maintained.",
+            otherBundleID: "info.filesmanager.Files-Lite", plainWindow: true),
         App(id: "dopusmac", name: "DOpusMac", author: "Michael Braun",
             blurb: "The Amiga's Directory Opus 4 rebuilt for the Mac: two listers, the button bank, Topaz type and the Amiga palette, working on your real files. Delete moves to the Trash. Its messages are in German.",
             bundleID: "local.dopus.mac", appName: "DOpusMac",
@@ -178,7 +199,52 @@ enum AppCatalog {
 
     static func isInstalled(_ a: App) -> Bool {
         if case .castaway = a.source { return JohnnyCastaway.isInstalled }
-        return NSWorkspace.shared.urlForApplication(withBundleIdentifier: a.bundleID) != nil
+        return installedURL(a) != nil
+    }
+
+    static func installedURL(_ a: App) -> URL? {
+        if a.bundleID == ReAmpHelper.bundleID { return ReAmpHelper.installedURL }
+        let ids = [a.bundleID, a.otherBundleID].compactMap { $0 }
+        if let url = ids.lazy.compactMap(NSWorkspace.shared.urlForApplication(withBundleIdentifier:)).first { return url }
+        // Just installed: macOS takes a moment to know a new app by its ID.
+        let here = URL(fileURLWithPath: "/Applications/\(a.appName).app")
+        return Bundle(url: here)?.bundleIdentifier.flatMap { ids.contains($0) ? here : nil }
+    }
+
+    /// A desktop link's app: opened when it is there, offered when it is not. `args` count for
+    /// this start only, and an app that already runs just comes to the front as it is.
+    static func openOrOffer(id: String, args: [String] = []) {
+        guard let a = catalogue.first(where: { $0.id == id }) else { return }
+        if case .website = a.source { ReAmpHelper.launchOrInstall(); return }
+        func open() {
+            guard let url = installedURL(a) else { return }
+            let c = NSWorkspace.OpenConfiguration()
+            c.arguments = args
+            NSWorkspace.shared.openApplication(at: url, configuration: c)
+        }
+        guard !isInstalled(a) else { open(); return }
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = String(format: L("%@ is not installed"), a.name)
+        alert.informativeText = [L(a.blurb), archNote(a).map(L)].compactMap { $0 }.joined(separator: "\n\n")
+        if canInstall(a) { alert.addButton(withTitle: String(format: L("Install %@"), a.name)) }
+        alert.addButton(withTitle: L("Website"))
+        alert.addButton(withTitle: L("Cancel"))
+        let pick = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue + (canInstall(a) ? 0 : 1)
+        if pick == 1 { NSWorkspace.shared.open(a.page) }
+        guard pick == 0, AppLibraryModel.shared.activeID == nil else { return }
+        AppLibraryModel.shared.install(a) { error in
+            if let error { report(error, title: String(format: L("%@ is not installed"), a.name)) } else { open() }
+        }
+    }
+
+    static func report(_ text: String, title: String) {
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = text
+        alert.addButton(withTitle: L("OK"))
+        alert.runModal()
     }
 
     /// What stands between this Mac and the app, or nil. An Intel-only app runs under Rosetta,
@@ -192,7 +258,7 @@ enum AppCatalog {
     }
 
     static func canInstall(_ a: App) -> Bool {
-        if case .appStore = a.source { return false }
+        switch a.source { case .appStore, .website: return false; default: break }
         return !(a.onlyArch == "arm64" && !isAppleSilicon)
     }
 
@@ -204,7 +270,7 @@ enum AppCatalog {
     static func excludeInstalledFromTitleBars(defaults: UserDefaults = .standard) {
         var list = AppSettings.shared.themeTitleBarsExcludedApps
         var changed = false
-        for a in catalogue where !a.bundleID.isEmpty && isInstalled(a) {
+        for a in catalogue where !a.bundleID.isEmpty && !a.plainWindow && isInstalled(a) {
             // Reframe's flag predates this list; the same one, so a removal made then still counts.
             let flag = a.bundleID == AppSettings.reframeBundleID ? "reframeTitleBarExcluded" : "titleBarExcluded.\(a.bundleID)"
             guard !defaults.bool(forKey: flag) else { continue }
@@ -244,6 +310,7 @@ enum AppCatalog {
         }
         switch a.source {
         case .appStore: finish(String(format: L("%@ comes from the App Store."), a.name))
+        case .website: finish(String(format: L("%@ comes from its own website."), a.name))
         case .direct(let url): DispatchQueue.global(qos: .userInitiated).async { finish(fetch(a, url, win)) }
         case .castaway:
             TrustedDownloadInstaller.latestReleaseAsset(repo: JohnnyCastaway.repo, matches: { $0 == JohnnyCastaway.asset }) { result in

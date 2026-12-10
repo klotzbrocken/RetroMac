@@ -16,7 +16,7 @@ final class GamingPCTests: XCTestCase {
         XCTAssertEqual(icons.filter { $0.gridX == 1 }.map(\.name), ["GLQuake", "Quake II", "Half-Life", "Age of Empires", "StarCraft", "Diablo",
                                                                     "The Curse of Monkey Island", "X-Wing Alliance", "Command & Conquer: Tiberian Sun"])
         XCTAssertEqual(icons.filter { $0.gridX == 2 }.map(\.name), ["Tweak UI", "Norton Commander", "Norton Utilities 3.0", "GameSpy 3D",
-                                                                    "Nero Burning ROM", "Winamp", "Netscape Communicator 4", "SiSoft Sandra"])
+                                                                    "Nero Burning ROM", "Winamp", "Netscape Communicator 4", "Regedit", "SiSoft Sandra"])
         XCTAssertEqual(icons.filter { $0.type == "sandra" }.map(\.name), ["SiSoft Sandra"])
         for e in icons {
             XCTAssertNotNil(t.iconResource(e.icon), e.icon)
@@ -24,14 +24,83 @@ final class GamingPCTests: XCTestCase {
             // Nothing a dummy could hand on: no address, path, program or argument, and a type nothing opens.
             if e.gridX == 0, e.name != "Recycle Bin" {
                 XCTAssertTrue(["folder", "network"].contains(e.type), "opens the Mac's: \(e.name)")
+            } else if ["game", "hubapp", "tool"].contains(e.type) {
+                let id = try XCTUnwrap(e.args?.first, e.name)
+                switch e.type {
+                case "game": XCTAssertTrue(id == "starcraft" || InternetArchive.title(id: id) != nil || GamePorts.all.contains { $0.id == id }, id)
+                case "hubapp": XCTAssertTrue(AppCatalog.catalogue.contains { $0.id == id }, id)
+                default: XCTAssertNotNil(GamingTool(rawValue: id), id)
+                }
             } else if e.type != "sandra" {
-                XCTAssertTrue(["object", "shortcut"].contains(e.type), e.name)
+                XCTAssertTrue(["object", "shortcut", "unported"].contains(e.type), e.name)
                 XCTAssertTrue(e.url == nil && e.path == nil && e.bundleID == nil && e.args == nil, e.name)
                 DesktopLauncher.launch(e)
             }
         }
+        XCTAssertEqual(icons.filter { $0.type == "game" }.count, 8)
+        XCTAssertEqual(icons.filter { $0.type == "unported" }.map(\.name), ["Age of Empires"])
+        XCTAssertEqual(icons.filter { $0.type == "shortcut" }.map(\.name), ["Tweak UI"])
+        XCTAssertEqual(icons.first { $0.name.hasPrefix("Netscape") }?.args, ["reframe", "--theme=netscape"])
+        XCTAssertEqual(Set(icons.filter { $0.type == "tool" }.compactMap { $0.args?.first }), Set(GamingTool.allCases.map(\.rawValue)))
         XCTAssertEqual(JohnnyCastaway.desktopEntry(themeID: t.stableID)?.name, nil, "nobody else's icons")
         XCTAssertNil(AppCatalog.stressExeEntry(themeID: t.stableID))
+    }
+
+    /// The drawn tools take no input, name themselves as a picture and load nothing from elsewhere.
+    func testToolPagesArePictures() throws {
+        let dir = Self.resources.appendingPathComponent("Widgets/GamingTools"), t = try theme()
+        for tool in GamingTool.allCases {
+            let html = try String(contentsOf: dir.appendingPathComponent("\(tool.rawValue).html"), encoding: .utf8)
+            XCTAssertTrue(html.contains("role=\"img\"") && html.contains("simulated PC"), tool.rawValue)
+            for s in ["http", "<button", "<input", "<a ", "tabindex", "onclick"] { XCTAssertFalse(html.contains(s), "\(tool.rawValue): \(s)") }
+            XCTAssertNotNil(t.iconResource(tool.icon), tool.icon)
+        }
+        XCTAssertTrue(try String(contentsOf: dir.appendingPathComponent("tools.css"), encoding: .utf8).contains("pointer-events:none"))
+    }
+
+    // MARK: - The games' files
+
+    private func folder(_ files: [String: String]) throws -> URL {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("rm-port-\(UUID().uuidString)")
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        for (f, text) in files {
+            let url = dir.appendingPathComponent(f)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try text.write(to: url, atomically: true, encoding: .utf8)
+        }
+        return dir
+    }
+
+    func testPortsTakeOnlyACompleteGame() throws {
+        for p in GamePorts.all {
+            let all = try folder(Dictionary(uniqueKeysWithValues: p.needs.map { ($0[0], "x") }))
+            XCTAssertEqual(p.missing(in: all), [], p.id)
+            for group in p.needs {   // any single file missing is noticed, and named
+                let one = try folder(Dictionary(uniqueKeysWithValues: p.needs.filter { $0 != group }.map { ($0[0], "x") }))
+                XCTAssertEqual(p.missing(in: one).count, 1, "\(p.id): \(group)")
+                XCTAssertNil(p.folder(in: one), p.id)
+            }
+        }
+        let halflife = try XCTUnwrap(GamePorts.all.first { $0.id == "halflife" })
+        let game = try folder(["valve/liblist.gam": "x", "valve/pak0.pak": "x"])
+        XCTAssertEqual(halflife.folder(in: game)?.path, game.path)
+        XCTAssertEqual(halflife.folder(in: game.appendingPathComponent("valve"))?.path, game.path, "valve itself will do")
+        let diablo = try XCTUnwrap(GamePorts.all.first { $0.id == "diablo" })
+        let cd = try folder(["DIABDAT.MPQ": "x"])
+        XCTAssertEqual(diablo.folder(in: cd.appendingPathComponent("DIABDAT.MPQ"))?.path, cd.path, "the file will do")
+    }
+
+    func testCopyingKeepsWhatIsThere() throws {
+        let from = try folder(["valve/pak0.pak": "game", "valve/config.cfg": "new", "valve/maps/a.bsp": "map"])
+        let to = try folder(["valve/config.cfg": "mine", "valve/SAVE/one.sav": "save"])
+        try GamePort.merge(from, into: to)
+        func text(_ f: String) -> String? { try? String(contentsOf: to.appendingPathComponent(f), encoding: .utf8) }
+        XCTAssertEqual(text("valve/pak0.pak"), "game")
+        XCTAssertEqual(text("valve/maps/a.bsp"), "map")
+        XCTAssertEqual(text("valve/config.cfg"), "mine")
+        XCTAssertEqual(text("valve/SAVE/one.sav"), "save")
+        XCTAssertFalse(try FileManager.default.subpathsOfDirectory(atPath: to.path).contains { $0.contains(".retromac-") })
     }
 
     func testWallpapersAreThereAndQuakeIsTheDefault() throws {
@@ -57,8 +126,8 @@ final class GamingPCTests: XCTestCase {
         for (w, h, columns) in [(800.0, 600.0, 5), (1024.0, 768.0, 3), (1920.0, 1080.0, 3)] {
             let rows = Int((h - 28 - 16) / Double(c.desktopCellHeight ?? 0))
             let cells = DesktopIconsController.flow(groups: groups, rows: rows)
-            XCTAssertEqual(cells.count, 21)
-            XCTAssertEqual(Set(cells.map { "\($0.col):\($0.row)" }).count, 21, "\(w)")
+            XCTAssertEqual(cells.count, 22)
+            XCTAssertEqual(Set(cells.map { "\($0.col):\($0.row)" }).count, 22, "\(w)")
             XCTAssertEqual((cells.map(\.col).max() ?? 0) + 1, columns, "\(w)")
             XCTAssertTrue(cells.allSatisfy { $0.row < rows })
             for i in groups.indices where i > 0 && groups[i] != groups[i - 1] { XCTAssertEqual(cells[i].row, 0) }
