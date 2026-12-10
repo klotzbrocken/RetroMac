@@ -7,7 +7,7 @@ enum GamingTool: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .nortonUtilities: return "Norton Utilities"
+        case .nortonUtilities: return "Norton Utilities Integrator"
         case .regedit: return "Registry Editor"
         case .gamespy: return "GameSpy 3D"
         case .nero: return "Nero - Burning Rom"
@@ -16,11 +16,17 @@ enum GamingTool: String, CaseIterable {
     var icon: String { "\(rawValue).png" }
     var size: NSSize {
         switch self {
-        case .nortonUtilities: return NSSize(width: 520, height: 380)
+        case .nortonUtilities: return NSSize(width: 600, height: 400)
         case .regedit: return NSSize(width: 600, height: 400)
         case .gamespy: return NSSize(width: 640, height: 440)
-        case .nero: return NSSize(width: 560, height: 420)
+        case .nero: return NSSize(width: 600, height: 420)
         }
+    }
+
+    /// The Integrator wore a silver frame of its own instead of a Windows title bar.
+    private var ownFrame: WebAppController.OwnFrame? {
+        self != .nortonUtilities ? nil : .init(bar: NSRect(x: 0, y: 0, width: 600, height: 34),
+                                               minimize: NSRect(x: 542, y: 9, width: 21, height: 18), close: NSRect(x: 564, y: 9, width: 21, height: 18))
     }
 
     private static let tasks = Dictionary(uniqueKeysWithValues: allCases.map { ($0, PanelTask()) })
@@ -31,7 +37,7 @@ enum GamingTool: String, CaseIterable {
     func show() {
         guard let page, let keys = Self.keys[self] else { return }
         WebAppController.open(name: title, url: page, width: size.width, height: size.height, icon: icon, titleOnly: true,
-                              messageHandler: ("tool", keys), taskbar: taskbar)
+                              messageHandler: ("tool", keys), taskbar: taskbar, ownFrame: ownFrame)
     }
 
     /// The keys that close or minimise the window.

@@ -33,14 +33,16 @@ struct LookTab: View {
     var body: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 10) {
-                themeButton
+                let choosing = open == .theme || theme == nil
+                if !wide || open == .setup { themeButton }
                 if open == .setup, let theme {
                     setup(theme)
                 } else {
                     previewBox
-                    if open == .theme || theme == nil { chooser(L("Choose a theme")) { themeGrid } }
+                    if wide { HStack(spacing: 10) { themeButton.layoutPriority(1); if !choosing { tabs } } }
+                    if choosing { chooser(L("Choose a theme")) { themeGrid } }
                     else {
-                        tabs
+                        if !wide { tabs }
                         page
                     }
                 }
@@ -94,17 +96,18 @@ struct LookTab: View {
         .buttonStyle(RMDefaultButtonStyle())
     }
 
-    /// With the sidebar folded the page is wider: the picture takes the room, the rows move closer.
+    /// With the sidebar folded the page is wider: the picture takes the room and stands without its
+    /// card, the theme's button moves beside the tabs and the rows closer together.
     private var wide: Bool { settings.settingsSidebarCollapsed }
-    private var boxHeight: CGFloat { wide ? 226 : 169 }
+    private var boxHeight: CGFloat { wide ? 288 : 169 }
     private var previewSize: CGSize {
-        let s = NSScreen.main?.frame.size ?? NSSize(width: 1470, height: 956), k = min(420 / s.width, (boxHeight - 18) / s.height)
+        let s = NSScreen.main?.frame.size ?? NSSize(width: 1470, height: 956), k = wide ? min(600 / s.width, (boxHeight - 4) / s.height) : min(420 / s.width, (boxHeight - 18) / s.height)
         return CGSize(width: (s.width * k).rounded(), height: (s.height * k).rounded())
     }
 
     private var previewBox: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: RMRadius.card).fill(Color.rmBorder.opacity(0.55))
+            if !wide || theme == nil { RoundedRectangle(cornerRadius: RMRadius.card).fill(Color.rmBorder.opacity(0.55)) }
             if let theme {
                 Group {
                     if booting {
@@ -120,7 +123,7 @@ struct LookTab: View {
                 .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
             }
         }
-        .frame(height: boxHeight)
+        .frame(maxWidth: .infinity).frame(height: boxHeight)
     }
 
     private func scene(_ theme: ThemeBundle, menu: Bool = false, _ change: (inout LookTheme) -> Void = { _ in }) -> LookScene {
@@ -234,7 +237,6 @@ struct LookTab: View {
                 let ready = session.hasChanges && conflicts.isEmpty
                 Button(L("Apply")) {
                     quiet()
-                    open = nil
                     if session.apply() { MenuKeyboard.announce(L("Applied")) }
                 }
                 .buttonStyle(RMPrimaryButtonStyle()).disabled(!ready).opacity(ready ? 1 : 0.5)
@@ -261,7 +263,7 @@ struct LookTab: View {
                 }
                 Spacer(minLength: 0)
             }
-            .frame(minHeight: wide ? 38 : 46)
+            .frame(minHeight: wide ? 32 : 46)
             Rectangle().fill(Color.rmDivider).frame(height: 1)
         }
         .accessibilityElement(children: .contain)
@@ -646,7 +648,7 @@ struct LookTab: View {
                 Spacer(minLength: 4)
                 if let t = o.game { gameActions(t, all: all) } else { appActions(o) }
             }
-            .frame(minHeight: wide ? 48 : 56)
+            .frame(minHeight: wide ? 46 : 56)
             Rectangle().fill(Color.rmDivider).frame(height: 1)
         }
         .accessibilityElement(children: .contain).accessibilityLabel(o.name)

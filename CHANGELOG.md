@@ -11,12 +11,12 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
   - **Sound & Start:** RetroMac's sounds with a sample, the start sequence for this theme with a preview in the small desktop, and the BIOS setup, which can be used right there.
   - **Apps & Games:** what fits the theme, installed and set up in place. A game asks how you want to play it: with the files of your own copy, or the shareware or demo where there is one.
   - **Themes** can be switched on the page. Each keeps its changes until you apply or discard them.
-- **Settings' sidebar folds** to its symbols with the button beside RetroMac's name. "Make the look complete" then shows its small desktop larger.
+- **Settings' sidebar folds** to its symbols with the button beside RetroMac's name. "Make the look complete" then shows its small desktop nearly twice as large.
 - **New theme: Gaming PC 1999.** A Windows 98 SE as it stood under many desks in December 1999, next to the Windows 98 theme and with settings of its own.
   - **Desktop:** the system's icons, nine games and nine tools in columns on the left, over the Quake II wallpaper. They can be reached with the arrow keys. My Computer and My Documents open your Mac's files in the Windows 98 Explorer, Network Neighborhood opens the Mac's network.
   - **The games start on your Mac** once they are set up; until then a double-click opens the setup, which asks for the files of your own copy and installs the engine with them: vkQuake, Yamagi Quake II, Xash3D FWGS for Half-Life, DevilutionX for Diablo, ScummVM for The Curse of Monkey Island, OpenXWA for X-Wing Alliance (Apple silicon) and OpenTS for Tiberian Sun. Quake and Diablo also install their shareware, Quake II its demo. StarCraft is Blizzard's own Mac version, through Battle.net. Age of Empires has no Mac version yet and opens nothing.
   - **Norton Commander, Netscape and Winamp** open Nimble Commander, Reframe in Netscape's look and Re:Amp, or offer them when they are missing.
-  - **Norton Utilities, Regedit, GameSpy 3D and Nero** open a window each with a fixed view of that PC. Tweak UI, the 3dfx and DirectX tools and the Recycle Bin are there to look at.
+  - **Norton Utilities, Regedit, GameSpy 3D and Nero** open a window each with a fixed view of that PC, drawn after the originals; Norton Utilities comes in its own silver frame. Tweak UI, the 3dfx and DirectX tools and the Recycle Bin are there to look at.
   - **SiSoft Sandra** opens from the desktop and the Start menu with its 46 modules and reports that PC: an Athlon at 750 MHz, 256 MB, a Matrox Millennium II and two Voodoo2 cards in SLI. The values are fixed, and nothing is read from your Mac.
   - **Wallpapers:** eight, marked as from the period or modern. "Position" in Settings, Desktop fills, fits, centers or stretches them.
   - **Your Mac's programs** are in Start, Programs, "Programs on This Mac" and in Quick Launch.

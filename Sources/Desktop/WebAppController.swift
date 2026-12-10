@@ -14,10 +14,14 @@ final class WebAppController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDo
 
     private static var openWindows: [String: WebAppController] = [:]
 
+    /// A page that draws its whole window, as programs with a frame of their own did: where it is
+    /// dragged and where its two buttons are, from the page's top left.
+    struct OwnFrame { let bar, minimize, close: NSRect }
+
     /// `messageHandler`: a bundled page's own bridge to the app (SETI@home), local pages only.
     /// `taskbar`: the window's taskbar button; with one it minimises into it and zooms.
     static func open(name: String, url rawURL: String, width: CGFloat, height: CGFloat, icon: String? = nil, titleOnly: Bool = false,
-                     messageHandler: (String, WKScriptMessageHandler)? = nil, taskbar: PanelTask? = nil) {
+                     messageHandler: (String, WKScriptMessageHandler)? = nil, taskbar: PanelTask? = nil, ownFrame: OwnFrame? = nil) {
         let url = rehomed(rawURL)
         if openWindows[url] != nil, let taskbar { taskbar.restore(); return }
         if let existing = openWindows[url], existing.panel?.isVisible == true {
@@ -28,6 +32,7 @@ final class WebAppController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDo
         let c = WebAppController(name: name, url: url, size: NSSize(width: width, height: height), icon: icon, titleOnly: titleOnly)
         c.messageHandler = messageHandler
         c.taskbar = taskbar
+        c.ownFrame = ownFrame
         openWindows[url] = c
         c.show()
     }
@@ -87,6 +92,7 @@ final class WebAppController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDo
     private var bridgeActive = false   // true only for trusted 98.js windows (native Save/Print)
     private var messageHandler: (String, WKScriptMessageHandler)?
     private var taskbar: PanelTask?
+    private var ownFrame: OwnFrame?
 
     static func close(url: String) { openWindows[url]?.close() }
 
@@ -197,7 +203,10 @@ final class WebAppController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDo
         // Windows 7: real Aero glass. Put an NSVisualEffectView (behindWindow) behind the chrome
         // so the live desktop is blurred through the translucent title bar + frame; the chrome
         // draws its tints semi-transparently (see drawWin7). Other themes keep the opaque chrome.
-        if RetroFrameTheme.key() == "win7" {
+        if let own = ownFrame {
+            wv.setValue(false, forKey: "drawsBackground")
+            p.contentView = hostOwnFrame(own, wv)
+        } else if RetroFrameTheme.key() == "win7" {
             let container = NSView(frame: NSRect(origin: .zero, size: frame.size))
             container.autoresizesSubviews = true
             let glass = AeroGlassView(frame: container.bounds)
@@ -221,6 +230,20 @@ final class WebAppController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDo
         p.makeKeyAndOrderFront(nil)
         if taskbar != nil { p.makeFirstResponder(wv) }   // the page's keys work at once
         taskbar?.opened(p)
+    }
+
+    private func hostOwnFrame(_ own: OwnFrame, _ wv: WKWebView) -> NSView {
+        let container = NSView(frame: NSRect(origin: .zero, size: size))
+        wv.frame = container.bounds
+        container.addSubview(wv)
+        let bar = DragOverlayView(frame: NSRect(x: own.bar.minX, y: size.height - own.bar.maxY, width: own.bar.width, height: own.bar.height))
+        func inBar(_ r: NSRect) -> NSRect { NSRect(x: r.minX - own.bar.minX, y: own.bar.maxY - r.maxY, width: r.width, height: r.height) }
+        bar.closeRect = inBar(own.close)
+        bar.collapseRect = inBar(own.minimize)
+        bar.onClose = { [weak self] in self?.close() }
+        bar.onCollapse = { [weak self] in self?.taskbar?.minimize() }
+        container.addSubview(bar)
+        return container
     }
 
     private func close() {
@@ -259,6 +282,8 @@ final class WebAppController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDo
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        // The shadow follows the page's own outline, which is there only now.
+        if ownFrame != nil { DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in self?.panel?.invalidateShadow() } }
         // A local page opened with a query (e.g. Hover's "?retro" classic mode) can't get it via
         // loadFileURL — expose it as `window.__rmQuery` and let the page act on it.
         guard let q = localQuery else { return }
