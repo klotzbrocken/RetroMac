@@ -688,15 +688,21 @@ final class AppSettings: ObservableObject {
     @Published var hideDesktopIcons: Bool {
         didSet {
             defaults.set(hideDesktopIcons, forKey: "hideDesktopIcons")
-            // The old switch means what it says: it takes back "Make the look complete"'s either-or.
-            let chosen = dockEnabled && ThemeManager.shared.activeTheme.map { themeDesktopSource.removeValue(forKey: $0.stableID) != nil } ?? false
-            SystemUIHelper.setDesktopIconsHidden(hideDesktopIcons)
-            if chosen { DesktopIconsController.shared.update(); SidebarController.shared.update(); GEMDesktopController.shared.update() }
+            // For themes without a desktop source of their own; a chosen one stays as it is.
+            if activeDesktopSource == nil { SystemUIHelper.setDesktopIconsHidden(hideDesktopIcons) }
         }
+    }
+    /// Settings ▸ Shader: only while the shader runs. They write nothing a theme has chosen
+    /// (`ShaderHiding` works out what holds without them once the shader is off).
+    @Published var shaderHidesMenuBar: Bool {
+        didSet { defaults.set(shaderHidesMenuBar, forKey: "shaderHidesMenuBar"); ShaderHiding.update() }
+    }
+    @Published var shaderHidesDesktopIcons: Bool {
+        didSet { defaults.set(shaderHidesDesktopIcons, forKey: "shaderHidesDesktopIcons"); ShaderHiding.update() }
     }
     /// What lies on the desktop under a theme: RetroMac's drawn one, or the Finder's. Never both.
     enum DesktopSource: String { case widgets, finder }
-    /// "Make the look complete": the choice per theme (stable id → `DesktopSource`). Absent: the
+    /// "Complete the look": the choice per theme (stable id → `DesktopSource`). Absent: the
     /// theme's icons and `hideDesktopIcons` decide, as they did before there was a choice.
     @Published var themeDesktopSource: [String: String] {
         didSet { defaults.set(themeDesktopSource, forKey: "themeDesktopSource") }
@@ -717,11 +723,8 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(dockTransparency, forKey: "dockTransparency") }
     }
     @Published var dockTheme: String {
-        didSet { defaults.set(dockTheme, forKey: "dockTheme"); themeChoice = dockTheme }
+        didSet { defaults.set(dockTheme, forKey: "dockTheme") }
     }
-    /// The theme picked in Settings' dropdown, not yet switched to: "Show theme now" makes it
-    /// `dockTheme`. Follows `dockTheme` whenever that changes elsewhere (the menu, a hotkey).
-    @Published var themeChoice: String = ""
     @Published var dockShowRunningApps: Bool {
         didSet { defaults.set(dockShowRunningApps, forKey: "dockShowRunningApps") }
     }
@@ -976,9 +979,14 @@ final class AppSettings: ObservableObject {
     @Published var lastSettingsTab: String {
         didSet { defaults.set(lastSettingsTab, forKey: "lastSettingsTab") }
     }
-    /// Settings' sidebar as symbols alone (56 pt), on every page and after a restart.
+    /// Settings' sidebar as symbols alone (56 pt), on every page and after a restart. Folded until
+    /// its own button unfolds it; nothing else does.
     @Published var settingsSidebarCollapsed: Bool {
         didSet { defaults.set(settingsSidebarCollapsed, forKey: "settingsSidebarCollapsed") }
+    }
+    /// The unfolded sidebar's "Features" group, closed.
+    @Published var settingsFeaturesClosed: Bool {
+        didSet { defaults.set(settingsFeaturesClosed, forKey: "settingsFeaturesClosed") }
     }
 
     @Published var menuBarToggleHotkeyCode: UInt32 {
@@ -1146,7 +1154,7 @@ final class AppSettings: ObservableObject {
             if let data = try? JSONEncoder().encode(bios) { defaults.set(data, forKey: "bios") }
         }
     }
-    /// Settings ▸ Desktop ▸ Desktop companion: the sheep or an Office assistant, and its jobs.
+    /// Settings ▸ Features ▸ Desktop companion: the sheep or an Office assistant, and its jobs.
     @Published var companion: CompanionPrefs {
         didSet {
             // Remember who was on, so the flyout can bring them back after Hide.
@@ -1157,7 +1165,7 @@ final class AppSettings: ObservableObject {
             DesktopPetController.shared.applyForCurrentTheme()
         }
     }
-    /// The SETI@home Classic simulation (Settings ▸ Themes ▸ Screensaver).
+    /// The SETI@home Classic simulation (Settings ▸ Features ▸ Screensaver).
     @Published var seti: SETIPrefs {
         didSet {
             if let data = try? JSONEncoder().encode(seti) { defaults.set(data, forKey: "seti") }
@@ -1475,6 +1483,8 @@ final class AppSettings: ObservableObject {
             menuBarAppleStyle = 0
         }
         hideDesktopIcons = defaults.bool(forKey: "hideDesktopIcons")
+        shaderHidesMenuBar = defaults.bool(forKey: "shaderHidesMenuBar")
+        shaderHidesDesktopIcons = defaults.bool(forKey: "shaderHidesDesktopIcons")
         themeDesktopSource = defaults.dictionary(forKey: "themeDesktopSource") as? [String: String] ?? [:]
         dockHotkeyCode = defaults.object(forKey: "dockHotkeyCode") as? UInt32 ?? UInt32(kVK_ANSI_D)
         dockHotkeyModifiers = defaults.object(forKey: "dockHotkeyModifiers") as? UInt32 ?? UInt32(cmdKey | optionKey | controlKey)
@@ -1485,7 +1495,6 @@ final class AppSettings: ObservableObject {
         dockShowApplications = defaults.object(forKey: "dockShowApplications") as? Bool ?? true
         let savedTheme = defaults.string(forKey: "dockTheme") ?? "Maiks Favourite"
         dockTheme = savedTheme
-        themeChoice = savedTheme
         dockIconScale = defaults.object(forKey: "dockIconScale") as? Float ?? 1.0
         desktopIconScale = defaults.object(forKey: "desktopIconScale") as? Float ?? 1.0
         desktopIconScaleLinked = defaults.object(forKey: "desktopIconScaleLinked") as? Bool ?? true
@@ -1568,7 +1577,8 @@ final class AppSettings: ObservableObject {
 
         // Settings Redesign
         lastSettingsTab = defaults.string(forKey: "lastSettingsTab") ?? "overview"
-        settingsSidebarCollapsed = defaults.bool(forKey: "settingsSidebarCollapsed")
+        settingsSidebarCollapsed = defaults.object(forKey: "settingsSidebarCollapsed") as? Bool ?? true
+        settingsFeaturesClosed = defaults.bool(forKey: "settingsFeaturesClosed")
         menuBarToggleHotkeyCode = defaults.object(forKey: "menuBarToggleHotkeyCode") as? UInt32 ?? 0
         menuBarToggleHotkeyModifiers = defaults.object(forKey: "menuBarToggleHotkeyModifiers") as? UInt32 ?? 0
         screenshotHotkeyCode = defaults.object(forKey: "screenshotHotkeyCode") as? UInt32 ?? 0

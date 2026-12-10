@@ -1,7 +1,7 @@
 import XCTest
 @testable import RetroMac
 
-/// "Make the look complete": nothing is written before Apply, and Apply writes what was changed.
+/// "Complete the look": nothing is written before Apply, and Apply writes what was changed.
 final class LookDraftTests: XCTestCase {
     private static let themesDir = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -12,8 +12,9 @@ final class LookDraftTests: XCTestCase {
 
     private final class FakeStore: LookStore {
         var activeThemeID: String?
+        var lastThemeID: String?
         var themes: [String: LookTheme] = [:]
-        var all = LookGlobal(sounds: SoundPrefs(), bios: BIOSPrefs(), clock: false, pins: ["a"])
+        var all = LookGlobal(bios: BIOSPrefs(), clock: false, pins: ["a"], options: [\.dockMagnification: AnyHashable(true), \.win98Scheme: AnyHashable("")])
         var writes: [String] = []
         func read(_ t: ThemeBundle) -> LookTheme {
             themes[t.stableID] ?? LookTheme(source: .widgets, removed: [], sidebar: false, wallpaper: .standard,
@@ -28,11 +29,12 @@ final class LookDraftTests: XCTestCase {
             themes[t.stableID] = now
             return nil
         }
-        func writeGlobal(_ draft: LookGlobal, base: LookGlobal, fields: Set<String>) {
+        func writeGlobal(_ draft: LookGlobal, base: LookGlobal, fields: Set<String>, switching: Bool) {
             writes.append("all:" + fields.sorted().joined(separator: ","))
             for f in LookGlobal.fields where fields.contains(f.id) { f.copy(&all, draft) }
         }
         func activate(_ t: ThemeBundle) { writes.append("on:" + t.name); activeThemeID = t.stableID }
+        func deactivate() { writes.append("off"); activeThemeID = nil }
     }
 
     private func session() throws -> (LookSession, FakeStore, xp: ThemeBundle, seven: ThemeBundle) {
@@ -67,9 +69,9 @@ final class LookDraftTests: XCTestCase {
         XCTAssertFalse(s.hasChanges)
         s.draft.source = .finder; s.draft.source = .widgets
         XCTAssertFalse(s.hasChanges, "there and back is no change")
-        s.all.sounds.volume = 0.8; s.all.pins.insert("b")
+        s.all.bios.quickPOST.toggle(); s.all.pins.append("b")
         s.apply()
-        XCTAssertEqual(store.writes, ["all:volume", "all:pins"])
+        XCTAssertEqual(store.writes, ["all:quickPOST", "all:pins"])
         XCTAssertFalse(s.hasChanges)
     }
 
@@ -119,6 +121,42 @@ final class LookDraftTests: XCTestCase {
         XCTAssertFalse(s.hasChanges)
         s.choose(xp)
         XCTAssertEqual(s.draft.boot, "os")
+    }
+
+    /// A folder pinned on the Dock and an app taken off it meanwhile, with an order of its own here.
+    func testPinsKeepWhatCameFromTheDock() throws {
+        let (s, store, xp, _) = try session()
+        store.activeThemeID = xp.stableID; store.all.pins = ["a", "b", "c"]
+        s.choose(xp)
+        s.all.pins = ["c", "a", "b", "new"]
+        store.all.pins = ["a", "c", "__folder__/x"]
+        s.refresh()
+        XCTAssertEqual(s.all.pins, ["c", "a", "new", "__folder__/x"])
+        XCTAssertTrue(s.apply())
+        XCTAssertEqual(store.all.pins, ["c", "a", "new", "__folder__/x"])
+    }
+
+    /// The mixer, the dock and the options are a draft like the rest, and count one by one.
+    func testOptionsAreDraftsAndAreCounted() throws {
+        let (s, store, xp, seven) = try session()
+        store.activeThemeID = xp.stableID
+        s.choose(xp)
+        XCTAssertEqual(s.pending, 0)
+        s[\.dockMagnification] = false; s.draft.dockPosition = "left"
+        XCTAssertEqual(s.pending, 2)
+        s[\.dockMagnification] = true
+        XCTAssertEqual(s.pending, 1)
+        s.on = false
+        XCTAssertEqual(s.pending, 2)
+        XCTAssertTrue(s.apply())
+        XCTAssertEqual(store.writes, ["Windows XP:dockPosition", "off"])
+        s.choose(seven)
+        XCTAssertNil(s.draft.dockPosition, "another theme keeps its own")
+    }
+
+    func testEveryOptionIsThereOnce() {
+        XCTAssertEqual(Set(LookOption.all.map(\.id)).count, LookOption.all.count)
+        XCTAssertEqual(Set(LookOption.all.map(\.path)).count, LookOption.all.count)
     }
 
     func testWallpaperRoundTrip() {

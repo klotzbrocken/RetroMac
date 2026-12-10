@@ -53,6 +53,14 @@ struct DockApp: Codable, Identifiable, Equatable {
     }
 }
 
+extension DockApp {
+    static let folderPrefix = "__folder__"
+    /// The item behind an id of the list, also one not pinned yet.
+    init(id: String) {
+        self.init(bundleID: id, customIconPath: nil, order: 0, folderPath: id.hasPrefix(Self.folderPrefix) ? String(id.dropFirst(Self.folderPrefix.count)) : nil)
+    }
+}
+
 struct DockAppsConfig: Codable {
     var version: Int = 1
     var items: [DockApp]

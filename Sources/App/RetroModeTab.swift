@@ -15,7 +15,7 @@ struct RetroModeTab: View {
                     .foregroundColor(.rmTextSecondary)
                     .fixedSize(horizontal: false, vertical: true)
 
-                RMCard(title: "Your favourite look", bodyPadding: 0) {
+                RMCard(title: "When Favourite is active", subtitle: "What it puts on. Nothing on your desktop changes while you edit it here.", bodyPadding: 0) {
                     VStack(spacing: 0) {
                         RMRow(label: "Theme") {
                             Picker("", selection: $settings.retroModeTheme) {
@@ -38,7 +38,7 @@ struct RetroModeTab: View {
                     }
                 }
 
-                RMCard(title: "Hide while active", bodyPadding: 0) {
+                RMCard(title: "Hide when Favourite is active", bodyPadding: 0) {
                     VStack(spacing: 0) {
                         RMRow(label: "Dock") { sw($settings.retroModeHideDock) }
                         RMRow(label: "Menu bar") { sw($settings.retroModeHideMenuBar) }

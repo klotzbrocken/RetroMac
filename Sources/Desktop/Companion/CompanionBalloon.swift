@@ -55,7 +55,7 @@ struct CompanionBalloonView: View {
                 choice("Note and to-dos") { model.open(.notes) }
                 choice("Today's meetings and reminders") { model.showAgenda() }
                 choice("Wikipedia: today's featured article") { model.showWikipedia() }
-                buttons([("Options", { model.closeBalloon(); AppDelegate.shared?.showSettings(tab: .desktop) }),
+                buttons([("Options", { model.closeBalloon(); AppDelegate.shared?.showSettings(tab: .companion) }),
                          ("Close", { model.closeBalloon() })])
             }
         case .clipboard:
@@ -74,7 +74,7 @@ struct CompanionBalloonView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Clipboard history").font(Self.font(bold: true))
             if !AppSettings.shared.companion.clipboard {
-                Text("The clipboard history is switched off in Settings ▸ Desktop.")
+                Text("The clipboard history is switched off in Settings ▸ Desktop companion.")
             } else if model.clipboard.denied {
                 Text("macOS does not let RetroMac read the clipboard. Allow it under Privacy & Security ▸ Paste from Other Apps.")
                     .fixedSize(horizontal: false, vertical: true)

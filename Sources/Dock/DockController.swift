@@ -220,7 +220,7 @@ final class DockController {
         }
 
         // Restore menu bar and desktop icons
-        if AppSettings.shared.hideMenuBar {
+        if AppSettings.shared.hideMenuBar, !ShaderHiding.menuBar {
             SystemUIHelper.restoreMenuBarAutoHide()
         }
         SystemUIHelper.releaseDesktopSource()

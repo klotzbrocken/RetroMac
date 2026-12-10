@@ -13,9 +13,6 @@ struct ShortcutsTab: View {
                 switcherCard
                 keyboardCard
                 globalHotkeysCard
-                // "Hide the menu bar / desktop icons while the shader is on" moved to Shader ▸
-                // Where, next to the scope they belong to; the Apple logo to Desktop ▸ Menu bar;
-                // the Setup Assistant to General, its one home.
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 20)
@@ -107,6 +104,10 @@ struct ShortcutsTab: View {
     private var keyboardCard: some View {
         RMCard(title: "Keyboard access", bodyPadding: 0) {
             VStack(spacing: 0) {
+                RMRow(label: "Open Start with a tap of Left \u{2318}",
+                      hint: "Under the themes with a Start button, as the Windows key did: press and let go of the left Command key on its own. Command shortcuts work as before. Needs Accessibility.") {
+                    Toggle("", isOn: $settings.startMenuCommandTap).toggleStyle(.switch).tint(.rmAccent)
+                }
                 HotkeyRow(
                     label: "Open the theme\u{2019}s menu",
                     hint: "Start, the Apple menu, the Be menu, the Workspace Menu, Launch, the NeXT menu or the Toolchest. Arrow keys move, Return chooses, Esc closes. \u{2303}Esc by default.",

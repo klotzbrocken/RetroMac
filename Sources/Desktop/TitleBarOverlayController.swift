@@ -165,7 +165,7 @@ final class TitleBarOverlayController {
     }
 
     /// Every control on the bar is driven through Accessibility; without the permission the
-    /// bar would hide the real buttons behind ones that do nothing. Settings ▸ Themes says so.
+    /// bar would hide the real buttons behind ones that do nothing. Settings ▸ Complete the look says so.
     static var accessibilityGranted: Bool { AXIsProcessTrusted() }
 
     func update() {

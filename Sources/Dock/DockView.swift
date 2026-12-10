@@ -5513,7 +5513,7 @@ final class DockView: NSView {
             .action("Hide automatically", ticked: s.dockAutoHide) { s.dockAutoHide.toggle() },
             .separator(),
             .action("AmiDock prefs\u{2026}") {
-                s.lastSettingsTab = SettingsTab.dock.rawValue
+                LookSession.shared.open(page: .dock)
                 NSApp.sendAction(Selector(("openSettings")), to: nil, from: nil)
             },
         ]

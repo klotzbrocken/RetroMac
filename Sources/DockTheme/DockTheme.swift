@@ -177,7 +177,7 @@ struct DockThemeConfig: Codable {
     }
 
     /// A single cosmetic `defaults write` that makes the real Finder/system look like this
-    /// theme's era. Applied only when the user opts in (Settings ▸ Dock ▸ "Classic Finder");
+    /// theme's era. Applied only when the user opts in (Settings ▸ Complete the look ▸ "Classic Finder");
     /// snapshotted + fully reverted by SystemTweaksAdapter. STRICTLY cosmetic — never security.
     struct SystemTweak: Codable {
         var domain: String        // "-g" (NSGlobalDomain) | "com.apple.finder" | "com.apple.dock" | "com.apple.universalaccess"

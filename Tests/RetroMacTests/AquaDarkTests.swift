@@ -184,11 +184,6 @@ final class AquaDarkTests: XCTestCase {
 
     func testPictures() async throws {
         guard out != nil else { throw XCTSkip("pictures only with RETROMAC_SNAPSHOT_DIR") }
-        let row = NSHostingView(rootView: AquaModeRow(theme: .cheetah).padding(16).frame(width: 460))
-        row.frame = NSRect(origin: .zero, size: row.fittingSize)
-        let host = NSWindow(contentRect: row.frame, styleMask: .borderless, backing: .buffered, defer: true)
-        host.contentView = row
-        try shoot(row, "settings-row")
         AppSettings.shared.dockEnabled = true
         for t in AquaDark.Theme.allCases {
             let theme = try Self.bundle(dirs[t]!)

@@ -20,96 +20,101 @@ struct AppInfo: Identifiable, Hashable {
 // MARK: - Settings Tab
 
 enum SettingsTab: String, CaseIterable {
-    case shader = "shader"
-    case dock = "dock"
-    case look = "look"
-    case desktop = "desktop"
-    case retroMode = "retroMode"
-    case sounds = "sounds"
-    case camera = "camera"
-    case games = "games"
-    case crashes = "crashes"
-    case shortcuts = "shortcuts"
-    case general = "general"
-    case health = "health"
-    case about = "about"
+    case look, shader
+    case sounds, camera, tv, screensaver, companion, games, crashes, retroMode
+    case general, startup, spaces, shortcuts, permissions, health, about
 
-    /// The shader tab used to be called Advanced, and its raw value is persisted as the last
-    /// open tab. Map the old value rather than dumping anyone back on Themes.
-    static func resolve(_ raw: String) -> SettingsTab? {
-        raw == "advanced" ? .shader : SettingsTab(rawValue: raw)
+    /// The four areas of the sidebar; Features and General have pages of their own under them.
+    static let features: [SettingsTab] = [.sounds, .camera, .tv, .screensaver, .companion, .games, .crashes, .retroMode]
+    static let generalPages: [SettingsTab] = [.startup, .spaces, .shortcuts, .permissions, .health, .about]
+
+    /// The raw value is kept as the last open page. Pages that went into another one lead there.
+    static func resolve(_ raw: String) -> SettingsTab {
+        switch raw {
+        case "advanced": return .shader
+        case "dock", "desktop": return .look   // Themes and Desktop were pages of their own
+        default: return SettingsTab(rawValue: raw) ?? .look
+        }
     }
 
     var label: String { L(englishLabel) }
 
     private var englishLabel: String {
         switch self {
-        case .dock: return "Themes"
-        case .look: return "Make the look complete"
-        case .desktop: return "Desktop"
-        case .retroMode: return "Favourite"
+        case .look: return "Complete the look"
+        case .shader: return "Shader"
         case .sounds: return "Sounds"
-        case .camera: return LicenseManager.shared.label("Camera & Streaming")
+        case .camera: return LicenseManager.shared.label("Webcam")
+        case .tv: return "TV & Streaming"
+        case .screensaver: return "Screensaver"
+        case .companion: return "Desktop companion"
         case .games: return "Games"
         case .crashes: return LicenseManager.shared.label("Crashes")
-        case .shader: return "Shader"
-        case .shortcuts: return "Shortcuts"
+        case .retroMode: return "Favourite"
         case .general: return "General"
-        case .health: return "Health Check"
-        case .about: return "About"
+        case .startup: return "Startup & language"
+        case .spaces: return "Spaces & displays"
+        case .shortcuts: return "Shortcuts"
+        case .permissions: return "Permissions"
+        case .health: return "Recovery & diagnostics"
+        case .about: return "About & updates"
         }
     }
 
     var icon: String {
         switch self {
-        case .dock: return "paintpalette"
         case .look: return "sparkles"
-        case .desktop: return "menubar.dock.rectangle"
-        case .retroMode: return "wand.and.stars"
+        case .shader: return "tv"
         case .sounds: return "speaker.wave.2"
-        case .camera: return "camera.fill"
+        case .camera: return "camera"
+        case .tv: return "play.rectangle"
+        case .screensaver: return "moon.stars"
+        case .companion: return "paperclip"
         case .games: return "gamecontroller"
         case .crashes: return "exclamationmark.triangle"
-        case .shader: return "tv"
-        case .shortcuts: return "keyboard"
+        case .retroMode: return "wand.and.stars"
         case .general: return "gearshape"
+        case .startup: return "power"
+        case .spaces: return "rectangle.on.rectangle"
+        case .shortcuts: return "keyboard"
+        case .permissions: return "lock.shield"
         case .health: return "stethoscope"
         case .about: return "info.circle"
         }
     }
-
-    /// Section grouping: nil = Main, "Surfaces", "System"
-    var section: String? {
-        switch self {
-        // The shader leads: it is the product, and it had no home of its own until now.
-        case .shader, .dock, .look, .desktop, .sounds, .retroMode: return nil
-        case .camera, .games, .crashes: return "Surfaces"
-        case .shortcuts, .general, .health, .about: return "System"
-        }
-    }
+    static let featuresIcon = "square.grid.2x2"
 
     /// Title bar subtitle
     var subtitle: String? { englishSubtitle.map(L) }
 
     private var englishSubtitle: String? {
         switch self {
-        case .dock: return "Pick a theme and configure the retro dock."
-        case .desktop: return "Wallpaper, desktop icons and widgets for the active theme."
         case .shader: return "Everything about the effect itself: preset, look, where it draws and when it runs."
-        case .shortcuts: return "Global hotkeys."
-        case .general: return "Setup, startup and the permissions RetroMac needs."
+        case .sounds: return "Keys, a spinning drive and a fan, for a Mac that makes no sound."
+        case .camera: return "A shader on your webcam, scenes and a lower third."
+        case .tv: return "Television bookmarks and the window they play in."
+        case .screensaver: return "When it starts and which one each theme has."
+        case .companion: return "The sheep or an Office assistant."
+        case .games: return "CRT for the games, and where their files live."
         case .crashes: return "Simulated failures in period. Nothing ever really crashes."
         case .retroMode: return "One click to a favourite look, and back."
-        case .sounds: return "Keys, a spinning drive and a fan, for a Mac that makes no sound."
-        case .camera: return "A shader on your webcam, and television bookmarks."
-        case .games: return "CRT for the games, and where their files live."
-        case .health: return "What this Mac can do, and what RetroMac is doing right now."
-        case .about, .look: return nil
+        case .startup: return "Language, setup and what happens when RetroMac starts."
+        case .spaces: return "Where the theme and its dock appear."
+        case .shortcuts: return "Hotkeys, the window switcher and Rescue Desktop."
+        case .permissions: return "What macOS has to allow."
+        case .health: return "Put macOS back, and see what this Mac can do."
+        case .about: return "Version, licence and updates."
+        case .look, .general: return nil
         }
     }
+}
 
-    /// The name that fits the sidebar's 200 pt; tooltips, VoiceOver and the page's title say it in full.
-    var sidebarLabel: String { self == .look ? L("Complete the look") : label }
+/// The theme a per-theme setting on another page is about: the one "Complete the look" sent
+/// along, else the one that is on. It is looked at only, never switched on.
+final class SettingsThemeScope: ObservableObject {
+    static let shared = SettingsThemeScope()
+    @Published var themeID: String?
+    var theme: ThemeBundle? { themeID.flatMap { ThemeManager.shared.theme(for: $0) } }
 }
 
 // MARK: - Main Settings View
@@ -122,13 +127,18 @@ struct SettingsView: View {
     init(updater: SPUUpdater) {
         self.updater = updater
         let saved = AppSettings.shared.lastSettingsTab
-        _selectedTab = State(initialValue: SettingsTab.resolve(saved) ?? .dock)
+        if saved == "desktop" { LookSession.shared.page = .desktop }
+        _selectedTab = State(initialValue: SettingsTab.resolve(saved))
     }
 
     var body: some View {
         HStack(spacing: 0) {
             // Sidebar
-            SettingsSidebar(selectedTab: page)
+            SettingsSidebar(selectedTab: Binding(get: { selectedTab }, set: { tab in
+                SettingsThemeScope.shared.themeID = nil   // gone to by hand: about the theme that is on
+                if tab == .look { LookSession.shared.page = .overview }
+                page.wrappedValue = tab
+            }))
                 .frame(width: settings.settingsSidebarCollapsed ? 56 : 200)
                 .accessibilitySortPriority(2)
 
@@ -157,16 +167,18 @@ struct SettingsView: View {
         // The window outlives a close, so a tab asked for from outside (the companion's
         // Options…) must switch the open view too.
         .onChange(of: settings.lastSettingsTab) { saved in
-            guard let tab = SettingsTab.resolve(saved), tab != selectedTab else { return }
+            let tab = SettingsTab.resolve(saved)
+            guard tab != selectedTab else { return }
             guard selectedTab == .look else { selectedTab = tab; return }
             DispatchQueue.main.async {   // the question is a modal window: not from within an update
                 page.wrappedValue = tab
+                if selectedTab != tab { SettingsThemeScope.shared.themeID = nil }   // it stays here
                 settings.lastSettingsTab = selectedTab.rawValue
             }
         }
     }
 
-    /// The open page. "Make the look complete" asks first what becomes of changes not applied.
+    /// The open page. "Complete the look" asks first what becomes of changes not applied.
     private var page: Binding<SettingsTab> {
         Binding(get: { selectedTab }, set: { tab in
             if tab != .look, selectedTab == .look, !LookSession.shared.mayLeave() { return }
@@ -180,11 +192,6 @@ struct SettingsView: View {
 struct SettingsSidebar: View {
     @Binding var selectedTab: SettingsTab
     @ObservedObject private var settings = AppSettings.shared
-
-    // Group tabs by section in order
-    private var mainTabs: [SettingsTab] { [.dock, .look, .shader, .desktop, .sounds, .retroMode] }
-    private var surfacesTabs: [SettingsTab] { [.camera, .games, .crashes] }
-    private var systemTabs: [SettingsTab] { [.general, .shortcuts, .health, .about] }
 
     private var collapsed: Bool { settings.settingsSidebarCollapsed }
 
@@ -201,6 +208,31 @@ struct SettingsSidebar: View {
         .buttonStyle(.plain)
         .help(name)
         .accessibilityLabel(name)
+    }
+
+    private func item(_ tab: SettingsTab, indented: Bool = false) -> some View {
+        SidebarNavItem(icon: tab.icon, name: tab.label, isSelected: selectedTab == tab, collapsed: collapsed, indented: indented) { selectedTab = tab }
+    }
+
+    /// A group: opening it changes no page. Folded to symbols, the same eight as a menu.
+    @ViewBuilder private var features: some View {
+        let within = SettingsTab.features.contains(selectedTab), open = !settings.settingsFeaturesClosed
+        if collapsed {
+            Menu {
+                ForEach(SettingsTab.features, id: \.self) { tab in
+                    Button { selectedTab = tab } label: { Label(tab.label, systemImage: tab.icon) }
+                }
+            } label: {
+                SidebarNavItem.Face(icon: SettingsTab.featuresIcon, name: L("Features"), isSelected: within, collapsed: true)
+            }
+            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+            .help(L("Features"))
+        } else {
+            SidebarNavItem(icon: SettingsTab.featuresIcon, name: L("Features"), isSelected: within && !open, collapsed: false, chevron: open) {
+                settings.settingsFeaturesClosed.toggle()
+            }
+            if open { ForEach(SettingsTab.features, id: \.self) { item($0, indented: true) } }
+        }
     }
 
     var body: some View {
@@ -233,38 +265,24 @@ struct SettingsSidebar: View {
             // Nav items
             ScrollView {
                 VStack(spacing: 2) {
-                    // Main group (no header)
-                    ForEach(mainTabs, id: \.self) { tab in
-                        SidebarNavItem(tab: tab, isSelected: selectedTab == tab, collapsed: collapsed) {
-                            selectedTab = tab
-                        }
-                    }
-
-                    // Surfaces
-                    SidebarSectionHeader(title: "Surfaces", collapsed: collapsed)
-                    ForEach(surfacesTabs, id: \.self) { tab in
-                        SidebarNavItem(tab: tab, isSelected: selectedTab == tab, collapsed: collapsed) {
-                            selectedTab = tab
-                        }
-                    }
-
-                    // System
-                    SidebarSectionHeader(title: "System", collapsed: collapsed)
-                    ForEach(systemTabs, id: \.self) { tab in
-                        SidebarNavItem(tab: tab, isSelected: selectedTab == tab, collapsed: collapsed) {
-                            selectedTab = tab
-                        }
+                    item(.look)
+                    item(.shader)
+                    features
+                    SidebarNavItem(icon: SettingsTab.general.icon, name: SettingsTab.general.label,
+                                   isSelected: selectedTab == .general || SettingsTab.generalPages.contains(selectedTab), collapsed: collapsed) {
+                        selectedTab = .general
                     }
                 }
                 .padding(.horizontal, 8)
                 .padding(.top, 4)
             }
             // VoiceOver: one pop-up for the whole list, scroll area and all, which says where
-            // you are. As radio buttons VoiceOver entered on the first one ("Themes") whichever
-            // tab was open; the blind tester who asked chose this over the faster radios.
+            // you are. As radio buttons VoiceOver entered on the first one whichever page was
+            // open; the blind tester who asked chose this over the faster radios. Every page is
+            // in it, folded or not.
             .accessibilityRepresentation {
                 Picker("Section", selection: $selectedTab) {
-                    ForEach(mainTabs + surfacesTabs + systemTabs, id: \.self) { Text($0.label).tag($0) }
+                    ForEach([.look, .shader] + SettingsTab.features + [.general] + SettingsTab.generalPages, id: \.self) { Text($0.label).tag($0) }
                 }
                 .pickerStyle(.menu)
             }
@@ -280,82 +298,70 @@ struct SettingsSidebar: View {
 
 // MARK: - Sidebar Components
 
-struct SidebarSectionHeader: View {
-    var title: String
-    var collapsed = false
-
-    var body: some View {
-        if collapsed { Color.clear.frame(height: 14) } else { header }
-    }
-
-    private var header: some View {
-        HStack {
-            Text(L(title).uppercased())
-                .font(.rmSidebarHeader)
-                .tracking(0.6)
-                .foregroundColor(.rmTextTertiary)
-            Spacer()
-        }
-        .padding(.horizontal, 10)
-        .padding(.top, 12)
-        .padding(.bottom, 6)
-    }
-}
-
 struct SidebarNavItem: View {
-    var tab: SettingsTab
+    let icon: String, name: String
     var isSelected: Bool
     var collapsed = false
+    var indented = false
+    /// A group's: open or closed.
+    var chevron: Bool? = nil
     var action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        Button(action: action) { Face(icon: icon, name: name, isSelected: isSelected, collapsed: collapsed, indented: indented, chevron: chevron) }
+            .buttonStyle(.plain)
+            .help(collapsed ? name : "")
+            // VoiceOver: the page's name, and which one is open. The icon and bar said nothing.
+            .accessibilityLabel(name)
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    struct Face: View {
+        let icon: String, name: String
+        var isSelected: Bool
+        var collapsed = false
+        var indented = false
+        var chevron: Bool? = nil
+
+        var body: some View {
             HStack(spacing: 0) {
                 // Active accent bar
-                if isSelected {
-                    RoundedRectangle(cornerRadius: 2)
-                        .fill(Color.rmAccent)
-                        .frame(width: 2, height: 16)
-                        .padding(.trailing, 8)
-                } else {
-                    Color.clear
-                        .frame(width: 2)
-                        .padding(.trailing, 8)
-                }
+                RoundedRectangle(cornerRadius: 2)
+                    .fill(isSelected ? Color.rmAccent : .clear)
+                    .frame(width: 2, height: 16)
+                    .padding(.trailing, 8)
 
-                Image(systemName: tab.icon)
+                Image(systemName: icon)
                     .font(.system(size: 14, weight: .regular))
                     .frame(width: 14, height: 14)
                     .foregroundColor(isSelected ? .rmTextPrimary : .rmTextSecondary)
+                    .padding(.leading, indented ? 12 : 0)
 
                 if !collapsed {
-                    Text(tab.sidebarLabel)
+                    Text(name)
                         .font(.rmSidebarItem)
                         .fontWeight(isSelected ? .medium : .regular)
                         .foregroundColor(isSelected ? .rmTextPrimary : .rmTextSecondary)
+                        .lineLimit(1)
                         .padding(.leading, 10)
                 }
-
                 Spacer(minLength: 0)
+                if let chevron {
+                    Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)).foregroundColor(.rmTextTertiary)
+                        .rotationEffect(.degrees(chevron ? 0 : -90)).padding(.trailing, 8).accessibilityHidden(true)
+                }
             }
             .frame(height: 28)
             .contentShape(Rectangle())
             .padding(.horizontal, 2)
-            .background(
-                Group {
-                    if isSelected {
-                        RoundedRectangle(cornerRadius: RMRadius.button)
-                            .fill(Color.rmSurface)
-                            .rmSidebarActiveShadow()
-                    }
+            .background {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: RMRadius.button)
+                        .fill(Color.rmSurface)
+                        .rmSidebarActiveShadow()
                 }
-            )
+            }
         }
-        .buttonStyle(.plain)
-        .help(collapsed ? tab.label : "")
-        // VoiceOver: the tab's name, and which one is open. The icon and bar said nothing.
-        .accessibilityLabel(tab.label)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
@@ -433,41 +439,26 @@ struct SettingsDetailPane: View {
     var body: some View {
         VStack(spacing: 0) {
             // Title bar
-            DetailTitleBar(tab: selectedTab, updater: updater)
+            DetailTitleBar(tab: selectedTab, back: SettingsTab.generalPages.contains(selectedTab) ? { selectedTab = .general } : nil)
 
             // Content
             Group {
                 switch selectedTab {
-                case .dock:
-                    DockThemesTab()
-                case .look:
-                    LookTab()
-                case .desktop:
-                    // Identity tied to the theme: the tab's @State holds that theme's desktop
-                    // record, and it must not survive a theme switch and be written back under
-                    // the next theme's key.
-                    DesktopSettingsTab()
-                        .id(ThemeManager.shared.activeTheme?.config.settingsKey ?? "")
-                case .retroMode:
-                    RetroModeTab()
-                case .sounds:
-                    SoundsTab()
-                case .camera:
-                    CameraStreamingTab()
-                case .games:
-                    GamesSettingsTab()
-                case .crashes:
-                    CrashesTab()
-                case .shader:
-                    ShaderTab()
-                case .shortcuts:
-                    ShortcutsTab()
-                case .general:
-                    SystemSettingsTab()
-                case .health:
-                    HealthCheckTab()
-                case .about:
-                    AboutTab(updater: updater)
+                case .look: LookTab()
+                case .shader: ShaderTab()
+                case .sounds: SoundsTab()
+                case .camera: CameraTab()
+                case .tv: TVSettingsTab()
+                case .screensaver: ScreensaverSettingsTab()
+                case .companion: CompanionSettingsTab()
+                case .games: GamesSettingsTab()
+                case .crashes: CrashesTab()
+                case .retroMode: RetroModeTab()
+                case .general: GeneralListTab(selectedTab: $selectedTab)
+                case .startup, .spaces, .permissions: SystemSettingsTab(page: selectedTab)
+                case .shortcuts: ShortcutsTab()
+                case .health: HealthCheckTab()
+                case .about: AboutTab(updater: updater)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -476,9 +467,10 @@ struct SettingsDetailPane: View {
 }
 
 struct DetailTitleBar: View {
-    @ObservedObject private var settings = AppSettings.shared   // the button greys out as the theme comes on
+    @ObservedObject private var settings = AppSettings.shared
     var tab: SettingsTab
-    let updater: SPUUpdater
+    /// On a page under General: back to its list.
+    var back: (() -> Void)?
 
     /// Its ground and lower edge without the content.
     static var strip: some View {
@@ -491,7 +483,14 @@ struct DetailTitleBar: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
+                if let back {
+                    Button(action: back) {
+                        Label(L("General"), systemImage: "chevron.left").font(.system(size: 12.5)).foregroundColor(.rmAccentText).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).padding(.trailing, 12)
+                }
                 Text(tab.label)
+                    .accessibilityAddTraits(.isHeader)
                     .font(.system(size: 15, weight: .semibold))
                     .tracking(-0.1)
                     .foregroundColor(.rmTextPrimary)
@@ -505,12 +504,10 @@ struct DetailTitleBar: View {
                     Text(subtitle)
                         .font(.system(size: 12))
                         .foregroundColor(.rmTextSecondary)
+                        .lineLimit(1)
                 }
 
-                Spacer()
-
-                // Toolbar buttons per tab
-                toolbarButtons
+                Spacer(minLength: 0)
             }
             .frame(height: 46)
             .padding(.leading, settings.settingsSidebarCollapsed ? 34 : 20).padding(.trailing, 20)   // clear of the window buttons
@@ -521,23 +518,22 @@ struct DetailTitleBar: View {
                 .frame(height: 1)
         }
     }
+}
 
-    @ViewBuilder
-    private var toolbarButtons: some View {
-        switch tab {
-        case .dock:
-            // Theme import lives in-context as "Add custom…" in the Themes section.
-            // Switches to the theme picked in the dropdown (which no longer switches by itself)
-            // and turns it on; greyed out while that theme is the one running.
-            Button("Show theme now") {
-                // Storing the pick alone switched nothing; the menu's path starts the dock too.
-                (NSApp.delegate as? AppDelegate)?.showTheme(settings.themeChoice.isEmpty ? settings.dockTheme : settings.themeChoice)
-                MenuKeyboard.announce("Theme on")
+/// General: its six pages by name.
+struct GeneralListTab: View {
+    @Binding var selectedTab: SettingsTab
+
+    var body: some View {
+        ScrollView {
+            RMCard(bodyPadding: 0) {
+                VStack(spacing: 0) {
+                    ForEach(SettingsTab.generalPages, id: \.self) { tab in
+                        RMLinkRow(icon: tab.icon, label: tab.label, hint: tab.subtitle, isLast: tab == SettingsTab.generalPages.last) { selectedTab = tab }
+                    }
+                }
             }
-            .buttonStyle(RMPrimaryButtonStyle())
-            .disabled(settings.dockEnabled && settings.themeChoice == settings.dockTheme)
-        default:
-            EmptyView()
+            .padding(.horizontal, 24).padding(.vertical, 20)
         }
     }
 }
@@ -582,7 +578,7 @@ struct CameraTab: View {
                             }
                             .labelsHidden().pickerStyle(.menu).frame(width: 180)
                         }
-                        RMRow(label: "Shader") {
+                        RMRow(label: "Camera shader") {
                             // Lite presets are excluded: they tint the DISPLAY via the system
                             // color filter and never affect the camera stream (B&W Lite would
                             // silently do nothing here — use B&W Noir / B&W Film instead).

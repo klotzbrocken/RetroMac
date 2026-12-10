@@ -122,7 +122,7 @@ open "/Applications/RetroMac Dev.app"
 ## Make your own theme
 
 A theme is a folder with a `theme.json` and some pictures. [docs/THEMES.md](docs/THEMES.md)
-describes every key, the desktop icon types, and how to test one. Settings ▸ Themes ▸ Advanced
+describes every key, the desktop icon types, and how to test one. Settings ▸ Complete the look ▸ Change theme ▸ Theme library
 imports it.
 
 ## Sandboxing, security, and whose artwork this is

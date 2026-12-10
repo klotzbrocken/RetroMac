@@ -4,7 +4,7 @@ import ScreenCaptureKit
 
 /// Post-install configuration wizard. Walks the user through how RetroMac should behave.
 /// Options are grouped onto a few pages (Appearance / System / Permissions) rather than
-/// one-question-per-screen. Re-runnable any time from the menu or Settings ▸ Overview.
+/// one-question-per-screen. Re-runnable any time from the menu or Settings ▸ General.
 ///
 /// Toggles bind directly to AppSettings, so changes apply live via the existing `didSet`
 /// side-effects (hide icons, hide menu bar, login item, dock mode, …).
@@ -630,7 +630,7 @@ struct SetupWizardView: View {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 46)).foregroundStyle(.green)
             Text("You’re all set!").font(.title.bold())
-            Text("RetroMac is configured. Pick a theme from the menu to get started — re-run this assistant any time from the menu or Settings ▸ Overview.")
+            Text("RetroMac is configured. Pick a theme from the menu to get started — re-run this assistant any time from the menu or Settings ▸ General.")
                 .font(.body).foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)

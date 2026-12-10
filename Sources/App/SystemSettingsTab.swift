@@ -1,10 +1,9 @@
 import SwiftUI
 import ScreenCaptureKit
 
-/// General: getting RetroMac set up and letting it start. Its own tab now that Advanced has
-/// become Shader — everything about the effect, including when it runs and what happens around
-/// sleep, moved there, so what is left here is genuinely about the app rather than the effect.
+/// General's pages about the app itself: starting up, where the theme appears, and what macOS allows.
 struct SystemSettingsTab: View {
+    let page: SettingsTab
     @ObservedObject private var settings = AppSettings.shared
     @State private var screenRecordingGranted: Bool?
     @State private var accessibilityGranted: Bool?
@@ -19,24 +18,35 @@ struct SystemSettingsTab: View {
         return count
     }
 
-    private var presetDisplayName: String {
-        PresetRegistry.availablePresets.first(where: { $0.id == settings.defaultPreset })?.displayName ?? settings.defaultPreset
-    }
-
     var body: some View {
         ScrollView {
             VStack(spacing: RMSpacing.section) {
-                languageCard
-                setupCard
-                startupCard
-                spacesCard
-                permissionsCard
-                defaultsCard
+                switch page {
+                case .startup: languageCard; setupCard; startupCard
+                case .spaces: spacesCard; displayCard
+                default: permissionsCard
+                }
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 20)
         }
-        .task { checkPermissions() }
+        .task { if page == .permissions { checkPermissions() } }
+    }
+
+    /// The screen of the theme's dock or taskbar. The shader's own display is chosen in the menu.
+    private var displayCard: some View {
+        RMCard(title: "Displays", bodyPadding: 0) {
+            RMRow(label: "Dock display", hint: "The screen the theme\u{2019}s dock or taskbar stands on.", isLast: true) {
+                Picker("", selection: $settings.dockTargetDisplayUUID) {
+                    Text("Main Display").tag("")
+                    ForEach(Array(NSScreen.screens.enumerated()), id: \.offset) { _, screen in
+                        let res = "\(Int(screen.frame.width))\u{00D7}\(Int(screen.frame.height))"
+                        Text("\(screen.localizedName) (\(res))").tag(screen.displayUUID ?? "")
+                    }
+                }
+                .labelsHidden().pickerStyle(.menu).frame(width: 200)
+            }
+        }
     }
 
     /// The theme on every Space, or only on chosen ones. Spaces are added from the Space itself
@@ -122,57 +132,23 @@ struct SystemSettingsTab: View {
         }
     }
 
-    /// The emergency exit: everything RetroMac can change about the system, back to macOS.
-    private var defaultsCard: some View {
-        RMCard(title: "macOS defaults",
-               subtitle: "If something stayed behind — cursors, square window corners, a hidden or moved Dock — this puts the system back, whether or not RetroMac remembers changing it.",
-               bodyPadding: 0) {
-            VStack(spacing: 0) {
-                RMRow(label: "Restore my settings",
-                      hint: OriginalSettings.count == 0
-                        ? "RetroMac has not changed any macOS setting yet."
-                        : OriginalSettings.since.map { String(format: L("The %d macOS settings RetroMac has changed since %@, back to how you had them: your Finder view, your Dock, your menu bar. Turns the theme and the shader off."), OriginalSettings.count, $0.formatted(date: .abbreviated, time: .omitted)) }
-                          ?? String(format: L("The %d macOS settings RetroMac has changed, back to how you had them: your Finder view, your Dock, your menu bar. Turns the theme and the shader off."), OriginalSettings.count)) {
-                    Button("Restore\u{2026}") {
-                        let alert = NSAlert()
-                        alert.messageText = L("Restore your settings?")
-                        alert.informativeText = L("The theme and the shader are turned off, and every macOS setting RetroMac has changed goes back to what it was before. RetroMac's own settings stay.")
-                        alert.addButton(withTitle: L("Restore"))
-                        alert.addButton(withTitle: L("Cancel"))
-                        if alert.runModal() == .alertFirstButtonReturn {
-                            (NSApp.delegate as? AppDelegate)?.restoreMySettings()
-                        }
-                    }
-                    .buttonStyle(RMDefaultButtonStyle())
-                    .disabled(OriginalSettings.count == 0)
-                }
-                RMRow(label: "Restore macOS defaults",
-                      hint: "Factory settings instead of yours: turns the theme and the shader off, then restores the cursors, the window corners and every Finder and animation default, the Dock (shown, bottom, Genie), the menu bar, the desktop icons, the wallpaper, the appearance and the Terminal profile.",
-                      isLast: true) {
-                    Button("Restore\u{2026}") {
-                        let alert = NSAlert()
-                        alert.messageText = L("Restore macOS defaults?")
-                        alert.informativeText = L("The theme and the shader are turned off, and cursors, window corners, the Dock, the menu bar, the desktop icons, the wallpaper, the appearance and the Terminal profile go back to macOS — including settings you may have chosen yourself (the Finder's view style, the Dock's position). RetroMac's own settings stay.")
-                        alert.alertStyle = .warning
-                        alert.addButton(withTitle: L("Restore"))
-                        alert.addButton(withTitle: L("Cancel"))
-                        if alert.runModal() == .alertFirstButtonReturn {
-                            (NSApp.delegate as? AppDelegate)?.restoreMacOSDefaults()
-                        }
-                    }
-                    .buttonStyle(RMDefaultButtonStyle())
-                }
-            }
-        }
-    }
-
     private var startupCard: some View {
         RMCard(title: "Startup", bodyPadding: 0) {
             VStack(spacing: 0) {
                 // "Turn the shader on when RetroMac launches" lives in Shader ▸ When now, next
                 // to the per-theme switch it has to agree with.
-                RMRow(label: "Start RetroMac at login", isLast: true) {
+                RMRow(label: "Start RetroMac at login") {
                     Toggle("", isOn: $settings.launchAtLogin)
+                        .toggleStyle(.switch).tint(.rmAccent)
+                }
+                RMRow(label: "Activate theme on launch",
+                      hint: "Start straight into the last theme instead of the clean desktop.") {
+                    Toggle("", isOn: $settings.activateThemeOnLaunch)
+                        .toggleStyle(.switch).tint(.rmAccent)
+                }
+                RMRow(label: "Show RetroMac in the Dock",
+                      hint: "A theme-aware Dock icon; click it for the quick launcher.", isLast: true) {
+                    Toggle("", isOn: $settings.dockModeEnabled)
                         .toggleStyle(.switch).tint(.rmAccent)
                 }
             }
@@ -245,6 +221,65 @@ struct SystemSettingsTab: View {
                 await MainActor.run { screenRecordingGranted = true }
             } catch {
                 await MainActor.run { screenRecordingGranted = false }
+            }
+        }
+    }
+}
+
+/// Recovery: what puts macOS back.
+struct RecoveryCard: View {
+    @ObservedObject private var settings = AppSettings.shared
+
+    var body: some View { defaultsCard }
+
+    /// The emergency exit: everything RetroMac can change about the system, back to macOS.
+    private var defaultsCard: some View {
+        RMCard(title: "macOS defaults",
+               subtitle: "If something stayed behind — cursors, square window corners, a hidden or moved Dock — this puts the system back, whether or not RetroMac remembers changing it.",
+               bodyPadding: 0) {
+            VStack(spacing: 0) {
+                RMRow(label: "Restore my settings",
+                      hint: OriginalSettings.count == 0
+                        ? "RetroMac has not changed any macOS setting yet."
+                        : OriginalSettings.since.map { String(format: L("The %d macOS settings RetroMac has changed since %@, back to how you had them: your Finder view, your Dock, your menu bar. Turns the theme and the shader off."), OriginalSettings.count, $0.formatted(date: .abbreviated, time: .omitted)) }
+                          ?? String(format: L("The %d macOS settings RetroMac has changed, back to how you had them: your Finder view, your Dock, your menu bar. Turns the theme and the shader off."), OriginalSettings.count)) {
+                    Button("Restore\u{2026}") {
+                        let alert = NSAlert()
+                        alert.messageText = L("Restore your settings?")
+                        alert.informativeText = L("The theme and the shader are turned off, and every macOS setting RetroMac has changed goes back to what it was before. RetroMac's own settings stay.")
+                        alert.addButton(withTitle: L("Restore"))
+                        alert.addButton(withTitle: L("Cancel"))
+                        if alert.runModal() == .alertFirstButtonReturn {
+                            (NSApp.delegate as? AppDelegate)?.restoreMySettings()
+                        }
+                    }
+                    .buttonStyle(RMDefaultButtonStyle())
+                    .disabled(OriginalSettings.count == 0)
+                }
+                RMRow(label: "Restore macOS defaults",
+                      hint: "Factory settings instead of yours: turns the theme and the shader off, then restores the cursors, the window corners and every Finder and animation default, the Dock (shown, bottom, Genie), the menu bar, the desktop icons, the wallpaper, the appearance and the Terminal profile.",
+                      isLast: false) {
+                    Button("Restore\u{2026}") {
+                        let alert = NSAlert()
+                        alert.messageText = L("Restore macOS defaults?")
+                        alert.informativeText = L("The theme and the shader are turned off, and cursors, window corners, the Dock, the menu bar, the desktop icons, the wallpaper, the appearance and the Terminal profile go back to macOS — including settings you may have chosen yourself (the Finder's view style, the Dock's position). RetroMac's own settings stay.")
+                        alert.alertStyle = .warning
+                        alert.addButton(withTitle: L("Restore"))
+                        alert.addButton(withTitle: L("Cancel"))
+                        if alert.runModal() == .alertFirstButtonReturn {
+                            (NSApp.delegate as? AppDelegate)?.restoreMacOSDefaults()
+                        }
+                    }
+                    .buttonStyle(RMDefaultButtonStyle())
+                }
+                RMRow(label: "Restore the system cursor",
+                      hint: "If a themed pointer got stuck after a force-quit. Also turns Match cursor off.", isLast: true) {
+                    Button("Restore") {
+                        settings.themeAdaptCursor = false
+                        CursorThemeManager.shared.restore(force: true)
+                    }
+                    .buttonStyle(RMDefaultButtonStyle())
+                }
             }
         }
     }

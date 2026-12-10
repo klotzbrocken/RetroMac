@@ -89,7 +89,8 @@ struct SoundsTab: View {
             VStack(spacing: 0) {
                 moduleRow("Keyboard", .keyboard, $settings.sounds.keyboard.enabled)
                 moduleRow("Virtual drive", .drive, $settings.sounds.drive.enabled)
-                moduleRow("Fan", .fan, $settings.sounds.fan.enabled, last: true)
+                moduleRow("Fan", .fan, $settings.sounds.fan.enabled)
+                sample
             }
         }
 
@@ -115,6 +116,17 @@ struct SoundsTab: View {
             Button("Reset all sounds") { settings.sounds = SoundPrefs() }
                 .buttonStyle(RMGhostButtonStyle())
         }
+    }
+
+    /// Everything that is on, together.
+    private var sample: some View {
+        let s = settings.sounds, blocked = engine.previewBlocked(s), playing = engine.previewing
+        let silent = !s.keyboard.enabled && !s.drive.enabled && !s.fan.enabled && !s.deviceSounds
+        return RMRow(label: "Sound sample", hint: blocked ?? (silent ? "No sound is chosen." : "Everything that is on, together."), isLast: true) {
+            Button(L(playing ? "Stop" : "Play")) { playing ? engine.stopPreview() : engine.previewMix(s) }
+                .buttonStyle(RMDefaultButtonStyle()).disabled(!playing && (blocked != nil || silent))
+        }
+        .onDisappear { engine.stopPreview() }
     }
 
     private func moduleRow(_ label: String, _ m: SoundEngine.Module, _ on: Binding<Bool>, last: Bool = false) -> some View {

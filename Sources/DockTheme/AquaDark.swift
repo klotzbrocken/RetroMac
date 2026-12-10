@@ -27,7 +27,8 @@ struct AquaDark: Equatable {
     static let storageKey = "aquaAppearance"
     static var defaults = UserDefaults.standard { didSet { cache = nil } }
     private static var cache: [String: String]?
-    static var forced: AquaDark?   // tests draw a theme's dark look without switching it on
+    static var forced: AquaDark?   // tests and Settings' preview draw a theme's dark look without switching it on
+    static var forcedLight = false   // the preview again, of a light theme while a dark one is on
 
     /// Light, as the systems shipped, until something else is chosen.
     static func mode(_ theme: Theme) -> Mode {
@@ -42,8 +43,9 @@ struct AquaDark: Equatable {
         cache = nil
     }
 
-    static func isDark(_ theme: Theme, systemDark: Bool) -> Bool {
-        switch mode(theme) { case .light: return false; case .dark: return true; case .system: return systemDark }
+    static func isDark(_ theme: Theme, systemDark: Bool = systemDark) -> Bool { isDark(mode(theme), systemDark: systemDark) }
+    static func isDark(_ mode: Mode, systemDark: Bool = systemDark) -> Bool {
+        switch mode { case .light: return false; case .dark: return true; case .system: return systemDark }
     }
 
     /// The theme that is on, where it is one of the three.
@@ -51,10 +53,11 @@ struct AquaDark: Equatable {
         AppSettings.shared.dockEnabled ? ThemeManager.shared.activeTheme.flatMap { Theme(rawValue: $0.stableID) } : nil
     }
 
-    private static var systemDark: Bool { NSApplication.shared.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua }
+    static var systemDark: Bool { NSApplication.shared.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua }
 
     static var current: AquaDark? {
         if let forced { return forced }
+        if forcedLight { return nil }
         guard let t = activeTheme, isDark(t, systemDark: systemDark) else { return nil }
         return AquaDark(t)
     }

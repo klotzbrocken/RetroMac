@@ -1,7 +1,7 @@
 import AppKit
 
 /// Installs a Terminal.app profile matching the active theme and makes it the
-/// default/startup profile (Settings ▸ Dock ▸ "Terminal profile", default ON).
+/// default/startup profile (Settings ▸ Complete the look ▸ "Terminal profile", default ON).
 ///
 /// Profiles are generated at runtime (archived NSColor/NSFont, exactly what a
 /// .terminal file contains) and written straight into Terminal's preferences —

@@ -40,6 +40,13 @@ final class LookPreviewTests: XCTestCase {
             if LookMiniature.hasBarSize(t.config) {
                 XCTAssertNotEqual(plain, try Self.png(Self.scene(t) { $0.scales.dock = 1.3 }), "\(t.name): the bar's size")
             }
+            if let aqua = AquaDark.Theme(rawValue: t.stableID) {
+                let was = AquaDark.forced
+                let dark = try Self.png(Self.scene(t) { $0.mode = .dark }), left = try Self.png(Self.scene(t) { $0.dockPosition = "left" })
+                XCTAssertNotEqual(plain, dark, "\(aqua): dark"); XCTAssertNotEqual(plain, left, "\(aqua): the dock at the left")
+                XCTAssertEqual(AquaDark.forced == nil, was == nil, "the desktop keeps its own look")
+                if let out { try dark.write(to: out.appendingPathComponent("\(aqua)-dark.png")); try left.write(to: out.appendingPathComponent("\(aqua)-left.png")) }
+            }
             XCTAssertNotEqual(plain, try Self.png(Self.scene(t) { $0.source = .finder }), "\(t.name): the Finder's desktop")
             if t.stableID == WindowsAppearance.Era.xp.rawValue {
                 let silver = try Self.png(Self.scene(t, { $0.style?.luna = .silver }, menu: true))

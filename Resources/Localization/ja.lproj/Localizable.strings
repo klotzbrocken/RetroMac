@@ -6,7 +6,6 @@
 "Desktop" = "デスクトップ";
 "Favourite" = "お気に入り";
 "Sounds" = "サウンド";
-"Camera & Streaming" = "カメラとストリーミング";
 "Games" = "ゲーム";
 "Crashes" = "クラッシュ";
 "Shader" = "シェーダ";
@@ -18,17 +17,11 @@
 "System" = "システム";
 
 /* Settings: tab subtitles */
-"Pick a theme and configure the retro dock." = "テーマを選び、レトロなDockを設定します。";
-"Wallpaper, desktop icons and widgets for the active theme." = "使用中のテーマの壁紙、デスクトップアイコン、ウィジェット。";
 "Everything about the effect itself: preset, look, where it draws and when it runs." = "エフェクトのすべて：プリセット、見た目、表示する場所と動作するタイミング。";
-"Global hotkeys." = "グローバルホットキー。";
-"Setup, startup and the permissions RetroMac needs." = "セットアップ、起動、RetroMacに必要なアクセス権。";
 "Simulated failures in period. Nothing ever really crashes." = "当時さながらの障害を再現します。実際にクラッシュすることはありません。";
 "One click to a favourite look, and back." = "ワンクリックでお気に入りの見た目に切り替え、また元に戻せます。";
 "Keys, a spinning drive and a fan, for a Mac that makes no sound." = "音のしないMacに、キーの音、回るドライブ、ファンの音を。";
-"A shader on your webcam, and television bookmarks." = "Webカメラにシェーダを、そしてテレビのブックマーク。";
 "CRT for the games, and where their files live." = "ゲーム用のCRT表示と、ゲームファイルの保存場所。";
-"What this Mac can do, and what RetroMac is doing right now." = "このMacでできること、そしてRetroMacが今していること。";
 
 /* General: language */
 "Language" = "言語";
@@ -432,7 +425,6 @@
 "Re-check" = "再確認";
 "Open Settings" = "設定を開く";
 "You’re all set!" = "準備が整いました！";
-"RetroMac is configured. Pick a theme from the menu to get started — re-run this assistant any time from the menu or Settings ▸ Overview." = "RetroMacの設定が完了しました。メニューからテーマを選んで始めましょう。このアシスタントはメニューまたは「設定 ▸ 概要」からいつでも再実行できます。";
 "Get Started" = "始める";
 "Finish" = "完了";
 "Continue" = "続ける";
@@ -791,7 +783,6 @@
 /* GameLibraryWindow.swift (RetroHub) */
 "RetroMac installs the engine each game needs, downloads the free and shareware episodes, and finds the game data you already have. Full commercial games come from your own copy." = "RetroMacは各ゲームに必要なエンジンをインストールし、無料版とシェアウェア版のエピソードをダウンロードし、手持ちのゲームデータを見つけます。製品版のゲームはご自分のコピーを使います。";
 "Real Mac apps in a classic look. RetroMac downloads them from their makers, checks the signature and puts them in Applications. Theme title bars stay off them, since they draw their own." = "クラシックな見た目の本物のMacアプリです。RetroMacが開発元からダウンロードし、署名を確認して「アプリケーション」フォルダに入れます。これらのアプリは自分でタイトルバーを描くため、テーマのタイトルバーは付きません。";
-"Themes that are not built into RetroMac. One press downloads and installs one; it then sits in Settings ▸ Themes like the others." = "RetroMacに内蔵されていないテーマです。ワンクリックでダウンロードしてインストールでき、その後はほかのテーマと同じく「設定 ▸ テーマ」に並びます。";
 "Shareware: %@ (%@)" = "シェアウェア：%1$@（%2$@）";
 "Found in %@." = "%@で見つかりました。";
 "your Steam library" = "Steamライブラリ";
@@ -812,7 +803,6 @@
 "%@, installed" = "%@、インストール済み";
 "Needs RetroMac %@ or later." = "RetroMac %@以降が必要です。";
 "Use" = "使用";
-"Each theme is checked against the catalogue's checksum before it is installed, and it can only change what a theme may change. Delete one in Settings ▸ Themes." = "各テーマはインストール前にカタログのチェックサムと照合され、テーマに許された範囲しか変更できません。削除は「設定 ▸ テーマ」で行います。";
 "Each app belongs to its maker and is fetched from them: GitHub releases, the maker's own site, or the Mac App Store. RetroMac installs only what is signed by its developer, notarised by Apple and carries the expected bundle identifier, unless you allow an exception." = "各アプリはその開発元のもので、開発元から取得します（GitHubのリリース、開発元のWebサイト、またはMac App Store）。RetroMacがインストールするのは、開発元の署名があり、Appleの公証を受け、想定どおりのバンドルIDを持つものだけです（例外を許可した場合を除く）。";
 "RetroMac downloads what its publisher released to be copied: Freedoom, which is free software, and the shareware and demo episodes of Doom, Heretic, Duke Nukem 3D, Quake, Quake II, Shadow Warrior and Diablo. It does not download the full commercial games. For those, the copy you play has to be your own — bought, on a disc, or already in your Steam library, where RetroMac will look for it." = "RetroMacがダウンロードするのは、発行元が複製を認めて公開したものだけです。フリーソフトウェアのFreedoomと、Doom、Heretic、Duke Nukem 3D、Quake、Quake II、Shadow Warrior、Diabloのシェアウェア版およびデモ版のエピソードです。製品版のゲームはダウンロードしません。製品版で遊ぶには、購入したもの、ディスクのもの、またはSteamライブラリにあるものなど、ご自分のコピーが必要です。Steamライブラリ内はRetroMacが探します。";
 "The engines are open source and come from their own projects." = "エンジンはオープンソースで、それぞれのプロジェクトから取得します。";
@@ -1083,10 +1073,8 @@
 
 /* RetroModeTab.swift */
 "Favourite puts on your favourite look in one click and hides distractions, then restores everything when you turn it off. Switch it from the wand icon at the top of the menu-bar popover." = "「お気に入り」は、ワンクリックでお気に入りの見た目にして気が散るものを隠し、オフにするとすべて元に戻します。メニューバーのポップオーバー上部にある魔法の杖のアイコンから切り替えます。";
-"Your favourite look" = "お気に入りの見た目";
 "Theme default" = "テーマの標準";
 "Activate shader on enter" = "オンにしたときにシェーダを有効にする";
-"Hide while active" = "オンの間は隠す";
 "Menu bar" = "メニューバー";
 "Desktop icons" = "デスクトップアイコン";
 "Switch Favourite now" = "今すぐ「お気に入り」を切り替える";
@@ -1214,8 +1202,6 @@
 
 /* ---- settings-themes ---- */
 /* Sources/App/SettingsMergedTabs.swift */
-"Camera section" = "カメラのセクション";
-"Themes section" = "テーマのセクション";
 "Camera" = "カメラ";
 "Streaming" = "ストリーミング";
 
@@ -1242,12 +1228,9 @@
 "Browse Files..." = "ファイルを選択...";
 
 /* Sources/DockSettings/DockSettingsTab.swift */
-"Advanced appearance & theme files" = "詳細な外観とテーマファイル";
 "Delete…" = "削除…";
 "Add custom…" = "カスタムを追加…";
-"Preview image coming soon" = "プレビュー画像は準備中です";
 "Off while VoiceOver or Reduce Motion is on: the theme comes straight up." = "VoiceOverまたは「視差効果を減らす」がオンのあいだはオフです。テーマはすぐに表示されます。";
-"This theme has no firmware phase yet: it plays the OS boot only." = "このテーマにはまだファームウェアのフェーズがありません。OSの起動だけを再生します。";
 "This theme has no boot of its own: it comes straight up." = "このテーマには独自の起動画面がありません。すぐに表示されます。";
 "Show RetroMac in the Dock" = "RetroMacをDockに表示";
 "A theme-aware Dock icon; click it for the quick launcher." = "テーマに合わせたDockアイコン。クリックするとクイックランチャーが開きます。";
@@ -1255,7 +1238,6 @@
 "Start straight into the last theme instead of the clean desktop." = "何もないデスクトップではなく、前回のテーマで起動します。";
 "What a theme plays when it starts." = "テーマの開始時に再生する内容です。";
 "Boot Phases for “%@”" = "「%@」の起動フェーズ";
-"As above" = "上と同じ";
 "OS Boot → Desktop" = "OSの起動 → デスクトップ";
 "Firmware → OS Boot → Desktop" = "ファームウェア → OSの起動 → デスクトップ";
 "BIOS setup key" = "BIOSセットアップキー";
@@ -1295,7 +1277,6 @@
 "Pinned to the dock; click it for a grid of everything installed." = "Dockに固定されます。クリックするとインストール済みのすべてがグリッドで表示されます。";
 "Show indicators for running apps" = "実行中のアプリケーションにインジケータを表示";
 "Open Start with a tap of Left ⌘" = "左⌘をタップしてスタートを開く";
-"As the Windows key did: press and let go of the left Command key on its own. Command shortcuts work as before. Needs Accessibility." = "Windowsキーと同じように、左のcommandキーだけを押して離します。commandのショートカットはこれまでどおり使えます。アクセシビリティが必要です。";
 "Keep windows clear of the dock" = "ウインドウをDockに重ねない";
 "As the real systems did: a window that comes to rest under the dock or taskbar moves out from under it. Needs Accessibility." = "実際のシステムと同じように、Dockやタスクバーの下に置かれたウインドウをその下から移動させます。アクセシビリティが必要です。";
 "24-hour clock" = "24時間表示の時計";
@@ -1335,8 +1316,6 @@
 "Remove %@" = "%@を削除";
 "Choose an app whose windows keep their own title bar" = "ウインドウに本来のタイトルバーを残すアプリケーションを選択してください";
 "Exclude" = "除外";
-"System integration" = "システム統合";
-"Changes to macOS itself while the theme is on. All of them are undone when it goes off." = "テーマがオンのあいだにmacOS自体に加える変更です。テーマをオフにするとすべて元に戻ります。";
 "Desktop resolution" = "デスクトップの解像度";
 "TOS original draws each Falcon pixel as two points, as the theme was designed; 50% draws the menu bar, icons and windows at half that size, with room for more." = "「TOSオリジナル」はテーマの設計どおり、Falconの1ピクセルを2ポイントで描きます。「50%」はメニューバー、アイコン、ウインドウをその半分のサイズで描き、より多くを表示できます。";
 "TOS original" = "TOSオリジナル";
@@ -1373,18 +1352,14 @@
 "What %@ changes on your Mac" = "%@がこのMacで変更すること";
 "Yours on the left, the theme's on the right. Everything goes back when the theme goes off." = "左がご自分の設定、右がテーマの設定です。テーマをオフにするとすべて元に戻ります。";
 "from %@ to %@" = "%@から%@へ";
-"Desktop icon size is under Desktop; the dock hotkey under Shortcuts." = "デスクトップアイコンのサイズは「デスクトップ」に、Dockのホットキーは「ショートカット」にあります。";
 "Transparency" = "透明度";
 "Icon scale" = "アイコンの拡大率";
 "Taskbar size" = "タスクバーのサイズ";
 "Original" = "オリジナル";
 "The desktop icons follow." = "デスクトップのアイコンも連動します。";
-"Target display" = "表示するディスプレイ";
 "Main Display" = "メインディスプレイ";
-"Apps in the dock" = "Dockのアプリケーション";
 "%d apps" = "%d個のアプリケーション";
 "Add app or folder…" = "アプリケーションまたはフォルダを追加…";
-"No apps configured. Default apps will be added on first launch." = "アプリケーションが設定されていません。初回起動時にデフォルトのアプリケーションが追加されます。";
 "Show all %lld apps…" = "%lld個のアプリケーションをすべて表示…";
 "Historic icons" = "当時のアイコン";
 "Icon packages for modern apps in “%@”: a folder with icons.json and its PNGs." = "「%@」で現代のアプリケーションに使うアイコンパッケージ：icons.jsonとそのPNGを含むフォルダです。";
@@ -1397,15 +1372,10 @@
 "Import…" = "読み込む…";
 "Choose an icon package folder (with icons.json)" = "アイコンパッケージのフォルダ（icons.jsonを含む）を選択してください";
 "%d icons in, %d turned away." = "%d個のアイコンを読み込み、%d個を除外しました。";
-"Theme files" = "テーマファイル";
-"Your own themes live in Application Support. Import with “Add custom…” above." = "ご自分のテーマはApplication Supportに保存されます。上の「カスタムを追加…」で読み込めます。";
 "Themes folder" = "テーマフォルダ";
 "Open in Finder" = "Finderで開く";
 "Save changes to “%@”" = "「%@」への変更を保存";
-"Save as a new theme" = "新しいテーマとして保存";
-"The selected theme with your icon and wallpaper changes." = "選択中のテーマに、アイコンと壁紙の変更を加えたものです。";
 "New theme name" = "新しいテーマの名前";
-"Custom icon" = "カスタムアイコン";
 "Move to Top" = "いちばん上に移動";
 "Move Up" = "上に移動";
 "Move Down" = "下に移動";
@@ -1420,34 +1390,20 @@
 
 /* Sources/DesktopSettings/DesktopSettingsTab.swift */
 "No theme" = "テーマなし";
-"No theme active" = "有効なテーマがありません";
-"Pick a theme in the Themes tab first — the desktop is part of a theme." = "まず「テーマ」タブでテーマを選んでください。デスクトップはテーマの一部です。";
 "Wallpaper" = "壁紙";
-"Applies to %@." = "%@に適用されます。";
 "Keep my wallpaper" = "自分の壁紙を使う";
-"The theme leaves your desktop picture alone: a live-wallpaper app or macOS’s own stays." = "テーマはデスクトップピクチャを変更しません。ライブ壁紙のアプリケーションやmacOSの壁紙はそのまま残ります。";
-"Bundled wallpaper" = "付属の壁紙";
-"Patterns are tiled edge to edge." = "パターンは画面いっぱいに並べて表示されます。";
-"Own image" = "自分の画像";
-"Any picture instead of the theme's own." = "テーマの壁紙の代わりに任意の画像を使います。";
 "Reset to the theme's default" = "テーマのデフォルトに戻す";
 "Tint the menu bar" = "メニューバーに色を付ける";
 "Paints a strip of %@'s bar colour into the top of the wallpaper, behind the translucent menu bar." = "半透明のメニューバーの後ろ、壁紙の上端に%@のバーの色を帯状に塗ります。";
 "Last run: %@" = "前回の実行：%@";
 "Apple logo" = "Appleロゴ";
 "A retro Apple over the system one. Also cycled from the flyout." = "システムのAppleロゴにレトロなAppleロゴを重ねます。フライアウトからも切り替えられます。";
-"Needs the Accessibility permission (General): the cover is placed by asking the menu bar where the Apple is, and without that it would sit in the wrong place — so it stays off." = "アクセシビリティのアクセス権（「一般」）が必要です。ロゴの位置はメニューバーに問い合わせて決めるため、許可がないと間違った場所に表示されてしまいます。そのためオフのままになります。";
 "Black (1-bit)" = "黒（1ビット）";
 "Choose a wallpaper image" = "壁紙の画像を選択してください";
-"Switch an icon off to hide it. Nothing is deleted, so you can bring it back." = "アイコンをオフにすると非表示になります。削除はされないので、元に戻せます。";
-"This theme places no icons on the desktop." = "このテーマはデスクトップにアイコンを置きません。";
 "Restore hidden icons" = "非表示のアイコンを復元";
 "%d hidden on %@." = "%2$@で%1$d個を非表示にしています。";
 "Restore all" = "すべて復元";
-"Size & widgets" = "サイズとウィジェット";
 "Icon size" = "アイコンのサイズ";
-"Following the dock icon size." = "Dockのアイコンサイズに合わせています。";
-"Match the dock icon size" = "Dockのアイコンサイズに合わせる";
 "Show theme widgets" = "テーマのウィジェットを表示";
 "Clock, CPU monitor and the other gadgets a theme brings along." = "時計、CPUモニタなど、テーマに付属するガジェット。";
 "Desktop companion" = "デスクトップのお供";
@@ -1948,19 +1904,15 @@
 "A two-panel file manager for the Mac, run from the keyboard as the Norton Commander was: function keys, quick search, viewer, archives. The Norton Commander on the Gaming PC 1999 opens it." = "Mac用の2画面ファイルマネージャ。Norton Commanderのようにキーボードで操作します。ファンクションキー、クイック検索、ビューア、アーカイブに対応。Gaming PC 1999のNorton Commanderはこのアプリを開きます。";
 "Free and open source, also in the Mac App Store. No longer actively maintained." = "無料のオープンソースで、Mac App Storeにもあります。現在は活発には開発されていません。";
 
-/* Make the look complete */
-"Make the look complete" = "見た目を仕上げる";
+/* Complete the look */
 "Complete the look" = "見た目を仕上げる";
 "Expand sidebar" = "サイドバーを広げる";
 "Collapse sidebar" = "サイドバーをたたむ";
 "Larger preview" = "プレビューを拡大";
-"Smaller preview" = "プレビューを縮小";
-"Choose a theme…" = "テーマを選択…";
 "Start preview" = "起動のプレビュー";
 "On now" = "使用中";
 "View" = "表示";
 "Look" = "見た目";
-"Sound & Start" = "サウンドと起動";
 "Apps & Games" = "アプリとゲーム";
 "Widgets" = "ウィジェット";
 "My desktop" = "自分のデスクトップ";
@@ -1968,54 +1920,39 @@
 "Windows style" = "Windowsのスタイル";
 "Size" = "サイズ";
 "RetroMac sounds" = "RetroMacのサウンド";
-"Start sequence" = "起動の流れ";
 "BIOS" = "BIOS";
-"Back to Apps & Games" = "アプリとゲームに戻る";
 "Discard" = "破棄";
 "Keep Editing" = "編集を続ける";
 "Applied" = "適用しました";
 "Some values changed elsewhere. The new ones are shown." = "一部の値が別の場所で変更されました。新しい値を表示しています。";
 "Keep them" = "この値を使う";
 "Changed elsewhere: please check" = "別の場所で変更されました。確認してください";
-"“Dock only” is on: the theme changes nothing on the desktop itself, so widgets and background are not offered here." = "「Dockのみ」がオンです。テーマはデスクトップ自体を変更しないため、ウィジェットと背景はここでは選べません。";
 "Both are on the desktop now. Choose one." = "今は両方がデスクトップに表示されています。どちらかを選んでください。";
 "Your own files and folders. The preview shows examples." = "自分のファイルとフォルダ。プレビューは一例です。";
 "macOS did not let RetroMac change the Finder’s desktop icons. Nothing was switched." = "macOSがFinderのデスクトップアイコンの変更を許可しませんでした。何も切り替えていません。";
 "Sidebar" = "サイドバー";
-"Desktop clock (all themes)" = "デスクトップの時計(全テーマ)";
 "Picture not found" = "画像が見つかりません";
 "Choose the picture again…" = "画像を選び直す…";
 "Own picture…" = "自分の画像…";
-"More colors…" = "その他の色…";
-"Opens the color mixer, which has an Apply of its own." = "カラーミキサーを開きます。適用はそのウインドウで行います。";
 "Taskbar" = "タスクバー";
 "Dock" = "Dock";
 "Individual" = "個別";
-"Adjust separately" = "個別に調整";
-"Choose sounds" = "サウンドを選択";
 "Sound sample" = "試聴";
 "No sound is chosen." = "サウンドが選ばれていません。";
 "RetroMac’s sounds are off." = "RetroMacのサウンドはオフです。";
 "The sounds are paused." = "サウンドは一時停止中です。";
-"VoiceOver or Reduce Motion is on." = "VoiceOverまたは「視差効果を減らす」がオンです。";
-"Set up BIOS" = "BIOSの設定";
 "Straight to the desktop" = "すぐにデスクトップへ";
 "OS start" = "OSの起動";
 "Startup chime" = "起動音";
 "Firmware and OS start" = "ファームウェアとOSの起動";
 "Firmware" = "ファームウェア";
 "Use default" = "デフォルトを使用";
-"Setup key" = "設定キー";
 "Quick POST" = "クイックPOST";
 "Floppy seek at start" = "起動時にフロッピーを確認";
 "Open BIOS setup" = "BIOSセットアップを開く";
 "Escape leaves it, F10 saves into your changes." = "Escで終了、F10で変更内容に保存します。";
-"Show all %d that fit" = "合うもの%d件をすべて表示";
 "Installing now…" = "インストール中…";
-"Pin to taskbar" = "タスクバーに固定";
-"Remove from taskbar" = "タスクバーから外す";
 "Keep in Dock" = "Dockに追加";
-"Shows in the preview first and takes effect with Apply." = "まずプレビューに表示され、「適用」で反映されます。";
 "Try again" = "再試行";
 "Choose another folder…" = "別のフォルダを選択…";
 "Add full version…" = "製品版を追加…";
@@ -2045,14 +1982,116 @@
 "Shareware, or your own copy" = "シェアウェア、またはお持ちの製品版";
 "Free game" = "無料ゲーム";
 "Plays from your own copy" = "お持ちの製品版で遊びます";
-"For all themes" = "全テーマ共通";
-"For all PC themes" = "すべてのPCテーマ共通";
-"%@ opens it during the start" = "起動中に%@で開きます";
-"Theme: %@" = "テーマ: %@";
-"%d selected" = "%d個選択";
 "Windows XP, Vista and 7" = "Windows XP、Vista、7";
 "Default (blue)" = "標準(青)";
 "Olive Green" = "オリーブグリーン";
 "Silver" = "シルバー";
 "Follow System" = "システムに合わせる";
 "Light is the look Mac OS X shipped with. Dark is RetroMac's own design." = "ライトは Mac OS X 発売当時の外観です。ダークは RetroMac 独自のデザインです。";
+
+/* Settings in four areas */
+"Change theme" = "テーマを変更";
+"Theme library…" = "テーマライブラリ…";
+"Theme library" = "テーマライブラリ";
+"Active theme" = "使用中のテーマ";
+"Goes off with Apply" = "「適用」でオフになります";
+"Turn on" = "オンにする";
+"“Dock only” is on: the theme changes nothing on the desktop itself, so the desktop is not offered here." = "「Dockのみ」がオンです。テーマはデスクトップ自体を変更しないため、デスクトップはここでは選べません。";
+"Changes to another theme are open" = "別のテーマへの変更が残っています";
+"No pending changes" = "未適用の変更はありません";
+"1 pending change" = "未適用の変更1件";
+"%d pending changes" = "未適用の変更%d件";
+"Your own themes" = "自分のテーマ";
+"None yet" = "まだありません";
+"Import a .retromactheme or a .zip with one, or save the theme that is on as a new one." = ".retromacthemeまたはそれを含む.zipを読み込むか、使用中のテーマを新しいテーマとして保存します。";
+"Apply or discard your changes first: only what is applied is saved." = "先に変更を適用または破棄してください。保存されるのは適用済みの内容だけです。";
+"Save “%@” as a new theme" = "「%@」を新しいテーマとして保存";
+"The theme that is on, with your icon changes. The new one is switched to." = "使用中のテーマをアイコンの変更ごと保存し、新しいテーマに切り替えます。";
+"When Favourite is active" = "お気に入りが有効なとき";
+"What it puts on. Nothing on your desktop changes while you edit it here." = "有効にしたときの内容です。ここで編集してもデスクトップは変わりません。";
+"Hide when Favourite is active" = "お気に入りが有効なときに隠す";
+"Webcam" = "Webカメラ";
+"TV & Streaming" = "テレビとストリーミング";
+"Startup & language" = "起動と言語";
+"Spaces & displays" = "操作スペースとディスプレイ";
+"Recovery & diagnostics" = "復旧と診断";
+"About & updates" = "情報とアップデート";
+"A shader on your webcam, scenes and a lower third." = "Webカメラのシェーダ、シーン、テロップ。";
+"Television bookmarks and the window they play in." = "テレビのブックマークと再生ウインドウ。";
+"When it starts and which one each theme has." = "開始するタイミングと、テーマごとの種類。";
+"The sheep or an Office assistant." = "ヒツジまたはOfficeアシスタント。";
+"Language, setup and what happens when RetroMac starts." = "言語、設定アシスタント、RetroMac起動時の動作。";
+"Where the theme and its dock appear." = "テーマとそのDockを表示する場所。";
+"Hotkeys, the window switcher and Rescue Desktop." = "ホットキー、ウインドウ切り替え、レスキューデスクトップ。";
+"What macOS has to allow." = "macOSでの許可が必要な項目。";
+"Put macOS back, and see what this Mac can do." = "macOSを元に戻し、このMacでできることを確認します。";
+"Version, licence and updates." = "バージョン、ライセンス、アップデート。";
+"Features" = "機能";
+"Camera shader" = "カメラのシェーダ";
+"RetroMac is configured. Pick a theme from the menu to get started — re-run this assistant any time from the menu or Settings ▸ General." = "RetroMacの設定が完了しました。メニューからテーマを選んで始めましょう。このアシスタントはメニューまたは「設定 ▸ 一般」からいつでも再実行できます。";
+"Only as long as it runs. Off again, the menu bar and the icons are as the theme that is on then wants them." = "シェーダの実行中だけ有効です。オフにすると、メニューバーとアイコンはその時点のテーマの状態に戻ります。";
+"Under the themes with a Start button, as the Windows key did: press and let go of the left Command key on its own. Command shortcuts work as before. Needs Accessibility." = "スタートボタンのあるテーマで、Windowsキーのように左のCommandキーだけを押して放すと開きます。Commandのショートカットはこれまでどおり使えます。アクセシビリティの許可が必要です。";
+"Dock display" = "Dockを表示するディスプレイ";
+"The screen the theme’s dock or taskbar stands on." = "テーマのDockやタスクバーを表示する画面。";
+"Themes that are not built into RetroMac. One press downloads and installs one; it then sits in Settings ▸ Complete the look like the others." = "RetroMacに内蔵されていないテーマです。ワンクリックでダウンロードしてインストールでき、その後はほかのテーマと同じく「設定 ▸ 見た目を仕上げる」に並びます。";
+"Each theme is checked against the catalogue's checksum before it is installed, and it can only change what a theme may change. Delete one in Settings ▸ Complete the look ▸ Change theme ▸ Theme library." = "各テーマはインストール前にカタログのチェックサムと照合され、テーマに許された範囲しか変更できません。削除は「設定 ▸ 見た目を仕上げる ▸ テーマを変更 ▸ テーマライブラリ」で行います。";
+"Matching apps" = "合うアプリ";
+"Matching games" = "合うゲーム";
+"Installing and opening happen at once; what is installed stays with Discard." = "インストールと起動はすぐに実行されます。インストールしたものは「破棄」しても残ります。";
+"Taskbar & Start menu" = "タスクバーとスタートメニュー";
+"Dock & taskbar" = "Dockとタスクバー";
+"Windows & appearance" = "ウインドウと外観";
+"Startup sequence" = "起動の流れ";
+"Theme extras" = "テーマの追加機能";
+"Widgets and my desktop" = "ウィジェットと自分のデスクトップ";
+"%d pinned" = "%d個を固定";
+"Title bars" = "タイトルバー";
+"Traffic lights" = "信号ボタン";
+"The Mac’s own windows" = "Mac本来のウインドウ";
+"%d app" = "アプリ%d個";
+"%d game" = "ゲーム%d個";
+"%d games" = "ゲーム%d個";
+"Source & objects" = "表示内容とアイコン";
+"For %@." = "%@用。";
+"Shared desktop options" = "デスクトップの共通オプション";
+"All themes." = "全テーマ共通。";
+"Desktop clock" = "デスクトップの時計";
+"All compatible themes." = "対応する全テーマ共通。";
+"Needs the Accessibility permission: the cover is placed by asking the menu bar where the Apple is." = "アクセシビリティの許可が必要です。メニューバーにアップルマークの位置を問い合わせて重ねます。";
+"Hidden while the shader is on" = "シェーダがオンの間は非表示";
+"A rule of the shader’s, which changes nothing here." = "シェーダ側のルールで、ここの設定は変わりません。";
+"With the size of the dock or taskbar" = "Dockやタスクバーのサイズと同じ場所";
+"Permissions…" = "アクセス権…";
+"Configure…" = "設定…";
+"Layout" = "レイアウト";
+"Off takes the whole theme off the desktop." = "オフにするとテーマ全体がデスクトップから外れます。";
+"Reset position now" = "位置を今すぐリセット";
+"Dock only" = "Dockのみ";
+"Size the desktop icons separately" = "デスクトップアイコンのサイズを別に設定";
+"RetroMac’s own look of %@. The Mac’s appearance is under macOS integration." = "RetroMacが描く%@の外観です。Mac自体の外観は「macOSとの連携」にあります。";
+"Window decoration" = "ウインドウの装飾";
+"macOS integration" = "macOSとの連携";
+"All compatible themes. Changes to macOS itself while the theme is on; all of them are undone when it goes off." = "対応する全テーマ共通。テーマの使用中にmacOS自体を変更し、オフにするとすべて元に戻ります。";
+"Match macOS appearance" = "macOSの外観を合わせる";
+"At once, with the icons of the theme that is on." = "使用中のテーマのアイコンで、すぐに実行します。";
+"Apply icons" = "アイコンを適用";
+"Default" = "デフォルト";
+"Only this theme" = "このテーマのみ";
+"Plays in the small desktop above." = "上の小さなデスクトップで再生します。";
+"BIOS setup" = "BIOSセットアップ";
+"All PC BIOS themes" = "PC BIOSのある全テーマ";
+"Pinned items…" = "固定した項目…";
+"Elsewhere in Settings" = "設定のほかの場所";
+"Both open with this theme, which stays as it is." = "どちらもこのテーマの設定を開きます。テーマは切り替わりません。";
+"Which one this theme has" = "このテーマのスクリーンセーバ";
+"Off with this theme" = "このテーマではオフ";
+"Importing and removing happen at once." = "読み込みと削除はすぐに実行されます。";
+"Pinned items" = "固定した項目";
+"In the dock, taskbar or Quick Launch of all themes. An icon of your own is for %@ alone." = "全テーマのDock、タスクバー、クイック起動に表示されます。自分で選んだアイコンは%@だけに使われます。";
+"Nothing is pinned." = "固定した項目はありません。";
+"Show all %d…" = "%d個すべてを表示…";
+"The Winamp-style player. Apply offers to install it where it is missing." = "Winamp風のプレーヤー。未インストールの場合は「適用」でインストールを案内します。";
+"Icon for %@" = "%@用のアイコン";
+"Use the theme’s icon" = "テーマのアイコンを使用";
+"Unpin" = "固定を解除";
+"Everything that is on, together." = "オンになっているものをまとめて再生します。";

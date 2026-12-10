@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Settings ▸ Desktop ▸ Desktop companion. One choice for the sheep and the Office assistants.
+/// Settings ▸ Features ▸ Desktop companion. One choice for the sheep and the Office assistants.
 struct CompanionPrefs: Codable, Equatable {
     /// "off", "theme" (whatever fits the active theme), "sheep", or an `AgentCatalog` name.
     var character = "off"
@@ -397,7 +397,7 @@ final class CompanionController: ObservableObject {
         }
         choose.submenu = sub
         menu.addItem(choose)
-        item("Options…") { AppDelegate.shared?.showSettings(tab: .desktop) }
+        item("Options…") { AppDelegate.shared?.showSettings(tab: .companion) }
         menu.addItem(.separator())
         item("Hide Assistant") { [weak self] in
             self?.closeBalloon()
@@ -412,8 +412,8 @@ final class CompanionController: ObservableObject {
         guard CompanionCalendar.authorized else {
             say(AppSettings.shared.companion.calendar || CompanionCalendar.denied
                 ? "I may not look at your calendar. Allow RetroMac under Privacy & Security ▸ Calendars and Reminders."
-                : "Switch on Calendar & reminders in Settings ▸ Desktop and I'll keep an eye on your day.", .think,
-                buttons: [("Options…", { AppDelegate.shared?.showSettings(tab: .desktop) })])
+                : "Switch on Calendar & reminders in Settings ▸ Desktop companion and I'll keep an eye on your day.", .think,
+                buttons: [("Options…", { AppDelegate.shared?.showSettings(tab: .companion) })])
             return
         }
         calendar.today { [weak self] items in self?.open(.agenda(items)) }

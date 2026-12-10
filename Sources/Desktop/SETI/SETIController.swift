@@ -1,7 +1,7 @@
 import AppKit
 import WebKit
 
-/// Settings ▸ Themes ▸ Screensaver ▸ SETI@home. Retromac's choices, outside the historical
+/// Settings ▸ Features ▸ Screensaver ▸ SETI@home. Retromac's choices, outside the historical
 /// screen (spec 9.1).
 struct SETIPrefs: Codable, Equatable {
     enum Processing: String, Codable, CaseIterable { case whenIdle, always }

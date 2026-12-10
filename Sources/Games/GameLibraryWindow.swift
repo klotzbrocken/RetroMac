@@ -69,7 +69,7 @@ struct GameLibraryView: View {
                  ? "RetroMac installs the engine each game needs, downloads the free and shareware episodes, and finds the game data you already have. Full commercial games come from your own copy."
                  : tab == .apps
                  ? "Real Mac apps in a classic look. RetroMac downloads them from their makers, checks the signature and puts them in Applications. Theme title bars stay off them, since they draw their own."
-                 : "Themes that are not built into RetroMac. One press downloads and installs one; it then sits in Settings ▸ Themes like the others."))
+                 : "Themes that are not built into RetroMac. One press downloads and installs one; it then sits in Settings ▸ Complete the look like the others."))
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -422,7 +422,7 @@ struct GameLibraryView: View {
     }
 
     private var themesFooter: some View {
-        Text("Each theme is checked against the catalogue's checksum before it is installed, and it can only change what a theme may change. Delete one in Settings ▸ Themes.")
+        Text("Each theme is checked against the catalogue's checksum before it is installed, and it can only change what a theme may change. Delete one in Settings ▸ Complete the look ▸ Change theme ▸ Theme library.")
             .font(.caption2).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)

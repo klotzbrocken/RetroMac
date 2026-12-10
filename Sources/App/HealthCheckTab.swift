@@ -1,8 +1,8 @@
 import SwiftUI
 import Metal
 
-/// Read-only: what this Mac can do, and what RetroMac is doing right now. Permissions are
-/// checked and granted under General; the Setup Assistant lives there too.
+/// What puts macOS back, and below it, read-only, what this Mac can do and what RetroMac is doing
+/// right now. Permissions are granted on their own page.
 struct HealthCheckTab: View {
     @State private var caps: [SystemCapability: CapabilityStatus] = [:]
 
@@ -19,6 +19,7 @@ struct HealthCheckTab: View {
     var body: some View {
         ScrollView {
             VStack(spacing: RMSpacing.section) {
+                RecoveryCard()
                 capabilitiesCard
                 captureCard
                 systemCard

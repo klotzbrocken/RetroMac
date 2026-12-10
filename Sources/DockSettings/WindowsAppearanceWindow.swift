@@ -24,11 +24,6 @@ final class WindowsAppearanceWindow {
 struct WindowsAppearanceView: View {
     @State var draft: WindowsAppearance
     var close: () -> Void
-    @State private var mixing = false
-    @State private var reduced = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
-
-    private var palette: [WindowsAppearance.Glass] { WindowsAppearance.colors(draft.era) }
-    private var styles: (basic: String, aero: String) { draft.era == .vista ? ("Windows Vista Basic", "Windows Aero") : ("Windows 7 Basic", "Aero Glass") }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -40,7 +35,7 @@ struct WindowsAppearanceView: View {
                     .accessibilityElement()
                     .accessibilityAddTraits(.isImage)
                     .accessibilityLabel(String(format: L("Preview: %@"), summary))
-                RMCard(bodyPadding: 0) { VStack(spacing: 0) { options } }
+                RMCard(bodyPadding: 0) { VStack(spacing: 0) { WindowsStyleOptions(draft: $draft) } }
             }
             .padding(RMSpacing.page)
             Rectangle().fill(Color.rmBorder).frame(height: 1)
@@ -60,16 +55,56 @@ struct WindowsAppearanceView: View {
         .frame(width: 520 + 2 * RMSpacing.page)
         .fixedSize(horizontal: false, vertical: true)
         .background(Color.rmBg)
-        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification)) { _ in
-            reduced = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
-        }
     }
 
     private var summary: String {
-        draft.era == .xp ? draft.luna.name : draft.basic ? styles.basic : styles.aero + ", " + draft.colorName
+        draft.summary
     }
 
-    @ViewBuilder private var options: some View {
+    struct Swatch: View {
+        let color: WindowsAppearance.Glass
+        let on: Bool
+        var body: some View {
+            let tint = Color(nsColor: .fromRGB(color.argb, CGFloat(color.argb >> 24) / 255))
+            RoundedRectangle(cornerRadius: 4).fill(Color.white)
+                .overlay(RoundedRectangle(cornerRadius: 4).fill(tint))
+                .overlay(LinearGradient(stops: [.init(color: .white.opacity(0.45), location: 0), .init(color: .white.opacity(0.12), location: 0.5),
+                                                .init(color: .clear, location: 0.5)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    .clipShape(RoundedRectangle(cornerRadius: 4)))
+                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.black.opacity(0.45), lineWidth: 1))
+                .padding(3)
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(on ? Color(nsColor: .fromRGB(0x3FA9E0)) : .clear, lineWidth: 2))
+                .frame(width: 50, height: 36)
+                .contentShape(Rectangle())
+        }
+    }
+
+    private struct Preview: NSViewRepresentable {
+        var appearance: WindowsAppearance
+        func makeNSView(context: Context) -> WindowsAppearancePreview { WindowsAppearancePreview(appearance) }
+        func updateNSView(_ v: WindowsAppearancePreview, context: Context) { v.look = appearance }
+    }
+}
+
+/// The rows of a Windows look: XP's scheme, or style, glass colours and the mixer. In the window
+/// above and on Settings' "Windows & appearance", each with its own draft.
+struct WindowsStyleOptions: View {
+    @Binding var draft: WindowsAppearance
+    /// Between the colours; Settings' page is narrower than the window.
+    var spacing: CGFloat = 8
+    @State private var mixing = false
+    @State private var reduced = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+
+    private var palette: [WindowsAppearance.Glass] { WindowsAppearance.colors(draft.era) }
+
+    var body: some View {
+        rows
+            .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification)) { _ in
+                reduced = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+            }
+    }
+
+    @ViewBuilder private var rows: some View {
         if draft.era == .xp {
             RMRow(label: "Color scheme", isLast: true) {
                 Picker("", selection: $draft.luna) {
@@ -80,8 +115,8 @@ struct WindowsAppearanceView: View {
         } else {
             RMRow(label: "Style", isLast: draft.basic) {
                 Picker("", selection: $draft.basic) {
-                    Text(styles.basic).tag(true)
-                    Text(styles.aero).tag(false)
+                    Text(draft.styleNames.basic).tag(true)
+                    Text(draft.styleNames.aero).tag(false)
                 }
                 .pickerStyle(.segmented).labelsHidden().fixedSize()
             }
@@ -116,9 +151,9 @@ struct WindowsAppearanceView: View {
 
     /// Two rows of eight in 7, one in Vista, in the original order. The arrow keys walk them.
     private var swatches: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.fixed(50), spacing: 8), count: 8), alignment: .leading, spacing: 8) {
+        LazyVGrid(columns: Array(repeating: GridItem(.fixed(50), spacing: spacing), count: 8), alignment: .leading, spacing: 8) {
             ForEach(palette, id: \.id) { c in
-                Button { draft.pick(c) } label: { Swatch(color: c, on: c.id == draft.colorID) }
+                Button { draft.pick(c) } label: { WindowsAppearanceView.Swatch(color: c, on: c.id == draft.colorID) }
                     .buttonStyle(.plain)
                     .focusable(false)   // the grid takes the focus as a whole
                     .help(c.name)
@@ -133,30 +168,12 @@ struct WindowsAppearanceView: View {
             if palette.indices.contains(to) { draft.pick(palette[to]) }
         }
     }
+}
 
-    struct Swatch: View {
-        let color: WindowsAppearance.Glass
-        let on: Bool
-        var body: some View {
-            let tint = Color(nsColor: .fromRGB(color.argb, CGFloat(color.argb >> 24) / 255))
-            RoundedRectangle(cornerRadius: 4).fill(Color.white)
-                .overlay(RoundedRectangle(cornerRadius: 4).fill(tint))
-                .overlay(LinearGradient(stops: [.init(color: .white.opacity(0.45), location: 0), .init(color: .white.opacity(0.12), location: 0.5),
-                                                .init(color: .clear, location: 0.5)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    .clipShape(RoundedRectangle(cornerRadius: 4)))
-                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.black.opacity(0.45), lineWidth: 1))
-                .padding(3)
-                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(on ? Color(nsColor: .fromRGB(0x3FA9E0)) : .clear, lineWidth: 2))
-                .frame(width: 50, height: 36)
-                .contentShape(Rectangle())
-        }
-    }
-
-    private struct Preview: NSViewRepresentable {
-        var appearance: WindowsAppearance
-        func makeNSView(context: Context) -> WindowsAppearancePreview { WindowsAppearancePreview(appearance) }
-        func updateNSView(_ v: WindowsAppearancePreview, context: Context) { v.look = appearance }
-    }
+extension WindowsAppearance {
+    var styleNames: (basic: String, aero: String) { era == .vista ? ("Windows Vista Basic", "Windows Aero") : ("Windows 7 Basic", "Aero Glass") }
+    /// The look in a few words.
+    var summary: String { era == .xp ? L(luna.name) : basic ? styleNames.basic : styleNames.aero + ", " + colorName }
 }
 
 /// A small desktop in the chosen look, over a ground with one sharp light-dark edge: through
@@ -170,7 +187,7 @@ final class WindowsAppearancePreview: NSView {
     var quickLaunch: [NSImage] = []
     private var luna: LunaPalette? { look.era == .xp ? LunaPalette.preview(look.luna) : nil }
     private var aero: AeroLook? { look.era == .xp ? nil : AeroLook(look) }
-    /// The same parts for the small desktop of "Make the look complete", in the current context.
+    /// The same parts for the small desktop of "Complete the look", in the current context.
     func drawWindow(_ r: NSRect, _ title: String) { window(r, title, active: true, luna, aero) }
     func drawMenu(_ r: NSRect) { menu(r, luna, aero) }
     func drawTaskbar(width: CGFloat) { taskbar(NSRect(x: 0, y: 0, width: width, height: 30), luna, aero) }

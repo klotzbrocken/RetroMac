@@ -240,7 +240,7 @@ final class SoundEngine: ObservableObject {
     // MARK: - Preview
 
     /// A few seconds of a module, whether it is on or not, at its own and the master volume.
-    /// `given`: settings not stored yet ("Make the look complete").
+    /// `given`: settings not stored yet ("Complete the look").
     func preview(_ module: Module, with given: SoundPrefs? = nil) {
         let p = given ?? prefs, turn = previewTurn
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in

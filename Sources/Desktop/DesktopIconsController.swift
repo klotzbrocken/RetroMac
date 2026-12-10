@@ -23,7 +23,7 @@ final class DesktopIconsController {
     /// so renaming a theme keeps its desktop arrangement — see `DockThemeConfig.settingsKey`.
     private var themeName: String { ThemeManager.shared.activeTheme?.config.settingsKey ?? "?" }
 
-    /// The icon grid of a theme at a desktop scale: "Make the look complete" lays out its small
+    /// The icon grid of a theme at a desktop scale: "Complete the look" lays out its small
     /// desktop with the same one, for a theme that is not on.
     struct Grid {
         let iconSize: CGFloat, cellWidth: CGFloat, cellHeight: CGFloat

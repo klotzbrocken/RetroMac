@@ -20,7 +20,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Wallpaper-only desktop effect (renders below icons/windows; no screen capture).
     private(set) var wallpaperShaderController: WallpaperShaderController?
     private var shaderScopeObserver: NSObjectProtocol?
-    private(set) var isActive = false
+    private(set) var isActive = false { didSet {
+        // A moment later: changing the preset turns it off and on again, and hiding the desktop
+        // icons restarts the Finder.
+        if isActive != oldValue { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { ShaderHiding.update() } }
+    } }
     var currentPresetName: String!
     private var hotKeyRef: EventHotKeyRef?
     private var screenshotHotKeyRef: EventHotKeyRef?
@@ -267,7 +271,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settings.dockEnabled = false
         isActive = false
 
-        // Opt-in "start into the last theme": the user setting (Settings ▸ Dock) or the QA env
+        // Opt-in "start into the last theme": the user setting (Settings ▸ General) or the QA env
         // hook RETROMAC_AUTOACTIVATE_THEME immediately turns the remembered theme on at launch
         // (mirrors selecting it from the menu). Default off → clean start is unchanged.
         // A rescue that never finished, or --rescue-desktop: nothing comes on by itself, and
@@ -471,7 +475,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 CoachMarkController.shared.showIfNeeded()
             }
 
-            // Honor "Turn the shader on when RetroMac launches" (Settings ▸ System). The clean-start
+            // Honor "Turn the shader on when RetroMac launches" (Settings ▸ Shader). The clean-start
             // above leaves the shader off; this opts back in for users who asked for it. Only
             // auto-start when it won't pop the Screen-Recording dialog on every launch — i.e. Lite
             // presets / wallpaper scope / already-granted capture. First-time grant stays manual.
@@ -1236,7 +1240,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for pdf in urls where pdf.isFileURL && pdf.pathExtension.lowercased() == "pdf" { DotMatrixWindow.show(pdf: pdf) }
     }
 
-    /// Install a theme file, select it and show it in Settings ▸ Themes; say so when it fails.
+    /// Install a theme file and show it in Settings ▸ Complete the look, whose Apply turns it on;
+    /// say so when it fails.
     /// A .zip is unpacked off the main thread first: a theme with a long boot film no longer stalls
     /// the menus; installing it stays on the main thread with the rest of the theme state.
     func importThemeFile(_ url: URL) {
@@ -1249,8 +1254,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let install = { (bundle: URL) in
             do {
-                if let id = try ThemeManager.shared.importTheme(from: bundle) { AppSettings.shared.dockTheme = id }
-                AppSettings.shared.lastSettingsTab = SettingsTab.dock.rawValue
+                LookSession.shared.open(themeID: try ThemeManager.shared.importTheme(from: bundle))
                 self.settingsWindow.show()
             } catch { fail(error) }
         }
@@ -1378,7 +1382,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         tubeToggleItem.view = tubeRow
         menu.addItem(tubeToggleItem)
 
-        // Window borders live in Settings > Themes and nowhere else. A switch that exists in
+        // Window borders live in Settings ▸ Complete the look and nowhere else. A switch that exists in
         // two places is a switch that eventually disagrees with itself.
 
         // Where the effect is drawn. Both entries are listed and the active one is ticked:
@@ -2810,7 +2814,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Launch the post-install Setup Assistant on demand (menu / Settings ▸ Overview).
+    /// Launch the post-install Setup Assistant on demand (menu / Settings ▸ General).
     @objc func openSetupWizard() {
         setupWizard.show()
     }
@@ -3068,14 +3072,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         rebuildMenu()
     }
 
-    /// The switch in Settings ▸ Desktop, applied to the active theme right away.
+    /// The switch in Settings ▸ Complete the look ▸ Desktop, applied to the active theme right away.
     func applyThemeWidgetsNow() {
         guard AppSettings.shared.dockEnabled, let theme = ThemeManager.shared.activeTheme else { return }
         applyThemeWidgets(for: theme.name)
     }
 
     /// Show or hide the theme's desktop widgets based on the `themeIncludeWidgets`
-    /// preference (Settings ▸ Desktop, and the Setup Assistant). First version = the desktop Clock.
+    /// preference (Complete the look ▸ Desktop, and the Setup Assistant). First version = the desktop Clock.
     private func applyThemeWidgets(for themeName: String) {
         // Dock-only deliberately changes nothing but the dock — no desktop widgets.
         if AppSettings.shared.themeIncludeWidgets && !AppSettings.shared.dockOnly

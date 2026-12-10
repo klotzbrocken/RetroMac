@@ -159,6 +159,10 @@ enum SystemUIHelper {
     /// `hideDesktopIcons`. False when macOS did not take the change.
     @discardableResult
     static func syncDesktopSource() -> Bool {
+        if ShaderHiding.desktopIcons {
+            sourceHoldsFinder = true   // put back once the shader is off
+            return overrideFinderIcons(shown: false)
+        }
         if let source = AppSettings.shared.activeDesktopSource {
             sourceHoldsFinder = true
             return overrideFinderIcons(shown: source == .finder)
@@ -172,6 +176,7 @@ enum SystemUIHelper {
 
     /// The theme goes off: the Finder's icons as they were found.
     static func releaseDesktopSource() {
+        guard !ShaderHiding.desktopIcons else { return }
         if AppSettings.shared.hideDesktopIcons || sourceHoldsFinder { setDesktopIconsHidden(false) }
         sourceHoldsFinder = false
     }
@@ -295,5 +300,31 @@ enum SystemUIHelper {
             return false
         }
         return true
+    }
+}
+
+/// "While the shader is on, hide…": a rule for as long as the shader runs. Off again, what the
+/// theme on show then wants holds, whichever theme that is by now.
+enum ShaderHiding {
+    private(set) static var menuBar = false
+    private(set) static var desktopIcons = false
+
+    /// What each rule does now; separate from the Mac, for the tests.
+    static func wanted(shaderOn: Bool, rule: Bool) -> Bool { shaderOn && rule }
+
+    /// Asked again whenever the shader goes on or off, or a rule is switched.
+    static func update(shaderOn: Bool = AppDelegate.shared?.isActive ?? false) {
+        let s = AppSettings.shared
+        let icons = wanted(shaderOn: shaderOn, rule: s.shaderHidesDesktopIcons)
+        if icons != desktopIcons {
+            desktopIcons = icons
+            if icons || s.dockEnabled { SystemUIHelper.syncDesktopSource() } else { SystemUIHelper.releaseDesktopSource() }
+        }
+        // Not under VoiceOver: without the menu bar RetroMac's own item is out of its reach.
+        let bar = wanted(shaderOn: shaderOn, rule: s.shaderHidesMenuBar) && !NSWorkspace.shared.isVoiceOverEnabled
+        if bar != menuBar {
+            menuBar = bar
+            if s.dockEnabled { ThemeManager.shared.syncMenuBarVisibility() } else { s.hideMenuBar = bar }
+        }
     }
 }

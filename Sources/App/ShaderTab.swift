@@ -9,7 +9,8 @@ import UniformTypeIdentifiers
 /// the launch behaviour sat in three other places. Hotkeys and system setup moved out to tabs of
 /// their own; what stays is the effect, from the preset down to when it runs.
 struct ShaderTab: View {
-    @State private var section: ShaderSection = .effect
+    /// Sent here for a theme: its shader is under On & Off.
+    @State private var section: ShaderSection = SettingsThemeScope.shared.themeID == nil ? .effect : .schedule
 
     /// Four tabs, each named for what it is about. Preset and Look were one topic in two places,
     /// and so were Where and Per-App: where the effect draws, and for which app it changes.
@@ -192,14 +193,14 @@ private struct ScopeSection: View {
                     }
                 }
 
-                RMCard(title: "While the shader is on", bodyPadding: 0) {
+                RMCard(title: "While the shader is on", subtitle: "Only as long as it runs. Off again, the menu bar and the icons are as the theme that is on then wants them.", bodyPadding: 0) {
                     VStack(spacing: 0) {
                         RMRow(label: "Hide the system menu bar") {
-                            Toggle("", isOn: $settings.hideMenuBar)
+                            Toggle("", isOn: $settings.shaderHidesMenuBar)
                                 .toggleStyle(.switch).tint(.rmAccent)
                         }
                         RMRow(label: "Hide the desktop icons", isLast: true) {
-                            Toggle("", isOn: $settings.hideDesktopIcons)
+                            Toggle("", isOn: $settings.shaderHidesDesktopIcons)
                                 .toggleStyle(.switch).tint(.rmAccent)
                         }
                     }
@@ -308,8 +309,10 @@ private struct WhenSection: View {
     @ObservedObject private var settings = AppSettings.shared
     @StateObject private var run = ShaderRunState()
 
-    private var themeKey: String { ThemeManager.shared.activeTheme?.config.settingsKey ?? settings.dockTheme }
-    private var themeName: String { ThemeManager.shared.activeTheme?.config.name ?? "" }
+    @ObservedObject private var scope = SettingsThemeScope.shared
+    private var theme: ThemeBundle? { scope.theme ?? ThemeManager.shared.activeTheme }
+    private var themeKey: String { theme?.config.settingsKey ?? settings.dockTheme }
+    private var themeName: String { theme?.config.name ?? "" }
     private var disabledForTheme: Bool { settings.themeShaderDisabled[themeKey] == true }
     private var presetDisplayName: String {
         PresetRegistry.availablePresets.first(where: { $0.id == settings.defaultPreset })?.displayName
@@ -352,7 +355,7 @@ private struct WhenSection: View {
                     }
                 }
 
-                if settings.dockEnabled && !themeName.isEmpty {
+                if (settings.dockEnabled || scope.theme != nil) && !themeName.isEmpty {
                     RMCard(title: String(format: L("For \u{201C}%@\u{201D}"), themeName),
                            subtitle: "Switching the shader off here is remembered for this theme, and it outranks the launch switch above.",
                            bodyPadding: 0) {
@@ -368,7 +371,7 @@ private struct WhenSection: View {
                                   isLast: true) {
                                 Picker("", selection: Binding(
                                     get: { settings.themePresetOverrides[themeKey]
-                                            ?? ThemeManager.shared.activeTheme?.config.defaultPreset ?? "" },
+                                            ?? theme?.config.defaultPreset ?? "" },
                                     set: { settings.themePresetOverrides[themeKey] = $0 })) {
                                     ForEach(PresetRegistry.builtinPresets, id: \.id) { preset in
                                         Text(preset.displayName).tag(preset.id)

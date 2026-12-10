@@ -14,51 +14,49 @@ final class LookTabTests: XCTestCase {
     }
     private struct Store: LookStore {
         var activeThemeID: String?
+        var lastThemeID: String? { activeThemeID }
         func read(_ t: ThemeBundle) -> LookTheme {
             LookTheme(source: .widgets, removed: [], sidebar: false, wallpaper: .standard,
                       style: WindowsAppearance.Era(rawValue: t.stableID).map { WindowsAppearance($0) },
                       scales: .init(dock: 1, desktop: 1, linked: true), boot: "full")
         }
-        func readGlobal() -> LookGlobal { LookGlobal(sounds: SoundPrefs(), bios: BIOSPrefs(), clock: false, pins: []) }
+        func readGlobal() -> LookGlobal { LookGlobal(bios: BIOSPrefs(), clock: false, pins: ["com.apple.Safari", "com.apple.mail", DockApp.folderPrefix + "/Applications"]) }
         func write(_ t: ThemeBundle, from base: LookTheme, to draft: LookTheme, fields: Set<String>) -> String? { nil }
-        func writeGlobal(_ draft: LookGlobal, base: LookGlobal, fields: Set<String>) {}
+        func writeGlobal(_ draft: LookGlobal, base: LookGlobal, fields: Set<String>, switching: Bool) {}
         func activate(_ t: ThemeBundle) {}
+        func deactivate() {}
     }
 
     func testThePageFitsItsWindow() throws {
         let out = ProcessInfo.processInfo.environment["RETROMAC_LOOK"].map { URL(fileURLWithPath: $0) }
         let folded = AppSettings.shared.settingsSidebarCollapsed
         defer { AppSettings.shared.settingsSidebarCollapsed = folded }
-        for (folder, width) in [("WindowsXP", 499.0), ("Windows7", 499), ("WindowsXP", 643), ("MacOSX-Tiger", 499), ("BeOSClassic", 499)] {
+        for (folder, width) in [("WindowsXP", 499.0), ("Windows7", 499), ("WindowsXP", 643), ("MacOSX-SnowLeopard", 643), ("MacOS9-Classic", 643), ("MaiksFavouriteII", 643), ("Windows98", 643), ("AtariTOS404", 643)] {
             AppSettings.shared.settingsSidebarCollapsed = width > 600
-            let t = try theme(folder), s = LookSession(store: Store(activeThemeID: t.stableID))
+            guard let t = try? theme(folder) else { XCTFail("no theme \(folder)"); continue }
+            let s = LookSession(store: Store(activeThemeID: t.stableID))
             s.lookup = { $0 == t.stableID ? t : nil }
             s.choose(t)
             var pages: [(String, LookSession.Page, LookTab.Chooser?)] = LookSession.Page.allCases.map { ($0.rawValue, $0, nil) }
-            if width < 500 {
-                pages += [("widgets", .look, .widgets), ("background", .look, .background), ("size", .look, .size),
-                          ("sounds", .sound, .sounds), ("boot", .sound, .boot), ("offers", .apps, .offers)]
-                if s.draft.style != nil {
-                    pages += [("style", .look, .style), ("bios", .sound, .bios), ("game", .apps, .game("quake", all: false))]
-                }
+            if folder == "WindowsXP" {
+                pages += [("theme", .overview, .theme), ("library", .overview, .library), ("zoom", .overview, .zoom),
+                          ("setup", .startup, .setup), ("game", .extras, .game("quake"))]
             }
             for (name, page, open) in pages {
                 s.page = page
-                let view = NSHostingView(rootView: LookTab(session: s, open: open).frame(width: width, height: 593).background(Color.rmBg).preferredColorScheme(.light))
-                view.appearance = NSAppearance(named: .aqua)
-                let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: 593), styleMask: .borderless, backing: .buffered, defer: false)
-                window.contentView = view
-                view.layoutSubtreeIfNeeded()
-                XCTAssertLessThanOrEqual(view.fittingSize.width, width, "\(folder) \(name)")
-                if open == nil {   // a chooser scrolls, the page does not
-                    let free = NSHostingView(rootView: LookTab(session: s).frame(width: width).fixedSize(horizontal: false, vertical: true))
-                    XCTAssertLessThanOrEqual(free.fittingSize.height, 593, "\(folder) \(name)")
-                }
-                if let out {
+                // The window's height, and for the pictures one that shows the whole of a page.
+                for height in out == nil ? [592.0] : [592, 2400] {
+                    let view = NSHostingView(rootView: LookTab(session: s, open: open).frame(width: width, height: height).background(Color.rmBg).preferredColorScheme(.light))
+                    view.appearance = NSAppearance(named: .aqua)
+                    let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: width, height: height), styleMask: .borderless, backing: .buffered, defer: false)
+                    window.contentView = view
+                    view.layoutSubtreeIfNeeded()
+                    XCTAssertLessThanOrEqual(view.fittingSize.width, width, "\(folder) \(name)")
+                    guard let out else { continue }
                     let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
                     view.cacheDisplay(in: view.bounds, to: rep)
                     try XCTUnwrap(rep.representation(using: .png, properties: [:]))
-                        .write(to: out.appendingPathComponent("page-\(folder)-\(Int(width))-\(name).png"))
+                        .write(to: out.appendingPathComponent("page-\(folder)-\(Int(width))-\(name)\(height > 600 ? "-tall" : "").png"))
                 }
             }
         }

@@ -94,7 +94,7 @@ final class GEMDesktopController {
             GEMRunning.shared.start()
         }
         layout()
-        // "My desktop" in Make the look complete: the Finder's icons lie there, GEM's bar stays.
+        // "My desktop" in Complete the look: the Finder's icons lie there, GEM's bar stays.
         if finderDesktop { desk?.orderOut(nil) } else { desk?.orderFrontRegardless() }
         followFront()
         refreshTrash()

@@ -1,7 +1,7 @@
 import AppKit
 
 /// Optionally makes the REAL Finder/system look like the active theme's era by applying a
-/// curated set of cosmetic `defaults write` tweaks (Settings ▸ Dock ▸ "Classic Finder").
+/// curated set of cosmetic `defaults write` tweaks (Settings ▸ Complete the look ▸ "Classic Finder").
 ///
 /// Reversibility is the whole point — this mirrors `AppearanceAdapter`: the user's original
 /// value for every touched key is snapshotted the first time it's changed and restored when

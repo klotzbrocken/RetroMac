@@ -1,7 +1,7 @@
 import AppKit
 import Combine
 
-// "Make the look complete": what the page may change, held apart from the settings until Apply.
+// "Complete the look": what the page may change, held apart from the settings until Apply.
 
 /// One value of a draft: how to tell two records apart in it, and how to carry it over.
 struct LookField<Root> {
@@ -33,6 +33,61 @@ struct LookField<Root> {
             return false
         }
     }
+
+    /// A list whose order counts: what came or went outside comes and goes here, the rest stays as arranged.
+    init<E: Hashable>(list id: String, _ path: WritableKeyPath<Root, [E]>) {
+        self.id = id
+        same = { $0[keyPath: path] == $1[keyPath: path] }
+        copy = { $0[keyPath: path] = $1[keyPath: path] }
+        merge = { draft, base, now in
+            let mine = draft[keyPath: path], was = base[keyPath: path], new = now[keyPath: path]
+            guard mine != was else { draft[keyPath: path] = new; return false }
+            let gone = Set(was).subtracting(new)
+            draft[keyPath: path] = mine.filter { !gone.contains($0) } + new.filter { !was.contains($0) && !mine.contains($0) }
+            return false
+        }
+    }
+}
+
+/// A setting that stands for itself: kept in the draft as it is, written as it is.
+struct LookOption {
+    /// What has to happen once it is written, where the theme it belongs to is on.
+    enum After { case none, reapply, wallpaper, widgets, strip, dockOnly, appearance, cursor, terminal, tweaks }
+    let id: String
+    let path: PartialKeyPath<AppSettings>
+    let after: After
+    let read: (AppSettings) -> AnyHashable
+    let write: (AppSettings, AnyHashable) -> Void
+
+    init<V: Hashable>(_ id: String, _ path: ReferenceWritableKeyPath<AppSettings, V>, _ after: After = .none) {
+        (self.id, self.path, self.after) = (id, path, after)
+        read = { AnyHashable($0[keyPath: path]) }
+        write = { if let v = $1.base as? V, $0[keyPath: path] != v { $0[keyPath: path] = v } }
+    }
+
+    static let all: [LookOption] = [
+        // Desktop
+        .init("themeWidgets", \.themeIncludeWidgets, .widgets), .init("menuBarTint", \.menuBarTint, .wallpaper), .init("appleLogo", \.menuBarAppleStyle),
+        // Dock and taskbar
+        .init("dockOnly", \.dockOnly, .dockOnly), .init("dockAutoHide", \.dockAutoHide), .init("magnification", \.dockMagnification),
+        .init("transparency", \.dockTransparency), .init("windowsClear", \.dockFix), .init("indicators", \.dockShowRunningApps),
+        .init("badges", \.dockBadges), .init("clock24", \.clockUse24Hour), .init("downloads", \.dockShowDownloads), .init("applications", \.dockShowApplications),
+        .init("stripSide", \.controlStripSide, .strip), .init("stripSize", \.controlStripScale, .strip),
+        .init("dockMacOS6", \.macos6UseDock, .reapply), .init("dockMacOS9", \.macos9UseDock, .reapply), .init("dockBeOS", \.beosUseDock, .reapply),
+        // Windows and appearance
+        .init("scheme98", \.win98Scheme, .reapply), .init("gemResolution", \.gemResolution),
+        .init("borders", \.themeWindowBorders), .init("titleBars", \.themeTitleBars), .init("moving", \.titleBarDragMode),
+        .init("exceptions", \.themeTitleBarsExcludedApps), .init("matchAppearance", \.themeAdaptAppearance, .appearance),
+        .init("matchCursor", \.themeAdaptCursor, .cursor), .init("cursorSize", \.xpCursorSize, .cursor),
+        .init("terminal", \.themeTerminalProfile, .terminal), .init("classicFinder", \.themeApplySystemTweaks, .tweaks), .init("systemIcons", \.applySystemIcons),
+        // Startup sequence
+        .init("bootDefault", \.bootPhaseMode),
+        // Theme extras
+        .init("snap", \.win7Snap), .init("shake", \.win7Shake), .init("peek", \.win7Peek), .init("messenger", \.trayMessenger, .reapply),
+        .init("pacman", \.pacmanAnimationEnabled), .init("pacmanClock", \.pacmanClockMode), .init("slayerSize", \.slayerScale),
+        .init("slayerSpeed", \.slayerRunSpeed), .init("slayerCombat", \.slayerCombat), .init("slayerWeapon", \.slayerWeapon),
+        .init("slayerDirection", \.slayerDirection), .init("doom", \.doomLaunchTarget),
+    ]
 }
 
 /// A record as it was read, and the same one as the user wants it.
@@ -88,27 +143,35 @@ struct LookTheme: Equatable {
     var scales: AppSettings.IconScales
     /// A `BootPhaseMode`'s raw value; nil: the choice for all themes.
     var boot: String?
+    /// How the picture lies on a Windows desktop; nil: filling it.
+    var position: String? = nil
+    /// Light, Dark or the Mac's own, where the theme has a dark look.
+    var mode: AquaDark.Mode? = nil
+    /// The screen edge the dock stands at; nil: the theme's.
+    var dockPosition: String? = nil
+    /// Pictures of the user's own for apps in the dock: bundle id → file.
+    var icons: [String: String] = [:]
 
     static let fields: [LookField<LookTheme>] = [
         .init("source", \.source), .init(selection: "widgets", \.removed), .init("sidebar", \.sidebar), .init("wallpaper", \.wallpaper),
         .init("style", \.style), .init("size", \.scales), .init("boot", \.boot),
+        .init("position", \.position), .init("mode", \.mode), .init("dockPosition", \.dockPosition), .init("icons", \.icons),
     ]
 }
 
 /// What it changes for all of them: one shared draft per session.
 struct LookGlobal: Equatable {
-    var sounds: SoundPrefs
     var bios: BIOSPrefs
+    /// The desktop clock was not closed by the user; on show only with the theme's widgets.
     var clock: Bool
-    /// Apps in the taskbar or Dock, by bundle id.
-    var pins: Set<String>
+    /// What is in the taskbar or Dock, in its order: bundle ids and folders (`DockApp.bundleID`).
+    var pins: [String]
+    var options: [PartialKeyPath<AppSettings>: AnyHashable] = [:]
 
     static let fields: [LookField<LookGlobal>] = [
-        .init("sounds", \.sounds.enabled), .init("volume", \.sounds.volume), .init("keyboard", \.sounds.keyboard.enabled),
-        .init("drive", \.sounds.drive.enabled), .init("fan", \.sounds.fan.enabled), .init("device", \.sounds.deviceSounds),
         .init("setupKey", \.bios.setupKey), .init("quickPOST", \.bios.quickPOST), .init("floppySeek", \.bios.floppySeek),
-        .init("biosValues", \.bios.values), .init("clock", \.clock), .init(selection: "pins", \.pins),
-    ]
+        .init("biosValues", \.bios.values), .init("clock", \.clock), .init(list: "pins", \.pins),
+    ] + LookOption.all.map { o in .init(o.id, \.options[o.path]) }
 }
 
 /// The source in force before one was chosen: what is to be seen on the desktop now.
@@ -122,13 +185,17 @@ enum LookSource {
 /// Where the page's values come from and go to; the tests put a dictionary in its place.
 protocol LookStore {
     var activeThemeID: String? { get }
+    /// The theme to show while none is on: the one that was on last.
+    var lastThemeID: String? { get }
     func read(_ theme: ThemeBundle) -> LookTheme
     func readGlobal() -> LookGlobal
     /// Writes the named values only and dresses the desktop again where it shows them. Returns
     /// what went wrong, for the desktop row.
     func write(_ theme: ThemeBundle, from base: LookTheme, to draft: LookTheme, fields: Set<String>) -> String?
-    func writeGlobal(_ draft: LookGlobal, base: LookGlobal, fields: Set<String>)
+    /// `switching`: the theme that is on is about to change, so it is not dressed again for this.
+    func writeGlobal(_ draft: LookGlobal, base: LookGlobal, fields: Set<String>, switching: Bool)
     func activate(_ theme: ThemeBundle)
+    func deactivate()
 }
 
 /// The page's state: a draft per theme, one for what all themes share, and the theme on show.
@@ -136,13 +203,17 @@ protocol LookStore {
 final class LookSession: ObservableObject {
     static let shared = LookSession(store: LiveLookStore())
 
-    enum Page: String, CaseIterable { case look, sound, apps }
+    enum Page: String, CaseIterable { case overview, desktop, dock, windows, startup, extras }
 
     let store: LookStore
     @Published private(set) var theme: ThemeBundle?
     @Published private(set) var themes: [String: LookDraft<LookTheme>] = [:]
     @Published private(set) var global: LookDraft<LookGlobal>
-    @Published var page = Page.look
+    @Published var page = Page.overview
+    /// The theme on or off, where that is wanted other than it is.
+    @Published private var wish: Bool?
+    /// The theme that was on when it was last looked: the page goes along when that changes.
+    private var seen: String?
     /// Why the last change of the desktop's source did not take.
     @Published private(set) var sourceError: String?
     /// Goes up whenever the theme on show changes: a sound, a boot preview and an open chooser end.
@@ -155,6 +226,11 @@ final class LookSession: ObservableObject {
 
     var id: String { theme?.stableID ?? "" }
     var isActiveTheme: Bool { theme != nil && theme?.stableID == store.activeThemeID }
+    /// The theme on or off, as wanted.
+    var on: Bool {
+        get { wish ?? (store.activeThemeID != nil) }
+        set { wish = newValue == (store.activeThemeID != nil) ? nil : newValue }
+    }
 
     var draft: LookTheme {
         get { themes[id]?.draft ?? LookTheme(source: .widgets, removed: [], sidebar: false, wallpaper: .standard, style: nil,
@@ -171,8 +247,22 @@ final class LookSession: ObservableObject {
         set {
             for f in LookGlobal.fields where !f.same(global.draft, newValue) { global.conflicts.remove(f.id) }
             global.draft = newValue
+            dress()
         }
     }
+    /// A plain setting as the draft has it.
+    subscript<V: Hashable>(_ path: ReferenceWritableKeyPath<AppSettings, V>) -> V {
+        get { all.options[path]?.base as? V ?? AppSettings.shared[keyPath: path] }
+        set {
+            assert(LookOption.all.contains { $0.path == path }, "only what LookOption lists is ever written")
+            all.options[path] = AnyHashable(newValue)
+        }
+    }
+    /// The dock variant and scheme of the draft, on the page's own copy of the theme.
+    var variants: ThemeManager.DockVariants {
+        .init(win98Scheme: self[\.win98Scheme], macos6Dock: self[\.macos6UseDock], macos9Dock: self[\.macos9UseDock], beosDock: self[\.beosUseDock])
+    }
+    private func dress() { if let theme { ThemeManager.shared.applyDockVariants(to: theme, variants) } }
     /// The value that came from outside is the one wanted.
     func settle(_ ids: String...) {
         for i in ids { global.conflicts.remove(i); themes[id]?.conflicts.remove(i) }
@@ -181,17 +271,28 @@ final class LookSession: ObservableObject {
         ids.contains { global.conflicts.contains($0) || themes[id]?.conflicts.contains($0) == true }
     }
 
-    /// Another theme than the one that is on, or any value that differs: Apply has something to do.
-    var hasChanges: Bool {
-        guard theme != nil else { return false }
-        return !isActiveTheme || !(themes[id]?.changed(LookTheme.fields).isEmpty ?? true) || !global.changed(LookGlobal.fields).isEmpty
+    /// The theme itself goes on, off, or for another one.
+    private var switches: Bool { on ? !isActiveTheme : store.activeThemeID != nil }
+    /// How many things Apply would do.
+    var pending: Int {
+        guard theme != nil else { return 0 }
+        return (switches ? 1 : 0) + (themes[id]?.changed(LookTheme.fields).count ?? 0) + global.changed(LookGlobal.fields).count
     }
+    var hasChanges: Bool { pending > 0 }
     /// A draft of any theme, for the question when the page is left.
     var hasOpenDrafts: Bool { hasChanges || themes.values.contains { !$0.changed(LookTheme.fields).isEmpty } }
 
     /// Reads the settings again: what changed outside goes into the drafts, value by value.
     func refresh() {
-        if theme == nil, let active = store.activeThemeID { theme = ThemeManager.shared.theme(for: active) }
+        if wish == (store.activeThemeID != nil) { wish = nil }
+        let now = store.activeThemeID ?? store.lastThemeID
+        // Switched from the menu: the page shows that theme, unless something is being changed here.
+        if theme == nil || (theme?.stableID == seen && now != seen && wish == nil && themes[id]?.changed(LookTheme.fields).isEmpty ?? true) {
+            let before = theme?.stableID
+            theme = now.flatMap(lookup).map(Self.own)
+            if before != nil, before != theme?.stableID { turn += 1 }
+        }
+        seen = now
         for (id, var t) in themes {
             guard let bundle = bundle(id) else { themes[id] = nil; continue }
             t.rebase(store.read(bundle), LookTheme.fields)
@@ -201,7 +302,10 @@ final class LookSession: ObservableObject {
         var g = global
         g.rebase(store.readGlobal(), LookGlobal.fields)
         if g != global { global = g }
+        dress()
     }
+    /// A copy of the page's own: its variant follows the draft, and the desktop's does not.
+    private static func own(_ b: ThemeBundle) -> ThemeBundle { (try? ThemeBundle(url: b.url, isBuiltIn: b.isBuiltIn)) ?? b }
 
     /// The tests' themes are not in the theme manager's list.
     var lookup: (String) -> ThemeBundle? = { ThemeManager.shared.theme(for: $0) }
@@ -209,19 +313,20 @@ final class LookSession: ObservableObject {
 
     /// Shows `bundle` with its stored values, or with the draft it already has here.
     func choose(_ bundle: ThemeBundle) {
+        on = true
         guard bundle.stableID != theme?.stableID else { return }
-        ThemeManager.shared.applyDockVariants(to: bundle)
-        theme = bundle
+        theme = Self.own(bundle)
         sourceError = nil
         turn += 1
         refresh()
     }
 
-    /// Back to the theme that is on, all drafts gone.
+    /// Back to the theme that is on (or was last), all drafts gone.
     func discard() {
         themes = [:]
+        wish = nil
         global = LookDraft(store.readGlobal())
-        theme = store.activeThemeID.flatMap(lookup)
+        theme = (store.activeThemeID ?? store.lastThemeID).flatMap(lookup).map(Self.own)
         sourceError = nil
         turn += 1
         refresh()
@@ -235,18 +340,27 @@ final class LookSession: ObservableObject {
         refresh()
         guard let t = themes[theme.stableID], t.conflicts.isEmpty, global.conflicts.isEmpty else { return false }
         sourceError = nil
-        // The sounds and the BIOS before the theme comes on, whose boot uses them; what is pinned
-        // after it, with the new theme's own icon.
-        let shared = Set(global.changed(LookGlobal.fields).map(\.id)), pins = shared.intersection(["pins"])
-        if shared != pins { store.writeGlobal(global.draft, base: global.base, fields: shared.subtracting(pins)) }
+        // The BIOS and the options before the theme comes on, whose boot and desktop use them; what
+        // a new theme brings itself (its Apple logo, its own icon for what is pinned) after it.
+        let switching = switches, wanted = on
+        let shared = Set(global.changed(LookGlobal.fields).map(\.id)), late = shared.intersection(["pins", "appleLogo"])
+        if shared != late { store.writeGlobal(global.draft, base: global.base, fields: shared.subtracting(late), switching: switching) }
         let mine = Set(t.changed(LookTheme.fields).map(\.id))
         let error = mine.isEmpty ? nil : store.write(theme, from: t.base, to: t.draft, fields: mine)
-        if !isActiveTheme { store.activate(theme) }
-        if !pins.isEmpty { store.writeGlobal(global.draft, base: global.base, fields: pins) }
+        if switching { wanted ? store.activate(theme) : store.deactivate() }
+        wish = nil
+        if !late.isEmpty { store.writeGlobal(global.draft, base: global.base, fields: late, switching: false) }
         global = LookDraft(store.readGlobal())
         themes[theme.stableID] = LookDraft(store.read(theme))
         sourceError = error
         return true
+    }
+
+    /// A theme's file is gone, and with it what was open for it.
+    func forget(_ id: String) {
+        themes[id] = nil
+        if theme?.stableID == id { theme = nil }
+        refresh()
     }
 
     /// Settings closes or another page opens: a sound or a boot on show ends.
@@ -270,9 +384,10 @@ final class LookSession: ObservableObject {
         }
     }
 
-    /// Settings › Themes' button: this page with the theme picked there.
-    func open(themeID: String?) {
+    /// This page from elsewhere, with the theme and the part of it that are meant.
+    func open(themeID: String? = nil, page: Page = .overview) {
         if let t = themeID.flatMap(lookup) { choose(t) }
+        self.page = page
         AppSettings.shared.lastSettingsTab = SettingsTab.look.rawValue
     }
 }
@@ -285,6 +400,7 @@ struct LiveLookStore: LookStore {
     private var settings: AppSettings { .shared }
 
     var activeThemeID: String? { settings.dockEnabled ? ThemeManager.shared.activeTheme?.stableID : nil }
+    var lastThemeID: String? { ThemeManager.shared.activeTheme?.stableID ?? ThemeManager.shared.theme(for: settings.dockTheme)?.stableID }
 
     func read(_ theme: ThemeBundle) -> LookTheme {
         let id = theme.stableID, cfg = theme.config
@@ -301,13 +417,14 @@ struct LiveLookStore: LookStore {
             wallpaper: wallpaper == .bundled(cfg.wallpaper ?? "") ? .standard : wallpaper,
             style: WindowsAppearance.Era(rawValue: id).map { WindowsAppearance.chosen($0) ?? WindowsAppearance($0) },
             scales: settings.iconScales(forTheme: cfg.settingsKey, sizeSteps: cfg.dock.taskbarProfile == "classic"),
-            boot: settings.themeBootPhase[id])
+            boot: settings.themeBootPhase[id], position: settings.themeWallpaperPosition[id],
+            mode: AquaDark.Theme(rawValue: id).map(AquaDark.mode), dockPosition: settings.themeDockPositionOverride[id],
+            icons: ThemeManager.shared.customIcons(themeID: id))
     }
 
     func readGlobal() -> LookGlobal {
-        LookGlobal(sounds: settings.sounds, bios: settings.bios,
-                   clock: settings.themeIncludeWidgets && !ClockWidgetController.shared.userHidden,
-                   pins: Set(AppManager.shared.apps.filter { !$0.isFolder }.map(\.bundleID)))
+        LookGlobal(bios: settings.bios, clock: !ClockWidgetController.shared.userHidden, pins: AppManager.shared.apps.map(\.bundleID),
+                   options: Dictionary(uniqueKeysWithValues: LookOption.all.map { ($0.path, $0.read(settings)) }))
     }
 
     func write(_ theme: ThemeBundle, from base: LookTheme, to draft: LookTheme, fields: Set<String>) -> String? {
@@ -328,10 +445,18 @@ struct LiveLookStore: LookStore {
         if fields.contains("style"), let style = draft.style { WindowsAppearance.save(style) }
         if fields.contains("size") { settings.setIconScales(draft.scales, forTheme: key) }
         if fields.contains("boot") { settings.themeBootPhase[id] = draft.boot }
+        if fields.contains("position") { settings.themeWallpaperPosition[id] = draft.position }
+        if fields.contains("dockPosition") { settings.themeDockPositionOverride[id] = draft.dockPosition }
+        if fields.contains("mode"), let mode = draft.mode, let aqua = AquaDark.Theme(rawValue: id) { AquaDark.choose(mode, for: aqua) }
+        if fields.contains("icons") {
+            for app in Set(base.icons.keys).union(draft.icons.keys) where base.icons[app] != draft.icons[app] {
+                ThemeManager.shared.setCustomIcon(for: app, path: draft.icons[app], themeID: id)
+            }
+        }
         if fields.contains("source") { settings.themeDesktopSource[id] = draft.source?.rawValue }
         guard on else { return nil }   // the rest comes with the theme itself
 
-        if fields.contains("wallpaper"), !settings.dockOnly {
+        if !fields.isDisjoint(with: ["wallpaper", "position"]), !settings.dockOnly {
             ThemeManager.shared.applyWallpaper()
         }
         if fields.contains("style") { WindowsAppearance.refresh() }
@@ -361,26 +486,63 @@ struct LiveLookStore: LookStore {
         return nil
     }
 
-    func writeGlobal(_ draft: LookGlobal, base: LookGlobal, fields: Set<String>) {
-        var sounds = settings.sounds, bios = settings.bios, current = LookGlobal(sounds: sounds, bios: bios, clock: draft.clock, pins: draft.pins)
-        for f in LookGlobal.fields where fields.contains(f.id) { f.copy(&current, draft) }
-        (sounds, bios) = (current.sounds, current.bios)
-        if sounds != settings.sounds { settings.sounds = sounds }
-        if bios != settings.bios { settings.bios = bios }
-        if fields.contains("clock") {
-            settings.themeIncludeWidgets = draft.clock
-            if draft.clock { ClockWidgetController.shared.userHidden = false }
-            AppDelegate.shared?.applyThemeWidgetsNow()
-        }
-        if fields.contains("pins") {
-            for id in draft.pins.subtracting(base.pins) {
-                id == Ferramp.bundleID ? Ferramp.setPinned(true) : AppManager.shared.addApp(bundleID: id)
-            }
-            for id in base.pins.subtracting(draft.pins) {
-                id == Ferramp.bundleID ? Ferramp.setPinned(false) : AppManager.shared.removeApp(bundleID: id)
+    func writeGlobal(_ draft: LookGlobal, base: LookGlobal, fields: Set<String>, switching: Bool) {
+        var now = readGlobal()
+        for f in LookGlobal.fields where fields.contains(f.id) && f.id != "pins" { f.copy(&now, draft) }
+        if now.bios != settings.bios { settings.bios = now.bios }
+        let options = LookOption.all.filter { fields.contains($0.id) }
+        for o in options { if let v = draft.options[o.path] { o.write(settings, v) } }
+        if fields.contains("clock") { ClockWidgetController.shared.userHidden = !draft.clock }
+        var after = Set(options.map(\.after))
+        if fields.contains("clock") { after.insert(.widgets) }
+        for a in after { follow(a, switching: switching) }
+        if fields.contains("pins") { pin(draft.pins, base: base.pins) }
+    }
+
+    /// What a written option sets off. Taking something back happens always; putting it on is
+    /// left to the theme that comes on, where one does.
+    private func follow(_ after: LookOption.After, switching: Bool) {
+        let theme = settings.dockEnabled ? ThemeManager.shared.activeTheme : nil, cfg = switching ? nil : theme?.config
+        switch after {
+        case .none: break
+        case .reapply:
+            if !switching, let theme { ThemeManager.shared.setActiveTheme(name: theme.baseConfig.name, applyWallpaper: !settings.dockOnly) }
+        case .wallpaper: if cfg != nil, !settings.dockOnly { ThemeManager.shared.applyWallpaper() }
+        case .widgets: if !switching { AppDelegate.shared?.applyThemeWidgetsNow() }
+        case .strip: ControlStripController.shared.layout()
+        case .dockOnly: AppDelegate.shared?.refreshDockOnlyScope()
+        case .appearance:
+            if !settings.themeAdaptAppearance { AppearanceAdapter.restore() } else if let cfg { AppearanceAdapter.apply(for: cfg) }
+        case .cursor:
+            if !settings.themeAdaptCursor { CursorThemeManager.shared.restore() } else if let cfg { CursorThemeManager.shared.apply(for: cfg) }
+        case .terminal:
+            if !settings.themeTerminalProfile { TerminalThemer.restore() } else if let cfg { TerminalThemer.apply(forThemeNamed: cfg.name) }
+        case .tweaks:
+            if !settings.themeApplySystemTweaks { SystemTweaksAdapter.restore() }
+            else if let cfg, let theme {
+                SystemTweaksAdapter.apply(for: cfg, isBuiltIn: theme.isBuiltIn)
+                SystemTweaksAdapter.offerAppRestartIfNeeded(for: cfg)
             }
         }
     }
 
+    private func pin(_ pins: [String], base: [String]) {
+        let apps = AppManager.shared
+        for id in pins where !base.contains(id) {
+            if id == Ferramp.bundleID {
+                Ferramp.setPinned(true)
+                // Pinned again once it has been installed.
+                if NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) == nil { Ferramp.openOrOffer { Ferramp.setPinned(true) } }
+            }
+            else if id.hasPrefix(DockApp.folderPrefix) { apps.addFolder(path: String(id.dropFirst(DockApp.folderPrefix.count))) }
+            else { apps.addApp(bundleID: id) }
+        }
+        for id in base where !pins.contains(id) {
+            id == Ferramp.bundleID ? Ferramp.setPinned(false) : apps.removeApp(bundleID: id)
+        }
+        apps.setOrder(bundleIDs: pins)
+    }
+
     func activate(_ theme: ThemeBundle) { AppDelegate.shared?.showTheme(theme.stableID) }
+    func deactivate() { settings.dockEnabled = false }   // the dock controller takes the rest down
 }

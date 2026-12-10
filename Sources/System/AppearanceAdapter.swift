@@ -1,7 +1,7 @@
 import AppKit
 
 /// Optionally matches the macOS appearance (light/dark) and accent colour to the active
-/// theme (Settings ▸ Dock ▸ "Match appearance"). The user's original values are
+/// theme (Settings ▸ Complete the look ▸ "Match appearance"). The user's original values are
 /// snapshotted ONCE before the first change and restored when the theme goes off, the
 /// toggle is disabled, or — crash-safe — on the next launch (restoreIfNeeded).
 enum AppearanceAdapter {

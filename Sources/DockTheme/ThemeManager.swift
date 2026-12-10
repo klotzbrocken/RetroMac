@@ -230,7 +230,7 @@ final class ThemeManager {
         // screen-parameter change, which is what schedules the delayed second wallpaper pass.
         // Not under VoiceOver: with the menu bar hidden, RetroMac's own item was not in reach
         // of VoiceOver's menu-bar keys, and nothing else turns the theme off again.
-        let wanted = (activeTheme?.config.hideMenuBarDefault ?? false) && !NSWorkspace.shared.isVoiceOverEnabled
+        let wanted = (activeTheme?.config.hideMenuBarDefault ?? false || ShaderHiding.menuBar) && !NSWorkspace.shared.isVoiceOverEnabled
         guard AppSettings.shared.hideMenuBar != wanted else { return }
         AppSettings.shared.hideMenuBar = wanted
     }
@@ -376,13 +376,18 @@ final class ThemeManager {
     }
 
     /// Per-theme dock variants ("Dock instead of Control Strip" options).
-    func applyDockVariants() { activeTheme.map(applyDockVariants(to:)) }
-    func applyDockVariants(to t: ThemeBundle) {
+    func applyDockVariants() { activeTheme.map { applyDockVariants(to: $0) } }
+    /// The settings a theme's variant hangs on; Settings' preview passes its draft's.
+    struct DockVariants: Equatable {
+        var win98Scheme = AppSettings.shared.win98Scheme
+        var macos6Dock = AppSettings.shared.macos6UseDock, macos9Dock = AppSettings.shared.macos9UseDock, beosDock = AppSettings.shared.beosUseDock
+    }
+    func applyDockVariants(to t: ThemeBundle, _ v: DockVariants = .init()) {
         switch t.baseConfig.name {
-        case "Mac OS 6 classic":      applyMacOS6DockVariant(t)
-        case "Mac OS 9.2 Classic":    applyMacOS9DockVariant(t)
-        case "BeOS":                  applyBeOSDockVariant(t)
-        case "Windows 98":            applyWin98PlusVariant(t)
+        case "Mac OS 6 classic":      applyMacOS6DockVariant(t, v)
+        case "Mac OS 9.2 Classic":    applyMacOS9DockVariant(t, v)
+        case "BeOS":                  applyBeOSDockVariant(t, v)
+        case "Windows 98":            applyWin98PlusVariant(t, v)
         default: break
         }
     }
@@ -390,8 +395,8 @@ final class ThemeManager {
     /// Windows 98 Plus! scheme: recolour the chrome + swap wallpaper/desktop icons via a runtime
     /// config override (cursors are handled by CursorThemeManager reading the same setting). The
     /// default scheme ("") clears the override → the built-in navy Windows 98 look.
-    private func applyWin98PlusVariant(_ t: ThemeBundle) {
-        guard let scheme = Win98Scheme.byID[AppSettings.shared.win98Scheme] else {
+    private func applyWin98PlusVariant(_ t: ThemeBundle, _ v: DockVariants) {
+        guard let scheme = Win98Scheme.byID[v.win98Scheme] else {
             t.setConfigOverride(nil); return
         }
         var c = t.baseConfig
@@ -418,8 +423,8 @@ final class ThemeManager {
 
     /// BeOS option: use the regular RetroMac dock instead of the classic Deskbar panel
     /// (the merged-in former "BeOS Classic"). Off (default) keeps the Deskbar (base config).
-    private func applyBeOSDockVariant(_ t: ThemeBundle) {
-        guard AppSettings.shared.beosUseDock else { t.setConfigOverride(nil); return }   // Deskbar (base)
+    private func applyBeOSDockVariant(_ t: ThemeBundle, _ v: DockVariants) {
+        guard v.beosDock else { t.setConfigOverride(nil); return }   // Deskbar (base)
         var c = t.baseConfig
         c.dock.dockStyle = nil               // regular bottom dock, not the Deskbar
         c.dock.height = 56
@@ -448,8 +453,8 @@ final class ThemeManager {
 
     /// Mac OS 9 Classic option: the Platinum dock of the former "Mac OS 9.2" theme
     /// (merged in) instead of the Control Strip.
-    private func applyMacOS9DockVariant(_ t: ThemeBundle) {
-        guard AppSettings.shared.macos9UseDock else { t.setConfigOverride(nil); return }
+    private func applyMacOS9DockVariant(_ t: ThemeBundle, _ v: DockVariants) {
+        guard v.macos9Dock else { t.setConfigOverride(nil); return }
         var c = t.baseConfig
         c.dock.dockStyle = nil               // real dock, not the Control Strip
         c.dock.height = 52
@@ -482,8 +487,8 @@ final class ThemeManager {
     /// Mac OS 6 option: replace the Control Strip with a Mountain-Lion-style dock —
     /// same 3D glass shelf as Snow Leopard, but in desaturated grays; the theme's
     /// monochrome icon pipeline keeps every icon B/W.
-    private func applyMacOS6DockVariant(_ t: ThemeBundle) {
-        guard AppSettings.shared.macos6UseDock else { t.setConfigOverride(nil); return }
+    private func applyMacOS6DockVariant(_ t: ThemeBundle, _ v: DockVariants) {
+        guard v.macos6Dock else { t.setConfigOverride(nil); return }
         var c = t.baseConfig
         c.dock.dockStyle = nil               // normal dock, not the Control Strip
         // 2D Mountain-Lion dock layout, styled lo-fi System 6: solid light gray, hard
@@ -549,7 +554,7 @@ final class ThemeManager {
     /// It was a single variable inside the per-screen loop, so it always reported whatever the
     /// LAST screen did — on a Mac with a second display that has no menu bar, it always said the
     /// strip had not been drawn even when it had. And it only ever went to stdout, which is why
-    /// "the setting is there and does nothing" was not answerable. Settings > Desktop shows it.
+    /// "the setting is there and does nothing" was not answerable. Complete the look ▸ Desktop shows it.
     private(set) static var lastMenuBarTintNote = "not attempted yet"
 
     private static var tiledWallpaperDir: URL {
@@ -1422,8 +1427,11 @@ final class ThemeManager {
         return iconOverrides[name]?[bundleID]
     }
 
-    func setCustomIcon(for bundleID: String, path: String?) {
-        guard let themeName = activeTheme?.stableID else { return }
+    func customIcons(themeID: String) -> [String: String] { iconOverrides[themeID] ?? [:] }
+
+    /// `themeID`: the theme that gets it; nil for the one that is on.
+    func setCustomIcon(for bundleID: String, path: String?, themeID: String? = nil) {
+        guard let themeName = themeID ?? activeTheme?.stableID else { return }
         if iconOverrides[themeName] == nil {
             iconOverrides[themeName] = [:]
         }

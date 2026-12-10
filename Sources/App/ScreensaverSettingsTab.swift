@@ -1,15 +1,15 @@
 import SwiftUI
 
-/// Screensaver settings. The saver applies to the currently selected theme (settings.dockTheme);
-/// the on/off switch and the idle delay are app-wide. The boot screen switch is under Themes ▸
-/// Behaviour, next to the other things that happen when a theme starts.
+/// Screensaver settings. The saver applies to the theme that is on, or to the one "Complete the
+/// look" sent along; the on/off switch and the idle delay are app-wide.
 struct ScreensaverSettingsTab: View {
     @ObservedObject var settings = AppSettings.shared
+    @ObservedObject private var scope = SettingsThemeScope.shared
     @State private var installMessage = ""
 
     /// Storage key for the per-theme saver — `dockTheme` holds the stable theme id, never the
     /// display name.
-    private var themeName: String { settings.dockTheme }
+    private var themeName: String { scope.theme?.stableID ?? settings.dockTheme }
 
     /// What the user should actually SEE — the id is an internal identifier.
     private var themeLabel: String {

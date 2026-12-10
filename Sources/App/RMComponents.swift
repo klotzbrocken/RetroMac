@@ -52,6 +52,41 @@ struct RMCard<Content: View>: View {
     }
 }
 
+// MARK: - Link row
+
+/// A row that opens something: a symbol, a name, what is there now, and a chevron. The whole of
+/// it is the button.
+struct RMLinkRow: View {
+    let icon: String, label: String
+    var hint: String? = nil
+    var isLast = false
+    var action: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Button(action: action) {
+                HStack(spacing: 12) {
+                    Image(systemName: icon).font(.system(size: 15)).foregroundColor(.rmTextSecondary).frame(width: 20)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(L(label)).font(.system(size: 13, weight: .semibold)).foregroundColor(.rmTextPrimary)
+                        if let hint { Text(L(hint)).font(.rmSecondary).foregroundColor(.rmTextSecondary).lineLimit(1).truncationMode(.tail) }
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundColor(.rmTextTertiary)
+                }
+                .padding(.vertical, 7).padding(.horizontal, RMSpacing.card)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(L(label)).accessibilityValue(hint.map(L) ?? "").accessibilityAddTraits(.isButton)
+            if !isLast {
+                Rectangle().fill(Color.rmDivider).frame(height: 1).padding(.horizontal, RMSpacing.card)
+            }
+        }
+    }
+}
+
 // MARK: - Row
 
 /// One setting: a label and an optional one-line hint on the left, the control on the right.

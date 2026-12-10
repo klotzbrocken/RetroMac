@@ -386,20 +386,20 @@ enum CompanionTips {
 
     static let retro: [RetroTip] = [
         .init(text: "Your Mac makes no sound? Settings ▸ Sounds gives it clicking keys, a spinning hard drive and a fan.", tab: .sounds),
-        .init(text: "A theme can start like the real thing: firmware, boot screen, desktop. Settings ▸ Themes ▸ Boot Phases.", tab: .dock),
+        .init(text: "A theme can start like the real thing: firmware, boot screen, desktop. Settings ▸ Complete the look ▸ Startup sequence.", tab: .look),
         .init(text: "Settings ▸ Shader lays a CRT over the whole screen: scanlines, glow, a curved tube.", tab: .shader),
         .init(text: "Settings ▸ Favourite switches to your favourite look in one click, and back.", tab: .retroMode),
-        .init(text: "Hid a desktop icon by mistake? Settings ▸ Desktop brings it back.", tab: .desktop),
+        .init(text: "Hid a desktop icon by mistake? Settings ▸ Complete the look ▸ Desktop brings it back.", tab: .look),
         .init(text: "Settings ▸ Crashes: blue screens and bombs in period. Nothing ever really crashes.", tab: .crashes),
         .init(text: "Lost in a theme? Rescue Desktop (Control-Option-Command-R unless you changed it) turns everything off and keeps your settings.", tab: .shortcuts),
-        .init(text: "Settings ▸ Health Check shows what RetroMac is doing right now.", tab: .health),
+        .init(text: "Settings ▸ General ▸ Recovery & diagnostics shows what RetroMac is doing right now.", tab: .health),
         .init(text: "Every theme puts a Read Me on its desktop with the story of the system it recreates."),
         .init(text: "Start ▸ All Programs lists every app on your Mac, sorted into folders.", themes: ["windows"]),
         .init(text: "Double-click sheep.exe on the desktop and a sheep walks along your taskbar.",
               themes: ["windows 95", "windows 98", "windows me", "windows xp"]),
         .init(text: "With Boot Phases on Firmware, press the BIOS setup key while the memory counts up to enter the setup.",
-              tab: .dock, themes: ["windows"]),
-        .init(text: "Dashboard and Exposé are back. Their hotkeys are in Settings ▸ Shortcuts.", tab: .shortcuts,
+              tab: .look, themes: ["windows"]),
+        .init(text: "Dashboard and Exposé are back. Their hotkeys are in Settings ▸ General ▸ Shortcuts.", tab: .shortcuts,
               themes: ["mac os x", "cheetah", "snow leopard", "mountain lion", "mavericks", "aqua"]),
     ]
 

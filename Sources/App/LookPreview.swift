@@ -1,13 +1,14 @@
 import SwiftUI
 import ImageIO
 
-/// Everything the small desktop of "Make the look complete" shows. Equal scenes are one picture,
+/// Everything the small desktop of "Complete the look" shows. Equal scenes are one picture,
 /// so it is drawn again only when something in it changed.
 struct LookScene: Equatable {
     let theme: ThemeBundle
     let look: LookTheme
-    let pins: Set<String>
+    let pins: [String]
     let clock: Bool
+    var variants = ThemeManager.DockVariants()
     var menu = false
     var screen: NSSize = NSScreen.main?.frame.size ?? NSSize(width: 1470, height: 956)
 
@@ -15,7 +16,7 @@ struct LookScene: Equatable {
 
     static func == (a: LookScene, b: LookScene) -> Bool {
         a.theme.stableID == b.theme.stableID && a.look == b.look && a.pins == b.pins && a.clock == b.clock
-            && a.menu == b.menu && a.screen == b.screen
+            && a.variants == b.variants && a.menu == b.menu && a.screen == b.screen
     }
 }
 
@@ -36,6 +37,11 @@ enum LookMiniature {
     }
 
     static func draw(_ s: LookScene) {
+        // Light or dark as in the draft, whatever the theme that is on has.
+        let was = (AquaDark.forced, AquaDark.forcedLight)
+        defer { (AquaDark.forced, AquaDark.forcedLight) = was }
+        if let aqua = AquaDark.Theme(rawValue: s.theme.stableID), s.look.mode.map({ AquaDark.isDark($0) }) == true { AquaDark.forced = AquaDark(aqua) }
+        else { (AquaDark.forced, AquaDark.forcedLight) = (nil, true) }
         let screen = NSRect(origin: .zero, size: s.screen), cfg = s.theme.config
         wallpaper(s, in: screen)
         let top = menuBar(s, screen), bar = barHeight(s)
@@ -127,7 +133,7 @@ enum LookMiniature {
             return
         }
         var at = NSRect(origin: .zero, size: img.size)
-        if s.theme.config.hasWindowsDesktop, let p = AppSettings.shared.themeWallpaperPosition[s.theme.stableID] {
+        if s.theme.config.hasWindowsDesktop, let p = s.look.position {
             // "Centre" goes by the file's own size, not the reduced picture's.
             let full = NSImage(contentsOf: url)?.representations.first.map { NSSize(width: $0.pixelsWide, height: $0.pixelsHigh) } ?? img.size
             at = ThemeManager.wallpaperRect(image: full, screen: r.size, position: p)
@@ -315,8 +321,15 @@ enum LookMiniature {
     private static func drawsDock(_ cfg: DockThemeConfig) -> Bool { !cfg.hidesDock && !cfg.isAmiga && cfg.dock.dockStyle != "controlStrip" }
     static func hasBarSize(_ cfg: DockThemeConfig) -> Bool { !cfg.hidesDock }
 
+    /// "left" or "right" where the dock stands there.
+    private static func side(_ s: LookScene) -> String? {
+        let cfg = s.theme.config, p = s.look.dockPosition ?? cfg.dock.position
+        return drawsDock(cfg) && !cfg.isFullWidth && (p == "left" || p == "right") ? p : nil
+    }
+
     private static func barHeight(_ s: LookScene) -> CGFloat {
         let cfg = s.theme.config
+        if side(s) != nil { return 0 }
         if drawsDock(cfg) { return CGFloat(cfg.dock.height) * barBoost * s.dockScale * (cfg.dock.fullWidth == true ? 1 : 0.85) }
         return strips(cfg).filter { $0.place == .bottom && $0.fill != nil || $0.place == .middle }.map { $0.height * $0.boost }.max() ?? 0
     }
@@ -346,10 +359,13 @@ enum LookMiniature {
         }
         guard drawsDock(cfg) else { return }
         // A taskbar shows six here; what is being pinned is always one of them.
-        let new = s.pins.subtracting(AppManager.shared.apps.map(\.bundleID)).sorted()
-        var pinned = AppManager.shared.apps.filter { !$0.isFolder && s.pins.contains($0.bundleID) }.map(\.bundleID)
-        if cfg.dock.fullWidth == true { pinned = Array(pinned.prefix(max(0, 6 - new.count))) }
-        let icons = (pinned + new).map { s.theme.classicAppIcon(for: $0) ?? ThemeManager.shared.icon(for: $0, size: 64) }
+        let there = Set(AppManager.shared.apps.map(\.bundleID)), all = s.pins.filter { !$0.hasPrefix(DockApp.folderPrefix) }
+        let new = all.filter { !there.contains($0) }
+        var pinned = all
+        if cfg.dock.fullWidth == true { pinned = all.filter(there.contains).prefix(max(0, 6 - new.count)) + new }
+        let icons = pinned.map { id in
+            s.look.icons[id].flatMap { NSImage(contentsOfFile: $0) } ?? s.theme.classicAppIcon(for: id) ?? ThemeManager.shared.icon(for: id, size: 64)
+        }
         cfg.dock.fullWidth == true ? taskbar(s, icons, screen) : dock(s, icons, screen)
     }
 
@@ -392,6 +408,21 @@ enum LookMiniature {
 
     private static func dock(_ s: LookScene, _ icons: [NSImage], _ screen: NSRect) {
         let d = s.theme.config.dock, k = barBoost * 0.85 * s.dockScale, side = CGFloat(d.iconSize), gap: CGFloat = 8
+        let face = AquaDark.current?.color(\.content).withAlphaComponent(0.85) ?? NSColor.fromHex(d.backgroundColor)
+        if let edge = self.side(s) {
+            let icons = icons.prefix(max(1, Int((screen.height / k - 80) / (side + gap))))
+            scaled(k, at: .zero) {
+                let w = CGFloat(d.height), h = CGFloat(icons.count) * (side + gap) + 24
+                let bar = NSRect(x: edge == "left" ? 0 : screen.width / k - w, y: (screen.height / k - h) / 2, width: w, height: h)
+                let p = NSBezierPath(roundedRect: bar, xRadius: CGFloat(d.cornerRadius), yRadius: CGFloat(d.cornerRadius))
+                face.setFill(); p.fill()
+                NSColor.white.withAlphaComponent(0.35).setStroke(); p.stroke()
+                for (i, img) in icons.enumerated() {
+                    img.draw(in: fitted(img.size, NSRect(x: bar.midX - side / 2, y: bar.maxY - 12 - gap / 2 - side - CGFloat(i) * (side + gap), width: side, height: side)))
+                }
+            }
+            return
+        }
         let icons = icons.prefix(max(1, Int((screen.width / k - 60) / (side + gap))))
         scaled(k, at: .zero) {
             let h = CGFloat(d.height), w = CGFloat(icons.count) * (side + gap) + 24
@@ -402,7 +433,7 @@ enum LookMiniature {
                 p = NSBezierPath(); p.move(to: shelf.origin); p.line(to: NSPoint(x: shelf.maxX, y: 0))
                 p.line(to: NSPoint(x: shelf.maxX - 22, y: shelf.maxY)); p.line(to: NSPoint(x: shelf.minX + 22, y: shelf.maxY)); p.close()
             } else { p = NSBezierPath(roundedRect: shelf, xRadius: CGFloat(d.cornerRadius), yRadius: CGFloat(d.cornerRadius)) }
-            NSColor.fromHex(d.backgroundColor).setFill(); p.fill()
+            face.setFill(); p.fill()
             NSColor.white.withAlphaComponent(0.35).setStroke(); p.stroke()
             for (i, img) in icons.enumerated() {
                 img.draw(in: fitted(img.size, NSRect(x: x + 12 + gap / 2 + CGFloat(i) * (side + gap), y: shelf.minY + (d.shelfStyle == "3d" ? 10 : (h - side) / 2), width: side, height: side)))
