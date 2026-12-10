@@ -344,7 +344,7 @@ final class AmigaDrawer: NSObject {
             let d = u.appendingPathComponent("Unnamed\(n)")
             do { try FileManager.default.createDirectory(at: d, withIntermediateDirectories: false) }
             catch { return OperationOutcome(failure: .failed(d, error.localizedDescription)) }
-            return OperationOutcome(changes: [.created(d)])
+            return OperationOutcome(changes: [.created(d, id: FileOperations.identity(d))])
         }
     }
     func selectContents() { iconViews.forEach { $0.select() } }

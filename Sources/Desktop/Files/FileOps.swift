@@ -14,7 +14,10 @@ final class FileOps {
     var operations = FileOperations()
 
     enum Name: String { case copy = "Copy", move = "Move", rename = "Rename", newFolder = "New Folder", delete = "Delete", duplicate = "Duplicate" }
-    struct Action { let name: Name; let changes: [FileChange] }
+    /// What undo or redo takes back in one go. A stopped one is split between both lists under its id.
+    struct Action { var id = UUID(); let name: Name; var changes: [FileChange] }
+    /// Tells the user why something stopped (tests collect it instead).
+    var report: (_ title: String, _ text: String) -> Void = FileOps.show
 
     private(set) var undoActions: [Action] = []
     private(set) var redoActions: [Action] = []
@@ -28,7 +31,8 @@ final class FileOps {
                       _ progress: @escaping (OperationProgress) -> Void) -> OperationOutcome
 
     /// Runs `work` in the background; records it for undo, reports a failure, tells the windows.
-    func run(_ name: Name, title: String, record: Bool = true, done: ((OperationOutcome) -> Void)? = nil, _ work: @escaping Work) {
+    /// Undo and redo keep the lists themselves in `settle`, which may add to the report.
+    func run(_ name: Name, title: String, settle: ((OperationOutcome) -> String)? = nil, done: ((OperationOutcome) -> Void)? = nil, _ work: @escaping Work) {
         busy += 1
         let control = OperationControl()
         let progress = ProgressWindow(title: title, control: control)
@@ -46,11 +50,12 @@ final class FileOps {
                 do {
                     show.cancel(); progress.close()
                     self.busy -= 1
-                    if record, !outcome.changes.isEmpty {
+                    let more = settle?(outcome) ?? ""
+                    if settle == nil, !outcome.changes.isEmpty {
                         self.undoActions.append(Action(name: name, changes: outcome.changes))
                         self.redoActions.removeAll()
                     }
-                    if let failure = outcome.failure { Self.report(failure, verb: name) }
+                    if let failure = outcome.failure, failure != .cancelled { self.report("\(name.rawValue) failed", failure.message + more) }
                     NotificationCenter.default.post(name: .fileOperationsDidChange, object: nil)
                     done?(outcome)
                 }
@@ -58,17 +63,24 @@ final class FileOps {
         }
     }
 
-    func undo() {
-        guard canUndo, let action = undoActions.popLast() else { NSSound.beep(); return }
-        run(action.name, title: "Undoing \(action.name.rawValue)…", record: false, done: { [weak self] outcome in
-            if !outcome.changes.isEmpty { self?.redoActions.append(Action(name: action.name, changes: outcome.changes)) }
-        }) { ops, control, _, _ in ops.revert(action.changes, control: control) }
-    }
+    func undo() { revert(\.undoActions, onto: \.redoActions, canUndo, "Undo") }
+    func redo() { revert(\.redoActions, onto: \.undoActions, canRedo, "Redo") }
 
-    func redo() {
-        guard canRedo, let action = redoActions.popLast() else { NSSound.beep(); return }
-        run(action.name, title: "Redoing \(action.name.rawValue)…", record: false, done: { [weak self] outcome in
-            if !outcome.changes.isEmpty { self?.undoActions.append(Action(name: action.name, changes: outcome.changes)) }
+    /// Takes the last action of `list` back. What it did goes to the other list, what it did not get
+    /// to stays in this one, so a conflict or a cancel can be followed by another try.
+    private func revert(_ list: ReferenceWritableKeyPath<FileOps, [Action]>, onto other: ReferenceWritableKeyPath<FileOps, [Action]>,
+                        _ possible: Bool, _ verb: String) {
+        guard possible, let action = self[keyPath: list].last else { NSSound.beep(); return }
+        run(action.name, title: "\(verb)ing \(action.name.rawValue)…", settle: { [self] outcome in
+            if let i = self[keyPath: list].lastIndex(where: { $0.id == action.id }) {
+                if outcome.remaining.isEmpty { self[keyPath: list].remove(at: i) } else { self[keyPath: list][i].changes = outcome.remaining }
+            }
+            if !outcome.changes.isEmpty {
+                if let i = self[keyPath: other].lastIndex(where: { $0.id == action.id }) { self[keyPath: other][i].changes += outcome.changes }
+                else { self[keyPath: other].append(Action(id: action.id, name: action.name, changes: outcome.changes)) }
+            }
+            let all = action.changes.count, left = outcome.remaining.count
+            return "\n\n\(all - left) of \(all) steps done. \u{201C}\(verb) \(action.name.rawValue)\u{201D} continues with the \(left == 1 ? "one" : "\(left)") left."
         }) { ops, control, _, _ in ops.revert(action.changes, control: control) }
     }
 
@@ -159,20 +171,11 @@ final class FileOps {
         return r >= 0 && r < choices.count ? choices[r] : .cancel
     }
 
-    private static func report(_ failure: OperationFailure, verb: Name) {
-        let message: String
-        switch failure {
-        case .cancelled: return
-        case .intoItself(let u): message = "\u{201C}\(u.lastPathComponent)\u{201D} can't go into itself or into a folder inside it."
-        case .replacesItsOwnSource(let u): message = "\u{201C}\(u.lastPathComponent)\u{201D} would replace the very item being copied."
-        case .alreadyExists(let u): message = "An item named \u{201C}\(u.lastPathComponent)\u{201D} already exists."
-        case .cannotTrash(let urls): message = urls.map { "\u{201C}\($0.lastPathComponent)\u{201D}" }.joined(separator: ", ") + " can't be moved to the Trash."
-        case .failed(let u, let reason): message = "\u{201C}\(u.lastPathComponent)\u{201D}: \(reason)"
-        }
+    private static func show(_ title: String, _ text: String) {
         let a = NSAlert()
         a.alertStyle = .warning
-        a.messageText = "\(verb.rawValue) failed"
-        a.informativeText = message
+        a.messageText = title
+        a.informativeText = text
         NSApp.activate(ignoringOtherApps: true)
         a.runModal()
     }

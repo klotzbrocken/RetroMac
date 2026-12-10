@@ -155,6 +155,10 @@ final class DotMatrixPrinter {
         case 0x0006:   // Send-Document
             guard let id = jobID(op), var job = jobs[id] else { res.code = 0x0406; break }   // not-found
             guard job.state == 3 else { res.code = 0x040C; break }                             // not-possible
+            guard req.data.count <= HTTPReader.maxBody - job.data.count else {   // all its documents together
+                job.state = 8; job.data = Data(); jobs[id] = job
+                res.code = 0x0408; break   // client-error-request-entity-too-large
+            }
             job.data.append(req.data)
             if let f = op["document-format"].flatMap(IPP.string) { job.format = f }
             if op["last-document"].flatMap(IPP.bool) ?? true { finish(&job, id) }
@@ -301,7 +305,7 @@ final class DotMatrixPrinter {
 private final class IPPConnection {
     private let c: NWConnection
     private let printer: DotMatrixPrinter
-    private var buf = Data()
+    private var http = HTTPReader()
     private var continued = false
 
     init(_ c: NWConnection, printer: DotMatrixPrinter) { self.c = c; self.printer = printer }
@@ -310,24 +314,27 @@ private final class IPPConnection {
 
     private func receive() {
         c.receive(minimumIncompleteLength: 1, maximumLength: 1 << 20) { data, _, done, error in
-            if let data { self.buf.append(data); self.process() }
+            if let data { self.http.append(data); guard self.process() else { return } }
             if done || error != nil { self.c.cancel(); return }
             self.receive()
         }
     }
 
-    private func process() {
+    /// Answers what came in so far; false once the request is refused and the connection ends.
+    private func process() -> Bool {
         while true {
-            switch HTTP.parse(buf) {
-            case .incomplete(let wantsContinue):
+            switch http.next() {
+            case .more(let wantsContinue):
                 if wantsContinue && !continued { continued = true; send(Data("HTTP/1.1 100 Continue\r\n\r\n".utf8)) }
-                return
-            case .bad:
-                send(HTTP.response(400, type: "text/plain", body: Data())); buf.removeAll(); return
-            case .request(let method, let body, let used):
-                buf.removeFirst(used); continued = false
-                if method == "POST" { send(HTTP.response(200, type: "application/ipp", body: printer.handle(body))) }
-                else { send(HTTP.response(200, type: "text/plain", body: Data("\(DotMatrixPrinter.name): RetroMac's nine-pin printer.\n".utf8))) }
+                return true
+            case .refused(let code):
+                c.send(content: HTTPReader.response(code, type: "text/plain", body: Data()), contentContext: .finalMessage,
+                       completion: .contentProcessed { [c] _ in c.cancel() })
+                return false
+            case .request(let method, let body):
+                continued = false
+                if method == "POST" { send(HTTPReader.response(200, type: "application/ipp", body: printer.handle(body))) }
+                else { send(HTTPReader.response(200, type: "text/plain", body: Data("\(DotMatrixPrinter.name): RetroMac's nine-pin printer.\n".utf8))) }
             }
         }
     }
@@ -335,57 +342,122 @@ private final class IPPConnection {
     private func send(_ d: Data) { c.send(content: d, completion: .contentProcessed { _ in }) }
 }
 
-enum HTTP {
-    enum Parsed: Equatable { case incomplete(wantsContinue: Bool), bad, request(method: String, body: Data, used: Int) }
+/// Reads HTTP requests as their bytes arrive, each byte once. A length counts only after it was
+/// read as a number and checked against the limits, and nothing is reserved for what is only
+/// announced: a request that is malformed or too large is refused, which ends its connection.
+struct HTTPReader {
+    /// The limits: 64 KB of header (and of trailer lines), 1 KB for a chunk's size line, and 256 MB
+    /// of data in one request, all its chunks together, and in one print job.
+    static let maxHeader = 64 << 10, maxSizeLine = 1 << 10, maxBody = 256 << 20
 
-    static func parse(_ data: Data) -> Parsed {
-        let b = [UInt8](data)
-        guard let end = find(b, [13, 10, 13, 10], from: 0) else { return b.count > 65536 ? .bad : .incomplete(wantsContinue: false) }
-        let head = String(decoding: b[0..<end], as: UTF8.self).components(separatedBy: "\r\n")
-        let method = head.first?.split(separator: " ").first.map(String.init) ?? ""
-        var headers: [String: String] = [:]
-        for line in head.dropFirst() {
-            guard let i = line.firstIndex(of: ":") else { continue }
-            headers[line[..<i].lowercased()] = line[line.index(after: i)...].trimmingCharacters(in: .whitespaces)
-        }
-        let start = end + 4
-        let wants = headers["expect"]?.lowercased() == "100-continue"
-        if headers["transfer-encoding"]?.lowercased().contains("chunked") == true {
-            var at = start, body = Data()
-            while true {
-                guard let le = find(b, [13, 10], from: at) else { return .incomplete(wantsContinue: wants) }
-                let sizeText = String(decoding: b[at..<le], as: UTF8.self).split(separator: ";").first ?? ""
-                guard let size = Int(sizeText.trimmingCharacters(in: .whitespaces), radix: 16) else { return .bad }
-                at = le + 2
-                if size == 0 {
-                    // Trailer lines up to an empty one.
-                    while true {
-                        guard let te = find(b, [13, 10], from: at) else { return .incomplete(wantsContinue: false) }
-                        let empty = te == at
-                        at = te + 2
-                        if empty { return .request(method: method, body: body, used: at) }
-                    }
+    enum Event: Equatable { case more(wantsContinue: Bool), refused(Int), request(method: String, body: Data) }
+    private enum State { case head, fixed(Int), chunkSize, chunk(Int), chunkEnd, trailer(Int), refused(Int) }
+
+    private let maxBody: Int
+    private var state = State.head
+    private var bytes: [UInt8] = [], at = 0   // `at`: read up to here
+    private var method = "", wants = false, body = Data()
+
+    init(maxBody: Int = HTTPReader.maxBody) { self.maxBody = maxBody }
+
+    mutating func append(_ data: Data) {
+        if case .refused = state { return }
+        bytes.removeFirst(at); at = 0
+        bytes.append(contentsOf: data)
+    }
+
+    mutating func next() -> Event {
+        while true {
+            switch state {
+            case .head:
+                guard let end = find([13, 10, 13, 10], within: Self.maxHeader) else {
+                    if bytes.count - at > Self.maxHeader { state = .refused(400); continue }
+                    return .more(wantsContinue: false)
                 }
-                guard b.count >= at + size + 2 else { return .incomplete(wantsContinue: wants && body.isEmpty) }
-                body.append(contentsOf: b[at..<(at + size)])
-                at += size + 2
+                let head = String(decoding: bytes[at..<end], as: UTF8.self)
+                at = end + 4
+                state = begin(head)
+            case .fixed(let left), .chunk(let left):
+                let n = min(left, bytes.count - at)
+                body.append(contentsOf: bytes[at..<(at + n)]); at += n
+                if case .chunk = state { state = n == left ? .chunkEnd : .chunk(left - n) }
+                else if n == left { return finish() }
+                else { state = .fixed(left - n) }
+                if n < left { return .more(wantsContinue: wants && body.isEmpty) }
+            case .chunkSize:
+                guard let end = find([13, 10], within: Self.maxSizeLine) else {
+                    if bytes.count - at > Self.maxSizeLine { state = .refused(400); continue }
+                    return .more(wantsContinue: wants && body.isEmpty)
+                }
+                let text = String(decoding: bytes[at..<end], as: UTF8.self).prefix { $0 != ";" }
+                at = end + 2
+                guard let size = Self.length(text.trimmingCharacters(in: .whitespaces), radix: 16) else { state = .refused(400); continue }
+                state = size > maxBody - body.count ? .refused(413) : size == 0 ? .trailer(Self.maxHeader) : .chunk(size)
+            case .chunkEnd:
+                guard bytes.count - at >= 2 else { return .more(wantsContinue: false) }
+                state = bytes[at] == 13 && bytes[at + 1] == 10 ? .chunkSize : .refused(400)
+                at += 2
+            case .trailer(let left):   // lines up to an empty one
+                guard let end = find([13, 10], within: left) else {
+                    if bytes.count - at > left { state = .refused(400); continue }
+                    return .more(wantsContinue: false)
+                }
+                let length = end - at
+                at = end + 2
+                if length == 0 { return finish() }
+                state = .trailer(max(0, left - length - 2))
+            case .refused(let code):
+                bytes = []; at = 0; body = Data()
+                return .refused(code)
             }
         }
-        let length = Int(headers["content-length"] ?? "0") ?? 0
-        guard b.count >= start + length else { return .incomplete(wantsContinue: wants) }
-        return .request(method: method, body: Data(b[start..<(start + length)]), used: start + length)
+    }
+
+    /// What the header says comes next. A length that is missing means no data; one that is no
+    /// number, is given twice with two values or stands beside chunks is refused.
+    private mutating func begin(_ head: String) -> State {
+        let lines = head.components(separatedBy: "\r\n")
+        method = lines[0].split(separator: " ").first.map(String.init) ?? ""
+        var headers: [String: [String]] = [:]
+        for line in lines.dropFirst() {
+            guard let i = line.firstIndex(of: ":"), i > line.startIndex, !line[..<i].contains(where: \.isWhitespace) else { return .refused(400) }
+            headers[line[..<i].lowercased(), default: []] += line[line.index(after: i)...].split(separator: ",", omittingEmptySubsequences: false)
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+        }
+        wants = headers["expect"]?.first?.lowercased() == "100-continue"
+        if let coding = headers["transfer-encoding"] {
+            return coding.map { $0.lowercased() } == ["chunked"] && headers["content-length"] == nil ? .chunkSize : .refused(400)
+        }
+        let lengths = Set((headers["content-length"] ?? ["0"]).map { Self.length($0, radix: 10) })
+        guard lengths.count == 1, let length = lengths.first ?? nil else { return .refused(400) }
+        return length > maxBody ? .refused(413) : .fixed(length)
+    }
+
+    /// Plain digits only, no sign; a number too large for Int is simply larger than every limit.
+    private static func length(_ text: String, radix: Int) -> Int? {
+        guard !text.isEmpty, text.utf8.allSatisfy({ (48...57).contains($0) || radix == 16 && (65...70).contains($0 & 0xDF) }) else { return nil }
+        return Int(text, radix: radix) ?? .max
+    }
+
+    private mutating func finish() -> Event {
+        defer { body = Data(); state = .head }
+        return .request(method: method, body: body)
+    }
+
+    private func find(_ needle: [UInt8], within limit: Int) -> Int? {
+        var i = at
+        while i + needle.count <= bytes.count, i - at <= limit {
+            if bytes[i] == needle[0], bytes[i..<(i + needle.count)].elementsEqual(needle) { return i }
+            i += 1
+        }
+        return nil
     }
 
     static func response(_ code: Int, type: String, body: Data) -> Data {
-        var d = Data("HTTP/1.1 \(code) \(code == 200 ? "OK" : "Bad Request")\r\nContent-Type: \(type)\r\nContent-Length: \(body.count)\r\n\r\n".utf8)
+        let reason = code == 200 ? "OK" : code == 413 ? "Content Too Large" : "Bad Request"
+        var d = Data("HTTP/1.1 \(code) \(reason)\r\nContent-Type: \(type)\r\nContent-Length: \(body.count)\r\n\(code == 200 ? "" : "Connection: close\r\n")\r\n".utf8)
         d.append(body)
         return d
-    }
-
-    private static func find(_ b: [UInt8], _ needle: [UInt8], from: Int) -> Int? {
-        guard b.count >= needle.count, from <= b.count - needle.count else { return nil }
-        for i in from...(b.count - needle.count) where b[i] == needle[0] && Array(b[i..<(i + needle.count)]) == needle { return i }
-        return nil
     }
 }
 
@@ -502,7 +574,7 @@ enum URF {
             let bpp = Int(b[at]), w = u32(at + 12), h = u32(at + 16), dpi = max(1, u32(at + 20))
             at += 32
             let px = bpp / 8
-            guard px == 1 || px == 3 || px == 4, w > 0, h > 0, w * h <= 200_000_000 else { return nil }
+            guard px == 1 || px == 3 || px == 4, (1...100_000).contains(w), (1...100_000).contains(h), w * h <= 200_000_000 else { return nil }
             var out = [UInt8](repeating: 255, count: w * h * px)
             var y = 0
             while y < h {
