@@ -110,6 +110,9 @@ struct DockSettingsTab: View {
 
             themePreview
 
+            Button(L("Make the look complete")) { LookSession.shared.open(themeID: selectedThemeBundle?.stableID) }
+                .buttonStyle(RMDefaultButtonStyle())
+
             // XP's colour schemes, Vista's and 7's styles and glass colours.
             if let era = selectedThemeBundle.flatMap({ WindowsAppearance.Era(rawValue: $0.stableID) }) {
                 Button(L("Customize Appearance…")) { WindowsAppearanceWindow.show(era) }
@@ -459,9 +462,12 @@ struct DockSettingsTab: View {
                               hint: "The Winamp-style player for macOS, with a shortcut in the taskbar and the Start menu.") {
                             Toggle("", isOn: Binding(
                                 get: { settings.reampEnabled },
-                                set: { newValue in
-                                    settings.reampEnabled = newValue
-                                    if newValue { enableReAmp() } else { disableReAmp() }
+                                set: { on in
+                                    if on { ReAmpHelper.launchOrInstall() }
+                                    ReAmpHelper.setPinned(on)
+                                    refreshApps()
+                                    // It may be installing right now.
+                                    if on { DispatchQueue.main.asyncAfter(deadline: .now() + 5) { AppManager.shared.addApp(bundleID: ReAmpHelper.bundleID); refreshApps() } }
                                 }
                             ))
                             .toggleStyle(.switch).tint(.rmAccent)
@@ -1076,44 +1082,6 @@ struct DockSettingsTab: View {
                     .padding(.horizontal, RMSpacing.card)
             }
         }
-    }
-
-    // MARK: - Re:Amp Integration
-
-    private func enableReAmp() {
-        // Trigger install/launch dialog
-        ReAmpHelper.launchOrInstall()
-
-        // Set the theme icon override for Re:Amp
-        if let theme = ThemeManager.shared.activeTheme {
-            let iconPath = theme.iconsDirectory.appendingPathComponent("reamp.png").path
-            if FileManager.default.fileExists(atPath: iconPath) {
-                ThemeManager.shared.setCustomIcon(for: ReAmpHelper.bundleID, path: iconPath)
-            }
-        }
-
-        // Add to dock if installed (may not be yet if user just downloaded)
-        addReAmpToDockIfInstalled()
-
-        // Poll briefly in case user is installing right now
-        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [self] in
-            addReAmpToDockIfInstalled()
-        }
-    }
-
-    private func disableReAmp() {
-        // Remove from dock
-        AppManager.shared.removeApp(bundleID: ReAmpHelper.bundleID)
-        ThemeManager.shared.setCustomIcon(for: ReAmpHelper.bundleID, path: nil)
-        refreshApps()
-    }
-
-    private func addReAmpToDockIfInstalled() {
-        let bid = ReAmpHelper.bundleID
-        guard !AppManager.shared.apps.contains(where: { $0.bundleID == bid }) else { return }
-        // Try adding — AppManager.addApp checks if installed
-        AppManager.shared.addApp(bundleID: bid)
-        refreshApps()
     }
 
     // MARK: - Existing Helpers

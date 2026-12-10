@@ -372,13 +372,13 @@ final class ThemeManager {
     }
 
     /// Per-theme dock variants ("Dock instead of Control Strip" options).
-    func applyDockVariants() {
-        guard let t = activeTheme else { return }
+    func applyDockVariants() { activeTheme.map(applyDockVariants(to:)) }
+    func applyDockVariants(to t: ThemeBundle) {
         switch t.baseConfig.name {
-        case "Mac OS 6 classic":      applyMacOS6DockVariant()
-        case "Mac OS 9.2 Classic":    applyMacOS9DockVariant()
-        case "BeOS":                  applyBeOSDockVariant()
-        case "Windows 98":            applyWin98PlusVariant()
+        case "Mac OS 6 classic":      applyMacOS6DockVariant(t)
+        case "Mac OS 9.2 Classic":    applyMacOS9DockVariant(t)
+        case "BeOS":                  applyBeOSDockVariant(t)
+        case "Windows 98":            applyWin98PlusVariant(t)
         default: break
         }
     }
@@ -386,8 +386,7 @@ final class ThemeManager {
     /// Windows 98 Plus! scheme: recolour the chrome + swap wallpaper/desktop icons via a runtime
     /// config override (cursors are handled by CursorThemeManager reading the same setting). The
     /// default scheme ("") clears the override → the built-in navy Windows 98 look.
-    private func applyWin98PlusVariant() {
-        guard let t = activeTheme, t.baseConfig.name == "Windows 98" else { return }
+    private func applyWin98PlusVariant(_ t: ThemeBundle) {
         guard let scheme = Win98Scheme.byID[AppSettings.shared.win98Scheme] else {
             t.setConfigOverride(nil); return
         }
@@ -415,8 +414,7 @@ final class ThemeManager {
 
     /// BeOS option: use the regular RetroMac dock instead of the classic Deskbar panel
     /// (the merged-in former "BeOS Classic"). Off (default) keeps the Deskbar (base config).
-    private func applyBeOSDockVariant() {
-        guard let t = activeTheme, t.baseConfig.name == "BeOS" else { return }
+    private func applyBeOSDockVariant(_ t: ThemeBundle) {
         guard AppSettings.shared.beosUseDock else { t.setConfigOverride(nil); return }   // Deskbar (base)
         var c = t.baseConfig
         c.dock.dockStyle = nil               // regular bottom dock, not the Deskbar
@@ -446,8 +444,7 @@ final class ThemeManager {
 
     /// Mac OS 9 Classic option: the Platinum dock of the former "Mac OS 9.2" theme
     /// (merged in) instead of the Control Strip.
-    private func applyMacOS9DockVariant() {
-        guard let t = activeTheme, t.baseConfig.name == "Mac OS 9.2 Classic" else { return }
+    private func applyMacOS9DockVariant(_ t: ThemeBundle) {
         guard AppSettings.shared.macos9UseDock else { t.setConfigOverride(nil); return }
         var c = t.baseConfig
         c.dock.dockStyle = nil               // real dock, not the Control Strip
@@ -481,8 +478,7 @@ final class ThemeManager {
     /// Mac OS 6 option: replace the Control Strip with a Mountain-Lion-style dock —
     /// same 3D glass shelf as Snow Leopard, but in desaturated grays; the theme's
     /// monochrome icon pipeline keeps every icon B/W.
-    private func applyMacOS6DockVariant() {
-        guard let t = activeTheme, t.baseConfig.name == "Mac OS 6 classic" else { return }
+    private func applyMacOS6DockVariant(_ t: ThemeBundle) {
         guard AppSettings.shared.macos6UseDock else { t.setConfigOverride(nil); return }
         var c = t.baseConfig
         c.dock.dockStyle = nil               // normal dock, not the Control Strip
@@ -1142,6 +1138,13 @@ final class ThemeManager {
 
     /// Spaces that still show a theme picture and get the user's back when they are next shown.
     var pendingWallpaperSpaces: Int { WallpaperSpaces.pendingSpaces(in: savedWallpapers) }
+
+    /// The main screen's picture as the user had it, for the preview of "Keep my wallpaper".
+    func usersWallpaper() -> URL? {
+        guard let screen = NSScreen.main else { return nil }
+        if let saved = savedWallpapers[wallpaperKey(for: screen)] { return saved }
+        return NSWorkspace.shared.desktopImageURL(for: screen).flatMap { isOwnWallpaper($0) ? nil : $0 }
+    }
 
     /// True if any connected screen currently displays a RetroMac theme wallpaper.
     func anyScreenShowsOwnWallpaper() -> Bool {

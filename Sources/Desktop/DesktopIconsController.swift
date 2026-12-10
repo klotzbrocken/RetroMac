@@ -23,26 +23,35 @@ final class DesktopIconsController {
     /// so renaming a theme keeps its desktop arrangement — see `DockThemeConfig.settingsKey`.
     private var themeName: String { ThemeManager.shared.activeTheme?.config.settingsKey ?? "?" }
 
-    // Computed grid layout — the dock leads (unless the desktop slider is unlocked).
-    private var iconSize: CGFloat {
-        let scale = CGFloat(AppSettings.shared.effectiveDesktopIconScale)
-        let cfg = ThemeManager.shared.activeTheme?.config
-        // An explicit per-theme desktop size wins (e.g. Win98's 40); otherwise desktop
-        // icons match the theme's DOCK icon size so they're identical. Either way the
-        // icon-size slider (dockIconScale) applies — the old fixed 64/48 ignored it.
-        if let s = cfg?.desktopIconSize, s > 8 { return s * scale }
-        if let dockSize = cfg?.dock.iconSize, dockSize > 8 { return dockSize * scale }
-        let bs = NSScreen.main?.backingScaleFactor ?? 2.0
-        return (bs >= 2.0 ? 64 : 48) * scale
+    /// The icon grid of a theme at a desktop scale: "Make the look complete" lays out its small
+    /// desktop with the same one, for a theme that is not on.
+    struct Grid {
+        let iconSize: CGFloat, cellWidth: CGFloat, cellHeight: CGFloat
+        /// Windows stacks its desktop icons down the left edge, the Mac down the right.
+        let fromLeft: Bool
+
+        init(_ cfg: DockThemeConfig?, scale: CGFloat) {
+            // An explicit per-theme desktop size wins (e.g. Win98's 40); otherwise desktop
+            // icons match the theme's DOCK icon size so they're identical. Either way the
+            // icon-size slider (dockIconScale) applies — the old fixed 64/48 ignored it.
+            if let s = cfg?.desktopIconSize, s > 8 { iconSize = s * scale }
+            else if let dockSize = cfg?.dock.iconSize, dockSize > 8 { iconSize = dockSize * scale }
+            else { iconSize = ((NSScreen.main?.backingScaleFactor ?? 2) >= 2 ? 64 : 48) * scale }
+            let steps = cfg?.dock.taskbarProfile == "classic" ? scale : 1   // 95, 98, Me, NT 4.0: the whole cell grows
+            // Breathing room between columns (fits longer labels like "My Computer")
+            cellWidth = (cfg?.desktopCellWidth.map { $0 - (cfg?.desktopIconSize ?? 32) } ?? 46) * steps + iconSize
+            cellHeight = cfg?.desktopCellHeight.map { $0 * steps } ?? (iconSize + 66)   // … and between rows (2-line labels + a comfortable gap)
+            fromLeft = cfg?.desktopIconsSide == "left"
+        }
     }
-    private var cellWidth: CGFloat { (ThemeManager.shared.activeTheme?.config.desktopCellWidth.map { $0 - (ThemeManager.shared.activeTheme?.config.desktopIconSize ?? 32) } ?? 46) * (Win9xText.hasSizeSteps ? CGFloat(AppSettings.shared.effectiveDesktopIconScale) : 1) + iconSize }      // breathing room between columns (fits longer labels like "My Computer")
-    /// Windows stacks its desktop icons down the left edge, the Mac down the right.
-    private var iconsFromLeft: Bool {
-        ThemeManager.shared.activeTheme?.config.desktopIconsSide == "left"
-    }
-    private var cellHeight: CGFloat { ThemeManager.shared.activeTheme?.config.desktopCellHeight.map { Win9xText.hasSizeSteps ? $0 * CGFloat(AppSettings.shared.effectiveDesktopIconScale) : $0 } ?? (iconSize + 66) }     // … and between rows (2-line labels + a comfortable gap)
-    private var marginX: CGFloat { 16 }
-    private var marginY: CGFloat { 8 }
+    private var grid: Grid { Grid(ThemeManager.shared.activeTheme?.config, scale: CGFloat(AppSettings.shared.effectiveDesktopIconScale)) }
+    private var iconSize: CGFloat { grid.iconSize }
+    private var cellWidth: CGFloat { grid.cellWidth }
+    private var iconsFromLeft: Bool { grid.fromLeft }
+    private var cellHeight: CGFloat { grid.cellHeight }
+    private static let marginX: CGFloat = 16, marginY: CGFloat = 8
+    private var marginX: CGFloat { Self.marginX }
+    private var marginY: CGFloat { Self.marginY }
     private var scaleObserver: AnyCancellable?
 
     private init() {
@@ -74,18 +83,35 @@ final class DesktopIconsController {
 
     func update() {
         // Dock-only changes nothing but the dock — no themed desktop icons.
-        if AppSettings.shared.dockOnly { hide(); return }
-        var entries = ThemeManager.shared.activeTheme?.config.desktopIcons ?? []
+        // Nor does the Finder's own desktop share the screen with them.
+        if AppSettings.shared.dockOnly || AppSettings.shared.activeDesktopSource == .finder { hide(); return }
+        let entries = Self.entries(for: ThemeManager.shared.activeTheme)
+        if floppyObserver == nil {
+            floppyObserver = NotificationCenter.default.addObserver(forName: FloppyDrive.changed, object: nil, queue: .main) { [weak self] _ in
+                if FloppyDrive.isMacDesktop { self?.update() }
+            }
+        }
+        // A theme without icons of its own (NeXT) still shows the shortcuts the user put there.
+        guard Self.hasIcons(entries: entries, saved: DesktopStore.load(theme: themeName)) else {
+            hide()
+            return
+        }
+        show(entries: entries)
+    }
+
+    /// Everything `theme` puts on its desktop by itself: its icons, the disks, its Read Me.
+    static func entries(for theme: ThemeBundle?) -> [DockThemeConfig.DesktopIconEntry] {
+        var entries = theme?.config.desktopIcons ?? []
         // "{user}": the account's short name, as Rhapsody labelled the home folder.
         for i in entries.indices where entries[i].name == "{user}" { entries[i].name = NSUserName() }
         // Johnny Castaway, once installed from RetroHub, on the desktops of the Windows he ran on.
-        if !entries.isEmpty, var e = JohnnyCastaway.desktopEntry(themeID: ThemeManager.shared.activeTheme?.config.id) {
+        if !entries.isEmpty, var e = JohnnyCastaway.desktopEntry(themeID: theme?.config.id) {
             e.gridX = 0
             e.gridY = (entries.compactMap { ($0.gridX ?? 0) == 0 ? ($0.gridY ?? 0) : nil }.max() ?? -1) + 1
             entries.append(e)
         }
         // Desktop Games, once installed from RetroHub, as stress.exe on the Windows 9x and XP desktops.
-        if !entries.isEmpty, var e = AppCatalog.stressExeEntry(themeID: ThemeManager.shared.activeTheme?.config.id) {
+        if !entries.isEmpty, var e = AppCatalog.stressExeEntry(themeID: theme?.config.id) {
             e.gridX = 0
             e.gridY = (entries.compactMap { ($0.gridX ?? 0) == 0 ? ($0.gridY ?? 0) : nil }.max() ?? -1) + 1
             entries.append(e)
@@ -95,7 +121,8 @@ final class DesktopIconsController {
         // Not on Rhapsody's: DR2's desktop had none (its Read Me is Help › Rhapsody Help).
         // Nor where the theme has its own (OS/2's Assistance Center).
         // Nor on the Gaming PC, whose desktop is its owner's.
-        if !entries.isEmpty, !RetroFrameTheme.isRhapsody, !entries.contains(where: { $0.type == "readme" }), ThemeManager.shared.activeTheme?.config.hasWindowsDesktop != true, let theme = ThemeManager.shared.activeTheme, ThemeReadmeController.activeThemeHasReadme() {
+        let rhapsody = theme?.config.id == "com.retromac.apple.rhapsody-dr2"
+        if !entries.isEmpty, !rhapsody, !entries.contains(where: { $0.type == "readme" }), let theme, !theme.config.hasWindowsDesktop, theme.rootResource("readme.html") != nil {
             let col0Rows = entries.compactMap { ($0.gridX ?? 0) == 0 ? ($0.gridY ?? 0) : nil }
             var e = DockThemeConfig.DesktopIconEntry(name: "Read Me", icon: readmeIconName(for: theme), type: "readme")
             e.gridX = 0
@@ -108,7 +135,7 @@ final class DesktopIconsController {
             let template = entries.remove(at: i)
             let first = template.gridY ?? 1
             let column = template.gridX ?? 0
-            let volumes = Self.mountedVolumes()
+            let volumes = mountedVolumes()
             // The volumes take their rows; everything that stood below them in the same column
             // closes up right under the last one, so no name lands on another and no gap is
             // left behind. Rows counted from the bottom (negative) stay where they are.
@@ -119,7 +146,7 @@ final class DesktopIconsController {
             for (n, vol) in volumes.enumerated() {
                 // Rhapsody shows its CD's own picture only while a disc is in the drive (Lastenheft 18).
                 let optical = ["cd9660", "udf", "cddafs"].contains((try? vol.resourceValues(forKeys: [.volumeTypeNameKey]))?.volumeTypeName?.lowercased() ?? "")
-                var e = DockThemeConfig.DesktopIconEntry(name: vol.lastPathComponent, icon: RetroFrameTheme.isRhapsody && optical ? "dr2-disc.png" : template.icon, type: "folder")
+                var e = DockThemeConfig.DesktopIconEntry(name: vol.lastPathComponent, icon: rhapsody && optical ? "dr2-disc.png" : template.icon, type: "folder")
                 e.path = vol.path
                 e.gridX = column
                 e.gridY = first + n
@@ -136,17 +163,7 @@ final class DesktopIconsController {
             e.path = disk.files.path; e.gridX = column; e.gridY = row
             entries.insert(e, at: hd + 1)
         }
-        if floppyObserver == nil {
-            floppyObserver = NotificationCenter.default.addObserver(forName: FloppyDrive.changed, object: nil, queue: .main) { [weak self] _ in
-                if FloppyDrive.isMacDesktop { self?.update() }
-            }
-        }
-        // A theme without icons of its own (NeXT) still shows the shortcuts the user put there.
-        guard Self.hasIcons(entries: entries, saved: DesktopStore.load(theme: themeName)) else {
-            hide()
-            return
-        }
-        show(entries: entries)
+        return entries
     }
 
     static func hasIcons(entries: [DockThemeConfig.DesktopIconEntry], saved: DesktopStore.ThemeCustom) -> Bool {
@@ -167,7 +184,7 @@ final class DesktopIconsController {
     /// A period-appropriate document icon for the "Read Me" shortcut: the first of these that the
     /// active theme actually ships (SimpleText/TextEdit on Mac, Notepad on Windows, …). Empty
     /// string falls back to a generic document glyph (Amiga/SGI ship no text-document icon).
-    private func readmeIconName(for theme: ThemeBundle) -> String {
+    private static func readmeIconName(for theme: ThemeBundle) -> String {
         let candidates = ["simpletext.png", "textedit.png", "win7_notepad.png", "notepad98.png",
                           "notepadclassic.png", "project.png", "notepad.png", "write.png", "new-text.png",
                           "document.png", "documents.png", "notes.png", "file.png"]
@@ -191,6 +208,7 @@ final class DesktopIconsController {
     /// opens it again. Needs the per-window list (Accessibility); without it the dock keeps the tiles.
     static var iconifiesToWorkbench: Bool {
         RetroFrameTheme.key() == "amiga" && AppSettings.shared.dockEnabled && !AppSettings.shared.dockOnly
+            && AppSettings.shared.activeDesktopSource != .finder
             && !MinimizedWindowTracker.shared.isLimited
     }
     private var iconified: [(view: DesktopIconView, entry: MinimizedWindowTracker.Entry)] = []
@@ -357,64 +375,16 @@ final class DesktopIconsController {
         // When the theme's DEFAULT icon layout changes (new/renamed/re-gridded entries),
         // stale user-dragged positions would stack old and new icons on top of each
         // other — drop saved positions once and re-align to the fresh grid.
-        let layoutHash = entries.map { "\($0.name):\($0.gridX ?? -1):\($0.gridY ?? -1)\($0.anchor ?? "")" }.joined(separator: "|")
+        let layoutHash = Self.layoutHash(entries)
         if custom.layoutHash != layoutHash {
             custom.positions.removeAll()
             custom.layoutHash = layoutHash
             DesktopStore.save(custom, theme: themeName)
         }
-        var effective = entries.filter { !custom.removed.contains($0.name) } + custom.added.filter { !custom.removed.contains($0.name) }
         let windowsDesktop = theme?.config.hasWindowsDesktop == true
-
-        let rowsPerColumn = max(4, Int((visibleFrame.height - marginY * 2) / cellHeight))
-        var cw = cellWidth
-        let ch = cellHeight
-        if windowsDesktop {
-            let placed = effective.indices.filter { effective[$0].gridY != nil }
-            let cells = Self.flow(groups: placed.map { effective[$0].gridX ?? 0 }, rows: rowsPerColumn)
-            for (i, c) in zip(placed, cells) { (effective[i].gridX, effective[i].gridY) = (c.col, c.row) }
-            cw = Self.flowWidth(cells, cell: cw, least: iconSize + 46, screen: visibleFrame.width)
-        }
-
-        // Where an icon with no grid position goes. `index` was the old answer, and it put the
-        // sixteenth icon on row sixteen — below the bottom of any screen. Added shortcuts now
-        // take the first cell nothing else claims, walking down column 0 and then across.
-        var taken = Set<[Int]>()
-        for e in effective {
-            if let y = e.gridY { taken.insert([e.gridX ?? 0, e.anchor == "middle" ? 1000 + y : y]) }
-        }
-        func firstFreeCell() -> (Int, Int) {
-            var col = 0
-            while col < 12 {
-                for row in 0..<rowsPerColumn where !taken.contains([col, row]) {
-                    taken.insert([col, row])
-                    return (col, row)
-                }
-                col += 1
-            }
-            return (0, 0)
-        }
-
-        /// The frame of grid cell (`col`, `row`) in the panel.
-        func cellFrame(_ col: Int, _ row: Int, middle: Bool = false) -> NSRect {
-            // A negative column counts from the other side (-1 its outermost): OS/2's Shredder
-            // stood in the bottom right corner, its other objects down the left.
-            let c = CGFloat(col < 0 ? -col - 1 : col)
-            let x = iconsFromLeft != (col < 0)
-                ? visibleFrame.minX + marginX + (c * cw) - screenFrame.origin.x
-                : visibleFrame.maxX - marginX - cw - (c * cw) - screenFrame.origin.x
-            // A negative row counts from the bottom edge instead of the top (-1 is the
-            // bottom row): the Trash sat down there whatever the screen's size was.
-            // "middle": row 0 starts a cell and a half above the middle, so three sit centred on it.
-            let y = middle
-                ? visibleFrame.midY + ch * 1.5 - ch - (CGFloat(row) * ch) - screenFrame.origin.y
-                : row < 0
-                ? visibleFrame.minY + marginY + (CGFloat(-row - 1) * ch) - screenFrame.origin.y
-                : visibleFrame.maxY - marginY - ch - (CGFloat(row) * ch) - screenFrame.origin.y
-            return NSRect(x: x, y: y, width: cw, height: ch)
-        }
-        for entry in effective {
-            var iconImage = loadIconImage(for: entry, theme: theme, size: iSize)
+        let area = visibleFrame.offsetBy(dx: -screenFrame.origin.x, dy: -screenFrame.origin.y)
+        for (entry, frame) in Self.layout(entries, custom: custom, config: theme?.config, grid: grid, area: area) {
+            var iconImage = Self.loadIconImage(for: entry, theme: theme, size: iSize)
             if let ov = custom.iconOverrides[entry.name], let o = NSImage(contentsOfFile: ov) { iconImage = o }
             if Self.isShortcut(entry) { iconImage = ShortcutArrow.on(iconImage) }
             let fullImage: NSImage? = (entry.type == "trash" && entry.iconFull != nil)
@@ -433,40 +403,7 @@ final class DesktopIconsController {
             view.onMoved = { [weak self] v in self?.iconMoved(v) }
             view.onContextMenu = { [weak self] v, e in self?.showIconMenu(v, e) }
 
-            if let pos = custom.positions[entry.name] {
-                // A spot saved on a bigger screen can lie beyond this one's edge (an icon moved
-                // on an external display, now on the laptop's): keep it on screen, as near as can be.
-                let area = visibleFrame.offsetBy(dx: -screenFrame.origin.x, dy: -screenFrame.origin.y)
-                view.frame = NSRect(origin: Self.onScreen(NSPoint(x: pos[0], y: pos[1]), size: NSSize(width: cw, height: ch), in: area),
-                                    size: NSSize(width: cw, height: ch))
-                // Pushed to the edge it can land on another icon (Tiger's Applications, saved on
-                // a wider display, sat on Macintosh HD): then back to its own cell, or the next free one.
-                func overlaps(_ f: NSRect) -> Bool { iconViews.contains { $0.frame.insetBy(dx: 8, dy: 8).intersects(f) } }
-                if overlaps(view.frame) {
-                    if let y = entry.gridY, y < rowsPerColumn, !overlaps(cellFrame(entry.gridX ?? 0, y, middle: entry.anchor == "middle")) {
-                        view.frame = cellFrame(entry.gridX ?? 0, y, middle: entry.anchor == "middle")
-                    } else {
-                        let free = firstFreeCell()
-                        view.frame = cellFrame(free.0, free.1)
-                    }
-                }
-            } else {
-                let placed: (col: Int, row: Int)
-                if entry.anchor == "middle", let y = entry.gridY {
-                    placed = (entry.gridX ?? 0, y)
-                } else if let y = entry.gridY, y >= rowsPerColumn {
-                    // Below the last row that fits this screen: into the first free cell, the
-                    // way the Finder wrapped icons that did not fit.
-                    let free = firstFreeCell()
-                    placed = (free.0, free.1)
-                } else if let y = entry.gridY {
-                    placed = (entry.gridX ?? 0, y)
-                } else {
-                    let free = firstFreeCell()
-                    placed = (free.0, free.1)
-                }
-                view.frame = cellFrame(placed.col, placed.row, middle: entry.anchor == "middle")
-            }
+            view.frame = frame
             contentView.addSubview(view)
             iconViews.append(view)
         }
@@ -525,6 +462,92 @@ final class DesktopIconsController {
         isVisible = true
     }
 
+    static func layoutHash(_ entries: [DockThemeConfig.DesktopIconEntry]) -> String {
+        entries.map { "\($0.name):\($0.gridX ?? -1):\($0.gridY ?? -1)\($0.anchor ?? "")" }.joined(separator: "|")
+    }
+
+    /// Where every icon stands, in panel coordinates; `area` is the part of the screen they may use.
+    static func layout(_ entries: [DockThemeConfig.DesktopIconEntry], custom: DesktopStore.ThemeCustom, config: DockThemeConfig?,
+                       grid: Grid, area: NSRect) -> [(entry: DockThemeConfig.DesktopIconEntry, frame: NSRect)] {
+        var effective = entries.filter { !custom.removed.contains($0.name) } + custom.added.filter { !custom.removed.contains($0.name) }
+        let rowsPerColumn = max(4, Int((area.height - marginY * 2) / grid.cellHeight))
+        var cw = grid.cellWidth
+        let ch = grid.cellHeight
+        if config?.hasWindowsDesktop == true {
+            let placed = effective.indices.filter { effective[$0].gridY != nil }
+            let cells = flow(groups: placed.map { effective[$0].gridX ?? 0 }, rows: rowsPerColumn)
+            for (i, c) in zip(placed, cells) { (effective[i].gridX, effective[i].gridY) = (c.col, c.row) }
+            cw = flowWidth(cells, cell: cw, least: grid.iconSize + 46, screen: area.width)
+        }
+
+        // Where an icon with no grid position goes. `index` was the old answer, and it put the
+        // sixteenth icon on row sixteen — below the bottom of any screen. Added shortcuts now
+        // take the first cell nothing else claims, walking down column 0 and then across.
+        var taken = Set<[Int]>()
+        for e in effective {
+            if let y = e.gridY { taken.insert([e.gridX ?? 0, e.anchor == "middle" ? 1000 + y : y]) }
+        }
+        func firstFreeCell() -> (Int, Int) {
+            var col = 0
+            while col < 12 {
+                for row in 0..<rowsPerColumn where !taken.contains([col, row]) {
+                    taken.insert([col, row])
+                    return (col, row)
+                }
+                col += 1
+            }
+            return (0, 0)
+        }
+
+        /// The frame of grid cell (`col`, `row`) in the panel.
+        func cellFrame(_ col: Int, _ row: Int, middle: Bool = false) -> NSRect {
+            // A negative column counts from the other side (-1 its outermost): OS/2's Shredder
+            // stood in the bottom right corner, its other objects down the left.
+            let c = CGFloat(col < 0 ? -col - 1 : col)
+            let x = grid.fromLeft != (col < 0) ? area.minX + marginX + (c * cw) : area.maxX - marginX - cw - (c * cw)
+            // A negative row counts from the bottom edge instead of the top (-1 is the
+            // bottom row): the Trash sat down there whatever the screen's size was.
+            // "middle": row 0 starts a cell and a half above the middle, so three sit centred on it.
+            let y = middle
+                ? area.midY + ch * 1.5 - ch - (CGFloat(row) * ch)
+                : row < 0
+                ? area.minY + marginY + (CGFloat(-row - 1) * ch)
+                : area.maxY - marginY - ch - (CGFloat(row) * ch)
+            return NSRect(x: x, y: y, width: cw, height: ch)
+        }
+        var out: [(entry: DockThemeConfig.DesktopIconEntry, frame: NSRect)] = []
+        for entry in effective {
+            let middle = entry.anchor == "middle"
+            var frame: NSRect
+            if let pos = custom.positions[entry.name] {
+                // A spot saved on a bigger screen can lie beyond this one's edge (an icon moved
+                // on an external display, now on the laptop's): keep it on screen, as near as can be.
+                frame = NSRect(origin: onScreen(NSPoint(x: pos[0], y: pos[1]), size: NSSize(width: cw, height: ch), in: area),
+                               size: NSSize(width: cw, height: ch))
+                // Pushed to the edge it can land on another icon (Tiger's Applications, saved on
+                // a wider display, sat on Macintosh HD): then back to its own cell, or the next free one.
+                func overlaps(_ f: NSRect) -> Bool { out.contains { $0.frame.insetBy(dx: 8, dy: 8).intersects(f) } }
+                if overlaps(frame) {
+                    if let y = entry.gridY, y < rowsPerColumn, !overlaps(cellFrame(entry.gridX ?? 0, y, middle: middle)) {
+                        frame = cellFrame(entry.gridX ?? 0, y, middle: middle)
+                    } else {
+                        let free = firstFreeCell()
+                        frame = cellFrame(free.0, free.1)
+                    }
+                }
+            } else if let y = entry.gridY, middle || y < rowsPerColumn {
+                frame = cellFrame(entry.gridX ?? 0, y, middle: middle)
+            } else {
+                // Below the last row that fits this screen, or without a place of its own: into the
+                // first free cell, the way the Finder wrapped icons that did not fit.
+                let free = firstFreeCell()
+                frame = cellFrame(free.0, free.1, middle: middle)
+            }
+            out.append((entry, frame))
+        }
+        return out
+    }
+
     // MARK: - Trash State
 
     private func updateTrashState() {
@@ -557,7 +580,7 @@ final class DesktopIconsController {
 
     // MARK: - Icon Loading
 
-    private func loadIconImage(for entry: DockThemeConfig.DesktopIconEntry, theme: ThemeBundle?, size: CGFloat) -> NSImage {
+    static func loadIconImage(for entry: DockThemeConfig.DesktopIconEntry, theme: ThemeBundle?, size: CGFloat) -> NSImage {
         // The Zip drive of the Retro Crashes: RetroMac's own artwork, not the theme's, because
         // the same drive sits on every Windows desktop and `iconResource` is confined to the
         // theme's own icons directory.

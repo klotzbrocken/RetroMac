@@ -41,7 +41,7 @@ final class ClockWidgetController: NSObject, WKScriptMessageHandler, WKNavigatio
     func toggle() { if panel?.isVisible == true { close() } else { userShow() } }
 
     /// Explicit user open (deskbar/taskbar/desktop shortcut) — clears the closed flag.
-    func userShow() { userHidden = false; show() }
+    func userShow() { userHidden = false; open() }
 
     /// Warm hide — keeps the WebView alive for instant reopen. Records the user's intent.
     func close() { userHidden = true; saveOrigin(); panel?.orderOut(nil) }
@@ -84,7 +84,12 @@ final class ClockWidgetController: NSObject, WKScriptMessageHandler, WKNavigatio
         }
     }
 
+    /// The theme's own clock: not over the Finder's desktop, which has no widgets.
     func show() {
+        if AppSettings.shared.activeDesktopSource == .finder { destroy() } else { open() }
+    }
+
+    private func open() {
         guard let html = Bundle.main.resourceURL?.appendingPathComponent("Widgets/Clock/Clock.html"),
               FileManager.default.fileExists(atPath: html.path) else { NSSound.beep(); return }
 

@@ -551,7 +551,7 @@ final class SplashController {
 }
 
 /// The classic "Welcome to Macintosh" boot screen: a happy-Mac dialog box on a 50% grey desktop.
-private final class WelcomeSplashView: NSView {
+final class WelcomeSplashView: NSView {
     override var isFlipped: Bool { true }
 
     private static let grayFill: NSColor = {

@@ -155,27 +155,62 @@ enum SystemUIHelper {
 
     private static let savedCreateDesktopKey = "systemUI_originalCreateDesktop"
 
+    /// The Finder's icons as the active theme wants them: its chosen desktop source, else
+    /// `hideDesktopIcons`. False when macOS did not take the change.
+    @discardableResult
+    static func syncDesktopSource() -> Bool {
+        if let source = AppSettings.shared.activeDesktopSource {
+            sourceHoldsFinder = true
+            return overrideFinderIcons(shown: source == .finder)
+        }
+        // Only what a source changed is put back here: the Favourite mode hides the icons itself.
+        if AppSettings.shared.hideDesktopIcons || sourceHoldsFinder { setDesktopIconsHidden(AppSettings.shared.hideDesktopIcons) }
+        sourceHoldsFinder = false
+        return true
+    }
+    private static var sourceHoldsFinder = false
+
+    /// The theme goes off: the Finder's icons as they were found.
+    static func releaseDesktopSource() {
+        if AppSettings.shared.hideDesktopIcons || sourceHoldsFinder { setDesktopIconsHidden(false) }
+        sourceHoldsFinder = false
+    }
+
+    /// What to write for the Finder to show (or hide) its icons, and what to keep as the user's
+    /// own state; nil where it is so already. Restarting the Finder for nothing closes its windows.
+    static func finderIconsChange(shown: Bool, now: Bool, saved: Bool?) -> (write: Bool, keep: Bool)? {
+        now == shown ? nil : (shown, saved ?? now)
+    }
+
+    private static func overrideFinderIcons(shown: Bool) -> Bool {
+        let defaults = UserDefaults.standard
+        // Remember the user's current Finder state once, before we override it,
+        // so a 3rd-party "hide desktop icons" choice survives our restore.
+        guard let change = finderIconsChange(shown: shown, now: readFinderShowsIcons(),
+                                             saved: defaults.object(forKey: savedCreateDesktopKey) as? Bool) else { return true }
+        defaults.set(change.keep, forKey: savedCreateDesktopKey)
+        // Flush immediately so a Force Quit / crash can't lose the saved original —
+        // restoreDesktopIconsIfNeeded() needs it to put the desktop back on next launch.
+        defaults.synchronize()
+        writeFinderShowsIcons(change.write)
+        guard readFinderShowsIcons() == shown else { return false }
+        restartFinder()
+        return true
+    }
+
     static func setDesktopIconsHidden(_ hidden: Bool) {
         let defaults = UserDefaults.standard
         if hidden {
-            // Remember the user's current Finder state once, before we override it,
-            // so a 3rd-party "hide desktop icons" choice survives our restore.
-            if defaults.object(forKey: savedCreateDesktopKey) == nil {
-                defaults.set(readFinderShowsIcons(), forKey: savedCreateDesktopKey)
-                // Flush immediately so a Force Quit / crash can't lose the saved original —
-                // restoreDesktopIconsIfNeeded() needs it to put the desktop back on next launch.
-                defaults.synchronize()
-            }
-            writeFinderShowsIcons(false)   // icons hidden
-            restartFinder()
+            _ = overrideFinderIcons(shown: false)
         } else {
             // Restore to whatever the user had BEFORE RetroMac hid them — not a hard
             // "icons on". If we never hid them (no saved state), leave Finder alone so
             // we don't undo a 3rd-party app that hid the desktop.
             guard let original = defaults.object(forKey: savedCreateDesktopKey) as? Bool else { return }
-            writeFinderShowsIcons(original)
+            let changed = readFinderShowsIcons() != original
+            if changed { writeFinderShowsIcons(original) }
             defaults.removeObject(forKey: savedCreateDesktopKey)
-            restartFinder()
+            if changed { restartFinder() }
         }
         print("[SystemUI] Desktop icons hidden: \(hidden)")
     }
@@ -212,11 +247,19 @@ enum SystemUIHelper {
     /// Whether Finder desktop icons are currently hidden.
     static func areDesktopIconsHidden() -> Bool { !readFinderShowsIcons() }
 
+    /// Whether the Finder showed its icons before RetroMac changed that, if it did.
+    static var userShowsDesktopIcons: Bool {
+        defaults.object(forKey: savedCreateDesktopKey) as? Bool ?? readFinderShowsIcons()
+    }
+
     /// Reads com.apple.finder CreateDesktop. Unset → true (Finder default: icons shown).
     private static func readFinderShowsIcons() -> Bool {
-        let out = SystemBridge.shared.readDefault("com.apple.finder", "CreateDesktop") ?? ""
-        if out.isEmpty { return true }       // key unset → Finder shows icons
-        return (out as NSString).boolValue   // "1"/"true" → shown, "0"/"false" → hidden
+        CFPreferencesAppSynchronize("com.apple.finder" as CFString)
+        switch CFPreferencesCopyAppValue("CreateDesktop" as CFString, "com.apple.finder" as CFString) {
+        case let n as NSNumber: return n.boolValue
+        case let s as String: return (s as NSString).boolValue   // some tools write "0" or "false"
+        default: return true   // key unset → Finder shows icons
+        }
     }
 
     private static func writeFinderShowsIcons(_ shown: Bool) {

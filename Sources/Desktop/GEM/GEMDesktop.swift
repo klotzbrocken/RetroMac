@@ -52,6 +52,8 @@ final class GEMDesktopController {
         return true
     }
 
+    private var finderDesktop: Bool { AppSettings.shared.activeDesktopSource == .finder }
+
     private func show() {
         if bar == nil {
             let b = TopEdgePanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -92,7 +94,8 @@ final class GEMDesktopController {
             GEMRunning.shared.start()
         }
         layout()
-        desk?.orderFrontRegardless()
+        // "My desktop" in Make the look complete: the Finder's icons lie there, GEM's bar stays.
+        if finderDesktop { desk?.orderOut(nil) } else { desk?.orderFrontRegardless() }
         followFront()
         refreshTrash()
     }
@@ -141,7 +144,7 @@ final class GEMDesktopController {
         deskView?.reload()
         // A desktop for each other screen, built again whenever screens come, go or change.
         extraDesks.forEach { $0.orderOut(nil) }
-        extraDesks = desk == nil ? [] : NSScreen.screens.dropFirst().map { s in
+        extraDesks = desk == nil || finderDesktop ? [] : NSScreen.screens.dropFirst().map { s in
             let d = Self.makeDesk()
             d.setFrame(s.frame, display: false)
             if let v = d.contentView as? GEMDesktopView {

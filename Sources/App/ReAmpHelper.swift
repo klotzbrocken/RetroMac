@@ -38,6 +38,21 @@ enum ReAmpHelper {
         return nil
     }
 
+    /// Its shortcut in the taskbar and the Start menu, or none, with the theme's own icon for it.
+    /// Starts and installs nothing.
+    static func setPinned(_ on: Bool) {
+        AppSettings.shared.reampEnabled = on
+        guard on else {
+            AppManager.shared.removeApp(bundleID: bundleID)
+            ThemeManager.shared.setCustomIcon(for: bundleID, path: nil)
+            return
+        }
+        if let icon = ThemeManager.shared.activeTheme?.iconResource("reamp.png") {
+            ThemeManager.shared.setCustomIcon(for: bundleID, path: icon.path)
+        }
+        AppManager.shared.addApp(bundleID: bundleID)   // does nothing until it is installed
+    }
+
     /// Launch Re:Amp if installed, otherwise offer to download it.
     static func launchOrInstall() {
         if let url = installedURL {

@@ -134,7 +134,7 @@ struct WindowsAppearanceView: View {
         }
     }
 
-    private struct Swatch: View {
+    struct Swatch: View {
         let color: WindowsAppearance.Glass
         let on: Bool
         var body: some View {
@@ -164,6 +164,16 @@ struct WindowsAppearanceView: View {
 final class WindowsAppearancePreview: NSView {
     var look: WindowsAppearance { didSet { needsDisplay = true } }
     private let start: NSImage?
+    /// What shows through the glass: the two-tone ground, unless a caller paints its own.
+    var behindGlass: ((NSRect) -> Void)?
+    /// The pinned programs beside the Start button; their icons push the window buttons along.
+    var quickLaunch: [NSImage] = []
+    private var luna: LunaPalette? { look.era == .xp ? LunaPalette.preview(look.luna) : nil }
+    private var aero: AeroLook? { look.era == .xp ? nil : AeroLook(look) }
+    /// The same parts for the small desktop of "Make the look complete", in the current context.
+    func drawWindow(_ r: NSRect, _ title: String) { window(r, title, active: true, luna, aero) }
+    func drawMenu(_ r: NSRect) { menu(r, luna, aero) }
+    func drawTaskbar(width: CGFloat) { taskbar(NSRect(x: 0, y: 0, width: width, height: 30), luna, aero) }
 
     init(_ a: WindowsAppearance) {
         look = a
@@ -186,8 +196,7 @@ final class WindowsAppearancePreview: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         ground(bounds, soft: 0)
-        let luna = look.era == .xp ? LunaPalette.preview(look.luna) : nil
-        let aero = look.era == .xp ? nil : AeroLook(look)
+        let luna = luna, aero = aero
         window(NSRect(x: 250, y: 96, width: 220, height: 130), "Inactive Window", active: false, luna, aero)
         window(NSRect(x: 214, y: 58, width: 240, height: 132), "Active Window", active: true, luna, aero)
         menu(NSRect(x: 0, y: 30, width: 176, height: 172), luna, aero)
@@ -197,7 +206,7 @@ final class WindowsAppearancePreview: NSView {
     private func glass(_ r: NSRect, radius: CGFloat = 0, _ aero: AeroLook, _ paint: () -> Void) {
         NSGraphicsContext.saveGraphicsState()
         NSBezierPath(roundedRect: r, xRadius: radius, yRadius: radius).addClip()
-        if aero.glass { ground(r, soft: 22) }
+        if aero.glass { if let behindGlass { behindGlass(r) } else { ground(r, soft: 22) } }
         paint()
         NSGraphicsContext.restoreGraphicsState()
     }
@@ -309,7 +318,11 @@ final class WindowsAppearancePreview: NSView {
     }
 
     private func taskbar(_ r: NSRect, _ luna: LunaPalette?, _ aero: AeroLook?) {
-        let names = ["Active Window", "Inactive Window"], clock = "12:00"
+        let names = quickLaunch.isEmpty ? ["Active Window", "Inactive Window"] : ["Active Window"], clock = "12:00"
+        let past = CGFloat(quickLaunch.count) * 24
+        defer {
+            for (i, img) in quickLaunch.enumerated() { img.draw(in: NSRect(x: (luna == nil ? 48 : 106) + CGFloat(i) * 24, y: 5, width: 20, height: 20)) }
+        }
         if let luna {
             luna.taskbar.draw(in: r, flipped: false)
             let tray = NSRect(x: r.maxX - 62, y: r.minY, width: 62, height: r.height)
@@ -318,7 +331,7 @@ final class WindowsAppearancePreview: NSView {
             text(clock, NSPoint(x: tray.midX - 13, y: 9), 10, false, .fromRGB(luna.trayText))
             startButton(NSRect(x: 0, y: 0, width: 99, height: 30))
             for (i, n) in names.enumerated() {
-                let look = i == 0 ? luna.taskActive : luna.task, b = NSRect(x: 106 + CGFloat(i) * 112, y: 3, width: 108, height: 23)
+                let look = i == 0 ? luna.taskActive : luna.task, b = NSRect(x: 106 + past + CGFloat(i) * 112, y: 3, width: 108, height: 23)
                 let p = NSBezierPath(roundedRect: b.insetBy(dx: 0.5, dy: 0.5), xRadius: 3, yRadius: 3)
                 NSGradient(starting: .fromRGB(look.top), ending: .fromRGB(look.foot))?.draw(in: p, angle: -90)
                 NSColor.fromRGB(look.border).setStroke(); p.stroke()
@@ -329,7 +342,7 @@ final class WindowsAppearancePreview: NSView {
             startButton(NSRect(x: 2, y: -4, width: 38, height: 38))
             text(clock, NSPoint(x: r.maxX - 44, y: 9), 10, false, .white, shadow: AeroLook.trayShadow)
             for i in names.indices {
-                let b = NSRect(x: 50 + CGFloat(i) * 118, y: 2, width: 114, height: 25)
+                let b = NSRect(x: 50 + past + CGFloat(i) * 118, y: 2, width: 114, height: 25)
                 NSColor(white: 1, alpha: i == 0 ? 0.35 : 0.14).setFill(); NSBezierPath(roundedRect: b, xRadius: 3, yRadius: 3).fill()
                 NSColor.black.withAlphaComponent(0.4).setStroke(); NSBezierPath(roundedRect: b.insetBy(dx: 0.5, dy: 0.5), xRadius: 3, yRadius: 3).stroke()
                 text(names[i], NSPoint(x: b.minX + 8, y: b.midY - 7), 10, false, .white, shadow: AeroLook.trayShadow)

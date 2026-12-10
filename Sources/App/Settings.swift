@@ -688,8 +688,24 @@ final class AppSettings: ObservableObject {
     @Published var hideDesktopIcons: Bool {
         didSet {
             defaults.set(hideDesktopIcons, forKey: "hideDesktopIcons")
+            // The old switch means what it says: it takes back "Make the look complete"'s either-or.
+            let chosen = dockEnabled && ThemeManager.shared.activeTheme.map { themeDesktopSource.removeValue(forKey: $0.stableID) != nil } ?? false
             SystemUIHelper.setDesktopIconsHidden(hideDesktopIcons)
+            if chosen { DesktopIconsController.shared.update(); SidebarController.shared.update(); GEMDesktopController.shared.update() }
         }
+    }
+    /// What lies on the desktop under a theme: RetroMac's drawn one, or the Finder's. Never both.
+    enum DesktopSource: String { case widgets, finder }
+    /// "Make the look complete": the choice per theme (stable id → `DesktopSource`). Absent: the
+    /// theme's icons and `hideDesktopIcons` decide, as they did before there was a choice.
+    @Published var themeDesktopSource: [String: String] {
+        didSet { defaults.set(themeDesktopSource, forKey: "themeDesktopSource") }
+    }
+    /// The source chosen for the theme that is on; nil while none was chosen, or under "Dock only".
+    var activeDesktopSource: DesktopSource? {
+        // Not `dockEnabled`: the dock starts while that is still being set.
+        guard !dockOnly, let id = ThemeManager.shared.activeTheme?.stableID else { return nil }
+        return themeDesktopSource[id].flatMap(DesktopSource.init(rawValue:))
     }
     @Published var dockHotkeyCode: UInt32 {
         didSet { defaults.set(dockHotkeyCode, forKey: "dockHotkeyCode") }
@@ -731,8 +747,9 @@ final class AppSettings: ObservableObject {
     /// theme switch), so each theme remembers its own dock/desktop sizes.
     private var iconScaleTheme = ""
     private var suppressIconScaleSave = false
-    private func iconScaleKey(_ kind: String) -> String {
-        "iconScale_\(kind)_\(iconScaleTheme.isEmpty ? "default" : iconScaleTheme)"
+    private func iconScaleKey(_ kind: String, _ theme: String? = nil) -> String {
+        let name = theme ?? iconScaleTheme
+        return "iconScale_\(kind)_\(name.isEmpty ? "default" : name)"
     }
     @Published var dockIconScale: Float {
         didSet { if !suppressIconScaleSave { defaults.set(dockIconScale, forKey: iconScaleKey("dock")) } }
@@ -766,15 +783,34 @@ final class AppSettings: ObservableObject {
     /// 1.0). Suppresses the per-theme save while loading so it doesn't echo back.
     /// `sizeSteps` (95, 98, Me, NT 4.0): only a stored step counts, else Standard (Maik, 5 December 2026).
     func loadIconScales(forTheme name: String, sizeSteps: Bool = false) {
+        let s = iconScales(forTheme: name, sizeSteps: sizeSteps)
         iconScaleTheme = name
         suppressIconScaleSave = true
-        let gDock = defaults.object(forKey: "dockIconScale") as? Float ?? 1.0
-        let gDesk = defaults.object(forKey: "desktopIconScale") as? Float ?? 1.0
-        let stored = defaults.object(forKey: iconScaleKey("dock")) as? Float
-        dockIconScale = sizeSteps ? TaskbarSize.initial(stored: stored) : stored ?? gDock
-        desktopIconScale = defaults.object(forKey: iconScaleKey("desktop")) as? Float ?? gDesk
-        desktopIconScaleLinked = defaults.object(forKey: iconScaleKey("linked")) as? Bool ?? true
+        dockIconScale = s.dock
+        desktopIconScale = s.desktop
+        desktopIconScaleLinked = s.linked
         suppressIconScaleSave = false
+    }
+
+    struct IconScales: Equatable { var dock: Float, desktop: Float, linked: Bool }
+    /// What `loadIconScales` would load, for a theme that need not be on.
+    func iconScales(forTheme name: String, sizeSteps: Bool) -> IconScales {
+        let stored = defaults.object(forKey: iconScaleKey("dock", name)) as? Float
+        return IconScales(dock: sizeSteps ? TaskbarSize.initial(stored: stored) : stored ?? defaults.object(forKey: "dockIconScale") as? Float ?? 1,
+                          desktop: defaults.object(forKey: iconScaleKey("desktop", name)) as? Float ?? defaults.object(forKey: "desktopIconScale") as? Float ?? 1,
+                          linked: defaults.object(forKey: iconScaleKey("linked", name)) as? Bool ?? true)
+    }
+    /// The theme that is on changes at once; another finds them when it comes on.
+    func setIconScales(_ s: IconScales, forTheme name: String) {
+        guard name != iconScaleTheme else {
+            if desktopIconScaleLinked != s.linked { desktopIconScaleLinked = s.linked }
+            if desktopIconScale != s.desktop { desktopIconScale = s.desktop }
+            if dockIconScale != s.dock { dockIconScale = s.dock }
+            return
+        }
+        defaults.set(s.dock, forKey: iconScaleKey("dock", name))
+        defaults.set(s.desktop, forKey: iconScaleKey("desktop", name))
+        defaults.set(s.linked, forKey: iconScaleKey("linked", name))
     }
     /// Stable identity of the pinned dock display (empty = follow the primary). Display IDs are
     /// reassigned across reboots and cable swaps, so the UUID is what gets persisted.
@@ -938,6 +974,10 @@ final class AppSettings: ObservableObject {
     // Settings Redesign — tab persistence
     @Published var lastSettingsTab: String {
         didSet { defaults.set(lastSettingsTab, forKey: "lastSettingsTab") }
+    }
+    /// Settings' sidebar as symbols alone (56 pt), on every page and after a restart.
+    @Published var settingsSidebarCollapsed: Bool {
+        didSet { defaults.set(settingsSidebarCollapsed, forKey: "settingsSidebarCollapsed") }
     }
 
     @Published var menuBarToggleHotkeyCode: UInt32 {
@@ -1434,6 +1474,7 @@ final class AppSettings: ObservableObject {
             menuBarAppleStyle = 0
         }
         hideDesktopIcons = defaults.bool(forKey: "hideDesktopIcons")
+        themeDesktopSource = defaults.dictionary(forKey: "themeDesktopSource") as? [String: String] ?? [:]
         dockHotkeyCode = defaults.object(forKey: "dockHotkeyCode") as? UInt32 ?? UInt32(kVK_ANSI_D)
         dockHotkeyModifiers = defaults.object(forKey: "dockHotkeyModifiers") as? UInt32 ?? UInt32(cmdKey | optionKey | controlKey)
         dockTransparency = defaults.object(forKey: "dockTransparency") as? Float ?? 0.85
@@ -1526,6 +1567,7 @@ final class AppSettings: ObservableObject {
 
         // Settings Redesign
         lastSettingsTab = defaults.string(forKey: "lastSettingsTab") ?? "overview"
+        settingsSidebarCollapsed = defaults.bool(forKey: "settingsSidebarCollapsed")
         menuBarToggleHotkeyCode = defaults.object(forKey: "menuBarToggleHotkeyCode") as? UInt32 ?? 0
         menuBarToggleHotkeyModifiers = defaults.object(forKey: "menuBarToggleHotkeyModifiers") as? UInt32 ?? 0
         screenshotHotkeyCode = defaults.object(forKey: "screenshotHotkeyCode") as? UInt32 ?? 0

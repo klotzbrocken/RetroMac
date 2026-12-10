@@ -6,6 +6,12 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 ## Unreleased
 
 ### New
+- **Make the look complete.** A page of its own in Settings, with a button under the theme's picture. A small desktop shows every choice at once, and nothing on your Mac changes until Apply. Discard drops it all, and leaving with open changes asks first.
+  - **Look:** RetroMac's widgets or your own Finder desktop, which no longer lie on top of each other; which widgets, the background with a picture for each, the Windows style of XP, Vista and 7, and the size in three steps or separately.
+  - **Sound & Start:** RetroMac's sounds with a sample, the start sequence for this theme with a preview in the small desktop, and the BIOS setup, which can be used right there.
+  - **Apps & Games:** what fits the theme, installed and set up in place. A game asks how you want to play it: with the files of your own copy, or the shareware or demo where there is one.
+  - **Themes** can be switched on the page. Each keeps its changes until you apply or discard them.
+- **Settings' sidebar folds** to its symbols with the button beside RetroMac's name.
 - **New theme: Gaming PC 1999.** A Windows 98 SE as it stood under many desks in December 1999, next to the Windows 98 theme and with settings of its own.
   - **Desktop:** the system's icons, nine games and nine tools in columns on the left, over the Quake II wallpaper. They can be reached with the arrow keys. My Computer, My Documents and Network Neighborhood open your Mac's.
   - **The games start on your Mac** once they are set up; until then a double-click opens the setup, which asks for the files of your own copy and installs the engine with them: vkQuake, Yamagi Quake II, Xash3D FWGS for Half-Life, DevilutionX for Diablo, ScummVM for The Curse of Monkey Island, OpenXWA for X-Wing Alliance (Apple silicon) and OpenTS for Tiberian Sun. Quake and Diablo also install their shareware, Quake II its demo. StarCraft is Blizzard's own Mac version, through Battle.net. Age of Empires has no Mac version yet and opens nothing.

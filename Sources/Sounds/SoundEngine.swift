@@ -110,7 +110,7 @@ final class SoundEngine: ObservableObject {
     private var subs: Set<AnyCancellable> = []
     private var watch: Timer?
     private var asleep = false
-    private var previewing = false
+    @Published private(set) var previewing = false
     private var wantsRun = false
 
     private init() {}
@@ -240,8 +240,9 @@ final class SoundEngine: ObservableObject {
     // MARK: - Preview
 
     /// A few seconds of a module, whether it is on or not, at its own and the master volume.
-    func preview(_ module: Module) {
-        let p = prefs
+    /// `given`: settings not stored yet ("Make the look complete").
+    func preview(_ module: Module, with given: SoundPrefs? = nil) {
+        let p = given ?? prefs, turn = previewTurn
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let buffer: AVAudioPCMBuffer
             let volume: Double
@@ -250,12 +251,59 @@ final class SoundEngine: ObservableObject {
             case .drive: buffer = DriveModule.previewBuffer(p.drive); volume = 1
             case .fan: buffer = FanModule.previewBuffer(p.fan.profile); volume = p.fan.volume
             }
-            DispatchQueue.main.async { self?.play(buffer, volume: Float(volume * p.volume)) }
+            DispatchQueue.main.async {
+                guard let self, self.previewTurn == turn else { return }   // stopped while it was being made
+                self.play(buffer, volume: Float(volume * p.volume))
+            }
         }
     }
 
+    /// A few seconds of the whole mix: every sound that is on in `p`, over one another.
+    func previewMix(_ p: SoundPrefs) {
+        let turn = previewTurn
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            var parts: [(AVAudioPCMBuffer, Float)] = []
+            if p.keyboard.enabled { parts.append((KeyboardModule.previewBuffer(p.keyboard), Float(p.keyboard.volume))) }
+            if p.drive.enabled { parts.append((DriveModule.previewBuffer(p.drive), 1)) }
+            if p.fan.enabled { parts.append((FanModule.previewBuffer(p.fan.profile), Float(p.fan.volume))) }
+            if parts.isEmpty, p.deviceSounds { parts.append((DeviceSounds.chime(connect: true), 1)) }
+            guard let mix = Self.mix(parts) else { return }
+            DispatchQueue.main.async {
+                guard let self, self.previewTurn == turn else { return }
+                self.play(mix, volume: Float(p.volume))
+            }
+        }
+    }
+
+    static func mix(_ parts: [(AVAudioPCMBuffer, Float)]) -> AVAudioPCMBuffer? {
+        guard let longest = parts.map(\.0.frameLength).max(), longest > 0,
+              let out = AVAudioPCMBuffer(pcmFormat: mono, frameCapacity: longest), let to = out.floatChannelData?[0] else { return nil }
+        out.frameLength = longest
+        for i in 0..<Int(longest) { to[i] = 0 }
+        for (b, volume) in parts {
+            guard let from = b.floatChannelData?[0] else { continue }
+            for i in 0..<Int(b.frameLength) { to[i] = max(-1, min(1, to[i] + from[i] * volume)) }
+        }
+        return out
+    }
+
+    /// Why a preview with these settings keeps quiet: the same rules the sounds follow.
+    func previewBlocked(_ p: SoundPrefs) -> String? {
+        if !p.enabled { return "RetroMac\u{2019}s sounds are off." }
+        return held ? "The sounds are paused." : pauseReason(p)
+    }
+
+    func stopPreview() {
+        previewTurn += 1
+        guard previewing else { return }
+        preview.stop()
+        previewing = false
+        update()
+    }
+    private var previewTurn = 0
+
     /// A ready-made sound at the master volume, on or off: a Preview button.
-    func playPreview(_ buffer: AVAudioPCMBuffer) { play(buffer, volume: Float(prefs.volume)) }
+    func playPreview(_ buffer: AVAudioPCMBuffer, volume: Double? = nil) { play(buffer, volume: Float(volume ?? prefs.volume)) }
 
     /// An interface sound (a device chime): heard only while the sounds are on and not paused.
     func playEvent(_ buffer: AVAudioPCMBuffer) {

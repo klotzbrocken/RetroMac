@@ -27,14 +27,15 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
     private var wakeObservers: [NSObjectProtocol] = []
     /// Vista keeps the keys it always had; another theme's Sidebar remembers its own, so Longhorn's
     /// opens on first use even where Vista's was closed.
-    private var themeSuffix: String {
-        let id = ThemeManager.shared.activeTheme?.config.id ?? ""
+    private var themeSuffix: String { Self.suffix(ThemeManager.shared.activeTheme?.config.id) }
+    private static func suffix(_ themeID: String?) -> String {
+        let id = themeID ?? ""
         return id == "com.retromac.microsoft.windowsvista" || id.isEmpty ? "" : "." + id
     }
     private var gadgetsKey: String { "sidebarGadgets" + themeSuffix }
 
     /// True while the theme has a Sidebar at all (whether or not the user closed it).
-    var isAvailable: Bool { !AppSettings.shared.dockOnly && ThemeManager.shared.activeTheme?.config.sidebar != nil }
+    var isAvailable: Bool { !AppSettings.shared.dockOnly && AppSettings.shared.activeDesktopSource != .finder && ThemeManager.shared.activeTheme?.config.sidebar != nil }
     var isShown: Bool { panel != nil }
     /// Longhorn's Sidebar with its Quick Launch tile on: the taskbar leaves its own out.
     var holdsQuickLaunch: Bool { isShown && loadedSkin == "longhorn" && gadgets.contains("quicklaunch") }
@@ -57,6 +58,9 @@ final class SidebarController: NSObject, WKScriptMessageHandler, WKNavigationDel
         get { UserDefaults.standard.bool(forKey: "sidebarClosed" + themeSuffix) }
         set { UserDefaults.standard.set(newValue, forKey: "sidebarClosed" + themeSuffix) }
     }
+
+    static func isClosed(themeID: String?) -> Bool { UserDefaults.standard.bool(forKey: "sidebarClosed" + suffix(themeID)) }
+    static func setClosed(_ closed: Bool, themeID: String?) { UserDefaults.standard.set(closed, forKey: "sidebarClosed" + suffix(themeID)) }
 
     func update() {
         defer { DispatchQueue.main.async { LonghornWatermark.shared.update() } }   // it moves aside for the Sidebar

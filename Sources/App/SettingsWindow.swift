@@ -22,6 +22,7 @@ struct AppInfo: Identifiable, Hashable {
 enum SettingsTab: String, CaseIterable {
     case shader = "shader"
     case dock = "dock"
+    case look = "look"
     case desktop = "desktop"
     case retroMode = "retroMode"
     case sounds = "sounds"
@@ -44,6 +45,7 @@ enum SettingsTab: String, CaseIterable {
     private var englishLabel: String {
         switch self {
         case .dock: return "Themes"
+        case .look: return "Make the look complete"
         case .desktop: return "Desktop"
         case .retroMode: return "Favourite"
         case .sounds: return "Sounds"
@@ -61,6 +63,7 @@ enum SettingsTab: String, CaseIterable {
     var icon: String {
         switch self {
         case .dock: return "paintpalette"
+        case .look: return "sparkles"
         case .desktop: return "menubar.dock.rectangle"
         case .retroMode: return "wand.and.stars"
         case .sounds: return "speaker.wave.2"
@@ -79,7 +82,7 @@ enum SettingsTab: String, CaseIterable {
     var section: String? {
         switch self {
         // The shader leads: it is the product, and it had no home of its own until now.
-        case .shader, .dock, .desktop, .sounds, .retroMode: return nil
+        case .shader, .dock, .look, .desktop, .sounds, .retroMode: return nil
         case .camera, .games, .crashes: return "Surfaces"
         case .shortcuts, .general, .health, .about: return "System"
         }
@@ -101,9 +104,12 @@ enum SettingsTab: String, CaseIterable {
         case .camera: return "A shader on your webcam, and television bookmarks."
         case .games: return "CRT for the games, and where their files live."
         case .health: return "What this Mac can do, and what RetroMac is doing right now."
-        case .about: return nil
+        case .about, .look: return nil
         }
     }
+
+    /// The name that fits the sidebar's 200 pt; tooltips, VoiceOver and the page's title say it in full.
+    var sidebarLabel: String { self == .look ? L("Complete the look") : label }
 }
 
 // MARK: - Main Settings View
@@ -122,8 +128,8 @@ struct SettingsView: View {
     var body: some View {
         HStack(spacing: 0) {
             // Sidebar
-            SettingsSidebar(selectedTab: $selectedTab)
-                .frame(width: 200)
+            SettingsSidebar(selectedTab: page)
+                .frame(width: settings.settingsSidebarCollapsed ? 56 : 200)
                 .accessibilitySortPriority(2)
 
             // Vertical divider
@@ -132,7 +138,7 @@ struct SettingsView: View {
                 .frame(width: 1)
 
             // Detail pane
-            SettingsDetailPane(selectedTab: $selectedTab, updater: updater)
+            SettingsDetailPane(selectedTab: page, updater: updater)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilitySortPriority(1)
         }
@@ -147,8 +153,21 @@ struct SettingsView: View {
         // The window outlives a close, so a tab asked for from outside (the companion's
         // Options…) must switch the open view too.
         .onChange(of: settings.lastSettingsTab) { saved in
-            if let tab = SettingsTab.resolve(saved), tab != selectedTab { selectedTab = tab }
+            guard let tab = SettingsTab.resolve(saved), tab != selectedTab else { return }
+            guard selectedTab == .look else { selectedTab = tab; return }
+            DispatchQueue.main.async {   // the question is a modal window: not from within an update
+                page.wrappedValue = tab
+                settings.lastSettingsTab = selectedTab.rawValue
+            }
         }
+    }
+
+    /// The open page. "Make the look complete" asks first what becomes of changes not applied.
+    private var page: Binding<SettingsTab> {
+        Binding(get: { selectedTab }, set: { tab in
+            if tab != .look, selectedTab == .look, !LookSession.shared.mayLeave() { return }
+            selectedTab = tab
+        })
     }
 }
 
@@ -159,13 +178,33 @@ struct SettingsSidebar: View {
     @ObservedObject private var settings = AppSettings.shared
 
     // Group tabs by section in order
-    private var mainTabs: [SettingsTab] { [.dock, .shader, .desktop, .sounds, .retroMode] }
+    private var mainTabs: [SettingsTab] { [.dock, .look, .shader, .desktop, .sounds, .retroMode] }
     private var surfacesTabs: [SettingsTab] { [.camera, .games, .crashes] }
     private var systemTabs: [SettingsTab] { [.general, .shortcuts, .health, .about] }
+
+    private var collapsed: Bool { settings.settingsSidebarCollapsed }
+
+    /// The same button on every page: names and symbols, or symbols alone.
+    private var collapseButton: some View {
+        let name = L(collapsed ? "Expand sidebar" : "Collapse sidebar")
+        return Button { settings.settingsSidebarCollapsed.toggle() } label: {
+            Image(systemName: "sidebar.left")
+                .font(.system(size: 14))
+                .foregroundColor(.rmTextSecondary)
+                .frame(width: 28, height: 28)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(name)
+        .accessibilityLabel(name)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             // Brand mark area (44 px title bar)
+            if collapsed {
+                collapseButton.frame(height: 44).padding(.top, 24)
+            } else {
             HStack(spacing: 8) {
                 // App icon
                 if let appIcon = NSApp.applicationIconImage {
@@ -178,34 +217,36 @@ struct SettingsSidebar: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(.rmTextPrimary)
                 Spacer()
+                collapseButton
             }
             .frame(height: 44)
             .padding(.leading, 16)
-            .padding(.trailing, 14)
+            .padding(.trailing, 10)
             .padding(.top, 24) // higher than before but clear of the traffic-light buttons
+            }
 
             // Nav items
             ScrollView {
                 VStack(spacing: 2) {
                     // Main group (no header)
                     ForEach(mainTabs, id: \.self) { tab in
-                        SidebarNavItem(tab: tab, isSelected: selectedTab == tab) {
+                        SidebarNavItem(tab: tab, isSelected: selectedTab == tab, collapsed: collapsed) {
                             selectedTab = tab
                         }
                     }
 
                     // Surfaces
-                    SidebarSectionHeader(title: "Surfaces")
+                    SidebarSectionHeader(title: "Surfaces", collapsed: collapsed)
                     ForEach(surfacesTabs, id: \.self) { tab in
-                        SidebarNavItem(tab: tab, isSelected: selectedTab == tab) {
+                        SidebarNavItem(tab: tab, isSelected: selectedTab == tab, collapsed: collapsed) {
                             selectedTab = tab
                         }
                     }
 
                     // System
-                    SidebarSectionHeader(title: "System")
+                    SidebarSectionHeader(title: "System", collapsed: collapsed)
                     ForEach(systemTabs, id: \.self) { tab in
-                        SidebarNavItem(tab: tab, isSelected: selectedTab == tab) {
+                        SidebarNavItem(tab: tab, isSelected: selectedTab == tab, collapsed: collapsed) {
                             selectedTab = tab
                         }
                     }
@@ -226,7 +267,7 @@ struct SettingsSidebar: View {
             Spacer()
 
             // Status footer
-            SidebarStatusFooter()
+            SidebarStatusFooter(collapsed: collapsed)
         }
         .background(Color.rmSidebarBg)
     }
@@ -236,8 +277,13 @@ struct SettingsSidebar: View {
 
 struct SidebarSectionHeader: View {
     var title: String
+    var collapsed = false
 
     var body: some View {
+        if collapsed { Color.clear.frame(height: 14) } else { header }
+    }
+
+    private var header: some View {
         HStack {
             Text(L(title).uppercased())
                 .font(.rmSidebarHeader)
@@ -254,6 +300,7 @@ struct SidebarSectionHeader: View {
 struct SidebarNavItem: View {
     var tab: SettingsTab
     var isSelected: Bool
+    var collapsed = false
     var action: () -> Void
 
     var body: some View {
@@ -276,15 +323,18 @@ struct SidebarNavItem: View {
                     .frame(width: 14, height: 14)
                     .foregroundColor(isSelected ? .rmTextPrimary : .rmTextSecondary)
 
-                Text(tab.label)
-                    .font(.rmSidebarItem)
-                    .fontWeight(isSelected ? .medium : .regular)
-                    .foregroundColor(isSelected ? .rmTextPrimary : .rmTextSecondary)
-                    .padding(.leading, 10)
+                if !collapsed {
+                    Text(tab.sidebarLabel)
+                        .font(.rmSidebarItem)
+                        .fontWeight(isSelected ? .medium : .regular)
+                        .foregroundColor(isSelected ? .rmTextPrimary : .rmTextSecondary)
+                        .padding(.leading, 10)
+                }
 
-                Spacer()
+                Spacer(minLength: 0)
             }
             .frame(height: 28)
+            .contentShape(Rectangle())
             .padding(.horizontal, 2)
             .background(
                 Group {
@@ -297,6 +347,7 @@ struct SidebarNavItem: View {
             )
         }
         .buttonStyle(.plain)
+        .help(collapsed ? tab.label : "")
         // VoiceOver: the tab's name, and which one is open. The icon and bar said nothing.
         .accessibilityLabel(tab.label)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -304,10 +355,16 @@ struct SidebarNavItem: View {
 }
 
 struct SidebarStatusFooter: View {
+    var collapsed = false
     @ObservedObject private var settings = AppSettings.shared
 
     private var overlayIsOn: Bool {
         (NSApp.delegate as? AppDelegate)?.isActive ?? false
+    }
+
+    private var statusText: String {
+        L(overlayIsOn ? "Overlay on" : "Overlay off")
+            + (overlayIsOn ? ", " + (settings.targetFPSUserSet ? "\(settings.targetFPS) fps" : L("auto fps")) : "")
     }
 
     var body: some View {
@@ -329,6 +386,7 @@ struct SidebarStatusFooter: View {
                         .frame(width: 8, height: 8)
                 }
 
+                if !collapsed {
                 HStack(spacing: 4) {
                     Text("Overlay")
                         .font(.rmSecondary)
@@ -346,9 +404,12 @@ struct SidebarStatusFooter: View {
                         .font(.rmMono(size: 10.5))
                         .foregroundColor(.rmTextTertiary)
                 }
+                }
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
+            .contentShape(Rectangle())
+            .help(collapsed ? statusText : "")
             // One line for VoiceOver. Combined, the dot still came out as an unlabelled image,
             // hidden or not.
             .accessibilityElement(children: .ignore)
@@ -374,6 +435,8 @@ struct SettingsDetailPane: View {
                 switch selectedTab {
                 case .dock:
                     DockThemesTab()
+                case .look:
+                    LookTab()
                 case .desktop:
                     // Identity tied to the theme: the tab's @State holds that theme's desktop
                     // record, and it must not survive a theme switch and be written back under
@@ -1053,5 +1116,10 @@ private final class SettingsWindowDelegate: NSObject, NSWindowDelegate {
         self.controller = controller
     }
 
-    func windowWillClose(_ notification: Notification) {}
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        AppSettings.shared.lastSettingsTab != SettingsTab.look.rawValue || LookSession.shared.mayLeave()
+    }
+
+    /// The window stays alive when closed, and so would a preview on the page.
+    func windowWillClose(_ notification: Notification) { LookSession.shared.endPreviews() }
 }

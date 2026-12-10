@@ -117,9 +117,7 @@ final class DockController {
             if AppSettings.shared.hideMenuBar {
                 SystemUIHelper.setMenuBarAutoHide(true)
             }
-            if AppSettings.shared.hideDesktopIcons {
-                SystemUIHelper.setDesktopIconsHidden(true)
-            }
+            SystemUIHelper.syncDesktopSource()
         }
         if !AppSettings.shared.dockOnly, let theme = ThemeManager.shared.activeTheme {
             SplashController.shared.cover(for: theme, then: build)
@@ -223,9 +221,7 @@ final class DockController {
         if AppSettings.shared.hideMenuBar {
             SystemUIHelper.restoreMenuBarAutoHide()
         }
-        if AppSettings.shared.hideDesktopIcons {
-            SystemUIHelper.setDesktopIconsHidden(false)
-        }
+        SystemUIHelper.releaseDesktopSource()
         unregisterHotkey()
         if let obs = screenObserver {
             NotificationCenter.default.removeObserver(obs)
@@ -996,6 +992,7 @@ final class DockController {
                     AppManager.shared.syncThemeFolders(ThemeManager.shared.activeTheme?.config)
                     AppManager.shared.syncThemeApps(ThemeManager.shared.activeTheme?.config.dock.apps ?? [])
                     self?.recreateWindow()
+                    SystemUIHelper.syncDesktopSource()
                     // The dock is rebuilt either way; the rest of the app — Quick Access, the
                     // status menu, the theme's shader, the menu-bar apple, the window borders —
                     // learns of a switch made in Settings only through this. Without it they
