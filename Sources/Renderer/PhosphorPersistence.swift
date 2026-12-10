@@ -107,7 +107,9 @@ final class PhosphorPersistence {
         // Frame-rate independent decay: convert the persistence slider into a half-life and work
         // out how much of the previous frame survives THIS frame's actual delta.
         let now = CACurrentMediaTime()
-        let dt = (lastFrameTime > 0) ? min(max(now - lastFrameTime, 1.0 / 240.0), 0.25) : 1.0 / 60.0
+        // A longer pause is a picture that stood still, lit until now: its glow only starts to fade here.
+        let gap = now - lastFrameTime
+        let dt = gap < 0.25 ? max(gap, 1.0 / 240.0) : 1.0 / 60.0
         lastFrameTime = now
         let amount = Double(min(max(persistence, 0), 1))
         var params: Params

@@ -36,7 +36,7 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
     private var beamClock: [ObjectIdentifier: (last: CFTimeInterval, interval: Double)] = [:]
 
     private var viewTextures: [ObjectIdentifier: MTLTexture] = [:]
-    private var viewDirtyFlags: [ObjectIdentifier: Bool] = [:]
+    private var gates: [ObjectIdentifier: DrawGate] = [:]
     private let textureLock = OSAllocatedUnfairLock()
     private var resizeDebounceTimer: DispatchSourceTimer?
     private var trackingIsMoving = false
@@ -399,22 +399,7 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
                         print("[Overlay] Using SCDisplay index \(index) (id=\(fallbackID)) for \(screen.localizedName)")
                         let manager = ScreenCaptureManager(device: device)
                         captureManagers.append(manager)
-                        let viewID = ObjectIdentifier(metalView)
-                        manager.onNewFrame = { [weak self] texture in
-                            self?.textureLock.withLock {
-                                guard let self, CACurrentMediaTime() >= self.holdFramesUntil else { return }
-                                self.viewTextures[viewID] = texture
-                                self.viewDirtyFlags[viewID] = true
-                            }
-                        }
-                        manager.onFirstFrame = { [weak self] in
-                            DispatchQueue.main.async {
-                                guard let self = self else { return }
-                                metalView.isPaused = false
-                                self.handleFirstFrame()
-                            }
-                        }
-                        manager.setFrameRate(fps: captureFPS)
+                        connect(manager, to: metalView, captureFPS: captureFPS)
                         do {
                             if self.isDesktopScope {
                                 try await manager.startDisplayIncludingOnly(fallbackID, windowIDs: self.desktopScopeWindowIDs, content: content)
@@ -435,22 +420,7 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
                 let manager = ScreenCaptureManager(device: device)
                 captureManagers.append(manager)
 
-                let viewID = ObjectIdentifier(metalView)
-                manager.onNewFrame = { [weak self] texture in
-                    self?.textureLock.withLock {
-                        guard let self, CACurrentMediaTime() >= self.holdFramesUntil else { return }
-                        self.viewTextures[viewID] = texture
-                        self.viewDirtyFlags[viewID] = true
-                    }
-                }
-                manager.onFirstFrame = { [weak self] in
-                    DispatchQueue.main.async {
-                        guard let self = self else { return }
-                        metalView.isPaused = false
-                        self.handleFirstFrame()
-                    }
-                }
-                manager.setFrameRate(fps: captureFPS)
+                connect(manager, to: metalView, captureFPS: captureFPS)
                 do {
                     if isDesktopScope {
                         // The set is re-read on every refresh, so a start menu that opens later
@@ -505,7 +475,7 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
             let manager = ScreenCaptureManager(device: device)
             captureManagers.append(manager)
             let captureFPS = await MainActor.run { self.effectiveFPS(for: resolvedScreen) }
-            setupSingleStreamCallbacks(manager: manager, metalView: metalViews[0], captureFPS: captureFPS)
+            connect(manager, to: metalViews[0], captureFPS: captureFPS)
             do {
                 try await manager.startDisplay(effectiveID, excludingWindowIDs: windowIDs, content: content)
                 liveStreams.insert(ObjectIdentifier(manager))
@@ -523,7 +493,7 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
             let captureFPS = await MainActor.run {
                 self.effectiveFPS(for: self.windows.first?.screen ?? NSScreen.main)
             }
-            setupSingleStreamCallbacks(manager: manager, metalView: metalViews[0], captureFPS: captureFPS, hideSystemUI: false)
+            connect(manager, to: metalViews[0], captureFPS: captureFPS, hideSystemUI: false)
             try await manager.startWindow(scWindow, excludingWindowIDs: windowIDs)
             liveStreams.insert(ObjectIdentifier(manager))
             self.trackedWindowID = scWindow.windowID
@@ -531,17 +501,6 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
 
         }
 
-        for manager in captureManagers where liveStreams.contains(ObjectIdentifier(manager)) {
-            manager.onStopped = { [weak self, weak manager] in
-                guard let self, let manager, self.liveStreams.remove(ObjectIdentifier(manager)) != nil,
-                      self.liveStreams.isEmpty else { return }
-                // The last stream ended: the overlay would freeze on its last picture over a
-                // screen whose menu bar and Dock may still be hidden. Take it all down.
-                print("[Overlay] Every capture stream stopped — shutting down.")
-                self.stop()
-                self.onStreamsLost?()
-            }
-        }
         started = true
         print("[Overlay] Active.")
     }
@@ -560,13 +519,18 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
         }
     }
 
-    private func setupSingleStreamCallbacks(manager: ScreenCaptureManager, metalView: MTKView, captureFPS: Int, hideSystemUI: Bool = true) {
+    private func connect(_ manager: ScreenCaptureManager, to metalView: MTKView, captureFPS: Int, hideSystemUI: Bool = true) {
         let viewID = ObjectIdentifier(metalView)
-        manager.onNewFrame = { [weak self] texture in
+        manager.onNewFrame = { [weak self] texture, changed in
             self?.textureLock.withLock {
-                guard let self, CACurrentMediaTime() >= self.holdFramesUntil else { return }
+                guard let self else { return }
+                let now = CACurrentMediaTime()
+                guard now >= self.holdFramesUntil else {
+                    self.gates[viewID, default: DrawGate()].skippedPicture()
+                    return
+                }
                 self.viewTextures[viewID] = texture
-                self.viewDirtyFlags[viewID] = true
+                self.gates[viewID, default: DrawGate()].received(changed: changed, at: now)
             }
         }
         manager.onFirstFrame = { [weak self] in
@@ -574,7 +538,8 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
             // thread — this callback fires on the capture queue.
             DispatchQueue.main.async {
                 guard let self = self else { return }
-                for view in self.metalViews { view.isPaused = false }
+                metalView.isHidden = false
+                metalView.isPaused = false
                 if hideSystemUI {
                     self.handleFirstFrame()
                 } else {
@@ -583,7 +548,54 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
                 }
             }
         }
+        manager.onStopped = { [weak self, weak manager, weak metalView] error in
+            guard let self, let manager, let metalView else { return }
+            self.streamStopped(manager, view: metalView, error: error)
+        }
         manager.setFrameRate(fps: captureFPS)
+    }
+
+    /// Seconds before each try to start a stopped stream again.
+    static let retryDelays: [Double] = [0.5, 1, 2, 4]
+    private var retries: [ObjectIdentifier: (count: Int, last: CFTimeInterval)] = [:]
+
+    /// The system ended a stream (displays rearranged, the capture service restarted). Its screen
+    /// shows the plain desktop meanwhile, never the last picture; after the last try it stays so.
+    private func streamStopped(_ manager: ScreenCaptureManager, view: MTKView, error: Error) {
+        let id = ObjectIdentifier(manager)
+        guard liveStreams.contains(id) else { return }
+        view.isPaused = true
+        view.isHidden = true
+        textureLock.withLock { viewTextures[ObjectIdentifier(view)] = nil }
+
+        let now = CACurrentMediaTime()
+        var retry = retries[id] ?? (0, now)
+        if now - retry.last > 30 { retry.count = 0 }   // it ran again for a while
+        let windowGone = trackedWindowID != 0
+            && (CGWindowListCopyWindowInfo(.optionIncludingWindow, trackedWindowID) as? [Any])?.isEmpty != false
+        guard ScreenCaptureManager.mayRestart(after: error), !windowGone, retry.count < Self.retryDelays.count else {
+            liveStreams.remove(id)
+            guard liveStreams.isEmpty else { return }
+            // The last stream ended: the menu bar and Dock may still be hidden. Take it all down.
+            print("[Overlay] Every capture stream stopped — shutting down.")
+            stop()
+            onStreamsLost?()
+            return
+        }
+        let delay = Self.retryDelays[retry.count]
+        retries[id] = (retry.count + 1, now + delay)
+        print("[Overlay] Capture stopped, try \(retry.count + 1) of \(Self.retryDelays.count) in \(delay) s")
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self, weak manager, weak view] in
+            guard let self, let manager, self.liveStreams.contains(id) else { return }   // turned off meanwhile
+            Task { @MainActor in
+                do {
+                    try await manager.restart()
+                    if !self.liveStreams.contains(id) { manager.stop() }   // turned off while it started
+                } catch {
+                    if let view { self.streamStopped(manager, view: view, error: error) }
+                }
+            }
+        }
     }
 
     func stop() {
@@ -604,11 +616,12 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
             for manager in self.captureManagers { manager.onStopped = nil; manager.stop() }
             self.captureManagers.removeAll()
             self.liveStreams.removeAll()
+            self.retries.removeAll()
             for view in self.metalViews { view.isPaused = true }
             for window in self.windows { window.orderOut(nil) }
             self.textureLock.withLock {
                 self.viewTextures.removeAll()
-                self.viewDirtyFlags.removeAll()
+                self.gates.removeAll()
             }
             self.didReceiveFirstFrame = false
 
@@ -646,17 +659,21 @@ final class OverlayWindowController: NSObject, MTKViewDelegate {
         }
     }
 
-    func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
+    func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {
+        textureLock.withLock { gates[ObjectIdentifier(view), default: DrawGate()].received(changed: true, at: CACurrentMediaTime()) }
+    }
 
     func draw(in view: MTKView) {
         let viewID = ObjectIdentifier(view)
-        // Render the last captured texture EVERY tick, not only on a fresh frame. ScreenCaptureKit
-        // stops delivering frames once a display is static (it sends status-only frames with no
-        // buffer), so a "dirty"-gated draw left such a display (e.g. the built-in) permanently
-        // blank after its single frame. The ScreenCaptureManager now retains that frame's buffer,
-        // so its texture stays valid and re-presenting it is safe.
-        let texture = textureLock.withLock { viewTextures[viewID] }
-        guard let texture = texture, let drawable = view.currentDrawable else { return }
+        let now = CACurrentMediaTime()
+        // Only when there is something new to show (DrawGate). A static display sends one picture
+        // and goes quiet; its texture stays valid because ScreenCaptureManager holds the buffer.
+        let (texture, due) = textureLock.withLock {
+            (viewTextures[viewID], gates[viewID, default: DrawGate()].isDue(
+                at: now, revision: renderer.revision, continuous: renderer.isAnimated, settle: renderer.afterglowTime))
+        }
+        guard due, let texture, let drawable = view.currentDrawable else { return }
+        textureLock.withLock { gates[viewID]?.drew(at: now) }
         // The desktop scope covers the wallpaper, so it draws opaque: anything left transparent
         // would show the untouched wallpaper straight through the shaded copy of it.
         renderer.render(sourceTexture: texture, to: drawable, viewportSize: view.drawableSize,

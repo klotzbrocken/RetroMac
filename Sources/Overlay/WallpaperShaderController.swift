@@ -22,6 +22,7 @@ final class WallpaperShaderController: NSObject, MTKViewDelegate {
     /// One wallpaper texture per MTKView (keyed by the view's identity), so multi-monitor
     /// setups can each carry their own wallpaper.
     private var wallpaperTextures: [ObjectIdentifier: MTLTexture] = [:]
+    private var gates: [ObjectIdentifier: DrawGate] = [:]
     private var screenParamsObserver: NSObjectProtocol?
     private(set) var isActive = false
 
@@ -122,7 +123,7 @@ final class WallpaperShaderController: NSObject, MTKViewDelegate {
         let frame = screen.frame
         let metalView = MTKView(frame: NSRect(origin: .zero, size: frame.size), device: device)
         metalView.enableSetNeedsDisplay = false
-        metalView.isPaused = false                      // free-run so the shader keeps animating
+        metalView.isPaused = false                      // ticks on; DrawGate skips what stands still
         metalView.preferredFramesPerSecond = fps
         metalView.colorPixelFormat = .bgra8Unorm
         metalView.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
@@ -171,6 +172,7 @@ final class WallpaperShaderController: NSObject, MTKViewDelegate {
             guard index < metalViews.count else { break }
             if let texture = loadWallpaperTexture(for: screen) {
                 wallpaperTextures[ObjectIdentifier(metalViews[index])] = texture
+                gates[ObjectIdentifier(metalViews[index])] = nil
             }
         }
     }
@@ -202,11 +204,15 @@ final class WallpaperShaderController: NSObject, MTKViewDelegate {
 
     // MARK: - MTKViewDelegate
 
-    func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
+    func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) { gates[ObjectIdentifier(view)] = nil }
 
     func draw(in view: MTKView) {
-        guard let texture = wallpaperTextures[ObjectIdentifier(view)],
+        let viewID = ObjectIdentifier(view), now = CACurrentMediaTime()
+        guard gates[viewID, default: DrawGate()].isDue(at: now, revision: renderer.revision, continuous: renderer.isAnimated,
+                                                       settle: renderer.afterglowTime),
+              let texture = wallpaperTextures[viewID],
               let drawable = view.currentDrawable else { return }
+        gates[viewID]?.drew(at: now)
         // The wallpaper is a picture, not a low-resolution signal being upscaled, so its raster
         // belongs to the screen. Without this the scanlines of a 3840-wide wallpaper on a
         // 1920-wide display fall below the pixel grid and vanish into a flat dimming.

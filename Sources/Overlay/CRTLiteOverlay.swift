@@ -35,10 +35,9 @@ final class CRTLiteOverlay: NSObject, MTKViewDelegate {
         set { renderer?.intensity = newValue; redrawIfStill() }
     }
 
-    /// Damage that never moves (Water Damage) is drawn once, and again only when the size, the
-    /// scale or the strength changes, instead of 30 times a second.
-    static let stillPresets: Set<String> = ["water-damage"]
-    private var isStill: Bool { Self.stillPresets.contains(shaderName) }
+    /// A grid, scanlines or damage that never moves is drawn once, and again only when the size,
+    /// the scale or a setting changes, instead of 30 times a second.
+    private var isStill: Bool { renderer?.isAnimated == false }
     private func redrawIfStill() { if isStill { metalViews.forEach { $0.needsDisplay = true } } }
     /// Runs the views: continuously, or on demand for a still preset.
     private func run(_ view: MTKView) {
@@ -50,25 +49,25 @@ final class CRTLiteOverlay: NSObject, MTKViewDelegate {
     /// Forwarded vignette intensity (0…1)
     var vignetteIntensity: Float {
         get { renderer?.vignetteIntensity ?? 0 }
-        set { renderer?.vignetteIntensity = newValue }
+        set { renderer?.vignetteIntensity = newValue; redrawIfStill() }
     }
 
     /// Forwarded bloom enabled state
     var bloomEnabled: Bool {
         get { renderer?.bloomEnabled ?? false }
-        set { renderer?.bloomEnabled = newValue }
+        set { renderer?.bloomEnabled = newValue; redrawIfStill() }
     }
 
     /// Forwarded bloom intensity (0…1)
     var bloomIntensity: Float {
         get { renderer?.bloomIntensity ?? 0.3 }
-        set { renderer?.bloomIntensity = newValue }
+        set { renderer?.bloomIntensity = newValue; redrawIfStill() }
     }
 
     /// Forwarded bloom radius
     var bloomRadius: Float {
         get { renderer?.bloomRadius ?? 5 }
-        set { renderer?.bloomRadius = newValue }
+        set { renderer?.bloomRadius = newValue; redrawIfStill() }
     }
 
     /// Tracking for single-window mode. We lock onto a concrete CGWindowID once found —

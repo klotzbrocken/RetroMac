@@ -82,7 +82,7 @@ final class BeamSimTests: XCTestCase {
     func testOffscreenSequenceAtTwoFramesPerHz() throws {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue() else { throw XCTSkip("no Metal device") }
         let size = 64
-        let library = try PresetRegistry.loadShader(named: BeamSim.presetID, device: device)
+        let library = try device.makeLibrary(source: PresetRegistry.source(named: BeamSim.presetID), options: nil)
         let desc = MTLRenderPipelineDescriptor()
         desc.vertexFunction = library.makeFunction(name: "vertex_main")
         desc.fragmentFunction = library.makeFunction(name: "fragment_main")

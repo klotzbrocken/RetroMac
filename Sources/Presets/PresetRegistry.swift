@@ -142,16 +142,19 @@ enum PresetRegistry {
             .sorted { $0.displayName < $1.displayName }
     }
 
-    static func loadShader(named name: String, device: MTLDevice) throws -> MTLLibrary {
+    static func source(named name: String) throws -> String {
         if name.hasPrefix("custom:") {
             let fileName = String(name.dropFirst("custom:".count))
             let url = AppSettings.shared.customPresetsDirectory.appendingPathComponent("\(fileName).metal")
-            let source = try String(contentsOf: url, encoding: .utf8)
-            return try device.makeLibrary(source: source, options: nil)
-        } else {
-            let source = try BuiltinShaders.source(for: name)
-            return try device.makeLibrary(source: source, options: nil)
+            return try String(contentsOf: url, encoding: .utf8)
         }
+        return try BuiltinShaders.source(for: name)
+    }
+
+    /// Whether a shader changes its picture over time: it reads `frameCount` beyond declaring it.
+    /// One that does not name the field at all (a custom shader may rename it) counts as moving.
+    static func moves(_ source: String) -> Bool {
+        source.components(separatedBy: "frameCount").count != 2
     }
 }
 

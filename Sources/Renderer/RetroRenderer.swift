@@ -19,41 +19,45 @@ struct ShaderUniforms {
 final class RetroRenderer {
     let device: MTLDevice
     let commandQueue: MTLCommandQueue
-    private var currentPipeline: MTLRenderPipelineState?
+    private var currentPipeline: MTLRenderPipelineState? { didSet { revision &+= 1 } }
+    /// Counts every change to what the shader would draw from the same picture.
+    private(set) var revision = 0
+    /// The preset moves by itself (flicker, grain, tape noise, the beam), so every tick is a new picture.
+    private(set) var isAnimated = true
     /// The preset `currentPipeline` was built from.
     private(set) var presetName: String?
     private var isBeamSim: Bool { presetName == BeamSim.presetID }
-    private var pipelineCache: [String: MTLRenderPipelineState] = [:]
+    private var pipelineCache: [String: (pipeline: MTLRenderPipelineState, isAnimated: Bool)] = [:]
     private var sampler: MTLSamplerState?
     private var tilingSampler: MTLSamplerState?
     private var vertexBuffer: MTLBuffer?
     private var frameCount: UInt32 = 0
-    var intensity: Float = 1.0
-    var vignetteIntensity: Float = 0
+    var intensity: Float = 1.0 { didSet { revision &+= 1 } }
+    var vignetteIntensity: Float = 0 { didSet { revision &+= 1 } }
 
     // Overlay pipelines
     private var scanlinePipeline: MTLRenderPipelineState?
     private var reflectionPipeline: MTLRenderPipelineState?
 
     // Overlay textures (set externally by OverlayWindowController)
-    var scanlineTexture: MTLTexture?
-    var reflectionTexture: MTLTexture?
-    var scanlineIntensity: Float = 1.0
-    var reflectionIntensity: Float = 1.0
+    var scanlineTexture: MTLTexture? { didSet { revision &+= 1 } }
+    var reflectionTexture: MTLTexture? { didSet { revision &+= 1 } }
+    var scanlineIntensity: Float = 1.0 { didSet { revision &+= 1 } }
+    var reflectionIntensity: Float = 1.0 { didSet { revision &+= 1 } }
 
     // Bloom (MPS-based post-process)
     private(set) var bloomFilter: BloomFilter?
     var bloomEnabled: Bool = false {
-        didSet { ensureBloomFilter() }
+        didSet { ensureBloomFilter(); revision &+= 1 }
     }
     var bloomIntensity: Float = 0.3 {
-        didSet { bloomFilter?.intensity = bloomIntensity }
+        didSet { bloomFilter?.intensity = bloomIntensity; revision &+= 1 }
     }
     var bloomRadius: Float = 8.0 {
-        didSet { bloomFilter?.radius = bloomRadius }
+        didSet { bloomFilter?.radius = bloomRadius; revision &+= 1 }
     }
     var bloomThreshold: Float = 0.4 {
-        didSet { bloomFilter?.threshold = bloomThreshold }
+        didSet { bloomFilter?.threshold = bloomThreshold; revision &+= 1 }
     }
 
     /// The mutable state that belongs to ONE output surface, kept apart from the pipelines, which
@@ -94,6 +98,7 @@ final class RetroRenderer {
     var phosphorPersistence: Float = 0 {
         didSet {
             guard phosphorPersistence != oldValue else { return }
+            revision &+= 1
             for out in outputs.values {
                 if phosphorPersistence > 0.001, out.phosphor == nil {
                     out.phosphor = try? PhosphorPersistence(device: device)
@@ -102,6 +107,12 @@ final class RetroRenderer {
                 out.phosphor?.persistence = phosphorPersistence
             }
         }
+    }
+
+    /// How long a picture keeps fading after it changed. P39's 1/t tail has no end.
+    var afterglowTime: Double {
+        guard phosphorPersistence > 0.001 else { return 0 }
+        return phosphorKind?.law == .hyperbolic ? .infinity : 1.5   // 13 of the longest half-lives
     }
 
     /// The loaded preset's phosphor, so its afterglow fades like that tube's.
@@ -131,12 +142,14 @@ final class RetroRenderer {
         phosphorKind = PhosphorPersistence.phosphor(forPreset: name)
 
         if let cached = pipelineCache[name] {
-            currentPipeline = cached
+            isAnimated = cached.isAnimated
+            currentPipeline = cached.pipeline
             presetName = name
             return
         }
 
-        let library = try PresetRegistry.loadShader(named: name, device: device)
+        let source = try PresetRegistry.source(named: name)
+        let library = try device.makeLibrary(source: source, options: nil)
 
         guard let vertexFn = library.makeFunction(name: "vertex_main"),
               let fragmentFn = library.makeFunction(name: "fragment_main") else {
@@ -154,7 +167,8 @@ final class RetroRenderer {
         desc.colorAttachments[0].destinationAlphaBlendFactor = .oneMinusSourceAlpha
 
         let pipeline = try device.makeRenderPipelineState(descriptor: desc)
-        pipelineCache[name] = pipeline
+        isAnimated = name == BeamSim.presetID || PresetRegistry.moves(source)
+        pipelineCache[name] = (pipeline, isAnimated)
         currentPipeline = pipeline
         presetName = name
     }

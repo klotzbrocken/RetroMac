@@ -6,11 +6,11 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 ## Unreleased
 
 ### New
-- **New theme: Gaming-PC 1999.** A German Windows 98 SE as it stood under many desks in December 1999, next to the Windows 98 theme and with settings of its own.
-  - **Desktop:** the system's icons, nine games and eight tools in columns on the left, over the Quake II wallpaper. They can be reached with the arrow keys. All but Sandra are there to look at: a double-click does nothing.
+- **New theme: Gaming PC 1999.** A Windows 98 SE as it stood under many desks in December 1999, next to the Windows 98 theme and with settings of its own.
+  - **Desktop:** the system's icons, nine games and eight tools in columns on the left, over the Quake II wallpaper. They can be reached with the arrow keys. My Computer, My Documents and Network Neighborhood open your Mac's. The games, the tools and the Recycle Bin are there to look at: a double-click does nothing.
   - **SiSoft Sandra** opens from the desktop and the Start menu with its 46 modules and reports that PC: an Athlon at 750 MHz, 256 MB, a Matrox Millennium II and two Voodoo2 cards in SLI. The values are fixed, and nothing is read from your Mac.
   - **Wallpapers:** eight, marked as from the period or modern. "Position" in Settings, Desktop fills, fits, centers or stretches them.
-  - **Your Mac's programs** are in Start, Programme, "Programme dieses Macs" and in Quick Launch.
+  - **Your Mac's programs** are in Start, Programs, "Programs on This Mac" and in Quick Launch.
 - **Windows XP, Vista and 7 come in their own colours.** "Customize Appearance…" under the theme's picture in Settings, and in the desktop's right-click menu, opens a preview with two windows, the Start menu and the taskbar. Nothing changes until Apply, which dresses open windows, taskbar and Start menu together, without setting the wallpaper or playing the boot again. Each system remembers its own choice.
   - **Windows XP:** Luna in Default (blue), Olive Green or Silver, from title bars, taskbar, tray and Start menu to Explorer's task pane. The Start button stays green.
   - **Windows Vista:** Windows Vista Basic, or Windows Aero in its eight glass colours. The taskbar stays black, and a maximized window's title bar darkens.
@@ -31,7 +31,11 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 - **The Mac OS X docks' menus follow their generation.** A tile's menu lists the app's windows first, the front one ticked and a minimized one marked with a diamond, each brought back on its own. Below them Cheetah and Tiger have Keep in Dock or Remove from Dock, Show in Finder, Hide and Quit; Snow Leopard, Mountain Lion and Mavericks gather the dock settings under Options and add Show All Windows. Holding the Option key turns Quit into Force Quit, and Change Icon and the dock position sit in a RetroMac submenu. Holding a tile opens this menu, except in Snow Leopard, where it shows the app's windows in Exposé as 10.6 did.
 - **DOpusMac is in RetroHub's Apps tab.** Michael Braun's rebuild of the Amiga's Directory Opus 4 for the Mac, for Apple silicon. It is not signed with a Developer ID, so RetroMac asks before installing it.
 
+### Changed
+- **The shader rests while the picture stands still.** It was drawn 30 to 120 times a second even with nothing moving on screen. Now a still picture is drawn once a second, and a change still shows at once. This helps the full-screen effects that do not move by themselves, zfast CRT, CRT Era and TFT Era among them, the same effects on the Live Wallpaper, and the LCD and Scanlines Lite overlays. Effects with flicker, grain or tape noise, the beam simulator and a fading afterglow run on as before.
+
 ### Fixed
+- **The shader comes back when macOS interrupts the screen recording.** Where it used to freeze on one display or switch off, RetroMac now tries up to four times within eight seconds and shows the plain desktop meanwhile. Stopping the recording from macOS's own menu still turns the effect off.
 - **No white shimmer around the menu bar in the Apple themes.** They turn on macOS's "Show menu bar background" and put it back as it was when you leave them or quit.
 - **The NeXTSTEP TV player miniaturizes.** Its miniaturize box started a window drag; it now puts the player away as a miniwindow tile, the stream playing on, and a double-click on the tile brings the same player back.
 - **"Show theme now" in Settings turns the theme on from the plain Mac desktop.** With no theme running, the button stored the pick and did nothing else; it now switches to the theme exactly as picking it from the menu does, dock, wallpaper, shader and widgets included.

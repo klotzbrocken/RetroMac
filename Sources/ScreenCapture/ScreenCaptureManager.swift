@@ -9,11 +9,17 @@ final class ScreenCaptureManager: NSObject, SCStreamOutput, SCStreamDelegate {
     private var textureCache: CVMetalTextureCache?
     private var retainedTexture: CVMetalTexture?   // keeps the latest frame's IOSurface alive
     private let device: MTLDevice
-    var onNewFrame: ((MTLTexture) -> Void)?
+    /// The second value is false for a repeat of the picture before.
+    var onNewFrame: ((MTLTexture, Bool) -> Void)?
+    private var comparer = FrameComparer()
+    /// One frame after the other: the comparison needs them in order.
+    private let frameQueue = DispatchQueue(label: "com.retromac.capture", qos: .userInteractive)
     private var hasReceivedFirstFrame = false
     var onFirstFrame: (() -> Void)?
     /// The system ended the stream (display gone, permission withdrawn, …); on the main thread.
-    var onStopped: (() -> Void)?
+    var onStopped: ((Error) -> Void)?
+    /// Starts what ran last again, with the windows and displays there are by then.
+    private var startAgain: (() async throws -> Void)?
     private var targetFPS: Int = 30
     /// Pixel scale used for this capture (backingScaleFactor of the window's display, or 1 in
     /// halfResolution). Persisted so a later window resize reuses the SAME scale instead of
@@ -79,6 +85,7 @@ final class ScreenCaptureManager: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 
     func startDisplay(_ displayID: CGDirectDisplayID, excludingWindowIDs: [CGWindowID], content: SCShareableContent? = nil) async throws {
+        startAgain = { [weak self] in try await self?.startDisplay(displayID, excludingWindowIDs: excludingWindowIDs) }
         let resolvedContent: SCShareableContent
         if let content = content {
             resolvedContent = content
@@ -154,6 +161,10 @@ final class ScreenCaptureManager: NSObject, SCStreamOutput, SCStreamDelegate {
         // too and the capture comes back black. Asking for the list without desktop windows means
         // they are never candidates for exclusion, so the wallpaper always survives.
         _ = content
+        startAgain = { [weak self] in
+            let now = await MainActor.run { self?.scopeKeepProvider?() }
+            try await self?.startDisplayIncludingOnly(displayID, windowIDs: now ?? windowIDs)
+        }
         let scope = try await Self.resolveScope(displayID: displayID)
         let resolved = scope.content
         let display = scope.display
@@ -293,6 +304,7 @@ final class ScreenCaptureManager: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 
     func startWindow(_ scWindow: SCWindow, excludingWindowIDs: [CGWindowID]) async throws {
+        startAgain = { [weak self] in try await self?.startWindow(scWindow, excludingWindowIDs: excludingWindowIDs) }
         let appName = scWindow.owningApplication?.applicationName ?? "?"
         let title = scWindow.title ?? "?"
         print("[Capture] Window mode: \(appName) — \(title) (id=\(scWindow.windowID), \(Int(scWindow.frame.width))x\(Int(scWindow.frame.height)))")
@@ -406,7 +418,17 @@ final class ScreenCaptureManager: NSObject, SCStreamOutput, SCStreamDelegate {
         }
     }
 
+    func restart() async throws { try await startAgain?() }
+
+    /// Not when the user ended it from macOS's recording menu or withdrew the permission.
+    static func mayRestart(after error: Error) -> Bool {
+        let e = error as NSError
+        return !(e.domain == SCStreamErrorDomain
+                 && [SCStreamError.Code.userDeclined.rawValue, SCStreamError.Code.userStopped.rawValue].contains(e.code))
+    }
+
     func stop() {
+        startAgain = nil
         scopeRefreshTimer?.cancel()
         scopeRefreshTimer = nil
         scopeDisplayID = nil
@@ -461,7 +483,7 @@ final class ScreenCaptureManager: NSObject, SCStreamOutput, SCStreamDelegate {
 
     private func startStream(filter: SCContentFilter, config: SCStreamConfiguration) async throws {
         let stream = SCStream(filter: filter, configuration: config, delegate: self)
-        try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: .global(qos: .userInteractive))
+        try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: frameQueue)
         try await stream.startCapture()
         self.stream = stream
         activeConfig = config
@@ -514,12 +536,16 @@ final class ScreenCaptureManager: NSObject, SCStreamOutput, SCStreamDelegate {
             DispatchQueue.main.async { self.onFirstFrame?() }
         }
 
-        onNewFrame?(texture)
+        onNewFrame?(texture, comparer.isNew(pixelBuffer))
     }
 
     func stream(_ stream: SCStream, didStopWithError error: Error) {
         print("[Capture] Error: \(error.localizedDescription)")
-        DispatchQueue.main.async { self.onStopped?() }
+        DispatchQueue.main.async {
+            self.stream = nil
+            self.hasReceivedFirstFrame = false   // the next start reports its first picture again
+            self.onStopped?(error)
+        }
     }
 
     enum CaptureError: Error, LocalizedError {
