@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 struct GamePort {
     let id: String
     let name: String
+    let year: String
     let app: AppCatalog.App
     /// What the port checks for before it starts, below the game folder; any one of a group will do.
     let needs: [[String]]
@@ -85,14 +86,14 @@ enum GamePorts {
 
     /// The ports, and what each of them asks for, as their projects document it (December 2026).
     static let all: [GamePort] = [
-        GamePort(id: "halflife", name: "Half-Life",
+        GamePort(id: "halflife", name: "Half-Life", year: "1998",
                  app: app("xash3d", "Xash3D FWGS", "com.macsourceports.Xash3D-FWGS", "Xash3D-FWGS",
                           .direct(URL(string: "https://github.com/MacSourcePorts/MSPBuildSystem/releases/download/xash3d-fwgs_0.20-20261209/Xash3D-FWGS-0.20-20261209.dmg")!),
                           "https://www.macsourceports.com/game/halflife/"),
                  needs: [["valve/liblist.gam"], ["valve/pak0.pak", "valve/maps/c0a0.bsp"]],
                  ask: "Choose the folder of your own copy of Half-Life, the one with \u{201C}valve\u{201D} in it.",
                  home: "Xash3D FWGS", item: "valve"),
-        GamePort(id: "diablo", name: "Diablo",
+        GamePort(id: "diablo", name: "Diablo", year: "1997",
                  app: app("devilutionx", "DevilutionX", "com.diasurgical.devilutionx", "devilutionx",
                           .github(repo: "diasurgical/DevilutionX", asset: { $0 == "devilutionx-macos-universal.dmg" }),
                           "https://github.com/diasurgical/DevilutionX", unsigned: true),
@@ -101,7 +102,7 @@ enum GamePorts {
                  home: "diasurgical/devilution", item: "DIABDAT.MPQ",
                  shareware: .init(file: "spawn.mpq", url: URL(string: "https://github.com/diasurgical/devilutionx-assets/releases/download/v5/spawn.mpq")!,
                                   bytes: 25_448_219, sha256: "64427cd7c1ba904eaa2e0031c16a6b136d0ecef9abc888c5ff8344b459356e38")),
-        GamePort(id: "comi", name: "The Curse of Monkey Island",
+        GamePort(id: "comi", name: "The Curse of Monkey Island", year: "1997",
                  app: app("scummvm", "ScummVM", "org.scummvm.app", "ScummVM",
                           .direct(URL(string: "https://downloads.scummvm.org/frs/scummvm/2026.4.0/scummvm-2026.4.0-macosx.dmg")!),
                           "https://www.scummvm.org/", unsigned: true, otherBundleID: "org.scummvm.scummvm"),
@@ -109,7 +110,7 @@ enum GamePorts {
                     + ["MUSDISK1.BUN", "MUSDISK2.BUN", "VOXDISK1.BUN", "VOXDISK2.BUN"].map { ["RESOURCE/\($0)", $0] },
                  ask: "Choose the folder of your own copy of The Curse of Monkey Island, with COMI.LA0, COMI.LA1, COMI.LA2 and the RESOURCE files of both CDs.",
                  args: { ["--path=\($0)", "scumm:comi"] }),
-        GamePort(id: "xwa", name: "X-Wing Alliance",
+        GamePort(id: "xwa", name: "X-Wing Alliance", year: "1999",
                  app: app("openxwa", "OpenXWA", "org.openxwa.openxwa", "OpenXWA",
                           .github(repo: "elyosh/OpenXWA", asset: { $0.hasSuffix("macos-arm64-release.dmg") }),
                           "https://github.com/elyosh/OpenXWA", unsigned: true, onlyArch: "arm64"),
@@ -117,7 +118,7 @@ enum GamePorts {
                          "MOVIES/BATTLE1.SNM", "WAVE/FRONTEND/B1M1/N010101.WAV"].map { [$0] },
                  ask: "Choose the folder X-Wing Alliance is installed in, from GOG, Steam or a copy of both CDs.",
                  args: { ["--game-data", $0] }),
-        GamePort(id: "tiberiansun", name: "Command & Conquer: Tiberian Sun",
+        GamePort(id: "tiberiansun", name: "Command & Conquer: Tiberian Sun", year: "1999",
                  app: app("opents", "OpenTS", "com.macsourceports.OpenTS", "OpenTS",
                           .direct(URL(string: "https://github.com/MacSourcePorts/MSPBuildSystem/releases/download/OpenTS_0.2.0_20261202/OpenTS-0.2.0-20261202.dmg")!),
                           "https://www.macsourceports.com/game/cncts/"),
@@ -126,6 +127,25 @@ enum GamePorts {
                  home: "TiberianSun"),
     ]
     private static var busy = false
+
+    /// A game's card in RetroHub, beside the ones of `InternetArchive.catalogue`.
+    struct Card: Identifiable { let id, name, year, icon: String; let text: [String] }
+    static var cards: [Card] {
+        let icons = ["halflife": "half-life.png", "comi": "monkey-island.png", "xwa": "x-wing-alliance.png", "tiberiansun": "tiberian-sun.png"]
+        return all.map { p in
+            Card(id: p.id, name: p.name, year: p.year, icon: icons[p.id] ?? "\(p.id).png",
+                 text: [String(format: L("%@ plays it, with the files of your own copy."), p.app.name), sharewareNote(p), AppCatalog.archNote(p.app).map { L($0) }].compactMap { $0 })
+        } + [Card(id: "starcraft", name: "StarCraft", year: "1998", icon: "starcraft.png", text: [starCraftNote])]
+    }
+    static func isReady(_ id: String) -> Bool { id == "starcraft" ? starCraft != nil : all.first { $0.id == id }?.isReady == true }
+    /// The desktop icons of the Gaming PC 1999, also when another theme is on.
+    static func icon(_ c: Card) -> NSImage? {
+        ThemeManager.shared.theme(for: "com.retromac.microsoft.gaming-pc-1999")?.iconResource(c.icon).flatMap { NSImage(contentsOf: $0) }
+    }
+    private static func sharewareNote(_ p: GamePort) -> String? {
+        p.shareware.map { String(format: L("Without one, the shareware is free: %@."), ByteCountFormatter.string(fromByteCount: Int64($0.bytes), countStyle: .file)) }
+    }
+    private static var starCraftNote: String { L("Blizzard's own Mac version plays it. It installs through Battle.net; the classic game is free there, and Battle.net manages it.") }
 
     /// The desktop link: the game, or its setup.
     static func open(_ id: String) {
@@ -184,7 +204,7 @@ enum GamePorts {
     }
 
     private static func setUpStarCraft() {
-        switch choose("StarCraft", [L("Blizzard's own Mac version plays it. It installs through Battle.net; the classic game is free there, and Battle.net manages it.")],
+        switch choose("StarCraft", [starCraftNote],
                       [L("Set Up in Battle.net"), L("Choose StarCraft…")]) {
         case 0:
             // The Battle.net app takes its own links once it is installed; "S1" is StarCraft there.
@@ -203,6 +223,7 @@ enum GamePorts {
                 return
             }
             UserDefaults.standard.set(url.path, forKey: starCraftKey)
+            GameLibraryModel.shared.refresh()
             NSWorkspace.shared.open(url)
         default: break
         }
@@ -229,9 +250,7 @@ enum GamePorts {
             return
         }
         var text = [String(format: L("%@ plays it, with the files of your own copy."), p.app.name) + " " + L(p.ask)]
-        if let s = p.shareware {
-            text.append(String(format: L("Without one, the shareware is free: %@."), ByteCountFormatter.string(fromByteCount: Int64(s.bytes), countStyle: .file)))
-        }
+        if let note = sharewareNote(p) { text.append(note) }
         if !installed {
             text.append(String(format: L("RetroMac then also installs %@, from %@."), p.app.name, p.app.page.host ?? "")
                         + (p.app.unsigned ? " " + L("If it is not signed with a Developer ID, RetroMac asks first.") : ""))
@@ -275,6 +294,7 @@ enum GamePorts {
                 do { try files() } catch { why = error.localizedDescription }
                 DispatchQueue.main.async {
                     win.close(); busy = false
+                    GameLibraryModel.shared.refresh()
                     if let why { fail(p, why) } else { start(p) }
                 }
             }

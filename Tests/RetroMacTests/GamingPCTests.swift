@@ -146,6 +146,19 @@ final class GamingPCTests: XCTestCase {
         XCTAssertEqual(diablo.folder(in: cd.appendingPathComponent("DIABDAT.MPQ"))?.path, cd.path, "the file will do")
     }
 
+    /// RetroHub shows a card for every game the desktop links to and its own catalogue lacks.
+    func testEveryGameOfTheDesktopIsInRetroHub() throws {
+        let linked = Set((try theme().config.desktopIcons ?? []).filter { $0.type == "game" }.compactMap { $0.args?.first })
+        let cards = GamePorts.cards.map(\.id), own = InternetArchive.catalogue.map(\.id)
+        XCTAssertEqual(cards.count, 6)
+        XCTAssertTrue(Set(cards).isDisjoint(with: own), "a card's id is its state's key")
+        XCTAssertEqual(linked.subtracting(cards).subtracting(own), [])
+        for c in GamePorts.cards {
+            XCTAssertNotNil(try theme().iconResource(c.icon), c.id)
+            XCTAssertFalse(c.text.isEmpty, c.id)
+        }
+    }
+
     func testCopyingKeepsWhatIsThere() throws {
         let from = try folder(["valve/pak0.pak": "game", "valve/config.cfg": "new", "valve/maps/a.bsp": "map"])
         let to = try folder(["valve/config.cfg": "mine", "valve/SAVE/one.sav": "save"])

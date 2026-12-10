@@ -31,7 +31,9 @@ struct GameLibraryView: View {
             ScrollView {
                 LazyVGrid(columns: columns, spacing: 16) {
                     switch tab {
-                    case .games:  ForEach(InternetArchive.catalogue) { card($0) }
+                    case .games:
+                        ForEach(InternetArchive.catalogue) { card($0) }
+                        ForEach(GamePorts.cards) { portCard($0) }
                     case .apps:   ForEach(AppCatalog.catalogue) { appCard($0) }
                     case .themes: ForEach(themes.entries) { themeCard($0) }
                     }
@@ -179,6 +181,49 @@ struct GameLibraryView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 8).fill(Color(nsColor: .controlBackgroundColor)))
         .clipShape(RoundedRectangle(cornerRadius: 8))
+    }
+
+    /// A game with a Mac port of its own. The setup, its questions and its progress are the ones
+    /// behind the Gaming PC 1999's desktop links.
+    private func portCard(_ c: GamePorts.Card) -> some View {
+        let ready = model.installed.contains(c.id)
+        return VStack(alignment: .leading, spacing: 6) {
+            ZStack(alignment: .topTrailing) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 5).fill(Color.black.opacity(0.15))
+                    if let img = GamePorts.icon(c) {
+                        Image(nsImage: img).resizable().interpolation(.none).frame(width: 64, height: 64)
+                    } else {
+                        Image(systemName: "gamecontroller").font(.system(size: 26)).foregroundStyle(.secondary)
+                    }
+                }
+                .frame(height: 110)
+                if ready {
+                    Image(systemName: "checkmark.circle.fill").font(.system(size: 20))
+                        .symbolRenderingMode(.palette).foregroundStyle(.white, .green).padding(6)
+                }
+            }
+            .accessibilityHidden(true)
+            Text(c.name).font(.headline).lineLimit(2)
+            Text(c.year).font(.caption).foregroundStyle(.secondary)
+            if !ready {
+                ForEach(c.text, id: \.self) {
+                    Text($0).font(.caption2).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            HStack(spacing: 6) {
+                if ready { Button("Play") { GamePorts.open(c.id) } }
+                Button("Set Up\u{2026}") { GamePorts.setUp(c.id) }
+                Spacer(minLength: 0)
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color(nsColor: .controlBackgroundColor)))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(ready ? String(format: L("%@, installed"), c.name) : c.name)
     }
 
     /// The card's "more" menu, built as an NSMenu so the button that opens it can be any size.
@@ -394,7 +439,7 @@ struct GameLibraryView: View {
 
     private var footer: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("RetroMac downloads what its publisher released to be copied: Freedoom, which is free software, and the shareware and demo episodes of Doom, Heretic, Duke Nukem 3D, Quake, Quake II and Shadow Warrior. It does not download the full commercial games. For those, the copy you play has to be your own — bought, on a disc, or already in your Steam library, where RetroMac will look for it.")
+            Text("RetroMac downloads what its publisher released to be copied: Freedoom, which is free software, and the shareware and demo episodes of Doom, Heretic, Duke Nukem 3D, Quake, Quake II, Shadow Warrior and Diablo. It does not download the full commercial games. For those, the copy you play has to be your own — bought, on a disc, or already in your Steam library, where RetroMac will look for it.")
                 .font(.caption2).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             // No link here on purpose: every card already carries its own source in the "more"
@@ -428,7 +473,8 @@ final class GameLibraryModel: ObservableObject {
     @Published var indeterminate = false
 
     func refresh() {
-        installed = Set(InternetArchive.catalogue.filter { InternetArchive.isInstalled($0) }.map(\.id))
+        installed = Set(InternetArchive.catalogue.filter { InternetArchive.isInstalled($0) }.map(\.id)
+                        + GamePorts.cards.map(\.id).filter(GamePorts.isReady))
         scanForLocalCopies()
     }
 
