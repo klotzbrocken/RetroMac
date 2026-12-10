@@ -258,6 +258,7 @@ final class DesktopIconView: NSView {
     var onMoved: ((DesktopIconView) -> Void)?
     var onContextMenu: ((DesktopIconView, NSEvent) -> Void)?
     private var dragOffset: NSPoint?
+    private var dragHome = NSPoint.zero
     private var didDrag = false
 
     // MARK: - Mouse Handling
@@ -312,6 +313,7 @@ final class DesktopIconView: NSView {
         RhapsodyMenuBarController.shared.desktopClicked(in: window)   // a click on the desktop gives the Workspace its menus and the keyboard
         needsDisplay = true
         didDrag = false
+        dragHome = frame.origin
         if let parent = superview {
             let m = parent.convert(event.locationInWindow, from: nil)
             dragOffset = NSPoint(x: m.x - frame.minX, y: m.y - frame.minY)
@@ -332,10 +334,19 @@ final class DesktopIconView: NSView {
         o.x = max(0, min(o.x, parent.bounds.width - frame.width))
         o.y = max(0, min(o.y, parent.bounds.height - frame.height))
         setFrameOrigin(o)
+        if let program, let window { _ = DockController.shared.offerProgram(program, at: window.convertPoint(toScreen: event.locationInWindow)) }
     }
 
+    /// The program this shortcut stands for, which Quick Launch takes as well.
+    private var program: String? { entry.type == "app" ? entry.bundleID : nil }
+
     override func mouseUp(with event: NSEvent) {
-        if didDrag { onMoved?(self) }
+        if didDrag {
+            // Onto the taskbar: the program may be pinned there, the shortcut stays where it was.
+            if let program, let window, DockController.shared.dropProgram(program, at: window.convertPoint(toScreen: event.locationInWindow)) {
+                setFrameOrigin(dragHome)
+            } else { onMoved?(self) }
+        }
         dragOffset = nil; didDrag = false
     }
 

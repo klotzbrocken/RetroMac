@@ -24,6 +24,8 @@ final class DockController {
     func taskButtonScreenRect(for window: AXUIElement) -> NSRect? { dockView?.taskButtonScreenRect(for: window) }
     /// QA (RETROMAC_OPEN_TASK_OVERFLOW): the taskbar's » list, as its button opens it.
     func openTaskOverflow() { dockView?.openTaskOverflow() }
+    func offerProgram(_ id: String, at screen: NSPoint) -> Bool { window?.isVisible == true && dockView?.offerProgram(id, at: screen) == true }
+    func dropProgram(_ id: String, at screen: NSPoint) -> Bool { window?.isVisible == true && dockView?.dropProgram(id, at: screen) == true }
     func itemScreenRect(bundleID: String) -> NSRect? { dockView?.itemScreenRect(bundleID: bundleID) }
 
     /// The launcher shortcut on a Windows theme: the Start menu, as the button opens it.

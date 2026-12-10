@@ -41,10 +41,10 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
 
     /// The open Explorer windows (not the Open/Save dialogs) for the taskbar: title, in front, and
     /// what a click on its button does (minimise the one in front, bring back any other).
-    static var tasks: [(title: String, active: Bool, toggle: () -> Void, window: NSWindow?, close: () -> Void)] {
+    static var tasks: [(title: String, active: Bool, toggle: () -> Void, window: NSWindow?, close: () -> Void, minimize: () -> Void, maximize: () -> Void)] {
         windows.filter { $0.dialog == nil && $0.panel != nil }.map { w in
             let active = !w.minimized && w.panel?.isKeyWindow == true
-            return (w.title, active, { active ? w.minimize() : w.restore() }, w.panel, { w.finish(nil) })
+            return (w.title, active, { active ? w.minimize() : w.restore() }, w.panel, { w.finish(nil) }, { w.minimize() }, { w.restore(); w.toggleMaximize() })
         }
     }
     /// QA (RETROMAC_EXPLORER_MAX): the newest window maximised.
@@ -106,6 +106,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     private var fileObserver: NSObjectProtocol?
     private var cut: [URL] = []
     private var restoreFrame: NSRect?
+    private var strip: CGFloat = 0   // of the maximised window, beside the camera housing
     private var pendingSelect: [String] = []
     private var title = "Explorer"
     private var minimized = false
@@ -215,13 +216,16 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     private func toggleMaximize() {
         guard let p = panel, let screen = p.screen ?? NSScreen.main else { return }
         // Up to the taskbar, as Windows maximised (the Superbar is RetroMac's window, not the Dock).
-        var vf = screen.visibleFrame
+        var vf = WorkArea.visible(of: screen)
+        let strip = WorkArea.notchStrip(above: vf, on: screen)
+        vf.size.height += strip
         if let bar = DockController.shared.currentDockFrame(), screen.frame.intersects(bar), bar.width >= bar.height, bar.midY < vf.midY {
             let top = max(vf.minY, bar.maxY); vf.size.height -= top - vf.minY; vf.origin.y = top
         }
         if let r = restoreFrame { p.setFrame(r, display: true, animate: true); restoreFrame = nil }
         else { restoreFrame = p.frame; p.setFrame(vf, display: true, animate: true) }
-        webView?.evaluateJavaScript("window.setMax && window.setMax(\(restoreFrame != nil))")   // 7 drops the frame's edges
+        self.strip = restoreFrame == nil ? 0 : strip
+        webView?.evaluateJavaScript("window.setMax && window.setMax(\(restoreFrame != nil),\(self.strip))")   // 7 drops the frame's edges
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.layoutOverlay() }
     }
 
@@ -232,7 +236,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         webView.evaluateJavaScript(Win98Scheme.widgetOverrideJS())   // the theme's title colours, as on its other windows
         webView.evaluateJavaScript("window.setEra95(\(Self.is95 && !fileManager), \(dialog == nil))")   // 95: every window explores (Maik)
         webView.evaluateJavaScript("window.setSeven(\(Self.isAero && !fileManager && dialog == nil), \(Self.isVista))")
-        webView.evaluateJavaScript("window.setMax(\(restoreFrame != nil))")
+        webView.evaluateJavaScript("window.setMax(\(restoreFrame != nil),\(strip))")
         if let d = dialog { send("window.setDialog", ["save": d.save, "name": d.name, "types": d.extensions]) }
         let mode = UserDefaults.standard.string(forKey: "explorerView") ?? "icons"
         webView.evaluateJavaScript("window.setView('\(mode)')")

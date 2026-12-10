@@ -1901,8 +1901,15 @@ private final class ClassicStartMenuContentView: NSView, StartMenuPanel.SubmenuH
         if item.submenuItems != nil && !(item.submenuItems?.isEmpty ?? true) {
             return
         }
+        if programDrag.press(item, at: event) { return }
         item.action?()
         onDismiss?()
+    }
+    private let programDrag = ProgramDrag()
+    override func mouseDragged(with event: NSEvent) { programDrag.dragged(event, from: self) { [weak self] in self?.onDismiss?() } }
+    override func mouseUp(with event: NSEvent) {
+        let on = itemIndex(at: convert(event.locationInWindow, from: nil)).map { items[$0].bundleID }
+        if let item = programDrag.release(over: on ?? nil) { item.action?(); onDismiss?() }
     }
 
     /// VoiceOver gets each row as a menu item. Pressing one with a submenu opens it, as
@@ -2222,6 +2229,45 @@ private final class ClassicStartMenuContentView: NSView, StartMenuPanel.SubmenuH
     }
 }
 
+/// A Start menu row that stands for a program runs when the button comes up over it, not when it
+/// goes down, so that the row can be dragged to Quick Launch instead.
+private final class ProgramDrag: NSObject, NSDraggingSource {
+    private var pressed: (item: StartMenuPanel.MenuItem, at: NSPoint)?
+    private var onEnd: (() -> Void)?
+
+    /// False for a row that is no program: it runs at once, as before.
+    func press(_ item: StartMenuPanel.MenuItem, at event: NSEvent) -> Bool {
+        pressed = item.bundleID == nil ? nil : (item, event.locationInWindow)
+        return pressed != nil
+    }
+
+    func release(over bundleID: String?) -> StartMenuPanel.MenuItem? {
+        defer { pressed = nil }
+        return pressed?.item.bundleID == bundleID ? pressed?.item : nil
+    }
+
+    /// `onEnd` closes the menu once the drag is over: while it runs, the row is its source.
+    func dragged(_ event: NSEvent, from view: NSView, onEnd: @escaping () -> Void) {
+        guard let p = pressed, let id = p.item.bundleID,
+              hypot(event.locationInWindow.x - p.at.x, event.locationInWindow.y - p.at.y) > 5 else { return }
+        pressed = nil
+        self.onEnd = onEnd
+        let data = NSPasteboardItem()
+        data.setString(id, forType: .retromacProgram)
+        let drag = NSDraggingItem(pasteboardWriter: data)
+        let at = view.convert(event.locationInWindow, from: nil)
+        drag.setDraggingFrame(NSRect(x: at.x - 16, y: at.y - 16, width: 32, height: 32), contents: p.item.icon)
+        view.beginDraggingSession(with: [drag], event: event, source: self)
+    }
+
+    func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
+        context == .withinApplication ? .copy : []
+    }
+    func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
+        onEnd?(); onEnd = nil
+    }
+}
+
 // MARK: - Submenu Content View (no blue banner)
 
 private final class SubmenuContentView: NSView {
@@ -2369,8 +2415,15 @@ private final class SubmenuContentView: NSView {
         let local = convert(event.locationInWindow, from: nil)
         guard let idx = itemIndex(at: local), !items[idx].isSeparator, items[idx].isEnabled else { return }
         if items[idx].submenuItems?.isEmpty == false { openSubmenu(idx); return }   // a folder opens, it does not close the menu
+        if programDrag.press(items[idx], at: event) { return }
         items[idx].action?()
         onDismiss?()
+    }
+    private let programDrag = ProgramDrag()
+    override func mouseDragged(with event: NSEvent) { programDrag.dragged(event, from: self) { [weak self] in self?.onDismiss?() } }
+    override func mouseUp(with event: NSEvent) {
+        let on = itemIndex(at: convert(event.locationInWindow, from: nil)).map { items[$0].bundleID }
+        if let item = programDrag.release(over: on ?? nil) { item.action?(); onDismiss?() }
     }
 
     /// VoiceOver gets each row as a menu item; pressing it runs it like a click.

@@ -303,6 +303,7 @@
   body.w7.max #win{border:0;border-radius:0;box-shadow:none;}
   body.w7.max .frame{margin:0;border-left:0;border-right:0;}
   body.w7.max .xp-title{padding-right:2px;}
+  body.max #w98title,body.max #xptitle{box-sizing:content-box;padding-top:var(--strip,0);}
   body.w7 .menu,body.w7 #ctx{background:#f0f0f0;border:1px solid #979797;box-shadow:2px 2px 3px rgba(0,0,0,.25);padding:2px;}
   body.w7 .mi{border:1px solid transparent;border-radius:3px;}
   body.w7 .mi:hover:not(.dis){background:linear-gradient(#f1f6fc,#dde9f7);border-color:#aeccf1;color:#000;}
@@ -545,7 +546,8 @@ window.setTheme=function(k){ theme=(k==='winxp'||k==='win7')?'winxp':'win98'; do
 let w7=false, isMax=false, place='', viewOverride=null, links=false, crumbs=[], detIcon='folder', preview=false;
 window.setSeven=function(on,vista){ w7=on; document.body.classList.toggle('w7',on); document.body.classList.toggle('vista',!!(on&&vista));
   $('nvfav').lastChild.nodeValue=on&&vista?'Favorite Links':'Favorites'; paintChrome(); };
-window.setMax=function(on){ isMax=on; document.body.classList.toggle('max',on); };
+/* strip: how much of the maximised window lies beside the camera housing; the title's colour fills it, its buttons stay below. */
+window.setMax=function(on,strip){ isMax=on; document.body.classList.toggle('max',on); document.body.style.setProperty('--strip',(strip||0)+'px'); };
 let era95=false, exploring=false;
 window.setEra95=function(on,ex){ era95=on; exploring=on&&ex; document.body.classList.toggle('w95',era95); document.body.classList.toggle('exploring',exploring); };
 /* 95's tree: dotted lines from each folder down to its children, a + or - box where a folder has any. */

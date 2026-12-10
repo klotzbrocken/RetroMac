@@ -49,13 +49,15 @@ enum GamingTool: String, CaseIterable {
                               messageHandler: ("tool", keys), taskbar: taskbar, ownFrame: ownFrame)
     }
 
+    func close() { if let page { WebAppController.close(url: page) } }
+
     /// The keys that close or minimise the window, and one tool opening another.
     private final class Keys: NSObject, WKScriptMessageHandler {
         let tool: GamingTool
         init(tool: GamingTool) { self.tool = tool }
         func userContentController(_ uc: WKUserContentController, didReceive message: WKScriptMessage) {
             switch message.body as? String {
-            case "close": if let page = tool.page { WebAppController.close(url: page) }
+            case "close": tool.close()
             case "minimize": tool.taskbar.minimize()
             case let other?: GamingTool(rawValue: other)?.show()
             default: break

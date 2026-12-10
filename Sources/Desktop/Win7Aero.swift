@@ -100,7 +100,7 @@ final class AeroSnap {
 
     /// The screen's work area in Accessibility coordinates: its visible frame less the taskbar.
     private static func workArea(of screen: NSScreen) -> CGRect {
-        let visible = ax(screen.visibleFrame)
+        let visible = ax(WorkArea.visible(of: screen))
         guard let bar = DockController.shared.currentDockFrame(), screen.frame.intersects(bar) else { return visible }
         return WorkArea.usable(visible: visible, bar: ax(bar))
     }

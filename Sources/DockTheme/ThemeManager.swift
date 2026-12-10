@@ -8,6 +8,10 @@ final class ThemeManager {
 
     private(set) var availableThemes: [ThemeBundle] = []
     private(set) var activeTheme: ThemeBundle?
+#if DEBUG
+    /// The theme's data alone, for a test that draws one of its views: nothing on the Mac changes.
+    func useForTesting(_ theme: ThemeBundle?) { activeTheme = theme }
+#endif
     private let iconCache = NSCache<NSString, NSImage>()
     private var iconOverrides: [String: [String: String]] = [:]
 

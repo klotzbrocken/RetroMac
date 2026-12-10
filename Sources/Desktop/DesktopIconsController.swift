@@ -37,7 +37,7 @@ final class DesktopIconsController {
             if let s = cfg?.desktopIconSize, s > 8 { iconSize = s * scale }
             else if let dockSize = cfg?.dock.iconSize, dockSize > 8 { iconSize = dockSize * scale }
             else { iconSize = ((NSScreen.main?.backingScaleFactor ?? 2) >= 2 ? 64 : 48) * scale }
-            let steps = cfg?.dock.taskbarProfile == "classic" ? scale : 1   // 95, 98, Me, NT 4.0: the whole cell grows
+            let steps = cfg?.dock.taskbarProfile == "classic" ? scale : 1   // 95 to 2000: the whole cell grows
             // Breathing room between columns (fits longer labels like "My Computer")
             cellWidth = (cfg?.desktopCellWidth.map { $0 - (cfg?.desktopIconSize ?? 32) } ?? 46) * steps + iconSize
             cellHeight = cfg?.desktopCellHeight.map { $0 * steps } ?? (iconSize + 66)   // … and between rows (2-line labels + a comfortable gap)
@@ -302,7 +302,7 @@ final class DesktopIconsController {
     /// ponytail: a bar along the bottom only; side docks still overlap the outer column.
     static func iconArea(of screen: NSScreen, bar: NSRect?) -> NSRect {
         let bar = bar ?? WarpCenterController.shared.frame
-        var area = screen.visibleFrame
+        var area = WorkArea.visible(of: screen)
         if let top = AmigaScreenBarController.reservedFrame(on: screen) { area.size.height = top.minY - area.minY }
         if let bar, bar.width > bar.height, bar.minY <= area.minY + 1, bar.maxY > area.minY, bar.maxY < area.maxY {
             area.size.height = area.maxY - bar.maxY

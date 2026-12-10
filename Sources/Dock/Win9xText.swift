@@ -17,8 +17,8 @@ enum Win9xText {
         ThemeManager.shared.activeTheme?.config.id?.contains("windows2000") ?? false
     }
 
-    /// Whether the theme has the taskbar sizes (Original, Standard, Large): 95, 98, Me and NT 4.0.
-    /// Only these grow their Start menu and desktop with the bar; 2000 keeps them at 1× (Audit 30, E-01).
+    /// Whether the theme has the taskbar sizes (Original, Standard, Large): 95, 98, Me,
+    /// NT 4.0 and, since Audit 52, 2000. Their Start menu and desktop grow with the bar.
     static var hasSizeSteps: Bool {
         ThemeManager.shared.activeTheme?.config.dock.taskbarProfile == "classic"
     }

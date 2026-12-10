@@ -171,7 +171,7 @@ final class WorkAreaKeeper {
         let screen = NSScreen.screens.first { $0.frame.intersects(barAppKit) } ?? primary
         let h = primary.frame.height
         func ax(_ r: NSRect) -> CGRect { CGRect(x: r.minX, y: h - r.maxY, width: r.width, height: r.height) }
-        var visible = screen.visibleFrame
+        var visible = WorkArea.visible(of: screen)
         // The Amiga screen bar holds the top edge as a second bar.
         if let top = AmigaScreenBarController.reservedFrame(on: screen) { visible.size.height = top.minY - visible.minY }
         return (ax(visible), ax(barAppKit))
@@ -212,6 +212,34 @@ final class WorkAreaKeeper {
 
 /// The geometry, in Accessibility coordinates (y down).
 enum WorkArea {
+    /// The screen's visible frame (AppKit coordinates), up to the usable top edge while RetroMac
+    /// hides the Mac menu bar: a running app's `visibleFrame` can go on leaving the bar's strip out
+    /// after it went, and a maximised window then ended below an empty one (Audit 52).
+    static func visible(of screen: NSScreen) -> NSRect {
+        let v = screen.visibleFrame
+        guard AppSettings.shared.hideMenuBar else { return v }
+        let full = upToTop(visible: v, screen: screen.frame, notch: screen.safeAreaInsets.top)
+        // macOS did not hide it after all, or the user shows it: windows stay below it.
+        return full == v || ThemeManager.menuBarWindowHeight(on: screen) == nil ? full : v
+    }
+
+    /// The camera housing stays out: what could be clicked there would lie under it or the menu
+    /// bar that slides in.
+    static func upToTop(visible: NSRect, screen: NSRect, notch: CGFloat) -> NSRect {
+        var r = visible
+        r.size.height = max(visible.maxY, screen.maxY - notch) - visible.minY
+        return r
+    }
+
+    /// The strip beside the camera housing over `visible`, which RetroMac's own window can fill
+    /// with its title's colour; 0 without a housing or with the Mac menu bar there.
+    static func notchStrip(above visible: NSRect, on screen: NSScreen) -> CGFloat {
+        let notch = screen.safeAreaInsets.top
+        guard AppSettings.shared.hideMenuBar, notch > 0, visible.maxY >= screen.frame.maxY - notch - 0.5,
+              ThemeManager.menuBarWindowHeight(on: screen) == nil else { return 0 }
+        return screen.frame.maxY - visible.maxY
+    }
+
     /// The visible frame minus the band of the bar, on the side the bar sits on.
     static func usable(visible: CGRect, bar: CGRect) -> CGRect {
         var r = visible

@@ -279,6 +279,15 @@ final class TitleBarOverlayController {
         return true
     }
 
+    /// The same for Maximize: the bar's own, which fills the work area; the real green button
+    /// would put the window into native full screen.
+    func zoomThroughBar(_ window: AXUIElement) -> Bool {
+        var wid: CGWindowID = 0
+        guard axUIElementGetWindow?(window, &wid) == .success, let o = overlays[wid] else { return false }
+        perform(.zoom, on: wid, pid: o.pid)
+        return true
+    }
+
     func minimizeFront() {
         if let o = overlays[frontWindowID] { perform(.minimize, on: frontWindowID, pid: o.pid); return }
         guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return }
@@ -613,7 +622,7 @@ final class TitleBarOverlayController {
         guard dragOrigin == nil, NSEvent.pressedMouseButtons == 0,
               let scr = Self.screen(for: info.bounds, screens: screens) else { return }
         let top = Self.primaryTop(screens)
-        let usableTop = top - scr.visibleFrame.maxY   // Quartz y of the first usable row (below the menu bar)
+        let usableTop = top - WorkArea.visible(of: scr).maxY   // Quartz y of the first usable row (below the menu bar)
         let need = usableTop + Self.stripHeight(style ?? .luna) - info.bounds.minY
         guard need > 0, !makingRoom.contains(info.id) else { return }
         if let next = axWindowRetry[info.id], Date() < next { return }
@@ -1877,7 +1886,7 @@ final class TitleBarOverlayController {
         // The screen minus the menu bar and the system Dock, and minus the retro taskbar too:
         // a maximised window stopped at the taskbar, and a window the size of the screen would
         // also lose its bar (screen-sized windows get none, so a native full-screen one is left alone).
-        var visible = screen.visibleFrame
+        var visible = WorkArea.visible(of: screen)
         if let bar = DockController.shared.barScreenFrame, bar.intersects(screen.frame) {
             if bar.midY < screen.frame.midY {
                 let top = bar.maxY

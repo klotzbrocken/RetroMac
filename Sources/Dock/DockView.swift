@@ -39,6 +39,12 @@ final class DockView: NSView {
     /// Where a drop would land, along the dock's axis (x across, y down a vertical dock):
     /// between the icons it would fall between, drawn as the insertion line.
     private var dropMarker: CGFloat?
+    /// Where a Windows taskbar keeps its pins, from the Start button to the divider; empty without
+    /// Quick Launch (95, NT 4.0, 7, and while Longhorn's Sidebar holds it).
+    private var quickLaunchFrame: NSRect = .zero
+    /// Something that could be pinned is over the taskbar: Quick Launch is lit and, for a new pin,
+    /// one place wider, so that there is a target even when it is empty (Audit 52).
+    private var quickLaunchLit = false, quickLaunchRoom = false
     private var separatorX: CGFloat?
     private var startSeparatorX: CGFloat?
     private var separatorY: CGFloat?
@@ -646,7 +652,7 @@ final class DockView: NSView {
         super.init(frame: frame)
         wantsLayer = true
         layer?.masksToBounds = false
-        registerForDraggedTypes([.fileURL, .retromacDockItem])
+        registerForDraggedTypes([.fileURL, .retromacDockItem, .retromacProgram])
         setupObservers()
         schedulePassThroughPoll(fast: false)
     }
@@ -926,6 +932,7 @@ final class DockView: NSView {
         startButtonIcon = nil
         startButtonImages = nil
         diskFreeFrame = .zero
+        quickLaunchFrame = .zero
 
         guard let theme = ThemeManager.shared.activeTheme?.config else { return }
         let scale = CGFloat(AppSettings.shared.dockIconScale) * dynamicScale
@@ -1267,6 +1274,7 @@ final class DockView: NSView {
                     }
                     if hasShowDesktop { addShowDesktopItem(frame: slot(), theme: theme, iconSize: 16 * u + 4) }
                     for app in apps { addItem(bundleID: app.bundleID, frame: slot(), theme: theme, iconSize: 16 * u + 4) }
+                    if quickLaunchRoom { x += 23 * u }
                 } else if theme.showQuickLaunch && !SidebarController.shared.holdsQuickLaunch {
                     if hasShowDesktop {
                         addShowDesktopItem(frame: NSRect(x: x, y: barRect.minY + (barRect.height - iconSize) / 2,
@@ -1281,6 +1289,10 @@ final class DockView: NSView {
                                 theme: theme, iconSize: iconSize)
                         x += iconSize + spacing
                     }
+                    if quickLaunchRoom { x += iconSize + spacing }
+                }
+                if x > quickLaunchStart {   // 4 to the left of the first icon still mean the first place
+                    quickLaunchFrame = NSRect(x: quickLaunchStart - 4, y: barRect.minY, width: x - quickLaunchStart + 4, height: barRect.height)
                 }
                 if let u = win9xUnit {
                     // 98: 4 face columns after the last button, the second line and grip, the tasks 11 after it.
@@ -1941,6 +1953,7 @@ final class DockView: NSView {
                                      enlargeIcon: m.system)
             btn.unit = u
             btn.axWindow = m.window
+            if let own = m.own { btn.own = .init(window: own, restore: m.action, minimize: m.minimize, maximize: m.maximize, close: m.close) }
             btn.bundleID = m.bundleID
             btn.badge = DockBadges.shared.badge(for: m.bundleID)
             if limited {
@@ -2153,7 +2166,7 @@ final class DockView: NSView {
     /// A pinned program without a window, as a row of the » list: choosing it starts the program.
     private func launchModel(_ bundleID: String) -> TaskModel {
         (appDisplayName(bundleID), ThemeManager.shared.icon(for: bundleID, size: 24), false, false, nil, bundleID,
-         { AppLauncher.launchOrActivate(bundleID: bundleID) }, nil, nil)
+         { AppLauncher.launchOrActivate(bundleID: bundleID) }, nil, nil, nil, nil)
     }
 
     /// How many window buttons fit in `available` points and how wide they are, Windows 95 to 2000
@@ -2245,38 +2258,39 @@ final class DockView: NSView {
         // RetroMac's own Explorer windows, which macOS does not list as another app's.
         let explorerIcon = ThemeManager.shared.icon(for: ExplorerController.finderBundleID, size: 24)
         for t in ExplorerController.tasks {
-            models.append((t.title, explorerIcon, t.active, false, nil, ExplorerController.finderBundleID, t.toggle, t.window, t.close))
+            models.append((t.title, explorerIcon, t.active, false, nil, ExplorerController.finderBundleID, t.toggle, t.window, t.close, t.minimize, t.maximize))
         }
         // The stream player, whichever window it is in, has its button like any program.
         if let tv = AppDelegate.shared?.tvBrowser, let t = tv.task.task(tv.taskTitle) {
             let name = ThemeManager.shared.activeTheme?.config.desktopIcons?.first(where: { $0.type == "tvfolder" })?.icon
-            models.append((t.title, name.flatMap(startMenuIcon) ?? explorerIcon, t.active, false, nil, "com.retromac.tvplayer", t.toggle, t.window, nil))
+            models.append((t.title, name.flatMap(startMenuIcon) ?? explorerIcon, t.active, false, nil, "com.retromac.tvplayer", t.toggle, t.window, { tv.closePlayer() }, tv.task.minimize, nil))
         }
         if let t = SandraController.taskbar.task(SandraController.title) {
-            models.append((t.title, startMenuIcon("sandra.png") ?? explorerIcon, t.active, false, nil, "com.retromac.sandra", t.toggle, t.window, nil))
+            models.append((t.title, startMenuIcon("sandra.png") ?? explorerIcon, t.active, false, nil, "com.retromac.sandra", t.toggle, t.window, SandraController.close, SandraController.taskbar.minimize, nil))
         }
         for tool in GamingTool.allCases {
             guard let t = tool.taskbar.task(tool.title) else { continue }
-            models.append((t.title, startMenuIcon(tool.icon) ?? explorerIcon, t.active, false, nil, "com.retromac.\(tool.rawValue)", t.toggle, t.window, nil))
+            models.append((t.title, startMenuIcon(tool.icon) ?? explorerIcon, t.active, false, nil, "com.retromac.\(tool.rawValue)", t.toggle, t.window, tool.close, tool.taskbar.minimize, nil))
         }
         // Notepad, Calculator and Task Manager, RetroMac windows too, sit there like the programs they were.
         if ExplorerController.isEnabled {
-            let widgets: [(PanelTask, String, String, String)] = [
-                (NotepadController.shared.taskbar, NotepadController.shared.taskTitle, "notepad", "notepadclassic.png"),
-                (CalculatorController.shared.taskbar, "Calculator", "calculator", "calculator.png"),
-                (TaskManagerController.shared.taskbar, "Windows Task Manager", "taskmgr", "xp_taskmgr.png")]
-            for (task, title, type, fallback) in widgets {
+            let widgets: [(PanelTask, String, String, String, () -> Void)] = [
+                (NotepadController.shared.taskbar, NotepadController.shared.taskTitle, "notepad", "notepadclassic.png", NotepadController.shared.close),
+                (CalculatorController.shared.taskbar, "Calculator", "calculator", "calculator.png", CalculatorController.shared.close),
+                (TaskManagerController.shared.taskbar, "Windows Task Manager", "taskmgr", "xp_taskmgr.png", TaskManagerController.shared.close)]
+            for (task, title, type, fallback, close) in widgets {
                 guard let t = task.task(title) else { continue }
                 let name = ThemeManager.shared.activeTheme?.config.desktopIcons?.first(where: { $0.type == type })?.icon ?? fallback
-                models.append((t.title, startMenuIcon(name) ?? explorerIcon, t.active, false, nil, "com.retromac.\(type)", t.toggle, t.window, nil))
+                models.append((t.title, startMenuIcon(name) ?? explorerIcon, t.active, false, nil, "com.retromac.\(type)", t.toggle, t.window, close, task.minimize, nil))
             }
         }
         return models
     }
 
-    /// `own`: a RetroMac window (Explorer, Notepad, ...); `close`: how a preview card closes the window.
+    /// `own`: a RetroMac window (Explorer, Notepad, ...); `close`: how a preview card closes the window;
+    /// `minimize` and `maximize`: an own window's, for the button's right-click menu.
     private typealias TaskModel = (label: String, icon: NSImage?, active: Bool, system: Bool, window: AXUIElement?, bundleID: String,
-                                   action: () -> Void, own: NSWindow?, close: (() -> Void)?)
+                                   action: () -> Void, own: NSWindow?, close: (() -> Void)?, minimize: (() -> Void)?, maximize: (() -> Void)?)
 
     /// Where an app's icon is on screen, for a window minimising into it (Halloween).
     func itemScreenRect(bundleID: String) -> NSRect? {
@@ -2310,7 +2324,7 @@ final class DockView: NSView {
                 }
             }
             else { MinimizedWindowTracker.shared.activate(w) }
-        }, nil, w.isAppLevel ? nil : { MinimizedWindowTracker.shared.close(w) })
+        }, nil, w.isAppLevel ? nil : { MinimizedWindowTracker.shared.close(w) }, nil, nil)
     }
 
     private func appDisplayName(_ bundleID: String) -> String {
@@ -3702,6 +3716,15 @@ final class DockView: NSView {
         }
         if let trashSepX = trashSeparatorX { drawTaskbarSeparator(atX: trashSepX) }
 
+        // Where a dragged program can be pinned
+        if quickLaunchLit, !quickLaunchFrame.isEmpty {
+            let zone = quickLaunchFrame.insetBy(dx: 0.5, dy: 2.5)
+            NSColor.controlAccentColor.withAlphaComponent(0.25).setFill()
+            zone.fill()
+            NSColor.controlAccentColor.setStroke()
+            NSBezierPath(rect: zone).stroke()
+        }
+
         // Drop insertion indicator
         if let m = dropMarker {
             NSColor.controlAccentColor.setFill()
@@ -4717,7 +4740,117 @@ final class DockView: NSView {
         draggingUpdated(sender)
     }
 
+    /// What a drag brings to the Windows taskbar.
+    private enum TaskbarDrag { case program(String), files([URL]) }
+    private enum TaskbarDrop { case pin(slot: Int), open(DockItemView), nothing }
+
+    /// Quick Launch is a place of its own on the bar; everything right of it is windows.
+    private var hasQuickLaunchZone: Bool {
+        isWindowsTaskbar && !isVertical && !isControlStrip && ThemeManager.shared.activeTheme?.config.isSuperbar != true
+    }
+
+    private func taskbarDrag(_ sender: NSDraggingInfo) -> TaskbarDrag? {
+        let board = sender.draggingPasteboard
+        if let id = draggedDockItem(sender) ?? board.string(forType: .retromacProgram) { return .program(id) }
+        guard let urls = board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
+              let first = urls.first else { return nil }
+        if first.pathExtension.lowercased() == "app" { return Bundle(url: first)?.bundleIdentifier.map { .program($0) } }
+        return .files(urls)
+    }
+
+    private func quickLaunchViews(without id: String?) -> [DockItemView] {
+        let pins = Set(AppManager.shared.apps.map(\.bundleID))
+        return itemViews.filter { pins.contains($0.bundleID) && $0.bundleID != id }
+    }
+
+    /// Where letting go at `p` leads. A program goes between the pins, nowhere else on the bar. A
+    /// file belongs to the program it is held over, and is kept itself only in the free place
+    /// behind them: the icons are 16 pixels wide here, and beside one is too easily hit.
+    private func taskbarDrop(_ drag: TaskbarDrag, at p: NSPoint) -> TaskbarDrop {
+        guard quickLaunchFrame.contains(p) else { return .nothing }
+        switch drag {
+        case .program(let id):
+            return .pin(slot: Self.slot(forDrop: p.x, centres: quickLaunchViews(without: id).map(\.frame.midX), descending: false))
+        case .files(let urls):
+            let half = win9xUnit.map { 23 * $0 / 2 } ?? (itemViews.first?.frame.width ?? 0) / 2 + 2
+            guard let view = itemViews.first(where: { abs($0.frame.midX - p.x) <= half }) else {
+                return .pin(slot: quickLaunchViews(without: nil).count)
+            }
+            guard !view.bundleID.hasPrefix("__"),
+                  let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: view.bundleID),
+                  urls.allSatisfy({ Self.app(app, opens: $0) }) else { return .nothing }
+            return .open(view)
+        }
+    }
+
+    private func showTaskbarDrag(_ drag: TaskbarDrag, at p: NSPoint) -> TaskbarDrop {
+        var pinned: String?
+        if case .program(let id) = drag, AppManager.shared.apps.contains(where: { $0.bundleID == id }) { pinned = id }
+        if ThemeManager.shared.activeTheme?.config.showQuickLaunch == true, !SidebarController.shared.holdsQuickLaunch {
+            quickLaunchLit = true
+            if pinned == nil, !quickLaunchRoom { quickLaunchRoom = true; rebuildItems() }
+        }
+        let drop = taskbarDrop(drag, at: p)
+        dropMarker = nil
+        showDropTarget(nil)
+        switch drop {
+        case .pin(let slot):
+            var moving: String?
+            if case .program(let id) = drag { moving = id }
+            dropMarker = marker(forSlot: slot, in: quickLaunchViews(without: moving)) ?? quickLaunchFrame.minX + 3
+        case .open(let view): showDropTarget(view)
+        case .nothing: break
+        }
+        needsDisplay = true
+        return drop
+    }
+
+    private func endTaskbarDrag() {
+        dropMarker = nil
+        showDropTarget(nil)
+        quickLaunchLit = false
+        if quickLaunchRoom { quickLaunchRoom = false; rebuildItems() }
+        needsDisplay = true
+    }
+
+    private func finishTaskbarDrag(_ drag: TaskbarDrag, at p: NSPoint) -> Bool {
+        let drop = taskbarDrop(drag, at: p)
+        endTaskbarDrag()
+        switch (drop, drag) {
+        case (.pin(let slot), .program(let id)):
+            AppManager.shared.addApp(bundleID: id, atSlot: slot) { _ in true }
+        case (.pin(let slot), .files(let urls)):
+            AppManager.shared.addFolder(path: urls[0].path, atSlot: slot) { _ in true }
+        case (.open(let view), .files(let urls)):
+            guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: view.bundleID) else { return false }
+            NSWorkspace.shared.open(urls, withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
+        default: return false
+        }
+        return true
+    }
+
+    /// A program's shortcut on RetroMac's desktop, which moves under the pointer without a drag
+    /// session of its own: over the taskbar it is offered to Quick Launch. True while it is there.
+    func offerProgram(_ id: String, at screen: NSPoint) -> Bool {
+        guard hasQuickLaunchZone, let window else { return false }
+        let p = convert(window.convertPoint(fromScreen: screen), from: nil)
+        guard dockBarRect.contains(p) else { if quickLaunchLit { endTaskbarDrag() }; return false }
+        _ = showTaskbarDrag(.program(id), at: p)
+        return true
+    }
+    /// It was let go there. True when it was over the taskbar, pinned or not: the icon goes back.
+    func dropProgram(_ id: String, at screen: NSPoint) -> Bool {
+        guard offerProgram(id, at: screen), let window else { return false }
+        _ = finishTaskbarDrag(.program(id), at: convert(window.convertPoint(fromScreen: screen), from: nil))
+        return true
+    }
+
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        if hasQuickLaunchZone {
+            guard let drag = taskbarDrag(sender) else { return [] }
+            if case .nothing = showTaskbarDrag(drag, at: convert(sender.draggingLocation, from: nil)) { return [] }
+            return draggedDockItem(sender) != nil ? .move : .copy
+        }
         let internalDrag = draggedDockItem(sender) != nil
         guard internalDrag || hasAppURL(sender) else { return [] }
         let loc = convert(sender.draggingLocation, from: nil)
@@ -4737,7 +4870,12 @@ final class DockView: NSView {
         return internalDrag ? .move : .copy
     }
 
+    override func draggingEnded(_ sender: NSDraggingInfo) {
+        if quickLaunchLit { endTaskbarDrag() }   // refused or broken off over the bar
+    }
+
     override func draggingExited(_ sender: NSDraggingInfo?) {
+        if quickLaunchLit { endTaskbarDrag(); return }
         dropMarker = nil
         showDropTarget(nil)
         springing = nil
@@ -4746,6 +4884,7 @@ final class DockView: NSView {
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         let loc = convert(sender.draggingLocation, from: nil)
+        if hasQuickLaunchZone { return taskbarDrag(sender).map { finishTaskbarDrag($0, at: loc) } ?? false }
         let target = dropTarget(sender, at: loc)
         dropMarker = nil
         showDropTarget(nil)
@@ -4800,7 +4939,7 @@ final class DockView: NSView {
     /// slot refers to is the one without the dragged item.
     private func dropTarget(_ sender: NSDraggingInfo, at loc: NSPoint)
         -> (slot: Int, views: [DockItemView], inRow: (DockApp) -> Bool) {
-        let dragged = draggedDockItem(sender)
+        var dragged = draggedDockItem(sender)
         let folder: Bool
         if let dragged {
             folder = AppManager.shared.apps.first { $0.bundleID == dragged }?.isFolder ?? false
@@ -4808,6 +4947,7 @@ final class DockView: NSView {
                                                                     options: [.urlReadingFileURLsOnly: true])?.first as? URL {
             // Folders and documents sit with the stacks, as Mac OS X kept them right of the line.
             folder = url.pathExtension.lowercased() != "app"
+            dragged = folder ? "__folder__\(url.path)" : Bundle(url: url)?.bundleIdentifier   // pinned already: it moves
         } else {
             folder = false
         }

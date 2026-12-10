@@ -69,6 +69,7 @@
     "startButtonLabel": "Start",
     "startButtonIcon": "start.png",
     "startMenuStyle": "classic",
+    "taskbarProfile": "classic",
     "showClock": true,
     "startMenuProfile": "win2000",
     "startMenuBanner": "Windows |2000| Professional"

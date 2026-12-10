@@ -284,7 +284,7 @@ struct DockThemeConfig: Codable {
         var showLabels: Bool?        // show the app name above the magnified icon (Aqua dock)
         var showGrip: Bool?      // show grip dots handle (BeOS deskbar style)
         var startMenuStyle: String?  // "classic" (Win98-style), "xp" (Luna Blue two-column)
-        /// "classic": Windows 95, 98, Me and NT 4.0. Their size is one of three steps (Original,
+        /// "classic": Windows 95, 98, Me, NT 4.0 and 2000. Their size is one of three steps (Original,
         /// Standard, Large) for taskbar, Start menu and desktop together instead of the icon slider.
         var taskbarProfile: String?
         var taskbarStyle: String?    // "superbar": Windows 7's one button per program, pins and windows together

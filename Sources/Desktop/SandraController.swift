@@ -14,10 +14,12 @@ final class SandraController: NSObject, WKScriptMessageHandler {
                               messageHandler: ("sandra", shared), taskbar: taskbar)
     }
 
+    static func close() { if let page { WebAppController.close(url: page) } }
+
     /// File > Exit, and the keys that close or minimise the window.
     func userContentController(_ uc: WKUserContentController, didReceive message: WKScriptMessage) {
         switch message.body as? String {
-        case "close": if let page = Self.page { WebAppController.close(url: page) }
+        case "close": Self.close()
         case "minimize": Self.taskbar.minimize()
         default: break
         }

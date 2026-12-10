@@ -781,7 +781,8 @@ final class AppSettings: ObservableObject {
 
     /// Load the icon scales saved for `name` (falling back to the legacy global value, then
     /// 1.0). Suppresses the per-theme save while loading so it doesn't echo back.
-    /// `sizeSteps` (95, 98, Me, NT 4.0): only a stored step counts, else Standard (Maik, 5 December 2026).
+    /// `sizeSteps` (95 to 2000): only a stored step counts, else Standard (Maik, 5 December 2026);
+    /// 2000 came later and keeps a size picked with its old slider (Audit 52).
     func loadIconScales(forTheme name: String, sizeSteps: Bool = false) {
         let s = iconScales(forTheme: name, sizeSteps: sizeSteps)
         iconScaleTheme = name
@@ -796,7 +797,7 @@ final class AppSettings: ObservableObject {
     /// What `loadIconScales` would load, for a theme that need not be on.
     func iconScales(forTheme name: String, sizeSteps: Bool) -> IconScales {
         let stored = defaults.object(forKey: iconScaleKey("dock", name)) as? Float
-        return IconScales(dock: sizeSteps ? TaskbarSize.initial(stored: stored) : stored ?? defaults.object(forKey: "dockIconScale") as? Float ?? 1,
+        return IconScales(dock: sizeSteps ? (name == "com.retromac.microsoft.windows2000" ? stored : nil) ?? TaskbarSize.initial(stored: stored) : stored ?? defaults.object(forKey: "dockIconScale") as? Float ?? 1,
                           desktop: defaults.object(forKey: iconScaleKey("desktop", name)) as? Float ?? defaults.object(forKey: "desktopIconScale") as? Float ?? 1,
                           linked: defaults.object(forKey: iconScaleKey("linked", name)) as? Bool ?? true)
     }

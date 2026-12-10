@@ -27,6 +27,9 @@ final class TaskButtonView: NSView {
     var badge: String? { didSet { if badge != oldValue { needsDisplay = true } } }
     /// The window this button stands for (nil for a program without Accessibility).
     var axWindow: AXUIElement?
+    /// One of RetroMac's own windows, which Accessibility does not reach: what its menu can do.
+    struct Own { let window: NSWindow, restore: () -> Void, minimize: (() -> Void)?, maximize: (() -> Void)?, close: (() -> Void)? }
+    var own: Own?
     /// Set, this is the » button for the windows that had no room (Audit 30): two chevrons instead
     /// of icon and title, which is read out as its name.
     var isOverflow = false
@@ -114,7 +117,7 @@ final class TaskButtonView: NSView {
     override func rightMouseDown(with event: NSEvent) {
         guard !isOverflow else { return }
         if let onJumpList { onJumpList(false); return }
-        TaskButtonMenu.make(style: style, window: axWindow, bundleID: bundleID, windows: axWindows).popUp(
+        TaskButtonMenu.make(style: style, window: axWindow, bundleID: bundleID, windows: axWindows, own: own).popUp(
             positioning: nil, at: convert(event.locationInWindow, from: nil), in: self)
     }
 
@@ -389,7 +392,7 @@ final class TaskButtonView: NSView {
 /// to open, pin or unpin and the window to close. Every window command goes through
 /// Accessibility, off the main thread.
 enum TaskButtonMenu {
-    static func make(style: TaskButtonView.Style, window: AXUIElement?, bundleID: String, windows: [AXUIElement] = []) -> NSMenu {
+    static func make(style: TaskButtonView.Style, window: AXUIElement?, bundleID: String, windows: [AXUIElement] = [], own: TaskButtonView.Own? = nil) -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
         let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first
@@ -423,12 +426,27 @@ enum TaskButtonMenu {
             }
             return menu
         }
+        if let own {
+            let away = !own.window.isVisible
+            item("Restore", enabled: away, own.restore)
+            item("Minimize", enabled: !away && own.minimize != nil) { own.minimize?() }
+            if let maximize = own.maximize { item("Maximize", maximize) }
+            menu.addItem(.separator())
+            item("Close", enabled: own.close != nil, bold: true) { own.close?() }
+            return menu
+        }
         guard let window else {
-            // A program without Accessibility: only what can be done to the program.
-            item("Quit \(name)") { app?.terminate() }
+            // A program without Accessibility: only what can be done to the program, which is
+            // hidden where its window would be minimised (as a click on the button does).
+            let hidden = app?.isHidden == true
+            item("Restore", enabled: hidden) { app?.unhide(); app?.activate() }
+            item("Minimize", enabled: app != nil && !hidden) { app?.hide() }
+            menu.addItem(.separator())
+            item("Quit \(name)", enabled: app != nil) { app?.terminate() }
             return menu
         }
         let minimized = bool(window, kAXMinimizedAttribute)
+        let buttons = available(window)
         switch style {
         case .win7: break
         case .win98, .winxp:
@@ -437,14 +455,16 @@ enum TaskButtonMenu {
                     AXUIElementSetAttributeValue(window, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
                 }
             }
-            item("Minimize", enabled: !minimized) {
+            item("Minimize", enabled: !minimized && buttons.minimize) {
                 TitleBarOverlayController.axQueue(for: window).async {
                     AXUIElementSetAttributeValue(window, kAXMinimizedAttribute as CFString, kCFBooleanTrue)
                 }
             }
-            item("Maximize") { press(window, kAXZoomButtonAttribute) }
+            item("Maximize", enabled: !minimized && buttons.zoom) {
+                if !TitleBarOverlayController.shared.zoomThroughBar(window) { press(window, kAXZoomButtonAttribute) }
+            }
             menu.addItem(.separator())
-            item("Close", bold: true) { press(window, kAXCloseButtonAttribute) }
+            item("Close", enabled: buttons.close, bold: true) { press(window, kAXCloseButtonAttribute) }
         }
         return menu
     }
@@ -455,6 +475,22 @@ enum TaskButtonMenu {
             guard AXUIElementCopyAttributeValue(window, button as CFString, &ref) == .success, let ref else { return }
             AXUIElementPerformAction(ref as! AXUIElement, kAXPressAction as CFString)
         }
+    }
+
+    /// Which of its three buttons the window has and lets be pressed: a dialog often has no
+    /// minimise or zoom. All of them where the program does not answer in time.
+    private static func available(_ window: AXUIElement) -> (minimize: Bool, zoom: Bool, close: Bool) {
+        AXUIElementSetMessagingTimeout(window, 0.3)
+        var hung = false
+        func has(_ button: String) -> Bool {
+            guard !hung else { return true }
+            var ref: CFTypeRef?
+            let result = AXUIElementCopyAttributeValue(window, button as CFString, &ref)
+            if result == .cannotComplete { hung = true; return true }
+            guard result == .success, let ref else { return false }
+            return bool(ref as! AXUIElement, kAXEnabledAttribute)
+        }
+        return (has(kAXMinimizeButtonAttribute), has(kAXZoomButtonAttribute), has(kAXCloseButtonAttribute))
     }
 
     /// Read on the click, so with a short timeout: a hung app must not hold the taskbar.

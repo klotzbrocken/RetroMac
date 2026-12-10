@@ -4,7 +4,7 @@ final class AppManager {
     static let shared = AppManager()
 
     private(set) var apps: [DockApp] = []
-    private let configURL: URL
+    private var configURL: URL
 
     private static let defaultBundleIDs: [(String, String)] = [
         ("com.apple.finder", "Finder"),
@@ -26,6 +26,14 @@ final class AppManager {
         configURL = dir.appendingPathComponent("dock-apps.json")
         load()
     }
+
+#if DEBUG
+    /// Tests pin and move in a file of their own, never in the user's.
+    func useForTesting(_ file: URL) -> URL {
+        defer { configURL = file; load() }
+        return configURL
+    }
+#endif
 
     func load() {
         if FileManager.default.fileExists(atPath: configURL.path) {
@@ -246,17 +254,14 @@ final class AppManager {
 
     /// Pin an app where it was dropped rather than at the end of the row.
     func addApp(bundleID: String, atSlot slot: Int, inRow: (DockApp) -> Bool) {
-        addApp(bundleID: bundleID)
-        guard apps.last?.bundleID == bundleID else { return }   // already there, or not an app
+        addApp(bundleID: bundleID)   // already there: it moves; not an app: there is nothing to move
         move(bundleID: bundleID, toSlot: slot, inRow: inRow)
     }
 
     /// Pin a folder where it was dropped among the folders.
     func addFolder(path: String, atSlot slot: Int, inRow: (DockApp) -> Bool) {
         addFolder(path: path)
-        let id = "__folder__\(path)"
-        guard apps.last?.bundleID == id else { return }
-        move(bundleID: id, toSlot: slot, inRow: inRow)
+        move(bundleID: "__folder__\(path)", toSlot: slot, inRow: inRow)
     }
 
     func setCustomIcon(for bundleID: String, path: String?) {
@@ -270,6 +275,9 @@ final class AppManager {
 extension NSPasteboard.PasteboardType {
     /// A pinned dock item being dragged along the dock (its bundle id, or `__folder__<path>`).
     static let retromacDockItem = NSPasteboard.PasteboardType("com.retromac.dock-item")
+    /// A program dragged out of a Windows Start menu (its bundle id). Not its file, which a folder
+    /// window would copy.
+    static let retromacProgram = NSPasteboard.PasteboardType("com.retromac.program")
 }
 
 extension Notification.Name {
