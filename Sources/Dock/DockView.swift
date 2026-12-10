@@ -5844,7 +5844,10 @@ final class DockView: NSView {
         } else {
             // Defer to the next runloop tick so the opening click fully completes before
             // the panel's dismiss monitors are installed (fixes OS/2 needing two clicks).
-            DispatchQueue.main.async { [weak self] in self?.showClassicStartMenu() }
+            DispatchQueue.main.async { [weak self] in
+                self?.showClassicStartMenu()
+                self?.needsDisplay = true   // only now is the menu up, and Start drawn pressed
+            }
         }
     }
 
