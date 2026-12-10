@@ -1,7 +1,7 @@
 import WebKit
 
-/// The Gaming PC 1999's four drawn tools: a Windows 98 window each, with one view of the simulated
-/// PC in it (Widgets/GamingTools). Only the window works; the page has nothing to press and reads nothing.
+/// The Gaming PC 1999's four tools for show: a Windows 98 window each, with one view of the simulated
+/// PC in it (Widgets/GamingTools), drawn, or for GameSpy cut from the picture in its own help file. Only the window works; the page has nothing to press and reads nothing.
 enum GamingTool: String, CaseIterable {
     case nortonUtilities = "norton-utilities", regedit, gamespy, nero
 
@@ -9,7 +9,7 @@ enum GamingTool: String, CaseIterable {
         switch self {
         case .nortonUtilities: return "Norton Utilities Integrator"
         case .regedit: return "Registry Editor"
-        case .gamespy: return "GameSpy 3D"
+        case .gamespy: return "GameSpy 3D - Zob The Slayer"
         case .nero: return "Nero - Burning Rom"
         }
     }
@@ -18,7 +18,7 @@ enum GamingTool: String, CaseIterable {
         switch self {
         case .nortonUtilities: return NSSize(width: 600, height: 400)
         case .regedit: return NSSize(width: 600, height: 400)
-        case .gamespy: return NSSize(width: 640, height: 440)
+        case .gamespy: return NSSize(width: 766, height: 479)   // the original's 758 × 447 inside the frame
         case .nero: return NSSize(width: 600, height: 420)
         }
     }
