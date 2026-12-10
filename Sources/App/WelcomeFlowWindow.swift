@@ -435,6 +435,7 @@ final class WelcomeFlowWindowController: NSObject, NSWindowDelegate {
         let newVersion = !s.lastSeenVersion.isEmpty && s.lastSeenVersion != currentVersion
         let firstRun = s.lastSeenVersion.isEmpty
         let needSetup = !s.onboardingComplete
+        if firstRun && needSetup { WindowsAppearance.seedNewInstall() }
 
         var pages: [WelcomePage] = []
         if newVersion || firstRun { pages.append(.whatsNew) }

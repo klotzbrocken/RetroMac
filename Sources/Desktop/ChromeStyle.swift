@@ -244,6 +244,7 @@ enum ChromeStyleFactory {
     // Values lifted verbatim from `WebAppChromeView.drawXP` + `WinXPTVChromeView`.
     static func xp() -> ChromeStyle {
         if RetroFrameTheme.isLonghorn { return slate() }
+        let dir = LunaPalette.buttons
         let caption = ChromeGradient(stops: [
             (NSColor(srgbRed: 0.27, green: 0.60, blue: 0.99, alpha: 1), 0.0),   // #459AFD bright top
             (NSColor(srgbRed: 0.11, green: 0.47, blue: 0.96, alpha: 1), 0.08),  // gloss
@@ -263,11 +264,11 @@ enum ChromeStyleFactory {
             buttons: [
                 // Cluster order right→inward is [close][max][min]; store outermost first.
                 ChromeButton(.close, interactive: true,
-                             render: .asset(dir: "winxp", base: "close")),
+                             render: .asset(dir: dir, base: "close")),
                 ChromeButton(.maximize, interactive: false,
-                             render: .asset(dir: "winxp", base: "max")),
+                             render: .asset(dir: dir, base: "max")),
                 ChromeButton(.minimize, interactive: false,
-                             render: .asset(dir: "winxp", base: "min")),
+                             render: .asset(dir: dir, base: "min")),
             ])
     }
 
@@ -442,6 +443,11 @@ enum ChromeAssets {
         let name = base + suffix
         let key = "\(dir)/\(name)"
         if let cached = cache[key] { return cached }
+        if dir.hasPrefix("luna-"), let p = WindowsAppearance.Luna(rawValue: String(dir.dropFirst(5))).flatMap(LunaPalette.palette) {
+            let img = p.button(base, state)   // XP's olive and silver: drawn, not shipped
+            cache[key] = img
+            return img
+        }
         guard let res = Bundle.main.resourceURL else { return nil }
         let dirURL = res.appendingPathComponent("Chrome/\(dir)")
 
@@ -473,12 +479,7 @@ enum ChromeAssets {
 /// title bar + frame semi-transparently so this blur shows through.
 func addWin7Glass(to container: NSView, cornerRadius: CGFloat = 6) {
     guard RetroFrameTheme.key() == "win7" else { return }
-    let glass = NSVisualEffectView(frame: container.bounds)
-    glass.autoresizingMask = [.width, .height]
-    glass.blendingMode = .behindWindow
-    glass.material = .fullScreenUI
-    glass.state = .active
-    glass.appearance = NSAppearance(named: .aqua)
+    let glass = AeroGlassView(frame: container.bounds)
     glass.wantsLayer = true
     glass.layer?.cornerRadius = cornerRadius
     glass.layer?.masksToBounds = true

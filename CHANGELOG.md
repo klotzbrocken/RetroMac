@@ -6,6 +6,12 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 ## Unreleased
 
 ### New
+- **Windows XP, Vista and 7 come in their own colours.** "Customize Appearance…" under the theme's picture in Settings, and in the desktop's right-click menu, opens a preview with two windows, the Start menu and the taskbar. Nothing changes until Apply, which dresses open windows, taskbar and Start menu together, without setting the wallpaper or playing the boot again. Each system remembers its own choice.
+  - **Windows XP:** Luna in Default (blue), Olive Green or Silver, from title bars, taskbar, tray and Start menu to Explorer's task pane. The Start button stays green.
+  - **Windows Vista:** Windows Vista Basic, or Windows Aero in its eight glass colours. The taskbar stays black, and a maximized window's title bar darkens.
+  - **Windows 7:** Windows 7 Basic, or Aero Glass in its sixteen colours, which also tint the taskbar and the Start menu.
+  - **Glass colours:** Both Aero styles have transparency, intensity and a mixer for hue, saturation and brightness. macOS's Reduce Transparency draws the glass solid while it is on.
+  - **Your current look stays** until you choose one. Other programs' title bars take the colour, but macOS cannot show the desktop through them where the program's own bar is solid.
 - **System 6, System 7.1, Copland, Mac OS 9 and Mac OS X have their own menu bars.** Each draws the era's bar over the whole Mac menu bar, with the apple, the front app's real menus in the era's style (the Finder's on the desktop) and the era's right end:
   - **System 6:** a white bar with the black apple and its own Apple menu of desk accessories, and nothing at the right.
   - **System 7.1:** the balloon with the app's own Help, and the app's icon.

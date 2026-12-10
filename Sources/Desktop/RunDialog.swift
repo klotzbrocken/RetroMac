@@ -97,6 +97,7 @@ final class RunDialogController: NSObject, WKScriptMessageHandler, WKNavigationD
         }
         let container = NSView(frame: initial)
         container.addSubview(wv); container.addSubview(overlay)
+        if AeroLook.current != nil { addWin7Glass(to: container) }   // without a choice the page is XP's, solid
         let p = KeyableWidgetPanel(contentRect: initial, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         p.level = .floating
         p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = true
@@ -118,6 +119,7 @@ final class RunDialogController: NSObject, WKScriptMessageHandler, WKNavigationD
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         webView.evaluateJavaScript("window.setTheme('\(RetroFrameTheme.widgetKey())')")
+        webView.evaluateJavaScript(WindowsAppearance.widgetJS(RetroFrameTheme.key()))
         if RetroFrameTheme.key() == "gem" { webView.evaluateJavaScript(GEMWidgetChrome.js) }   // GEM's gadgets over the Win98 furniture
         let theme = ThemeManager.shared.activeTheme
         let icon = ["menu-run.png", "xp_run.png"].lazy.compactMap { theme?.iconResource($0) }.first

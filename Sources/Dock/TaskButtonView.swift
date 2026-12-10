@@ -187,6 +187,9 @@ final class TaskButtonView: NSView {
             if sunken { top = c(0.26, 0.26, 0.26); bot = c(0.18, 0.18, 0.18); border = c(0.11, 0.11, 0.11) }
             else if hovered { top = c(0.66, 0.66, 0.66); bot = c(0.42, 0.42, 0.42); border = c(0.30, 0.30, 0.30) }
             else { top = c(0.57, 0.57, 0.57); bot = c(0.33, 0.33, 0.33); border = c(0.29, 0.30, 0.30) }
+        } else if let p = LunaPalette.current {       // Olive Green or Silver
+            let look = sunken ? p.taskActive : hovered ? p.taskHot : p.task
+            top = .fromRGB(look.top); bot = .fromRGB(look.foot); border = .fromRGB(look.border)
         } else if sunken {                                   // active window — dark navy, inset
             top = c(0.16, 0.33, 0.69); bot = c(0.09, 0.22, 0.52); border = c(0.07, 0.16, 0.40)
         } else if hovered {                           // hover — brighter blue
@@ -334,18 +337,22 @@ final class TaskButtonView: NSView {
             textX = iconX + iconSz + (u.map { 2 * $0 } ?? 5)
         }
         let isWin98 = (style == .win98)
-        let darkText = style == .win98 || (style == .win7 && !vista)   // Win7 Superbar is light glass → dark text
-        let color: NSColor = darkText ? .black : .white
+        // On a chosen glass colour only the lit button of the front window is light for certain.
+        let onColour = style == .win7 && !vista && !isActive && AeroLook.current != nil
+        let darkText = style == .win98 || (style == .win7 && !vista && !onColour)   // Win7 Superbar is light glass → dark text
+        let luna = style == .winxp ? LunaPalette.current.map { sunken ? $0.taskActive.text : $0.task.text } : nil
+        let color: NSColor = darkText ? .black : luna.map { .fromRGB($0) } ?? .white
         let fsize: CGFloat = u.map { 11 * $0 } ?? (isWin98 ? 13 : 12)
         let fontName = (style == .win7) ? "Segoe UI" : "Tahoma"   // Win7 uses Segoe UI
         let font = NSFont(name: fontName, size: fsize)
             ?? NSFont.systemFont(ofSize: fsize, weight: isWin98 ? .regular : .semibold)
         let p = NSMutableParagraphStyle(); p.lineBreakMode = .byTruncatingTail
         var attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color, .paragraphStyle: p]
-        if style == .winxp {   // white XP text needs a dark shadow; dark glass/98 text does not
+        if style == .winxp, luna == nil || luna == 0xFFFFFF {   // white XP text needs a dark shadow; dark glass/98 text does not
             let sh = NSShadow(); sh.shadowColor = NSColor.black.withAlphaComponent(0.5)
             sh.shadowOffset = NSSize(width: 0, height: -1); attrs[.shadow] = sh
         }
+        if onColour { attrs[.shadow] = AeroLook.trayShadow }
         if let u {
             // 98: the label's baseline 15 below the button's top, cut with "..." before the bevel; bold when active.
             let scale = window?.backingScaleFactor ?? 2

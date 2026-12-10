@@ -700,7 +700,16 @@ final class DesktopIconsController {
         let clean = menu.addItem(withTitle: L("Clean Up Icons (snap to grid)"), action: #selector(menuSnapGrid), keyEquivalent: "")
         clean.target = self
 
+        if ThemeManager.shared.activeTheme.flatMap({ WindowsAppearance.Era(rawValue: $0.stableID) }) != nil {   // XP, Vista and 7
+            menu.addItem(.separator())
+            menu.addItem(withTitle: L("Customize Appearance…"), action: #selector(menuAppearance), keyEquivalent: "").target = self
+        }
+
         NSMenu.popUpContextMenu(menu, with: event, for: view)
+    }
+
+    @objc private func menuAppearance() {
+        if let era = ThemeManager.shared.activeTheme.flatMap({ WindowsAppearance.Era(rawValue: $0.stableID) }) { WindowsAppearanceWindow.show(era) }
     }
 
     @objc private func menuOpen(_ sender: NSMenuItem) {

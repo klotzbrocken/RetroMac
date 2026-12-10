@@ -3317,6 +3317,7 @@ final class DockView: NSView {
         let opaqueBar = theme.isControlStrip
             || RetroFrameTheme.key() == "win98"
             || (theme.isXPStartMenu && !isWin7)
+            || AeroLook.current?.glass == false
         let bgAlpha = opaqueBar ? 1.0 : CGFloat(AppSettings.shared.dockTransparency)
 
         let rect = currentBarRect  // Draw background — expands during magnification
@@ -3396,6 +3397,8 @@ final class DockView: NSView {
             // Mountain Lion's side dock: smoked glass, not the frosted floor.
             NSColor(white: 0.12, alpha: 0.55 * bgAlpha).setFill()
             bgPath.fill()
+        } else if let look = AeroLook.current {
+            look.drawTaskbar(in: rect, alpha: bgAlpha)   // Vista and 7 in the chosen style and colour
         } else if theme.hasGradientBackground,
            let gradTop = theme.parsedGradientTop?.withAlphaComponent(
                (theme.parsedGradientTop?.alphaComponent ?? 1) * bgAlpha),
@@ -3442,7 +3445,11 @@ final class DockView: NSView {
         if theme.isXPStartMenu && !theme.isVertical {
             ctx.saveGState()
             bgPath.addClip()
-            if isWin7 {
+            if AeroLook.current != nil {
+                // Its light is part of drawTaskbar.
+            } else if let luna = LunaPalette.current {
+                luna.taskbar.draw(in: rect, flipped: false)
+            } else if isWin7 {
                 // Aero: a soft white highlight along the top edge (no bright Luna-blue line).
                 NSColor.white.withAlphaComponent(0.45 * bgAlpha).setFill()
                 ctx.fill(NSRect(x: rect.minX, y: rect.maxY - 1, width: rect.width, height: 1))
@@ -3495,7 +3502,7 @@ final class DockView: NSView {
         }
 
         // 3D bevel (for Platinum / Win95 themes)
-        if theme.dock.bevelWidth > 0 {
+        if theme.dock.bevelWidth > 0, LunaPalette.current == nil {
             let bw = theme.dock.bevelWidth
             if let topColor = theme.parsedBevelTopColor {
                 topColor.setStroke()
@@ -3529,7 +3536,7 @@ final class DockView: NSView {
 
         // Border — vertical docks stroke only the 3 visible sides (top, bottom, and
         // the interior side toward screen center); the screen-edge side stays flush.
-        if theme.dock.borderWidth > 0, !(theme.hasFrostedShelf && !theme.isVertical) {
+        if theme.dock.borderWidth > 0, LunaPalette.current == nil, !(theme.hasFrostedShelf && !theme.isVertical) {
             (theme.hasFrostedShelf ? NSColor.white.withAlphaComponent(0.28) : theme.parsedBorderColor).setStroke()
             let strokePath = verticalBorderPath ?? bgPath
             strokePath.lineWidth = theme.dock.borderWidth
@@ -3978,18 +3985,20 @@ final class DockView: NSView {
                 let trayGradTop = slate ? NSColor.fromHex("#6A6D6D") : NSColor(red: 0.16, green: 0.48, blue: 0.87, alpha: 1.0)
                 let trayGradBottom = slate ? NSColor.fromHex("#3A3D3D") : NSColor(red: 0.08, green: 0.33, blue: 0.73, alpha: 1.0)
                 let trayPath = NSBezierPath(rect: clockFrame)
-                if let grad = NSGradient(starting: trayGradBottom, ending: trayGradTop) {
+                let luna = LunaPalette.current   // Olive Green or Silver
+                if let luna { luna.tray.draw(in: clockFrame, flipped: false) }
+                else if let grad = NSGradient(starting: trayGradBottom, ending: trayGradTop) {
                     grad.draw(in: trayPath, angle: 90)
                 }
                 // Left border: subtle darker line to separate from taskbar
-                (slate ? NSColor.fromHex("#1C1F1F") : NSColor(red: 0.06, green: 0.20, blue: 0.60, alpha: 1.0)).setStroke()
+                (slate ? NSColor.fromHex("#1C1F1F") : luna.map { .fromRGB($0.trayEdge) } ?? NSColor(red: 0.06, green: 0.20, blue: 0.60, alpha: 1.0)).setStroke()
                 var sepLine = NSBezierPath()
                 sepLine.move(to: NSPoint(x: clockFrame.minX, y: clockFrame.minY + 2))
                 sepLine.line(to: NSPoint(x: clockFrame.minX, y: clockFrame.maxY - 2))
                 sepLine.lineWidth = 1
                 sepLine.stroke()
                 // Highlight line right of separator
-                (slate ? NSColor.fromHex("#888B8B") : NSColor(red: 0.30, green: 0.55, blue: 0.90, alpha: 1.0)).setStroke()
+                (slate ? NSColor.fromHex("#888B8B") : luna.map { .fromRGB($0.trayLight) } ?? NSColor(red: 0.30, green: 0.55, blue: 0.90, alpha: 1.0)).setStroke()
                 sepLine = NSBezierPath()
                 sepLine.move(to: NSPoint(x: clockFrame.minX + 1, y: clockFrame.minY + 2))
                 sepLine.line(to: NSPoint(x: clockFrame.minX + 1, y: clockFrame.maxY - 2))
@@ -4002,11 +4011,12 @@ final class DockView: NSView {
                 shadow.shadowColor = NSColor(white: 0, alpha: 0.3)
                 shadow.shadowOffset = NSSize(width: 1, height: -1)
                 shadow.shadowBlurRadius = 0
-                let attrs: [NSAttributedString.Key: Any] = [
+                var attrs: [NSAttributedString.Key: Any] = [
                     .font: font,
                     .foregroundColor: NSColor.white,
                     .shadow: shadow,
                 ]
+                if let luna { attrs = [.font: font, .foregroundColor: NSColor.fromRGB(luna.trayText)] }
                 let timeSize = (clockString as NSString).size(withAttributes: attrs)
                 let tx = clockFrame.maxX - timeSize.width - 10
                 let ty = clockFrame.midY - timeSize.height / 2
@@ -4023,7 +4033,8 @@ final class DockView: NSView {
                     let aw = ah * aspect
                     let arrowRect = NSRect(x: clockFrame.minX - aw / 2,
                                            y: clockFrame.midY - ah / 2, width: aw, height: ah)
-                    arrow.draw(in: arrowRect, from: .zero, operation: .sourceOver, fraction: 1.0)
+                    if let luna { luna.drawChevron(in: NSRect(x: clockFrame.minX - ah / 2, y: arrowRect.minY, width: ah, height: ah)) }
+                    else { arrow.draw(in: arrowRect, from: .zero, operation: .sourceOver, fraction: 1.0) }
                 }
             } else {
                 let isSunkenClock = theme.dock.startButtonStyle == "sunken"
@@ -5638,7 +5649,8 @@ final class DockView: NSView {
         }
         if vista {
             let f = NSFont.systemFont(ofSize: max(10, theme.dock.iconSize * scale * 0.36))
-            let a: [NSAttributedString.Key: Any] = [.font: f, .foregroundColor: ink]
+            var a: [NSAttributedString.Key: Any] = [.font: f, .foregroundColor: ink]
+            a[.shadow] = AeroLook.current.map { _ in AeroLook.trayShadow }
             let sz = (clockString as NSString).size(withAttributes: a)
             (clockString as NSString).draw(at: NSPoint(x: clockFrame.maxX - 8 - sz.width, y: cy - sz.height / 2), withAttributes: a)
             return
@@ -5648,8 +5660,9 @@ final class DockView: NSView {
         let dateStr = df.string(from: Date())
         let timeFont = NSFont.systemFont(ofSize: max(10, theme.dock.iconSize * scale * 0.34))
         let dateFont = NSFont.systemFont(ofSize: max(9, theme.dock.iconSize * scale * 0.30))
-        let tAttr: [NSAttributedString.Key: Any] = [.font: timeFont, .foregroundColor: ink]
-        let dAttr: [NSAttributedString.Key: Any] = [.font: dateFont, .foregroundColor: ink]
+        var tAttr: [NSAttributedString.Key: Any] = [.font: timeFont, .foregroundColor: ink]
+        var dAttr: [NSAttributedString.Key: Any] = [.font: dateFont, .foregroundColor: ink]
+        if AeroLook.current != nil { tAttr[.shadow] = AeroLook.trayShadow; dAttr[.shadow] = AeroLook.trayShadow }
         let tW = (clockString as NSString).size(withAttributes: tAttr).width
         let dW = (dateStr as NSString).size(withAttributes: dAttr).width
         let rx = clockFrame.maxX - 8

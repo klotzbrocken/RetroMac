@@ -130,7 +130,7 @@ enum RetroFrameTheme {
         if(!g){g=document.createElement('style');g.id='rm-slate';g.textContent=`\(slateCSS)`;document.head.appendChild(g);}
         document.body.classList.toggle('slate',\(key == "winxp" && isLonghorn));})();
         """
-        return js
+        return js + WindowsAppearance.widgetJS(key)   // XP's Luna scheme, the glass colour of Vista and 7
     }
 
     /// Longhorn 4051's Slate over the widgets' Luna: the graphite frame, the caption that changes

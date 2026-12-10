@@ -569,8 +569,12 @@ final class WindowBorderController {
         case "winxp":
             // 3, not 4: with the caption above the window the frame reads thick at 4. Longhorn's
             // Slate frame is the caption's graphite.
-            return .solid(color: NSColor.fromHex(RetroFrameTheme.isLonghorn ? "#4C4F4D" : "#2A63D8"), width: 3, topRadius: R, bottomRadius: R)
+            return .solid(color: LunaPalette.current.map { .fromRGB($0.frame) } ?? NSColor.fromHex(RetroFrameTheme.isLonghorn ? "#4C4F4D" : "#2A63D8"), width: 3, topRadius: R, bottomRadius: R)
         case "win7":
+            if let look = AeroLook.current {   // no glass around another program's window: Basic's frame, or a glow in the glass colour
+                return look.basic ? .solid(color: look.frame(active: true), width: 4, topRadius: R, bottomRadius: R)
+                                  : .glow(color: look.color.withAlphaComponent(0.55), width: 6, radius: R)
+            }
             return .glow(color: NSColor.fromHex("#6FB3F0").withAlphaComponent(0.55), width: 6, radius: R)
         case "futurama":
             // Futurama is a cel-shaded cartoon: everything is drawn with a bold dark ink outline,

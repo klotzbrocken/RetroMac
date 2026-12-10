@@ -161,6 +161,7 @@ final class TaskManagerController: NSObject, WKScriptMessageHandler, WKNavigatio
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         webView.evaluateJavaScript("window.setTheme && window.setTheme('\(RetroFrameTheme.key())')")
+        webView.evaluateJavaScript(WindowsAppearance.widgetJS(RetroFrameTheme.key()))
         webView.evaluateJavaScript("window.setActive && window.setActive(\(panel?.isKeyWindow ?? true))")
         sample()
         captureRegions()

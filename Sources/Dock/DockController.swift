@@ -301,12 +301,8 @@ final class DockController {
         if RetroFrameTheme.key() == "win7" {
             let container = NSView(frame: NSRect(origin: .zero, size: frame.size))
             container.autoresizesSubviews = true
-            let glass = NSVisualEffectView(frame: container.bounds)
-            glass.autoresizingMask = [.width, .height]
-            glass.blendingMode = .behindWindow
-            glass.material = .fullScreenUI
-            glass.state = .active
-            glass.appearance = NSAppearance(named: RetroFrameTheme.isVista ? .darkAqua : .aqua)   // Vista's bar is black glass
+            let glass = AeroGlassView(frame: container.bounds)
+            if RetroFrameTheme.isVista { glass.appearance = NSAppearance(named: .darkAqua) }   // Vista's bar is black glass
             dockView.autoresizingMask = [.width, .height]
             container.addSubview(glass)
             container.addSubview(dockView)

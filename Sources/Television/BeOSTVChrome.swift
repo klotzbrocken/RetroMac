@@ -237,11 +237,12 @@ final class WinXPTVChromeView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         if RetroFrameTheme.isLonghorn { return drawSlate() }
-        fill(bounds, frameBlue)   // 4px sizing frame shows around the inset content
+        let luna = LunaPalette.current   // Olive Green or Silver
+        fill(bounds, luna.map { .fromRGB($0.frame) } ?? frameBlue)   // 4px sizing frame shows around the inset content
         let bar = barRect
-        vgrad(bar, NSColor(calibratedRed: 0.035, green: 0.592, blue: 1.0, alpha: 1),
+        if let luna { luna.caption.draw(in: bar, flipped: false) } else { vgrad(bar, NSColor(calibratedRed: 0.035, green: 0.592, blue: 1.0, alpha: 1),
               NSColor(calibratedRed: 0.0, green: 0.325, blue: 0.933, alpha: 1),
-              NSColor(calibratedRed: 0.0, green: 0.239, blue: 0.824, alpha: 1))
+              NSColor(calibratedRed: 0.0, green: 0.239, blue: 0.824, alpha: 1)) }
         // system icon
         let sysi = NSRect(x: 6, y: bar.midY - 8, width: 16, height: 16)
         fill(sysi, NSColor(calibratedRed: 0.81, green: 0.88, blue: 1.0, alpha: 1))
@@ -250,6 +251,11 @@ final class WinXPTVChromeView: NSView {
         tracker.add(.minimize, minRect, interactive: true)
         tracker.add(.maximize, maxRect, interactive: true)
         tracker.add(.close, closeRect, interactive: true)
+        if luna != nil {
+            for (k, r, base) in [(ChromeButtonKind.minimize, minRect, "min"), (.maximize, maxRect, "max"), (.close, closeRect, "close")] {
+                ChromeAssets.image(dir: LunaPalette.buttons, base: base, state: tracker.state(for: k))?.draw(in: r)
+            }
+        } else {
         captionBtn(minRect, red: false, state: tracker.state(for: .minimize))
         captionBtn(maxRect, red: false, state: tracker.state(for: .maximize))
         captionBtn(closeRect, red: true, state: tracker.state(for: .close))
@@ -265,8 +271,9 @@ final class WinXPTVChromeView: NSView {
         cp.move(to: NSPoint(x: c.x - d, y: c.y - d)); cp.line(to: NSPoint(x: c.x + d, y: c.y + d))
         cp.move(to: NSPoint(x: c.x - d, y: c.y + d)); cp.line(to: NSPoint(x: c.x + d, y: c.y - d))
         white.setStroke(); cp.stroke()
+        }
         // title text
-        let attrs: [NSAttributedString.Key: Any] = [.font: titleFont, .foregroundColor: NSColor.white]
+        let attrs = luna?.titleAttributes(titleFont, active: true) ?? [.font: titleFont, .foregroundColor: NSColor.white]
         let s = title.size(withAttributes: attrs)
         title.draw(at: NSPoint(x: sysi.maxX + 6, y: bar.midY - s.height / 2), withAttributes: attrs)
     }

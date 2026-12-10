@@ -215,12 +215,7 @@ final class StartMenuPanel: NSPanel {
 
         let size = content.fittingSize
         let container = NSView(frame: NSRect(origin: .zero, size: size))
-        let blur = NSVisualEffectView(frame: container.bounds)
-        blur.autoresizingMask = [.width, .height]
-        blur.blendingMode = .behindWindow
-        blur.material = .fullScreenUI
-        blur.state = .active
-        blur.appearance = NSAppearance(named: .aqua)
+        let blur = AeroGlassView(frame: container.bounds)
         blur.maskImage = Win7StartMenuContentView.bodyMask(size: size)   // only the body, not the avatar overhang
         container.addSubview(blur)
         content.frame = container.bounds
@@ -407,15 +402,16 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
     // Colors: Luna blue, or Longhorn 4051's Slate (measured off its Start menu: graphite header
     // lighter towards the bottom, the amber rule, a cream right column, graphite footer).
     private let slate = RetroFrameTheme.isLonghorn
+    private let luna = LunaPalette.current   // XP in Olive Green or Silver
     private var headerBlueTop: NSColor { slate ? NSColor.fromHex("#4F5759") : NSColor(red: 0.21, green: 0.46, blue: 0.86, alpha: 1.0) }
     private var headerBlueBottom: NSColor { slate ? NSColor.fromHex("#7F8486") : NSColor(red: 0.05, green: 0.22, blue: 0.66, alpha: 1.0) }
     private let leftPanelBg = NSColor.white
-    private var rightPanelBg: NSColor { slate ? NSColor.fromHex("#FEF9E5") : NSColor(red: 0.82, green: 0.87, blue: 0.96, alpha: 1.0) }
-    private var borderBlue: NSColor { slate ? NSColor.fromHex("#383E40") : NSColor(red: 0.04, green: 0.16, blue: 0.57, alpha: 1.0) }
+    private var rightPanelBg: NSColor { slate ? NSColor.fromHex("#FEF9E5") : luna.map { .fromRGB($0.places) } ?? NSColor(red: 0.82, green: 0.87, blue: 0.96, alpha: 1.0) }
+    private var borderBlue: NSColor { slate ? NSColor.fromHex("#383E40") : luna.map { .fromRGB($0.menuBorder) } ?? NSColor(red: 0.04, green: 0.16, blue: 0.57, alpha: 1.0) }
     private let hoverBlue = NSColor(red: 0.24, green: 0.38, blue: 0.82, alpha: 1.0)
     /// Slate highlights in its amber with black text (4051's Display Properties), Luna in a blue wash.
-    private func hoverFill(_ alpha: CGFloat) -> NSColor { slate ? NSColor.fromHex("#EFB27B") : hoverBlue.withAlphaComponent(alpha) }
-    private func hoverText(_ luna: NSColor) -> NSColor { slate ? .black : luna }
+    private func hoverFill(_ alpha: CGFloat) -> NSColor { slate ? NSColor.fromHex("#EFB27B") : luna.map { .fromRGB($0.selection) } ?? hoverBlue.withAlphaComponent(alpha) }
+    private func hoverText(_ luna: NSColor) -> NSColor { slate ? .black : self.luna.map { .fromRGB($0.selectionText) } ?? luna }
     private var footerTop: NSColor { slate ? NSColor.fromHex("#7A7F82") : NSColor(red: 0.16, green: 0.38, blue: 0.85, alpha: 1.0) }
     private var footerBottom: NSColor { slate ? NSColor.fromHex("#515659") : NSColor(red: 0.15, green: 0.33, blue: 0.77, alpha: 1.0) }
 
@@ -723,7 +719,11 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
             starting: headerBlueBottom,
             ending: headerBlueTop
         )
-        headerGrad?.draw(in: headerPath, angle: 90)
+        if let luna {
+            NSGraphicsContext.saveGraphicsState(); headerPath.addClip()
+            luna.header.draw(in: headerRect, flipped: false)
+            NSGraphicsContext.restoreGraphicsState()
+        } else { headerGrad?.draw(in: headerPath, angle: 90) }
 
         // User avatar (white circle with person icon)
         let avatarSize: CGFloat = 36
@@ -761,10 +761,14 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
         // User name text
         let userNameX = avatarRect.maxX + 8
         let userFont = NSFont.boldSystemFont(ofSize: 13)
-        let userAttrs: [NSAttributedString.Key: Any] = [
+        var userAttrs: [NSAttributedString.Key: Any] = [
             .font: userFont,
             .foregroundColor: NSColor.white,
         ]
+        if let luna {   // white on a light header: the scheme's own dark shadow carries it
+            let s = NSShadow(); s.shadowColor = .fromRGB(luna.headerShadow); s.shadowOffset = NSSize(width: 1, height: -1); s.shadowBlurRadius = 2
+            userAttrs[.shadow] = s
+        }
         let userTextSize = (data.userName as NSString).size(withAttributes: userAttrs)
         let userTextY = headerRect.midY - userTextSize.height / 2
         (data.userName as NSString).draw(
@@ -799,11 +803,11 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
             NSGradient(starting: amberBot, ending: amberTop)?
                 .draw(in: NSRect(x: bw, y: y, width: innerRect.width, height: 2), angle: 90)
         }
-        amberBand(contentTop - 2)
-        if !slate { amberBand(contentBottom) }   // Slate has the amber rule under the header only
+        if luna?.amber != false { amberBand(contentTop - 2) }
+        if !slate, luna?.amber != false { amberBand(contentBottom) }   // Slate has the amber rule under the header only
 
         // Subtle separator line between columns
-        let sepLineColor = slate ? NSColor.fromHex("#DED6C2") : NSColor(red: 0.75, green: 0.80, blue: 0.90, alpha: 1.0)
+        let sepLineColor = slate ? NSColor.fromHex("#DED6C2") : luna.map { .fromRGB($0.separator) } ?? NSColor(red: 0.75, green: 0.80, blue: 0.90, alpha: 1.0)
         sepLineColor.setStroke()
         let colSep = NSBezierPath()
         colSep.move(to: NSPoint(x: leftRect.maxX, y: contentBottom))
@@ -906,7 +910,7 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
             if item.isSeparator {
                 yRight -= separatorHeight
                 let sepY = yRight + separatorHeight / 2
-                (slate ? NSColor.fromHex("#F0D096") : NSColor(red: 0.68, green: 0.75, blue: 0.88, alpha: 1.0)).setStroke()
+                (slate ? NSColor.fromHex("#F0D096") : luna.map { .fromRGB($0.separator) } ?? NSColor(red: 0.68, green: 0.75, blue: 0.88, alpha: 1.0)).setStroke()
                 let sepLine = NSBezierPath()
                 sepLine.move(to: NSPoint(x: rightRect.minX + 8, y: sepY))
                 sepLine.line(to: NSPoint(x: rightRect.maxX - 8, y: sepY))
@@ -935,7 +939,7 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
             // Text
             let textX = iconX + iconSizeSmall + 8
             let font = item.isBold ? NSFont.boldSystemFont(ofSize: 11) : NSFont.systemFont(ofSize: 11)
-            let textColor: NSColor = hoveredSection == .right(i) ? hoverText(.white) : .black
+            let textColor: NSColor = hoveredSection == .right(i) ? hoverText(.white) : luna.map { .fromRGB($0.placesText) } ?? .black
             let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: textColor]
             let textSize = (item.title as NSString).size(withAttributes: attrs)
             let textY = itemRect.midY - textSize.height / 2
@@ -969,10 +973,14 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
         footerPath.close()
 
         let footerGrad = NSGradient(starting: footerBottom, ending: footerTop)
-        footerGrad?.draw(in: footerPath, angle: 90)
+        if let luna {
+            NSGraphicsContext.saveGraphicsState(); footerPath.addClip()
+            luna.footer.draw(in: footerRect, flipped: false)
+            NSGraphicsContext.restoreGraphicsState()
+        } else { footerGrad?.draw(in: footerPath, angle: 90) }
 
         // Top separator line on footer
-        (slate ? NSColor.fromHex("#383E40") : NSColor(red: 0.08, green: 0.22, blue: 0.64, alpha: 1.0)).setStroke()
+        (slate ? NSColor.fromHex("#383E40") : luna.map { .fromRGB($0.menuBorder) } ?? NSColor(red: 0.08, green: 0.22, blue: 0.64, alpha: 1.0)).setStroke()
         let footerSepLine = NSBezierPath()
         footerSepLine.move(to: NSPoint(x: footerRect.minX, y: footerRect.maxY))
         footerSepLine.line(to: NSPoint(x: footerRect.maxX, y: footerRect.maxY))
@@ -986,7 +994,7 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
         let logOffText = "Log Off"
         let logOffAttrs: [NSAttributedString.Key: Any] = [
             .font: btnFont,
-            .foregroundColor: NSColor.white,
+            .foregroundColor: luna.map { .fromRGB($0.footerText) } ?? NSColor.white,
         ]
         let logOffSize = (logOffText as NSString).size(withAttributes: logOffAttrs)
 
@@ -1538,7 +1546,8 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
         rr(body, radius).addClip()
 
         // Dark translucent glass = the whole body (frosted by the blur behind); this is the frame.
-        NSColor(srgbRed: 0.14, green: 0.17, blue: 0.22, alpha: 0.80).setFill(); body.fill()
+        let look = AeroLook.current, ink = look?.menuInk ?? .white
+        if let look { look.drawMenu(in: body) } else { NSColor(srgbRed: 0.14, green: 0.17, blue: 0.22, alpha: 0.80).setFill(); body.fill() }
         NSColor(white: 1, alpha: 0.12).setFill(); NSRect(x: body.minX, y: body.maxY - 1.5, width: body.width, height: 1.5).fill()
         // Inset white program panel (glass gutter shows around its left/top/bottom).
         NSColor.white.setFill(); rr(white, 3).fill()
@@ -1648,17 +1657,17 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
             // Right: user name + places (text only, white; hover = translucent white pill)
             let nm = data.userName
             let nmW = (nm as NSString).size(withAttributes: [.font: font(13, false)]).width
-            text(nm, NSPoint(x: body.minX + leftColW + (rightColW - nmW) / 2, y: L.name.minY), font(13, false), .white)
+            text(nm, NSPoint(x: body.minX + leftColW + (rightColW - nmW) / 2, y: L.name.minY), font(13, false), ink)
             for (i, r) in L.places.enumerated() {
                 if hovered == .right(i) {
                     NSColor(white: 1, alpha: 0.16).setFill(); rr(r.insetBy(dx: 6, dy: 1), 3).fill()
                     NSColor(white: 1, alpha: 0.30).setStroke(); let hp = rr(r.insetBy(dx: 6, dy: 1), 3); hp.lineWidth = 1; hp.stroke()
                 }
-                text(places[i].title, NSPoint(x: r.minX + 16, y: r.midY - 8), font(12, places[i].isBold), .white)
+                text(places[i].title, NSPoint(x: r.minX + 16, y: r.midY - 8), font(12, places[i].isBold), ink)
                 if places[i].submenuItems?.isEmpty == false {   // shown as a menu: 7's small arrow at the right
                     let a = NSBezierPath(); a.move(to: NSPoint(x: r.maxX - 20, y: r.midY + 4))
                     a.line(to: NSPoint(x: r.maxX - 16, y: r.midY)); a.line(to: NSPoint(x: r.maxX - 20, y: r.midY - 4)); a.close()
-                    NSColor.white.setFill(); a.fill()
+                    ink.setFill(); a.fill()
                 }
                 if i < places.count - 1 { NSColor(white: 1, alpha: 0.08).setFill(); NSRect(x: r.minX + 12, y: r.minY, width: rightColW - 24, height: 1).fill() }
             }
@@ -1699,7 +1708,7 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
             glassButton(ab, lit: arrowLit)
             let f = font(12, false)
             let w = ("Shut down" as NSString).size(withAttributes: [.font: f]).width
-            text("Shut down", NSPoint(x: sd.midX - w / 2, y: sd.midY - 8), f, .white)
+            text("Shut down", NSPoint(x: sd.midX - w / 2, y: sd.midY - 8), f, ink)
         }
         let sar = NSBezierPath()
         sar.move(to: NSPoint(x: ab.midX - 2, y: ab.midY - 4))
@@ -2408,10 +2417,10 @@ private final class SubmenuContentView: NSView {
     /// selection bar, in each era's own blue.
     private func drawModern() {
         // Longhorn's Slate: a graphite edge and its amber selection with black text.
-        let slate = RetroFrameTheme.isLonghorn
-        let border = slate ? NSColor.fromHex("#383E40") : NSColor(red: 0.51, green: 0.58, blue: 0.71, alpha: 1)
-        let selection = slate ? NSColor.fromHex("#EFB27B") : NSColor(red: 0.19, green: 0.42, blue: 0.77, alpha: 1)
-        let selectedText = slate ? NSColor.black : NSColor.white
+        let slate = RetroFrameTheme.isLonghorn, luna = LunaPalette.current
+        let border = slate ? NSColor.fromHex("#383E40") : luna.map { .fromRGB($0.menuBorder) } ?? NSColor(red: 0.51, green: 0.58, blue: 0.71, alpha: 1)
+        let selection = slate ? NSColor.fromHex("#EFB27B") : luna.map { .fromRGB($0.selection) } ?? NSColor(red: 0.19, green: 0.42, blue: 0.77, alpha: 1)
+        let selectedText = slate ? NSColor.black : luna.map { .fromRGB($0.selectionText) } ?? NSColor.white
         let textFont = NSFont(name: "Tahoma", size: 12) ?? NSFont.systemFont(ofSize: 12)
 
         let body = bounds.insetBy(dx: 0.5, dy: 0.5)

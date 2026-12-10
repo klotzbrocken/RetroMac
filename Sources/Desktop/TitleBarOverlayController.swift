@@ -572,12 +572,7 @@ final class TitleBarOverlayController {
             // The glass is a sibling under the drawing view, not a subview of it: a subview
             // would sit on top of what the view draws.
             let container = NSView(frame: view.bounds)
-            let glass = NSVisualEffectView(frame: view.bounds)
-            glass.autoresizingMask = [.width, .height]
-            glass.blendingMode = .behindWindow
-            glass.material = .fullScreenUI
-            glass.state = .active
-            glass.appearance = NSAppearance(named: .aqua)
+            let glass = AeroGlassView(frame: view.bounds)
             // The glass follows the bar's rounded top corners: the drawing view clips itself,
             // the glass needs a mask of the same outline (stretchable, so any width fits).
             glass.maskImage = TitleBarOverlayView.topCornersMask(radius: Self.barCornerRadius(for: .aero), height: frame.height)
@@ -2341,10 +2336,10 @@ final class TitleBarOverlayView: NSView {
             }
         case .aero:
             // The glass cluster hangs from the top edge: [min][max][close], close 29x19 like the rest.
-            let bw: CGFloat = 29, bh: CGFloat = 19
-            let close = NSRect(x: w - 6 - bw, y: 0, width: bw, height: bh)
-            let max = NSRect(x: close.minX - bw, y: 0, width: bw, height: bh)
-            let min = NSRect(x: max.minX - bw, y: 0, width: bw, height: bh)
+            let bw: CGFloat = 29, bh: CGFloat = 19, y = AeroLook.current?.basic == true ? AeroLook.basicButtonTop : 0
+            let close = NSRect(x: w - 6 - bw, y: y, width: bw, height: bh)
+            let max = NSRect(x: close.minX - bw, y: y, width: bw, height: bh)
+            let min = NSRect(x: max.minX - bw, y: y, width: bw, height: bh)
             for (k, r) in [(ChromeButtonKind.minimize, min), (.maximize, max), (.close, close)] {
                 tracker.add(k, r, interactive: true)
                 buttonRects.append((k, r))
@@ -2856,17 +2851,25 @@ final class TitleBarOverlayView: NSView {
     private func drawAero(_ b: NSRect) {
         let cs = ChromeStyleFactory.win7()
         // The glass view behind this one blurs the desktop; only tints are painted here.
-        NSColor(srgbRed: 0.271, green: 0.502, blue: 0.769, alpha: isFront ? 0.28 : 0.14).setFill(); b.fill()
-        cs.captionGradient?.draw(in: b)
-        NSGradient(colorsAndLocations: (NSColor.white.withAlphaComponent(0), 0), (NSColor.white.withAlphaComponent(0.55), 0.5), (NSColor.white.withAlphaComponent(0), 1))?
-            .draw(in: NSRect(x: 0, y: b.height * 0.18, width: b.width, height: b.height * 0.24), angle: -90)
+        let look = AeroLook.current   // the chosen glass colour, or Basic
+        if let look {
+            look.drawCaption(in: b, active: isFront, zoomed: zoomed)
+        } else {
+            NSColor(srgbRed: 0.271, green: 0.502, blue: 0.769, alpha: isFront ? 0.28 : 0.14).setFill(); b.fill()
+            cs.captionGradient?.draw(in: b)
+            NSGradient(colorsAndLocations: (NSColor.white.withAlphaComponent(0), 0), (NSColor.white.withAlphaComponent(0.55), 0.5), (NSColor.white.withAlphaComponent(0), 1))?
+                .draw(in: NSRect(x: 0, y: b.height * 0.18, width: b.width, height: b.height * 0.24), angle: -90)
+        }
         NSColor.white.withAlphaComponent(0.66).setStroke()
         NSBezierPath(rect: b.insetBy(dx: 1.5, dy: 1.5)).stroke()
-        NSColor.black.withAlphaComponent(0.55).setStroke()
+        (look?.edge ?? NSColor.black.withAlphaComponent(0.55)).setStroke()
         NSBezierPath(rect: b.insetBy(dx: 0.5, dy: 0.5)).stroke()
         guard let close = buttonRects.first(where: { $0.0 == .close })?.1,
               let minR = buttonRects.first(where: { $0.0 == .minimize })?.1,
               let maxR = buttonRects.first(where: { $0.0 == .maximize })?.1 else { return }
+        if look?.basic == true {
+            for (k, r) in buttonRects { AeroLook.drawBasicButton(k, in: r.insetBy(dx: 1, dy: 0), state: tracker.state(for: k), active: isFront) }
+        } else {
         let cluster = NSRect(x: minR.minX, y: 0, width: close.maxX - minR.minX, height: close.height)
         let path = NSBezierPath(roundedRect: cluster, xRadius: 4, yRadius: 4)
         NSGraphicsContext.saveGraphicsState()
@@ -2889,6 +2892,7 @@ final class TitleBarOverlayView: NSView {
         NSRect(x: maxR.minX, y: 1, width: 1, height: close.height - 2).fill()
         NSRect(x: close.minX, y: 1, width: 1, height: close.height - 2).fill()
         NSColor.black.withAlphaComponent(0.30).setStroke(); path.lineWidth = 1; path.stroke()
+        }
         let ink = NSColor.black.withAlphaComponent(0.72)
         ink.setFill(); NSRect(x: minR.midX - 4, y: minR.midY + 1, width: 8, height: 2).fill()
         ink.setStroke(); ink.setFill()
@@ -2910,9 +2914,12 @@ final class TitleBarOverlayView: NSView {
         }
         let glow = NSShadow(); glow.shadowColor = NSColor.white.withAlphaComponent(0.95); glow.shadowOffset = .zero; glow.shadowBlurRadius = 4
         let para = NSMutableParagraphStyle(); para.lineBreakMode = .byTruncatingTail
-        let attrs: [NSAttributedString.Key: Any] = [.font: cs.titleFont, .foregroundColor: isFront ? NSColor.black : NSColor(white: 0.35, alpha: 1), .shadow: glow, .paragraphStyle: para]
-        let h = title.size(withAttributes: attrs).height
-        (title as NSString).draw(in: NSRect(x: x, y: (b.height - h) / 2, width: max(0, minR.minX - 8 - x), height: h), withAttributes: attrs)
+        var attrs: [NSAttributedString.Key: Any] = look?.titleAttributes(cs.titleFont, active: isFront, zoomed: zoomed)
+            ?? [.font: cs.titleFont, .foregroundColor: isFront ? NSColor.black : NSColor(white: 0.35, alpha: 1), .shadow: glow]
+        attrs[.paragraphStyle] = para
+        let size = title.size(withAttributes: attrs), h = size.height, room = max(0, minR.minX - 8 - x)
+        look?.drawHaze(behind: NSRect(x: x, y: (b.height - h) / 2, width: min(size.width, room), height: h), zoomed: zoomed)
+        (title as NSString).draw(in: NSRect(x: x, y: (b.height - h) / 2, width: room, height: h), withAttributes: attrs)
     }
 
     /// The three orbs, and nothing else: the panel is clear around them. 10.6 shows the ×, −
@@ -3003,6 +3010,7 @@ final class TitleBarOverlayView: NSView {
     private func drawLuna(_ b: NSRect) {
         let cs = ChromeStyleFactory.xp()
         let slate = RetroFrameTheme.isLonghorn
+        let luna = LunaPalette.current   // Olive Green or Silver
         if slate {
             // Slate's caption changes brightness across its width (Bild 4: dark at the ends, light
             // a third in), over a gloss that is lighter at the top; paler when behind.
@@ -3010,6 +3018,8 @@ final class TitleBarOverlayView: NSView {
                        atLocations: [0, 0.30, 0.43, 0.56, 0.68, 0.81, 1], colorSpace: .sRGB)?.draw(in: b, angle: 0)
             NSGradient(starting: NSColor(white: 1, alpha: 0.22), ending: NSColor(white: 0, alpha: 0.18))?.draw(in: b, angle: 90)
             if !isFront { NSColor(white: 0.85, alpha: 0.45).setFill(); b.fill(using: .sourceOver) }
+        } else if let luna {
+            (isFront ? luna.caption : luna.captionInactive).draw(in: b, flipped: true)
         } else if isFront {
             cs.captionGradient?.draw(in: b)
         } else {
@@ -3030,6 +3040,7 @@ final class TitleBarOverlayView: NSView {
         var attrs: [NSAttributedString.Key: Any] = [.font: cs.titleFont,
                                                    .foregroundColor: isFront ? NSColor.white : NSColor(white: 0.9, alpha: 1)]
         if isFront { attrs[.shadow] = shadow }   // XP dropped the emboss on an inactive caption
+        if let luna { attrs = luna.titleAttributes(cs.titleFont, active: isFront) }
         let avail = (buttonRects.map { $0.1.minX }.min() ?? b.width) - 8 - x
         let s = title.size(withAttributes: attrs)
         (title as NSString).draw(in: NSRect(x: x, y: (b.height - s.height) / 2, width: max(0, avail), height: s.height),
@@ -3041,7 +3052,7 @@ final class TitleBarOverlayView: NSView {
             case .maximize: base = zoomed ? "restore" : "max"   // a maximised window offers Restore
             default: base = "min"
             }
-            if let img = ChromeAssets.image(dir: slate ? "slate" : "winxp", base: base, state: tracker.state(for: k)) {
+            if let img = ChromeAssets.image(dir: slate ? "slate" : LunaPalette.buttons, base: base, state: tracker.state(for: k)) {
                 // Inactive captions paled their buttons along with the gradient.
                 img.draw(in: r, from: .zero, operation: .sourceOver, fraction: isFront ? 1 : 0.75, respectFlipped: true, hints: nil)
             }

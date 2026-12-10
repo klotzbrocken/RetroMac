@@ -231,7 +231,7 @@ final class WMPFrameView: NSView {
         frame.append(NSBezierPath(rect: m)); frame.windingRule = .evenOdd
         NSGraphicsContext.saveGraphicsState()
         frame.addClip()
-        WMPAeroSkin.c(0x4580C4, front ? 0.28 : 0.14).setFill(); b.fill()
+        (AeroLook.current?.frame(active: front) ?? WMPAeroSkin.c(0x4580C4, front ? 0.28 : 0.14)).setFill(); b.fill()
         NSGradient(colorsAndLocations: (NSColor(white: 1, alpha: 0.40), 0), (NSColor(white: 0, alpha: 0.10), 0.5), (NSColor(white: 1, alpha: 0.20), 1))?
             .draw(in: b, angle: 0)
         NSGradient(colorsAndLocations: (NSColor(white: 1, alpha: 0), 0), (NSColor(white: 1, alpha: 0.55), 0.5), (NSColor(white: 1, alpha: 0), 1))?

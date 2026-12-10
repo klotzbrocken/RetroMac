@@ -109,6 +109,12 @@ struct DockSettingsTab: View {
             }
 
             themePreview
+
+            // XP's colour schemes, Vista's and 7's styles and glass colours.
+            if let era = selectedThemeBundle.flatMap({ WindowsAppearance.Era(rawValue: $0.stableID) }) {
+                Button(L("Customize Appearance…")) { WindowsAppearanceWindow.show(era) }
+                    .buttonStyle(RMDefaultButtonStyle())
+            }
         }
     }
 

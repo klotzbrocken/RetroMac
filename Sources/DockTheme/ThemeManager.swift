@@ -93,6 +93,7 @@ final class ThemeManager {
         reload()
 
         observeScreenChanges()
+        WindowsAppearance.followReduceTransparency()
         // A dated Calendar tile turns over at midnight: the day is in its cache key, so a rebuild
         // is enough.
         NotificationCenter.default.addObserver(forName: .NSCalendarDayChanged, object: nil, queue: .main) { _ in

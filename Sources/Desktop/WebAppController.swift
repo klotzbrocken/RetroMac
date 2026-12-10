@@ -188,12 +188,7 @@ final class WebAppController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDo
         if RetroFrameTheme.key() == "win7" {
             let container = NSView(frame: NSRect(origin: .zero, size: frame.size))
             container.autoresizesSubviews = true
-            let glass = NSVisualEffectView(frame: container.bounds)
-            glass.autoresizingMask = [.width, .height]
-            glass.blendingMode = .behindWindow
-            glass.material = .fullScreenUI
-            glass.state = .active
-            glass.appearance = NSAppearance(named: .aqua)   // stay light glass even in Dark Mode
+            let glass = AeroGlassView(frame: container.bounds)
             glass.wantsLayer = true
             glass.layer?.cornerRadius = 6
             glass.layer?.masksToBounds = true
@@ -977,7 +972,8 @@ final class WebAppChromeView: NSView {
     private func drawXP(_ ctx: CGContext, _ b: NSRect) {
         // Outer Luna frame — blue, rounded. Matches the title-bar's bottom gradient stop so the
         // border flows out of the title bar with no visible seam ("aus einem Guss").
-        NSColor(srgbRed: 0.10, green: 0.33, blue: 0.88, alpha: 1).setFill()
+        let luna = LunaPalette.current   // Olive Green or Silver
+        (luna.map { .fromRGB($0.frame) } ?? NSColor(srgbRed: 0.10, green: 0.33, blue: 0.88, alpha: 1)).setFill()
         NSBezierPath(roundedRect: b, xRadius: 8, yRadius: 8).fill()
 
         // Title bar: authentic Luna blue, CLIPPED to the window's rounded shape so its top
@@ -993,12 +989,14 @@ final class WebAppChromeView: NSView {
             (NSColor(srgbRed: 0.02, green: 0.31, blue: 0.86, alpha: 1), 0.50),    // dip
             (NSColor(srgbRed: 0.06, green: 0.27, blue: 0.83, alpha: 1), 0.55),
             (NSColor(srgbRed: 0.10, green: 0.33, blue: 0.88, alpha: 1), 1.0))     // flows into the frame blue
-        grad?.draw(in: cap, angle: -90)
-        // Subtle 1px top highlight only — no heavy gloss dome.
-        NSColor.white.withAlphaComponent(0.45).setFill()
-        ctx.fill(NSRect(x: 8, y: 0, width: b.width - 16, height: 1))
-        NSColor.white.withAlphaComponent(0.08).setFill()
-        ctx.fill(NSRect(x: 1, y: 1, width: b.width - 2, height: titleH * 0.32))
+        if let luna { luna.caption.draw(in: cap, flipped: true) } else {
+            grad?.draw(in: cap, angle: -90)
+            // Subtle 1px top highlight only — no heavy gloss dome.
+            NSColor.white.withAlphaComponent(0.45).setFill()
+            ctx.fill(NSRect(x: 8, y: 0, width: b.width - 16, height: 1))
+            NSColor.white.withAlphaComponent(0.08).setFill()
+            ctx.fill(NSRect(x: 1, y: 1, width: b.width - 2, height: titleH * 0.32))
+        }
         NSGraphicsContext.restoreGraphicsState()
 
         // Caption buttons via ChromeStyle + tracker. Close is interactive (hover/press);
@@ -1042,14 +1040,19 @@ final class WebAppChromeView: NSView {
         let redTop  = NSColor(srgbRed: 0.96, green: 0.55, blue: 0.45, alpha: 1)
         let redBot  = NSColor(srgbRed: 0.72, green: 0.13, blue: 0.09, alpha: 1)
         // Smooth red gel Close button (matches the TV XP chrome; no min/max on a web-app window).
-        gel(closeR, top: redTop, bottom: redBot, state: sClose)
-        NSColor.white.setStroke()
-        let x = NSBezierPath(); x.lineWidth = 2
-        x.move(to: NSPoint(x: closeR.minX + 6, y: closeR.minY + 5))
-        x.line(to: NSPoint(x: closeR.maxX - 6, y: closeR.maxY - 5))
-        x.move(to: NSPoint(x: closeR.maxX - 6, y: closeR.minY + 5))
-        x.line(to: NSPoint(x: closeR.minX + 6, y: closeR.maxY - 5))
-        x.stroke()
+        if luna != nil {
+            ChromeAssets.image(dir: LunaPalette.buttons, base: "close", state: sClose)?
+                .draw(in: closeR, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        } else {
+            gel(closeR, top: redTop, bottom: redBot, state: sClose)
+            NSColor.white.setStroke()
+            let x = NSBezierPath(); x.lineWidth = 2
+            x.move(to: NSPoint(x: closeR.minX + 6, y: closeR.minY + 5))
+            x.line(to: NSPoint(x: closeR.maxX - 6, y: closeR.maxY - 5))
+            x.move(to: NSPoint(x: closeR.maxX - 6, y: closeR.minY + 5))
+            x.line(to: NSPoint(x: closeR.minX + 6, y: closeR.maxY - 5))
+            x.stroke()
+        }
 
         var titleX: CGFloat = 9
         backHit = .zero; fwdHit = .zero
@@ -1083,7 +1086,8 @@ final class WebAppChromeView: NSView {
         let shadow = NSShadow(); shadow.shadowColor = NSColor(white: 0, alpha: 0.5)
         shadow.shadowOffset = NSSize(width: 1, height: -1)
         (title as NSString).draw(at: NSPoint(x: titleX, y: (titleH - 16) / 2),
-                                 withAttributes: [.font: font, .foregroundColor: NSColor.white, .shadow: shadow])
+                                 withAttributes: luna?.titleAttributes(font, active: true)
+                                     ?? [.font: font, .foregroundColor: NSColor.white, .shadow: shadow])
     }
 
     // ---- Windows 7 (Aero glass; 7.css recipe, MIT © Khang Nguyen Duy) ----
@@ -1100,18 +1104,25 @@ final class WebAppChromeView: NSView {
         let cap = NSRect(x: 0, y: 0, width: b.width, height: titleH)
         NSGraphicsContext.saveGraphicsState()
         framePath.addClip()
-        // faint blue frost over the whole glass frame, stronger on the title bar
-        NSColor(srgbRed: 0.271, green: 0.502, blue: 0.769, alpha: 0.16).setFill()
-        framePath.fill()
-        NSColor(srgbRed: 0.271, green: 0.502, blue: 0.769, alpha: 0.28).setFill()
-        ctx.fill(cap)
-        cs.captionGradient?.draw(in: cap)   // left→right white/dark/white sheen
-        // top highlight band: transparent → white → transparent
-        NSGradient(colorsAndLocations:
-            (NSColor.white.withAlphaComponent(0.0), 0.0),
-            (NSColor.white.withAlphaComponent(0.55), 0.5),
-            (NSColor.white.withAlphaComponent(0.0), 1.0))?
-            .draw(in: NSRect(x: 0, y: titleH * 0.18, width: b.width, height: titleH * 0.24), angle: -90)
+        let look = AeroLook.current   // the chosen glass colour, or Basic
+        if let look {
+            look.frame(active: true).setFill()
+            NSRect(x: 0, y: titleH, width: b.width, height: b.height - titleH).fill(using: .sourceOver)
+            look.drawCaption(in: cap, active: true)
+        } else {
+            // faint blue frost over the whole glass frame, stronger on the title bar
+            NSColor(srgbRed: 0.271, green: 0.502, blue: 0.769, alpha: 0.16).setFill()
+            framePath.fill()
+            NSColor(srgbRed: 0.271, green: 0.502, blue: 0.769, alpha: 0.28).setFill()
+            ctx.fill(cap)
+            cs.captionGradient?.draw(in: cap)   // left→right white/dark/white sheen
+            // top highlight band: transparent → white → transparent
+            NSGradient(colorsAndLocations:
+                (NSColor.white.withAlphaComponent(0.0), 0.0),
+                (NSColor.white.withAlphaComponent(0.55), 0.5),
+                (NSColor.white.withAlphaComponent(0.0), 1.0))?
+                .draw(in: NSRect(x: 0, y: titleH * 0.18, width: b.width, height: titleH * 0.24), angle: -90)
+        }
         NSGraphicsContext.restoreGraphicsState()
 
         // Content body — OPAQUE #f0f0f0 (the webview covers it); a `pad` glass border stays
@@ -1125,14 +1136,14 @@ final class WebAppChromeView: NSView {
         let inner = NSBezierPath(roundedRect: b.insetBy(dx: 1, dy: 1),
                                  xRadius: radius - 1, yRadius: radius - 1)
         inner.lineWidth = 1; inner.stroke()
-        NSColor.black.withAlphaComponent(0.55).setStroke()
+        (look?.edge ?? NSColor.black.withAlphaComponent(0.55)).setStroke()
         let edge = NSBezierPath(roundedRect: b.insetBy(dx: 0.5, dy: 0.5), xRadius: radius, yRadius: radius)
         edge.lineWidth = 1; edge.stroke()
 
         // Caption cluster: [min][max][close]. Close is red + interactive; on a fixed web-app
         // window min/max are decorative (muted glass, no hit region) — same choice as XP.
         let bw = cs.buttonSize.width, bh = cs.buttonSize.height
-        let by: CGFloat = 0
+        let by: CGFloat = look?.basic == true ? AeroLook.basicButtonTop : 0
         let closeR = NSRect(x: b.width - cs.buttonInset - bw, y: by, width: bw, height: bh)
         let maxR   = NSRect(x: closeR.minX - bw, y: by, width: bw, height: bh)
         let minR   = NSRect(x: maxR.minX - bw, y: by, width: bw, height: bh)
@@ -1140,6 +1151,11 @@ final class WebAppChromeView: NSView {
         tracker.add(.close, closeR, interactive: true)
         let sClose = tracker.state(for: .close)
 
+        if look?.basic == true {
+            for (k, r) in [(ChromeButtonKind.minimize, minR), (.maximize, maxR), (.close, closeR)] {
+                AeroLook.drawBasicButton(k, in: r.insetBy(dx: 1, dy: 0), state: k == .close ? sClose : .normal, active: true)
+            }
+        } else {
         let cluster = NSRect(x: minR.minX, y: by, width: closeR.maxX - minR.minX, height: bh)
         let clusterPath = NSBezierPath(roundedRect: cluster, xRadius: 4, yRadius: 4)
         NSGraphicsContext.saveGraphicsState()
@@ -1153,6 +1169,7 @@ final class WebAppChromeView: NSView {
         ctx.fill(NSRect(x: maxR.minX, y: by + 1, width: 1, height: bh - 2))
         ctx.fill(NSRect(x: closeR.minX, y: by + 1, width: 1, height: bh - 2))
         NSColor.black.withAlphaComponent(0.30).setStroke(); clusterPath.lineWidth = 1; clusterPath.stroke()
+        }
 
         // Glyphs
         win7Glyph(.minimize, in: minR, color: NSColor.black.withAlphaComponent(0.72))
@@ -1163,9 +1180,10 @@ final class WebAppChromeView: NSView {
         // Title text: black with a white glow halo for legibility on glass.
         let glow = NSShadow(); glow.shadowColor = NSColor.white.withAlphaComponent(0.95)
         glow.shadowOffset = .zero; glow.shadowBlurRadius = 4
+        look?.drawHaze(behind: NSRect(origin: NSPoint(x: 10, y: (titleH - 16) / 2), size: (title as NSString).size(withAttributes: [.font: cs.titleFont])))
         (title as NSString).draw(at: NSPoint(x: 10, y: (titleH - 16) / 2),
-                                 withAttributes: [.font: cs.titleFont,
-                                                  .foregroundColor: NSColor.black, .shadow: glow])
+                                 withAttributes: look?.titleAttributes(cs.titleFont, active: true)
+                                     ?? [.font: cs.titleFont, .foregroundColor: NSColor.black, .shadow: glow])
     }
 
     /// Aero caption glass (`--w7-wct-bg`): translucent white top, dark mid-band, white bottom.
