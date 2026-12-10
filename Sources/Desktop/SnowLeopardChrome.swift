@@ -102,6 +102,7 @@ enum SnowLeopardChrome {
     /// The caption strip: a light hairline along the top, the ramp, and the dark separator
     /// along the bottom. `rect` must be `barH` tall. Pass the view's own `isFlipped`.
     static func drawTitleBar(_ rect: NSRect, active: Bool, flipped: Bool) {
+        if let dark = AquaDark.current { dark.drawTitleBar(rect, active: active, flipped: flipped); return }
         func row(_ fromTop: CGFloat) -> NSRect {
             NSRect(x: rect.minX,
                    y: flipped ? rect.minY + fromTop : rect.maxY - fromTop - 1,
@@ -135,7 +136,8 @@ enum SnowLeopardChrome {
             }
         }
         if let img = ChromeAssets.image(dir: "snowleopard", base: base, state: .normal) {
-            img.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1,
+            // The grey light of a dark window steps back from its bar instead of shining on it.
+            img.draw(in: rect, from: .zero, operation: .sourceOver, fraction: !active && AquaDark.current != nil ? 0.45 : 1,
                      respectFlipped: true, hints: [.interpolation: NSImageInterpolation.high])
             return
         }
@@ -177,6 +179,15 @@ enum SnowLeopardChrome {
         para.alignment = .center
         para.lineBreakMode = .byTruncatingTail
         let font = titleFont
+        if let dark = AquaDark.current {   // dark metal embosses the other way: the shadow lies above the letters
+            if active {
+                let shadow = NSRect(x: box.minX, y: flipped ? box.minY - 1 : box.minY + 1, width: box.width, height: box.height)
+                (title as NSString).draw(in: shadow, withAttributes: [.font: font, .foregroundColor: NSColor(white: 0, alpha: 0.5), .paragraphStyle: para])
+            }
+            (title as NSString).draw(in: box, withAttributes: [
+                .font: font, .foregroundColor: dark.color(active ? \.text : \.titleInactive), .paragraphStyle: para])
+            return
+        }
         if active {
             let shadow = NSRect(x: box.minX, y: flipped ? box.minY + 1 : box.minY - 1,
                                 width: box.width, height: box.height)

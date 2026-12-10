@@ -6,6 +6,11 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 ## Unreleased
 
 ### New
+- **Dark versions of Mac OS X 10.0, Snow Leopard and Mavericks.** A new Appearance setting under those themes' preview offers Light, Dark and Follow System. Light stays the default, as the systems shipped; the dark looks are RetroMac's own design, and each theme remembers its choice.
+  - **Indigo Aqua (10.0):** pinstriped ink blue, a glossy blue selection and a flat blue dock whose dark triangles stand on a lighter strip of glass.
+  - **Graphite (Snow Leopard):** satin graphite bars and a smoked glass shelf with a bright front edge and short reflections.
+  - **Slate (Mavericks):** petrol slate bars and satin glass that lets the wallpaper's wave through.
+  - The choice covers title bars, menus, the menu bar, the dock, its stacks, the desktop widgets, Spotlight, Snow Leopard's Finder, About This Mac and the Read Me. Windows behind lose gloss and colour. With macOS's Reduce transparency the same materials are opaque.
 - **Make the look complete.** A page of its own in Settings, with a button under the theme's picture. A small desktop shows every choice at once, and nothing on your Mac changes until Apply. Discard drops it all, and leaving with open changes asks first.
   - **Look:** RetroMac's widgets or your own Finder desktop, which no longer lie on top of each other; which widgets, the background with a picture for each, the Windows style of XP, Vista and 7, and the size in three steps or separately.
   - **Sound & Start:** RetroMac's sounds with a sample, the start sequence for this theme with a preview in the small desktop, and the BIOS setup, which can be used right there.

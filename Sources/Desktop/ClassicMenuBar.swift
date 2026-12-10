@@ -390,6 +390,7 @@ final class ClassicMenuBarView: NSView {
     /// The selected title: inverted on the white bars, Platinum's blue on Mac OS 9 (black at 256
     /// colours), Aqua's blue gradient on Mac OS X.
     private func select(_ r: NSRect) {
+        if profile.aqua, let dark = AquaDark.current { dark.drawSelection(r, flipped: true); return }
         if profile.aqua {
             NSGradient(starting: NSColor(srgbRed: 0.39, green: 0.6, blue: 0.95, alpha: 1),
                        ending: NSColor(srgbRed: 0.1, green: 0.36, blue: 0.85, alpha: 1))?.draw(in: r, angle: 90)
@@ -402,6 +403,7 @@ final class ClassicMenuBarView: NSView {
     /// Measured off Stephen Hackett's screenshots (docs/reference/menueleisten/M06), as greys:
     /// the wallpaper tints the bars of 10.5 and later, which RetroMac draws opaque over the Mac's.
     private func drawAquaBar() {
+        if let dark = AquaDark.current { dark.drawMenuBar(bounds); return }
         let w = bounds.width, h = bounds.height
         func grey(_ v: Int) -> NSColor { NSColor(white: CGFloat(v) / 255, alpha: 1) }
         if profile == .cheetah {
@@ -445,10 +447,12 @@ final class ClassicMenuBarView: NSView {
         let appleImg = appleOpen && profile == .system6 ? apple.tinted(.white) : apple
         appleImg.draw(in: NSRect(x: 10, y: ((barH - ah) / 2).rounded(), width: aw, height: ah), from: .zero,
                       operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        let dark = profile.aqua ? AquaDark.current : nil
+        let ink = dark?.color(\.text) ?? .black
         func label(_ s: String, in r: NSRect, open: Bool, dimmed: Bool = false, at x: CGFloat? = nil, fill: Bool = true, font f: NSFont? = nil) {
             let f = f ?? font
             if open && fill { select(r) }
-            let colour: NSColor = open ? .white : dimmed ? NSColor(white: 0x88 / 255.0, alpha: 1) : .black
+            let colour: NSColor = open ? .white : dimmed ? NSColor(white: 0x88 / 255.0, alpha: 1) : ink
             s.draw(at: NSPoint(x: x ?? r.minX + ((r.width - width(s, f)) / 2).rounded(), y: ((barH - (f.ascender - f.descender)) / 2).rounded()),
                    withAttributes: [.font: f, .foregroundColor: colour])
         }
@@ -472,7 +476,7 @@ final class ClassicMenuBarView: NSView {
                 label(appName, in: r, open: open, at: r.minX + 8 + 16 + 6, fill: false)   // the picture filled the selection
             case .battery:
                 if open { select(r) }
-                let image = MenuHardwareStatus.current.aquaBattery(ink: open ? .white : .black)
+                let image = MenuHardwareStatus.current.aquaBattery(ink: open ? .white : ink)
                 image.draw(at: NSPoint(x: (r.midX - image.size.width / 2).rounded(), y: ((barH - image.size.height) / 2).rounded()),
                            from: .zero, operation: .sourceOver, fraction: 1)
             case .wifi, .volume, .notifications:
@@ -488,7 +492,7 @@ final class ClassicMenuBarView: NSView {
                     ? NSImage(systemSymbolName: symbol, variableValue: status.wifiStrength, accessibilityDescription: nil)
                     : NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
                 if let image = artwork?
-                    .withSymbolConfiguration(.init(pointSize: 13, weight: .medium))?.tinted(open ? .white : .black) {
+                    .withSymbolConfiguration(.init(pointSize: 13, weight: .medium))?.tinted(open ? .white : ink) {
                     let rect = NSRect(x: r.midX - image.size.width / 2, y: (barH - image.size.height) / 2,
                                       width: image.size.width, height: image.size.height)
                     image.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
@@ -499,16 +503,16 @@ final class ClassicMenuBarView: NSView {
                 // Tiger's blue disc; from 10.5 a plain black glass.
                 let glass = profile == .tiger ? SpotlightMenuController.magnifier
                     : NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: nil)?
-                        .withSymbolConfiguration(.init(pointSize: 13, weight: .semibold))?.tinted(open ? .white : .black)
+                        .withSymbolConfiguration(.init(pointSize: 13, weight: .semibold))?.tinted(open ? .white : ink)
                 picture(glass, in: r, open: open)
             }
         }
         // A divider, then the Mac's own menu-bar symbol: RetroMac's addition, not the era's.
-        NSColor(white: profile.platinum || profile.aqua ? 0x99 / 255.0 : 0, alpha: 1).setFill()
+        (dark?.color(\.rule) ?? NSColor(white: profile.platinum || profile.aqua ? 0x99 / 255.0 : 0, alpha: 1)).setFill()
         NSRect(x: revealRect.minX - 4, y: 5, width: 1, height: barH - 10).fill()
         if let sym = NSImage(systemSymbolName: "menubar.arrow.up.rectangle", accessibilityDescription: nil)?
             .withSymbolConfiguration(.init(pointSize: 12, weight: .regular)) {
-            let tinted = sym.tinted(NSColor(white: 0.2, alpha: 1))
+            let tinted = sym.tinted(dark?.color(\.textSecondary) ?? NSColor(white: 0.2, alpha: 1))
             let r = revealRect
             tinted.draw(in: NSRect(x: (r.midX - sym.size.width / 2).rounded(), y: ((barH - sym.size.height) / 2).rounded(),
                                    width: sym.size.width, height: sym.size.height),
@@ -836,7 +840,10 @@ private final class AquaVolumeView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         let b = bounds
-        if lion {
+        let dark = AquaDark.current
+        if let dark {
+            dark.drawMenu(b)
+        } else if lion {
             // Mountain Lion's menus: near-white, a little see-through, rounded.
             NSColor(white: 0.97, alpha: 0.96).setFill()
             NSBezierPath(roundedRect: b, xRadius: 5, yRadius: 5).fill()
@@ -851,8 +858,8 @@ private final class AquaVolumeView: NSView {
         }
         // The groove, darker along its edge.
         let groove = NSBezierPath(roundedRect: track, xRadius: 2.5, yRadius: 2.5)
-        NSColor(white: 0.78, alpha: 1).setFill(); groove.fill()
-        NSColor(white: 0.55, alpha: 1).setStroke(); groove.lineWidth = 1; groove.stroke()
+        (dark?.color(\.field) ?? NSColor(white: 0.78, alpha: 1)).setFill(); groove.fill()
+        (dark?.color(\.edge) ?? NSColor(white: 0.55, alpha: 1)).setStroke(); groove.lineWidth = 1; groove.stroke()
         // The knob: a round glass bead, light above, darker below.
         let knob = NSBezierPath(ovalIn: thumb.insetBy(dx: 0.5, dy: 0.5))
         NSGradient(colors: [NSColor(white: 0.74, alpha: 1), NSColor(white: 0.99, alpha: 1)])?.draw(in: knob, angle: 90)

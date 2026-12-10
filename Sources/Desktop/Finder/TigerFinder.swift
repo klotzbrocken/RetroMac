@@ -40,9 +40,17 @@ final class TigerFinder: NSObject {
     }
 
     /// Every window closes with the theme: another theme has another Finder.
+    @objc private static func darkChanged() { windows.forEach { $0.applyDark() } }
+    private func applyDark() {
+        panel?.appearance = AquaDark.appearance
+        view.setSnow(snow)
+        view.sidebar.select(current)
+        reload()
+    }
     @objc private static func themeChanged() { windows.filter { !isEnabled || $0.snow != isSnow }.forEach { $0.close() } }
     private static let observer: Void = {
         NotificationCenter.default.addObserver(TigerFinder.self, selector: #selector(themeChanged), name: .dockThemeChanged, object: nil)
+        NotificationCenter.default.addObserver(TigerFinder.self, selector: #selector(darkChanged), name: AquaDark.changed, object: nil)
     }()
 
     // MARK: - State
@@ -88,6 +96,7 @@ final class TigerFinder: NSObject {
         p.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         p.contentView = chrome
         p.setAccessibilityTitle("Finder")
+        p.appearance = AquaDark.appearance
         // Cascade from the last one, as Finder did.
         if let last = Self.windows.dropLast().last?.panel {
             p.setFrameTopLeftPoint(NSPoint(x: last.frame.minX + 22, y: last.frame.maxY - 22))
@@ -472,12 +481,21 @@ final class FinderView: NSView {
     func setSnow(_ on: Bool) {
         snow = on
         sidebar.setSnow(on)
+        let dark = AquaDark.current
+        let ground = dark?.color(\.field) ?? .white
         sideScroll.backgroundColor = on ? Self.snowSide : .white
+        icons.backgroundColors = [ground]
+        iconScroll.backgroundColor = ground; listScroll.backgroundColor = ground
+        list.backgroundColor = ground
+        columns.backgroundColor = ground
+        list.usesAlternatingRowBackgroundColors = dark == nil   // the Mac's dark stripes are black; ours is one calm ground
+        status.textColor = dark?.color(\.text) ?? NSColor(white: 0.15, alpha: 1)
+        columns.layer?.borderColor = (dark?.color(\.rule) ?? NSColor(white: 0.45, alpha: 1)).cgColor
         for s in [sideScroll, iconScroll, listScroll] { s.borderType = on ? .noBorder : .lineBorder }
         sideScroll.autohidesScrollers = on   // no empty scroller cutting the names short
         layoutParts(); needsDisplay = true
     }
-    static let snowSide = NSColor(srgbRed: 216 / 255, green: 224 / 255, blue: 234 / 255, alpha: 1)
+    static var snowSide: NSColor { AquaDark.current?.color(\.content) ?? NSColor(srgbRed: 216 / 255, green: 224 / 255, blue: 234 / 255, alpha: 1) }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -551,6 +569,15 @@ final class FinderView: NSView {
 
     /// The metal under everything: the title bar's profile, carried down the window.
     override func draw(_ dirtyRect: NSRect) {
+        if snow, let dark = AquaDark.current {
+            dark.color(\.content).setFill(); bounds.fill()
+            dark.color(\.rule).setFill()
+            NSRect(x: 150, y: 38, width: 1, height: bounds.height - 58).fill()
+            // The toolbar goes on where the title bar ends.
+            ColorRun((0, 0x3A3D43), (1, 0x303237)).draw(in: NSRect(x: 0, y: 0, width: bounds.width, height: 38), flipped: true)
+            ColorRun((0, 0x3A3D43), (1, 0x323439)).draw(in: NSRect(x: 0, y: bounds.height - 20, width: bounds.width, height: 20), flipped: true)
+            return
+        }
         if snow {
             // 10.6: a silver toolbar (200 to 171 grey), the status bar's flat 214, a line between parts.
             NSColor(white: 0.93, alpha: 1).setFill(); bounds.fill()   // under the scrollers
@@ -596,6 +623,7 @@ final class FinderToolbar: NSView {
         }
         action.onPick = { [weak self] _ in
             guard let self else { return }
+            AquaDark.dress(self.actionMenu)
             self.actionMenu.popUp(positioning: nil, at: NSPoint(x: self.action.frame.minX, y: self.action.frame.maxY + 2), in: self)
         }
         search.target = self; search.action = #selector(searchChange)
@@ -660,6 +688,19 @@ final class MetalSegments: NSView {
             NSGradient(colors: c.map { NSColor(srgbRed: CGFloat($0 >> 16) / 255, green: CGFloat(($0 >> 8) & 0xFF) / 255, blue: CGFloat($0 & 0xFF) / 255, alpha: 1) },
                        atLocations: [0, 0.5, 0.5, 1], colorSpace: .sRGB)
         }
+        if let dark = AquaDark.current {
+            dark.drawButton(shape, pressed: false, flipped: true)
+            NSGraphicsContext.saveGraphicsState()
+            shape.addClip()
+            for i in glyphs.indices where i == selected || i == pressed {
+                if i == selected { dark.drawSelection(segment(i), flipped: true) } else { dark.buttonPressedRun.draw(in: segment(i), flipped: true) }
+            }
+            dark.color(\.barFoot).setFill()
+            for i in 1..<max(1, glyphs.count) { NSRect(x: segment(i).minX, y: 1, width: 1, height: bounds.height - 2).fill() }
+            NSGraphicsContext.restoreGraphicsState()
+            for (i, g) in glyphs.enumerated() { draw(g, in: segment(i), on: enabled[i]) }
+            return
+        }
         gloss([0xFFFFFF, 0xF1F1F1, 0xE2E2E2, 0xF5F5F5])?.draw(in: shape, angle: 90)
         for i in glyphs.indices where i == selected || i == pressed {
             NSGraphicsContext.saveGraphicsState()
@@ -676,7 +717,8 @@ final class MetalSegments: NSView {
     }
 
     private func draw(_ g: Glyph, in r: NSRect, on: Bool) {
-        (on ? NSColor(white: 0.1, alpha: 1) : NSColor(white: 0.62, alpha: 1)).set()
+        let ink = AquaDark.current?.color(on ? \.text : \.textDisabled) ?? (on ? NSColor(white: 0.1, alpha: 1) : NSColor(white: 0.62, alpha: 1))
+        ink.set()
         let c = NSPoint(x: r.midX.rounded(), y: r.midY.rounded())
         switch g {
         case .back, .forward:
@@ -695,7 +737,7 @@ final class MetalSegments: NSView {
             if let gear = NSImage(systemSymbolName: "gearshape.fill", accessibilityDescription: nil)?
                 .withSymbolConfiguration(.init(pointSize: 13, weight: .regular)) {
                 let tinted = NSImage(size: gear.size, flipped: false) { rr in
-                    gear.draw(in: rr); (on ? NSColor(white: 0.15, alpha: 1) : NSColor.gray).set(); rr.fill(using: .sourceAtop); return true
+                    gear.draw(in: rr); (AquaDark.current == nil ? (on ? NSColor(white: 0.15, alpha: 1) : NSColor.gray) : ink).set(); rr.fill(using: .sourceAtop); return true
                 }
                 tinted.draw(in: NSRect(x: c.x - 11, y: c.y - gear.size.height / 2, width: gear.size.width, height: gear.size.height))
             }
@@ -794,7 +836,7 @@ final class FinderSidebar: NSTableView, NSTableViewDataSource, NSTableViewDelega
         if case let .header(title) = rows[row] {
             // 10.6's group heading: grey capitals in bold, 11 points.
             let h = NSTextField(labelWithString: title)
-            h.font = .boldSystemFont(ofSize: 11); h.textColor = NSColor(white: 85 / 255, alpha: 1)
+            h.font = .boldSystemFont(ofSize: 11); h.textColor = AquaDark.current?.color(\.textSecondary) ?? NSColor(white: 85 / 255, alpha: 1)
             h.setAccessibilityRole(.staticText)
             let cell = NSTableCellView(); h.translatesAutoresizingMaskIntoConstraints = false; cell.addSubview(h)
             NSLayoutConstraint.activate([h.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 8),
@@ -838,6 +880,7 @@ final class TigerSelectionRow: NSTableRowView {
     override func drawSelection(in dirtyRect: NSRect) {
         guard selectionHighlightStyle != .none else { return }
         let r = bounds
+        if let dark = AquaDark.current { dark.drawSelection(r, active: isEmphasized, flipped: isFlipped); return }
         let top = isEmphasized ? NSColor(srgbRed: 0.42, green: 0.62, blue: 0.89, alpha: 1) : NSColor(white: 0.74, alpha: 1)
         let bottom = isEmphasized ? NSColor(srgbRed: 0.16, green: 0.40, blue: 0.80, alpha: 1) : NSColor(white: 0.58, alpha: 1)
         NSGradient(starting: top, ending: bottom)?.draw(in: r, angle: isFlipped ? 90 : -90)
@@ -886,8 +929,8 @@ final class FinderIconCell: NSCollectionViewItem {
 
     override var isSelected: Bool { didSet { updateSelection() } }
     private func updateSelection() {
-        label.layer?.backgroundColor = isSelected ? NSColor(srgbRed: 0.22, green: 0.46, blue: 0.84, alpha: 1).cgColor : nil
-        label.textColor = isSelected ? .white : .black
+        label.layer?.backgroundColor = isSelected ? (AquaDark.current?.color(\.selection) ?? NSColor(srgbRed: 0.22, green: 0.46, blue: 0.84, alpha: 1)).cgColor : nil
+        label.textColor = isSelected ? .white : AquaDark.current?.color(\.text) ?? .black
         picture.layer?.backgroundColor = nil
     }
 }

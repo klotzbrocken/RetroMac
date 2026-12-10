@@ -408,7 +408,10 @@ final class PlatinumMenuView: NSView {
     /// arrows grey; key equivalents right-aligned.
     private func drawAqua() {
         let b = bounds
-        if lion {
+        let dark = AquaDark.current
+        if let dark {
+            dark.drawMenu(b)
+        } else if lion {
             // Mountain Lion: near-white, a little see-through, rounded at the bottom.
             let shape = NSBezierPath(roundedRect: b, xRadius: 5, yRadius: 5)
             NSColor(white: 0.97, alpha: 0.96).setFill(); shape.fill()
@@ -430,11 +433,13 @@ final class PlatinumMenuView: NSView {
             if scrolls, r.maxY <= rowBand.minY || r.minY >= rowBand.maxY { continue }
             if isSeparator(it) {
                 // 10.0 set groups apart with space alone; Mountain Lion drew a thin rule.
-                if lion { NSColor(white: 0.86, alpha: 1).setFill(); NSRect(x: r.minX + 1, y: r.midY.rounded(), width: r.width - 2, height: 1).fill() }
+                if lion { (dark?.color(\.rule) ?? NSColor(white: 0.86, alpha: 1)).setFill(); NSRect(x: r.minX + 1, y: r.midY.rounded(), width: r.width - 2, height: 1).fill() }
                 continue
             }
             let selected = i == hovered && !it.dimmed
-            if selected, lion {
+            if selected, let dark {
+                dark.drawSelection(r, flipped: true)
+            } else if selected, lion {
                 NSGradient(colors: [NSColor(srgbRed: 0.38, green: 0.56, blue: 0.97, alpha: 1),
                                     NSColor(srgbRed: 0.16, green: 0.37, blue: 0.91, alpha: 1)])?.draw(in: r, angle: 90)
             } else if selected {
@@ -443,7 +448,7 @@ final class PlatinumMenuView: NSView {
                     NSRect(x: r.minX, y: r.minY + CGFloat(k), width: r.width, height: 1).fill()
                 }
             }
-            let colour: NSColor = it.dimmed ? NSColor(white: 0.6, alpha: 1) : (selected ? .white : .black)
+            let colour: NSColor = dark?.color(it.dimmed ? \.textDisabled : \.text) ?? (it.dimmed ? NSColor(white: 0.6, alpha: 1) : (selected ? .white : .black))
             if it.ticked {
                 let p = NSBezierPath()
                 p.move(to: NSPoint(x: r.minX + 7, y: r.midY)); p.line(to: NSPoint(x: r.minX + 10, y: r.midY + 3)); p.line(to: NSPoint(x: r.minX + 15, y: r.midY - 4))
@@ -468,7 +473,7 @@ final class PlatinumMenuView: NSView {
                 let ax = r.maxX - 20, ay = r.midY
                 let p = NSBezierPath()
                 p.move(to: NSPoint(x: ax, y: ay - 5)); p.line(to: NSPoint(x: ax + 8, y: ay)); p.line(to: NSPoint(x: ax, y: ay + 5)); p.close()
-                (selected ? NSColor.white : NSColor(white: 0.4, alpha: 1)).setFill(); p.fill()
+                (selected ? NSColor.white : dark?.color(\.textSecondary) ?? NSColor(white: 0.4, alpha: 1)).setFill(); p.fill()
             }
         }
         if scrolls { NSGraphicsContext.current?.restoreGraphicsState() }

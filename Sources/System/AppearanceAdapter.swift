@@ -12,6 +12,9 @@ enum AppearanceAdapter {
     private static let origHighlightKey = "appearanceOrigHighlight"
     private static let origAquaKey = "appearanceOrigAquaVariant"
     private static let origStyleKey = "appearanceOrigInterfaceStyle"
+    /// Set while a theme on Follow System leaves light and dark to the user: what they choose in
+    /// that time is theirs, and the snapshot's older value must not come back over it.
+    private static let styleReleasedKey = "appearanceStyleReleased"
     private static let origIconKey = "appearanceOrigIconStyle"       // [theme, tint, appearance]
 
     /// accent name → (AppleAccentColor, AppleAquaColorVariant, AppleHighlightColor).
@@ -39,6 +42,17 @@ enum AppearanceAdapter {
             d.set([icons.theme, icons.tint, icons.appearance].map(Int.init), forKey: origIconKey)
         }
         let original = (d.array(forKey: origIconKey) as? [Int]).flatMap(IconStyle.Value.init)
+        let mode = AquaDark.Theme(rawValue: config.id ?? "").map(AquaDark.mode)
+        var style = wantedStyle(for: config, dark: mode)
+        if mode == .system {
+            // The theme before may have set its own: macOS gets back what it had.
+            if !d.bool(forKey: styleReleasedKey) { style = (d.string(forKey: origStyleKey) ?? "").isEmpty ? "light" : "dark" }
+            d.set(true, forKey: styleReleasedKey)
+        } else if style != nil, d.bool(forKey: styleReleasedKey) {
+            d.set(SystemBridge.shared.readDefault("-g", "AppleInterfaceStyle") ?? "", forKey: origStyleKey)
+            d.removeObject(forKey: styleReleasedKey)
+        }
+        let matched = style
         let iconsWanted = config.iconStyle == "tinted" ? IconStyle.tinted : original
         DispatchQueue.global(qos: .utility).async {
             let sb = SystemBridge.shared
@@ -51,8 +65,8 @@ enum AppearanceAdapter {
                     sb.runDefaults(["delete", "-g", "AppleHighlightColor"])
                 }
             }
-            if let style = config.appearance?.lowercased() {
-                setDarkMode(style == "dark")
+            if let matched {
+                setDarkMode(matched == "dark")
             } else {
                 // No appearance change to piggyback on: force a re-read of the accent by
                 // toggling dark mode OFF/ON around the current value is too flashy — the
@@ -75,6 +89,16 @@ enum AppearanceAdapter {
         }
     }
 
+    /// The macOS appearance that goes with the theme. One with a choice of its own (`AquaDark`) goes
+    /// by that: Dark is dark, and Follow System leaves macOS as it is, or there would be nothing to follow.
+    static func wantedStyle(for config: DockThemeConfig, dark: AquaDark.Mode?) -> String? {
+        switch dark {
+        case .dark?: return "dark"
+        case .system?: return nil
+        case .light?, nil: return config.appearance?.lowercased()
+        }
+    }
+
     /// Put the user's original appearance/accent back (no-op without a snapshot).
     static func restore() {
         guard d.bool(forKey: snapKey) else { return }
@@ -89,6 +113,7 @@ enum AppearanceAdapter {
             IconStyle.set(icons)
         }
         d.removeObject(forKey: origIconKey)
+        let styleIsTheirs = d.bool(forKey: styleReleasedKey)
         DispatchQueue.global(qos: .utility).async {
             let sb = SystemBridge.shared
             for (spec, value) in values where spec.global != "AppleInterfaceStyle" {
@@ -101,12 +126,13 @@ enum AppearanceAdapter {
             // Appearance last, through System Events, so the live refresh re-reads the
             // just-restored accent values.
             let origStyle = values.first { $0.spec.global == "AppleInterfaceStyle" }?.value ?? ""
-            setDarkMode(!(origStyle ?? "").isEmpty)
+            if !styleIsTheirs { setDarkMode(!(origStyle ?? "").isEmpty) }
             notifyChanged()
             // Clear recovery keys only AFTER the restore actually ran — a quit/crash
             // mid-restore then still leaves the snapshot for the next launch to retry.
             d.removeObject(forKey: snapKey)
             orig.forEach { d.removeObject(forKey: $0.key) }
+            d.removeObject(forKey: styleReleasedKey)
             print("[Appearance] Restored user's original appearance/accent")
         }
     }

@@ -565,7 +565,7 @@ final class WindowBorderController {
         case "snowleopard":
             // 10.6 windows have no bevel and no glow, just a hairline contour around the
             // rounded frame. Anything thicker immediately reads as Leopard-era Aqua.
-            return .solid(color: NSColor.fromHex("#8A8A8A"), width: 1, topRadius: R, bottomRadius: R)
+            return .solid(color: AquaDark.current?.color(\.edge) ?? NSColor.fromHex("#8A8A8A"), width: 1, topRadius: R, bottomRadius: R)
         case "winxp":
             // 3, not 4: with the caption above the window the frame reads thick at 4. Longhorn's
             // Slate frame is the caption's graphite.

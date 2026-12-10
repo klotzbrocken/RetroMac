@@ -686,7 +686,7 @@ final class WebAppChromeView: NSView {
         let active = isActiveWindow
         let outline = AquaChrome.outline(b, flipped: true)
         // 10.4's metal windows are metal to the edge; 10.0's frame is white under the bar.
-        (AquaChrome.brushed ? NSColor(srgbRed: 0.77, green: 0.77, blue: 0.77, alpha: 1) : NSColor.white).setFill(); outline.fill()
+        (AquaDark.current?.color(\.content) ?? (AquaChrome.brushed ? NSColor(srgbRed: 0.77, green: 0.77, blue: 0.77, alpha: 1) : NSColor.white)).setFill(); outline.fill()
         let bar = NSRect(x: 0, y: 0, width: b.width, height: AquaChrome.barHeight)
         AquaChrome.titleBar(bar, active: active, flipped: true)
         let lights = AquaChrome.lightRects(in: bar, flipped: true)
@@ -706,7 +706,7 @@ final class WebAppChromeView: NSView {
         if active && tracker.state(for: .close) == .hovered { SnowLeopardChrome.drawGlyph(.close, in: lights[0]) }
         AquaChrome.title(title, bar: bar, active: active, flipped: true, minX: lights[2].maxX, maxX: b.width - lights[2].maxX)
         // The grey edge down the sides and along the bottom.
-        AquaChrome.edge.setStroke()
+        (active ? AquaChrome.edge : AquaDark.current?.color(\.edgeInactive) ?? AquaChrome.edge).setStroke()
         outline.lineWidth = 2
         NSGraphicsContext.saveGraphicsState(); outline.addClip(); outline.stroke(); NSGraphicsContext.restoreGraphicsState()
     }
@@ -727,7 +727,7 @@ final class WebAppChromeView: NSView {
         body.appendArc(withCenter: NSPoint(x: b.maxX - r, y: b.minY + r), radius: r, startAngle: 270, endAngle: 360)
         body.line(to: NSPoint(x: b.maxX, y: b.maxY))
         body.close()
-        NSColor.white.setFill(); body.fill()
+        (AquaDark.current?.color(\.content) ?? .white).setFill(); body.fill()
 
         let barH = SnowLeopardChrome.windowBarH
         let bar = NSRect(x: 0, y: 0, width: b.width, height: barH)
@@ -763,7 +763,7 @@ final class WebAppChromeView: NSView {
                                                width: max(0, b.width - inset * 2), height: 15),
                                     active: active, flipped: true)
 
-        (active ? NSColor(white: 0.42, alpha: 1) : SnowLeopardChrome.borderInactive).setStroke()
+        (AquaDark.current?.color(active ? \.edge : \.edgeInactive) ?? (active ? NSColor(white: 0.42, alpha: 1) : SnowLeopardChrome.borderInactive)).setStroke()
         let outline = NSBezierPath()
         outline.appendRoundedRect(b.insetBy(dx: 0.5, dy: 0.5), xRadius: r, yRadius: r)
         outline.lineWidth = 1; outline.stroke()

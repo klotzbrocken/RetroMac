@@ -1553,6 +1553,7 @@ final class DockController {
             menu.addItem(.separator())
         }
         appendDockPositionItems(to: menu)
+        AquaDark.dress(menu)
         menu.popUp(positioning: nil, at: point, in: dockView)
     }
 
@@ -1590,6 +1591,7 @@ final class DockController {
             if let window = window {
                 window.makeKeyAndOrderFront(nil)
                 let localPoint = window.convertPoint(fromScreen: point)
+                AquaDark.dress(menu)
                 menu.popUp(positioning: nil, at: localPoint, in: window.contentView)
             }
             return
@@ -1610,6 +1612,7 @@ final class DockController {
             if let window = window {
                 window.makeKeyAndOrderFront(nil)
                 let localPoint = window.convertPoint(fromScreen: point)
+                AquaDark.dress(menu)
                 menu.popUp(positioning: nil, at: localPoint, in: window.contentView)
             }
             return
@@ -1629,6 +1632,7 @@ final class DockController {
             buildMacDockMenu(menu, for: bundleID, generation: generation)
             if let window = window {
                 window.makeKeyAndOrderFront(nil)
+                AquaDark.dress(menu)
                 menu.popUp(positioning: nil, at: window.convertPoint(fromScreen: point), in: window.contentView)
             }
             return
@@ -1692,6 +1696,7 @@ final class DockController {
         if let window = window {
             window.makeKeyAndOrderFront(nil)
             let localPoint = window.convertPoint(fromScreen: point)
+            AquaDark.dress(menu)
             menu.popUp(positioning: nil, at: localPoint, in: window.contentView)
         }
     }
@@ -1971,6 +1976,7 @@ final class DockController {
         if let window = window {
             window.makeKeyAndOrderFront(nil)
             let mousePos = window.mouseLocationOutsideOfEventStream
+            AquaDark.dress(menu)
             menu.popUp(positioning: nil, at: mousePos, in: window.contentView)
         }
     }

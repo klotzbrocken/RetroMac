@@ -29,7 +29,7 @@ enum AquaChrome {
     static let pillInset: CGFloat = 8
     static let pillTop: CGFloat = 6
 
-    static let edge = grey(0xCB)
+    static var edge: NSColor { AquaDark.current?.color(\.edge) ?? grey(0xCB) }
     static let underline = grey(0x91)
     /// The rows under the top edge, as 10.0.4 drew them.
     static let stripes: [UInt8] = [0xFF, 0xFF, 0xF4, 0xEE, 0xF4, 0xFE, 0xF3, 0xED, 0xF2, 0xFD, 0xF1,
@@ -80,8 +80,16 @@ enum AquaChrome {
     static func titleBar(_ bar: NSRect, active: Bool, flipped: Bool) {
         if brushed { brushedBar(bar, active: active, flipped: flipped); return }
         NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
         let shape = outline(bar, flipped: flipped)
         shape.addClip()
+        if let dark = AquaDark.current {
+            dark.drawTitleBar(bar, active: active, flipped: flipped)
+            dark.color(active ? \.edge : \.edgeInactive).setStroke()
+            shape.lineWidth = 2
+            shape.stroke()
+            return
+        }
         edge.setFill(); bar.fill()
         let n = Int(bar.height)
         for i in 1..<(n - 1) {
@@ -96,7 +104,6 @@ enum AquaChrome {
         shape.stroke()
         (active ? underline : grey(0xB4)).setFill()
         rows(bar, CGFloat(n - 1), x: bar.minX, w: bar.width, flipped: flipped).fill()
-        NSGraphicsContext.restoreGraphicsState()
     }
 
     // MARK: Brushed metal (10.4 Tiger)
@@ -153,6 +160,15 @@ enum AquaChrome {
         NSColor.white.setFill(); shape.fill()
         NSGraphicsContext.restoreGraphicsState()
         // The waist, top to bottom: white, grey through the middle, white again.
+        if AquaDark.current != nil {   // polished blue steel, dull while the window is behind
+            let run = !active ? ColorRun((0, 0x56616C), (1, 0x4A545E))
+                : pressed ? ColorRun((0, 0x5A738C), (0.5, 0x46617A), (1, 0x6A8299)) : ColorRun((0, 0xC6D6E6), (0.45, 0x8FA8C0), (0.6, 0xA3B9CE), (1, 0xD6E3F0))
+            NSGraphicsContext.saveGraphicsState()
+            shape.addClip(); run.draw(in: r, flipped: flipped)
+            NSGraphicsContext.restoreGraphicsState()
+            grey(active ? 0x16 : 0x24).setStroke(); shape.lineWidth = 1.2; shape.stroke()
+            return
+        }
         let fill: [(NSColor, CGFloat)] = pressed
             ? [(grey(0xC8), 0), (grey(0x9A), 0.45), (grey(0xB8), 0.6), (grey(0xD8), 1)]
             : [(grey(0xF9), 0), (grey(0xF6), 0.2), (grey(0xDD), 0.4), (grey(0xD5), 0.5), (grey(0xE8), 0.62), (.white, 0.8), (.white, 1)]
@@ -168,7 +184,7 @@ enum AquaChrome {
         guard !title.isEmpty else { return }
         let para = NSMutableParagraphStyle(); para.lineBreakMode = .byTruncatingTail
         var attrs: [NSAttributedString.Key: Any] = [.font: titleFont, .paragraphStyle: para,
-                                                   .foregroundColor: active ? NSColor.black : grey(0x80)]
+                                                   .foregroundColor: AquaDark.current?.color(active ? \.text : \.titleInactive) ?? (active ? NSColor.black : grey(0x80))]
         if brushed {   // metal's title sits embossed: a white line under each letter
             let s = NSShadow()
             s.shadowColor = NSColor.white.withAlphaComponent(0.7)
@@ -197,7 +213,8 @@ enum AquaGem {
         NSColor(srgbRed: CGFloat((v >> 16) & 255) / 255, green: CGFloat((v >> 8) & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: 1)
     }
 
-    private static func palette(_ kind: SnowLeopardChrome.Light, active: Bool) -> Palette {
+    private static func palette(_ kind: SnowLeopardChrome.Light, active: Bool, dark: Bool) -> Palette {
+        if !active, dark { return Palette(rim: c(0x23282D), deep: c(0x4C555E), mid: c(0x606A74), glow: c(0x78828C)) }
         guard active else { return Palette(rim: c(0x6A6A6A), deep: c(0xA8A8A8), mid: c(0xCFCFCF), glow: c(0xF4F4F4)) }
         switch kind {
         case .close:    return Palette(rim: c(0x7D1105), deep: c(0xC5493B), mid: c(0xEB8877), glow: c(0xFFC9BD))
@@ -206,8 +223,9 @@ enum AquaGem {
         }
     }
 
-    static func draw(_ r: NSRect, _ kind: SnowLeopardChrome.Light, active: Bool, pressed: Bool, flipped: Bool = true) {
-        let p = palette(kind, active: active)
+    /// `dark`: on a dark bar. QuickTime's silver players say no.
+    static func draw(_ r: NSRect, _ kind: SnowLeopardChrome.Light, active: Bool, pressed: Bool, flipped: Bool = true, dark: Bool = AquaDark.current != nil) {
+        let p = palette(kind, active: active, dark: dark)
         let down: CGFloat = flipped ? 1 : -1           // +1 row toward the bottom of the screen
         let top = flipped ? r.minY : r.maxY, bottom = flipped ? r.maxY : r.minY
         let disc = NSBezierPath(ovalIn: r)
@@ -245,7 +263,8 @@ enum AquaGem {
         // The gloss: white across the top third, fading downward.
         let gw = r.width * 0.68, gh = r.height * 0.27
         let gloss = NSBezierPath(ovalIn: NSRect(x: r.midX - gw / 2, y: flipped ? top + 1 : top - 1 - gh, width: gw, height: gh))
-        NSGradient(colors: [NSColor.white.withAlphaComponent(0.97), NSColor.white.withAlphaComponent(0.4)])?
+        let shine: CGFloat = !active && dark ? 0.2 : 0.97   // a dark window behind keeps its gems, not their gloss
+        NSGradient(colors: [NSColor.white.withAlphaComponent(shine), NSColor.white.withAlphaComponent(shine * 0.4 / 0.97)])?
             .draw(in: gloss, angle: flipped ? 90 : -90)
     }
 }

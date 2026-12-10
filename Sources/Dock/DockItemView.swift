@@ -106,9 +106,43 @@ final class DockItemView: NSView {
     func updateIcon(_ image: NSImage) {
         iconImageView.image = image
         bottomPad = Self.bottomPadding(image)
+        updateGround()
         // A new picture (the Trash filling up) gets a new reflection too, not the old one's.
         reflectionLayer?.sublayers?.first?.contents = Self.mirrored(image, size: iconImageView.frame.size)
         layoutReflection()
+    }
+
+    /// A dark icon would lose its outline on a dark dock: it gets a soft light behind it. The
+    /// picture itself keeps its colours.
+    private func updateGround() {
+        guard let dark = AquaDark.current, let image = iconImageView.image, Self.hasDarkOutline(image) else { iconImageView.shadow = nil; return }
+        let glow = NSShadow()
+        glow.shadowColor = dark.color(\.text, 0.7); glow.shadowBlurRadius = 3; glow.shadowOffset = .zero
+        iconImageView.wantsLayer = true
+        iconImageView.shadow = glow
+    }
+
+    /// Whether the picture's outermost pixels are dark on average (measured at 32 px).
+    static func hasDarkOutline(_ image: NSImage) -> Bool {
+        let n = 32
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: n, pixelsHigh: n, bitsPerSample: 8,
+                                         samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                         colorSpaceName: .deviceRGB, bytesPerRow: n * 4, bitsPerPixel: 32),
+              let data = rep.bitmapData else { return false }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        image.draw(in: NSRect(x: 0, y: 0, width: n, height: n))
+        NSGraphicsContext.restoreGraphicsState()
+        func solid(_ x: Int, _ y: Int) -> Bool { (0..<n).contains(x) && (0..<n).contains(y) && data[(y * n + x) * 4 + 3] > 200 }
+        var sum = 0, count = 0
+        for y in 0..<n {
+            for x in 0..<n where solid(x, y) && !(solid(x - 1, y) && solid(x + 1, y) && solid(x, y - 1) && solid(x, y + 1)) {
+                let p = (y * n + x) * 4
+                sum += (Int(data[p]) * 2 + Int(data[p + 1]) * 7 + Int(data[p + 2])) / 10
+                count += 1
+            }
+        }
+        return count > 0 && sum / count < 70
     }
 
     /// A file held over this app's icon that the app can open: the icon darkens, as Mac OS X's
@@ -171,6 +205,7 @@ final class DockItemView: NSView {
             iconImageView.layer?.minificationFilter = .linear
         }
         updateReflection(theme: theme)
+        updateGround()
     }
 
     private func updateReflection(theme: DockThemeConfig) {
@@ -217,7 +252,8 @@ final class DockItemView: NSView {
         let pad = icon.height * bottomPad
         let floor = icon.minY + pad                     // where the picture stands
         let room = superview == nil ? icon.height : frame.minY + floor - reflectionFloor   // down to the dock's floor
-        let height = max(0, min((icon.height - pad) * 0.45, room))
+        let share: CGFloat = AquaDark.current == nil ? 0.45 : 0.28   // on dark glass it fades sooner
+        let height = max(0, min((icon.height - pad) * share, room))
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         strip.frame = CGRect(x: icon.minX, y: floor - height, width: icon.width, height: height)

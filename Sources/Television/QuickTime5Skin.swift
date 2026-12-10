@@ -122,7 +122,7 @@ final class QuickTime5Skin: StreamPlayerSkinView {
         }
         // The lights are RetroMac's own 10.0 gems, at the capture's 22-pixel pitch.
         for (p, kind) in [(Part.close, SnowLeopardChrome.Light.close), (.minimize, .minimize), (.zoom, .zoom)] {
-            AquaGem.draw(rect(p), kind, active: isFront, pressed: pressed == p && hover == p, flipped: true)
+            AquaGem.draw(rect(p), kind, active: isFront, pressed: pressed == p && hover == p, flipped: true, dark: false)
         }
         drawTitle()
         if !state.isWeb { drawLCDText(ctx); drawTVLetters() }

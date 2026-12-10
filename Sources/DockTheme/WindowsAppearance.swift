@@ -136,8 +136,9 @@ struct WindowsAppearance: Equatable {
     /// Dresses everything that is open again, in one go. Not a theme change: that would set the
     /// wallpaper, play the boot and close the windows.
     static func refresh() {
-        guard ["winxp", "win7"].contains(RetroFrameTheme.key()) else { return }
-        NotificationCenter.default.post(name: changed, object: nil)
+        let windows = ["winxp", "win7"].contains(RetroFrameTheme.key())
+        guard windows || AquaDark.activeTheme != nil else { return }
+        if windows { NotificationCenter.default.post(name: changed, object: nil) }
         let js = widgetJS(RetroFrameTheme.key())
         func walk(_ v: NSView) {
             v.needsDisplay = true
@@ -158,6 +159,7 @@ struct WindowsAppearance: Equatable {
         guard accessibilityToken == nil else { return }
         accessibilityToken = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil, queue: .main) { _ in refresh() }
+        AquaDark.followSystem()
     }
 }
 
@@ -519,12 +521,13 @@ final class AeroGlassView: NSVisualEffectView {
 extension WindowsAppearance {
     /// A style layer over a page's own Luna or Aero rules; an empty one where there is no choice.
     static func widgetJS(_ key: String) -> String {
-        let css = key == "winxp" ? lunaCSS() : key == "win7" ? aeroCSS() : ""
+        let css = key == "winxp" ? lunaCSS() : key == "win7" ? aeroCSS() : AquaDark.current?.widgetCSS ?? ""
         return """
-        (function(){var s=document.getElementById('rm-appearance');
+        (function(){if(window.dashPrefs)return;   // the Dashboard's widgets are objects on a sheet, not windows
+        var s=document.getElementById('rm-appearance');
         if(!s){s=document.createElement('style');s.id='rm-appearance';document.head.appendChild(s);}
         s.textContent=`\(css)`;
-        if(!/theme-/.test(document.body.className))document.body.classList.add('theme-winxp','rm-plain');})();
+        if(\(["winxp", "win7"].contains(key))&&!/theme-/.test(document.body.className))document.body.classList.add('theme-winxp','rm-plain');})();
         """
     }
 

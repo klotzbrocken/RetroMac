@@ -145,7 +145,9 @@ private final class CheetahAboutView: AboutChromeView {
         outline.addClip()
         // The body's pinstripes, four rows to the period, as 10.0 drew a window's back.
         let rows: [CGFloat] = [234, 241, 255, 241]
-        var y = AquaChrome.barHeight
+        let dark = AquaDark.current
+        dark?.drawBody(bounds, flipped: true)
+        var y = dark == nil ? AquaChrome.barHeight : bounds.height
         while y < bounds.height {
             NSColor(white: rows[Int(y) % 4] / 255, alpha: 1).setFill()
             NSRect(x: 0, y: y, width: bounds.width, height: 1).fill()
@@ -162,13 +164,13 @@ private final class CheetahAboutView: AboutChromeView {
         AquaChrome.edge.setStroke(); outline.lineWidth = 1; outline.stroke()
 
         drawX(in: NSRect(x: 84, y: 38, width: 99, height: 124))
-        Self.serifWord("Mac OS X", in: NSRect(x: 64, y: 170, width: 139, height: 28))
+        Self.serifWord("Mac OS X", in: NSRect(x: 64, y: 170, width: 139, height: 28), colour: dark?.color(\.text) ?? .black)
 
         let lucida = { (size: CGFloat) in NSFont(name: "LucidaGrande", size: size) ?? .systemFont(ofSize: size) }
         let centred = NSMutableParagraphStyle(); centred.alignment = .center
         func line(_ s: String, font: NSFont, top: CGFloat, x: CGFloat = 0, width: CGFloat? = nil, align: NSTextAlignment = .center) {
             let p = NSMutableParagraphStyle(); p.alignment = align; p.lineBreakMode = .byTruncatingTail
-            let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.black, .paragraphStyle: p]
+            let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: dark?.color(\.text) ?? NSColor.black, .paragraphStyle: p]
             // `top` is where the capitals start, as measured.
             let y = top - (font.ascender - font.capHeight)
             (s as NSString).draw(in: NSRect(x: x, y: y, width: width ?? bounds.width, height: font.ascender - font.descender + 2), withAttributes: attrs)

@@ -118,6 +118,10 @@ struct DockSettingsTab: View {
                 Button(L("Customize Appearance…")) { WindowsAppearanceWindow.show(era) }
                     .buttonStyle(RMDefaultButtonStyle())
             }
+            // Cheetah, Snow Leopard and Mavericks: RetroMac's dark versions.
+            if let aqua = selectedThemeBundle.flatMap({ AquaDark.Theme(rawValue: $0.stableID) }) {
+                AquaModeRow(theme: aqua).id(aqua)
+            }
         }
     }
 
@@ -1270,5 +1274,29 @@ private struct DockListDrop: DropDelegate {
         guard validated else { return false }
         commit(apps.map(\.bundleID))
         return true
+    }
+}
+
+/// Appearance of one Mac OS X theme: Light is what the system shipped with, Dark is RetroMac's own.
+struct AquaModeRow: View {
+    let theme: AquaDark.Theme
+    @State private var mode: AquaDark.Mode
+    init(theme: AquaDark.Theme) { self.theme = theme; _mode = State(initialValue: AquaDark.mode(theme)) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(L("Appearance")).font(.rmBody).foregroundColor(.rmTextPrimary)
+                Spacer(minLength: 12)
+                Picker("", selection: $mode) {
+                    ForEach(AquaDark.Mode.allCases, id: \.self) { Text(L($0.name)).tag($0) }
+                }
+                .labelsHidden().pickerStyle(.segmented).frame(width: 260)
+                .accessibilityLabel(L("Appearance"))
+            }
+            Text(L("Light is the look Mac OS X shipped with. Dark is RetroMac's own design."))
+                .font(.rmSecondary).foregroundColor(.rmTextSecondary)
+        }
+        .onChange(of: mode) { _, new in AquaDark.choose(new, for: theme) }
     }
 }

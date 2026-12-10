@@ -34,6 +34,8 @@ final class MountainLionAboutWindow: NSObject, NSWindowDelegate {
         return Facts(version: version, processor: String(cString: cpu), memory: "\(Int(gb.rounded())) GB", disk: disk)
     }
 
+    func closeForNewLook() { window?.close() }
+
     func show(_ variant: Variant = .mountainLion) {
         if let window, shown == variant { window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true); return }
         window?.close()
@@ -44,7 +46,8 @@ final class MountainLionAboutWindow: NSObject, NSWindowDelegate {
         w.title = "About This Mac"
         w.isReleasedWhenClosed = false
         w.delegate = self
-        w.appearance = NSAppearance(named: .aqua)
+        let dark = AquaDark.current   // Snow Leopard's and Mavericks' only; Mountain Lion has none
+        w.appearance = AquaDark.appearance ?? NSAppearance(named: .aqua)
         // 10.8's title bar is ours: light grey to mid grey, a darker line under it.
         w.titlebarAppearsTransparent = true
         // The content runs under the title bar now, so the window grows by the bar's height and
@@ -65,8 +68,8 @@ final class MountainLionAboutWindow: NSObject, NSWindowDelegate {
             l.frame = NSRect(x: x, y: y, width: width, height: font.pointSize + 8)
             v.addSubview(l); return l
         }
-        _ = label(variant.name, .systemFont(ofSize: 34, weight: .bold), NSColor(white: 0.2, alpha: 1), y: 248)
-        _ = label(variant.version, .systemFont(ofSize: 15), NSColor(white: 0.45, alpha: 1), y: 222)
+        _ = label(variant.name, .systemFont(ofSize: 34, weight: .bold), dark?.color(\.text) ?? NSColor(white: 0.2, alpha: 1), y: 248)
+        _ = label(variant.version, .systemFont(ofSize: 15), dark?.color(\.textSecondary) ?? NSColor(white: 0.45, alpha: 1), y: 222)
 
         let update = LionButton(title: "Software Update\u{2026}", target: self, action: #selector(softwareUpdate))
         update.frame = NSRect(x: 171 - 68, y: 190, width: 136, height: 22)
@@ -75,8 +78,8 @@ final class MountainLionAboutWindow: NSObject, NSWindowDelegate {
         var y: CGFloat = 146
         var memoryValue: NSTextField?
         for (name, value) in [("Processor", f.processor), ("Memory", f.memory), ("Startup Disk", f.disk)] {
-            _ = label(name, .boldSystemFont(ofSize: 13), .black, y: y, x: 0, width: 128, align: .right)
-            let val = label(value, .systemFont(ofSize: 13), .black, y: y, x: 136, width: 200, align: .left)
+            _ = label(name, .boldSystemFont(ofSize: 13), dark?.color(\.text) ?? .black, y: y, x: 0, width: 128, align: .right)
+            let val = label(value, .systemFont(ofSize: 13), dark?.color(\.text) ?? .black, y: y, x: 136, width: 200, align: .left)
             if name == "Memory" { memoryValue = val }
             y -= 26
         }
@@ -84,7 +87,7 @@ final class MountainLionAboutWindow: NSObject, NSWindowDelegate {
         more.frame = NSRect(x: 171 - 68, y: 44, width: 136, height: 22)
         v.addSubview(more)
         let foot = NSTextField(wrappingLabelWithString: variant.foot)
-        foot.font = .systemFont(ofSize: 10); foot.textColor = NSColor(white: 0.4, alpha: 1); foot.alignment = .center
+        foot.font = .systemFont(ofSize: 10); foot.textColor = dark?.color(\.textSecondary) ?? NSColor(white: 0.4, alpha: 1); foot.alignment = .center
         foot.frame = NSRect(x: 0, y: 6, width: 342, height: 28)
         v.addSubview(foot)
 
@@ -173,6 +176,11 @@ private final class LionWindowBackground: NSView {
         // As tall as macOS makes the title bar today, so the traffic lights sit in ours.
         let h = window.map { bounds.height - $0.contentLayoutRect.height } ?? 22
         let bar = NSRect(x: 0, y: bounds.maxY - h, width: bounds.width, height: h)
+        if let dark = AquaDark.current {
+            dark.drawBody(bounds, flipped: false)
+            dark.drawTitleBar(bar, active: window?.isKeyWindow ?? true, flipped: false)
+            return
+        }
         NSGradient(colors: [NSColor(white: 0.91, alpha: 1), NSColor(white: 0.82, alpha: 1)])?.draw(in: bar, angle: -90)
         NSColor(white: 0.97, alpha: 1).setFill(); NSRect(x: 0, y: bar.maxY - 1, width: bounds.width, height: 1).fill()
         NSColor(white: 0.60, alpha: 1).setFill(); NSRect(x: 0, y: bar.minY, width: bounds.width, height: 1).fill()
@@ -194,10 +202,12 @@ private final class LionButton: NSButton {
         let radius = capsule ? r.height / 2 : 4
         let shape = NSBezierPath(roundedRect: r, xRadius: radius, yRadius: radius)
         let pressed = isHighlighted
-        NSGradient(colors: pressed ? [NSColor(white: 0.80, alpha: 1), NSColor(white: 0.88, alpha: 1)]
+        let dark = AquaDark.current
+        if let dark { dark.drawButton(shape, pressed: pressed, flipped: isFlipped) }
+        else { NSGradient(colors: pressed ? [NSColor(white: 0.80, alpha: 1), NSColor(white: 0.88, alpha: 1)]
                                    : [NSColor(white: 1, alpha: 1), NSColor(white: 0.90, alpha: 1)])?.draw(in: shape, angle: -90)
-        NSColor(white: 0.58, alpha: 1).setStroke(); shape.lineWidth = 1; shape.stroke()
-        let attrs: [NSAttributedString.Key: Any] = [.font: font ?? .systemFont(ofSize: 13), .foregroundColor: NSColor.black]
+            NSColor(white: 0.58, alpha: 1).setStroke(); shape.lineWidth = 1; shape.stroke() }
+        let attrs: [NSAttributedString.Key: Any] = [.font: font ?? .systemFont(ofSize: 13), .foregroundColor: dark?.color(\.text) ?? NSColor.black]
         let ts = title.size(withAttributes: attrs)
         title.draw(at: NSPoint(x: bounds.midX - ts.width / 2, y: bounds.midY - ts.height / 2), withAttributes: attrs)
     }

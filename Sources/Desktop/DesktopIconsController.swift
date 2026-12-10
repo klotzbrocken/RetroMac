@@ -777,6 +777,7 @@ final class DesktopIconsController {
         menu.addItem(.separator())
         menu.addItem(withTitle: L("Remove"), action: #selector(menuRemove(_:)), keyEquivalent: "").representedObject = v
         for it in menu.items { it.target = self }
+        AquaDark.dress(menu)
         NSMenu.popUpContextMenu(menu, with: event, for: v)
     }
 
@@ -808,6 +809,7 @@ final class DesktopIconsController {
             menu.addItem(withTitle: L("Customize Appearance…"), action: #selector(menuAppearance), keyEquivalent: "").target = self
         }
 
+        AquaDark.dress(menu)
         NSMenu.popUpContextMenu(menu, with: event, for: view)
     }
 

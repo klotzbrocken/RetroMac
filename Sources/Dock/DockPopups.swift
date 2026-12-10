@@ -556,6 +556,7 @@ private final class StackListMenu: NSMenu, NSMenuDelegate {
             StackOptions.menuItems(for: options).forEach(head.submenu!.addItem)
             addItem(head)
         }
+        AquaDark.dress(self)
     }
 }
 
@@ -808,7 +809,7 @@ final class DockStackView: NSView, NSDraggingSource {
         if snowLeopard {
             // 10.6 grid stack: a dark translucent rounded slab, white labels, no window chrome.
             let panel = slabPath(slab.insetBy(dx: 0.5, dy: 0.5), radius: 6)
-            NSColor(calibratedWhite: 0.11, alpha: 0.88).setFill(); panel.fill()
+            (AquaDark.current.map { $0.color(\.content, $0.glass(0.9)) } ?? NSColor(calibratedWhite: 0.11, alpha: 0.88)).setFill(); panel.fill()
             (dropActive ? NSColor(calibratedRed: 0.35, green: 0.62, blue: 1, alpha: 0.9)
                         : NSColor(calibratedWhite: 1, alpha: 0.22)).setStroke()
             panel.lineWidth = dropActive ? 2 : 1; panel.stroke()
@@ -836,6 +837,14 @@ final class DockStackView: NSView, NSDraggingSource {
             let ts = title.size(withAttributes: ha)
             title.draw(at: NSPoint(x: bounds.width/2 - ts.width/2, y: 4), withAttributes: ha)
             headerInk = NSColor(calibratedWhite: 0.23, alpha: 1)
+        } else if let dark = AquaDark.current {
+            dark.drawBody(bounds, flipped: true)
+            dark.drawTitleBar(header, active: true, flipped: true)
+            (dropActive ? dark.color(\.focus) : dark.color(\.edge)).setStroke()
+            let border = NSBezierPath(rect: bounds.insetBy(dx: 1, dy: 1)); border.lineWidth = dropActive ? 2 : 1; border.stroke()
+            headerInk = dark.color(\.text)
+            title.draw(at: NSPoint(x: canGoBack ? backRect.maxX + 6 : 8, y: 4),
+                       withAttributes: [.font: NSFont.systemFont(ofSize: 11, weight: .bold), .foregroundColor: headerInk])
         } else {
             NSColor(calibratedWhite: 0.96, alpha: 0.98).setFill(); bounds.fill()
             (dropActive ? NSColor(calibratedRed: 0.2, green: 0.5, blue: 1, alpha: 1)
@@ -852,7 +861,7 @@ final class DockStackView: NSView, NSDraggingSource {
 
         if files.isEmpty {
             let a: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 12),
-                                                    .foregroundColor: NSColor.secondaryLabelColor]
+                                                    .foregroundColor: AquaDark.current?.color(\.textSecondary) ?? NSColor.secondaryLabelColor]
             "Drop files here".draw(at: NSPoint(x: pad + 4, y: headerH + 12), withAttributes: a)
         }
         let lAttrs: [NSAttributedString.Key: Any] = snowLeopard
@@ -861,11 +870,11 @@ final class DockStackView: NSView, NSDraggingSource {
                .shadow: { let sh = NSShadow(); sh.shadowColor = NSColor.black.withAlphaComponent(0.8)
                           sh.shadowBlurRadius = 2; sh.shadowOffset = .zero; return sh }()]
             : [.font: NSFont.systemFont(ofSize: 10),
-               .foregroundColor: NSColor(calibratedWhite: 0.12, alpha: 1)]
+               .foregroundColor: AquaDark.current?.color(\.text) ?? NSColor(calibratedWhite: 0.12, alpha: 1)]
 
         NSGraphicsContext.saveGraphicsState()
         gridClip.clip()
-        let hover = snowLeopard || openTile ? NSColor(calibratedWhite: 1, alpha: 0.20)
+        let hover = snowLeopard || openTile || AquaDark.current != nil ? NSColor(calibratedWhite: 1, alpha: 0.20)
                                             : NSColor(calibratedRed: 0.20, green: 0.45, blue: 0.95, alpha: 0.18)
         for i in 0..<entryCount {
             let c = cellRect(i)
@@ -892,13 +901,16 @@ final class DockStackView: NSView, NSDraggingSource {
             label.draw(at: NSPoint(x: c.midX - ls.width / 2, y: c.minY + iconSize + 2), withAttributes: lAttrs)
         }
         NSGraphicsContext.restoreGraphicsState()
-        drawScroller(light: snowLeopard)
+        drawScroller(light: snowLeopard || AquaDark.current != nil)
 
         guard !openTile else { return }
         let f = footerRect
         if snowLeopard {
             NSColor(calibratedWhite: 1, alpha: 0.06).setFill(); f.fill()
             NSColor(calibratedWhite: 1, alpha: 0.14).setStroke()
+        } else if let dark = AquaDark.current {
+            dark.color(\.field).setFill(); f.fill()
+            dark.color(\.rule).setStroke()
         } else {
             NSColor(calibratedWhite: 0.88, alpha: 1).setFill(); f.fill()
             NSColor(calibratedWhite: 0.30, alpha: 1).setStroke()
@@ -908,7 +920,7 @@ final class DockStackView: NSView, NSDraggingSource {
             ? [.font: NSFont(name: "Lucida Grande", size: 11) ?? .systemFont(ofSize: 11),
                .foregroundColor: NSColor(calibratedWhite: 1, alpha: 0.9)]
             : [.font: NSFont.systemFont(ofSize: 11, weight: .medium),
-               .foregroundColor: NSColor(calibratedWhite: 0.15, alpha: 1)]
+               .foregroundColor: AquaDark.current?.color(\.text) ?? NSColor(calibratedWhite: 0.15, alpha: 1)]
         "Open in Finder".draw(at: NSPoint(x: 8, y: f.midY - 7), withAttributes: fAttrs)
     }
 
@@ -952,8 +964,9 @@ final class DockStackView: NSView, NSDraggingSource {
             let text = fitted(name, width: labelRoom - 28, attrs: attrs)
             let ts = text.size(withAttributes: attrs)
             let pill = NSRect(x: icon.minX - 10 - ts.width - 16, y: icon.midY - 10, width: ts.width + 16, height: 20)
-            (i == hovered ? NSColor(calibratedRed: 0.22, green: 0.47, blue: 0.93, alpha: 0.95)
-                          : NSColor(calibratedWhite: 0, alpha: 0.62)).setFill()
+            let dark = AquaDark.current
+            (i == hovered ? dark?.color(\.selection) ?? NSColor(calibratedRed: 0.22, green: 0.47, blue: 0.93, alpha: 0.95)
+                          : dark.map { $0.color(\.content, $0.glass(0.85)) } ?? NSColor(calibratedWhite: 0, alpha: 0.62)).setFill()
             NSBezierPath(roundedRect: pill, xRadius: 10, yRadius: 10).fill()
             text.draw(at: NSPoint(x: pill.minX + 8, y: pill.midY - ts.height / 2), withAttributes: attrs)
 

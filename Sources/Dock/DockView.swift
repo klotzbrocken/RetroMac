@@ -3386,7 +3386,8 @@ final class DockView: NSView {
         }
 
         // Background color with user transparency applied
-        let bgColor = theme.parsedBackgroundColor.withAlphaComponent(
+        let dark = AquaDark.current
+        let bgColor = (dark?.color(\.content) ?? theme.parsedBackgroundColor).withAlphaComponent(
             theme.parsedBackgroundColor.alphaComponent * bgAlpha
         )
 
@@ -3446,7 +3447,9 @@ final class DockView: NSView {
             bgPath.fill()
             ctx.restoreGState()
         }
-        if theme.hasFrostedShelf && !theme.isVertical {
+        if let dark {
+            dark.drawDock(rect: theme.has3DShelf && !theme.isVertical ? shelfRect : rect, path: bgPath, edge: dockPosition, alpha: bgAlpha)
+        } else if theme.hasFrostedShelf && !theme.isVertical {
             Self.drawFrostedShelf(shelfRect, alpha: bgAlpha)
         } else if theme.hasFrostedShelf {
             // Mountain Lion's side dock: smoked glass, not the frosted floor.
@@ -3481,7 +3484,7 @@ final class DockView: NSView {
         // brighter and, two rows on, one a touch darker (#ADBDD7 and #A3B3CF on #A7B8D2),
         // counted down from the top edge. A shade stronger than the original, which was drawn
         // at 1x; on a Retina screen the same contrast read as no lines at all.
-        if theme.dock.pinstripe == true {
+        if theme.dock.pinstripe == true, dark == nil {
             ctx.saveGState()
             bgPath.addClip()
             var yy = rect.maxY - 2
@@ -3530,7 +3533,7 @@ final class DockView: NSView {
         }
 
         // 3D shelf: glass highlight on upper portion
-        if theme.has3DShelf && !theme.hasFrostedShelf && !theme.isVertical {
+        if theme.has3DShelf && !theme.hasFrostedShelf && !theme.isVertical, dark == nil {
             let topInset = shelfRect.height * 0.15
             let glassHeight = shelfRect.height * 0.4
             let glassRect = NSRect(x: shelfRect.minX + topInset * 0.6, y: shelfRect.maxY - glassHeight,
@@ -3600,7 +3603,7 @@ final class DockView: NSView {
         // Border — vertical docks stroke only the 3 visible sides (top, bottom, and
         // the interior side toward screen center); the screen-edge side stays flush.
         if theme.dock.borderWidth > 0, LunaPalette.current == nil, !(theme.hasFrostedShelf && !theme.isVertical) {
-            (theme.hasFrostedShelf ? NSColor.white.withAlphaComponent(0.28) : theme.parsedBorderColor).setStroke()
+            (dark?.color(\.dockEdge, theme.has3DShelf ? 0.45 : 0.9) ?? (theme.hasFrostedShelf ? NSColor.white.withAlphaComponent(0.28) : theme.parsedBorderColor)).setStroke()
             let strokePath = verticalBorderPath ?? bgPath
             strokePath.lineWidth = theme.dock.borderWidth
             strokePath.stroke()
@@ -3701,12 +3704,13 @@ final class DockView: NSView {
                 let shift = NSAffineTransform(); shift.translateX(by: side, yBy: 0); shift.concat()
                 NSColor(white: 1, alpha: 0.12).setStroke(); p.stroke()
                 NSGraphicsContext.restoreGraphicsState()
-                NSColor(white: 0, alpha: 0.2).setStroke(); p.stroke()
+                // On dark glass a dark line would be lost: there the line itself is the light one.
+                (dark?.color(\.dockEdge, 0.45) ?? NSColor(white: 0, alpha: 0.2)).setStroke(); p.stroke()
             } else if theme.dock.separatorStyle == "line" {
                 // Mac OS X 10.0: one solid light line, the shelf's full height, clearly paler
                 // than the dock (#DBE2ED on #ACBDD6 in 10.0.4). White: the dock is a translucent
                 // white now, and a grey line all but vanished on it.
-                NSColor.white.setFill()
+                (dark?.color(\.dockEdge) ?? .white).setFill()
                 let x = (sx - 0.5).rounded(.down)
                 NSBezierPath(rect: NSRect(x: x, y: shelfRect.minY + 1, width: 1, height: shelfRect.height - 2)).fill()
             } else if theme.has3DShelf && !theme.hasFrostedShelf && !theme.isVertical {
