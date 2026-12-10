@@ -107,7 +107,7 @@ struct SetupWizardView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 8) {
-                introBullet("paintbrush", "Appearance — desktop, shader, menu bar, widgets")
+                introBullet("paintbrush", "Appearance — desktop, shader, widgets")
                 introBullet("gamecontroller", "Games — Doom, Quake, Duke Nukem & Warcraft")
                 introBullet("square.grid.2x2", "Apps — Reframe, the Retro Family and more from RetroHub")
                 introBullet("gearshape.2", "System — Dock Mode, start at login")
@@ -147,11 +147,6 @@ struct SetupWizardView: View {
                     BootPhaseSlider(mode: $settings.bootPhaseMode)
                 }
             }
-            Divider()
-            toggleRow(icon: "menubar.rectangle", tint: .orange,
-                      title: L("Hide the macOS menu bar"),
-                      subtitle: L("Show it again by moving the pointer to the top of the screen."),
-                      isOn: $settings.hideMenuBar)
             Divider()
             toggleRow(icon: "square.grid.2x2", tint: .green,
                       title: L("Also apply theme widgets"),

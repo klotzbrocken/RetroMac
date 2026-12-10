@@ -65,9 +65,10 @@ final class DotMatrixPrinter {
                 self.port = p
                 if announce { UserDefaults.standard.set(Int(p), forKey: key); self.announce(port: p) }
                 DispatchQueue.main.async { ready?(p) }
-            case .failed where saved != 0:
+            case .failed:
+                self.stop()   // or it would still count as running, and never start again
+                guard saved != 0 else { return }
                 // The kept port is taken (RetroMac and RetroMac Dev at once): any other one.
-                l.cancel(); self.listener = nil
                 UserDefaults.standard.removeObject(forKey: key)
                 self.start(announce: announce, ready: ready)
             default: break

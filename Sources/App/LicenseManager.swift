@@ -172,7 +172,7 @@ final class LicenseManager: ObservableObject {
                     self?.isLicensed = true
                     self?.validationError = nil
                     self?.saveLicense()
-                    print("[License] Activated for \(email ?? "unknown")")
+                    print("[License] Activated")   // without the address: the log goes into bug reports
                 } else {
                     self?.validationError = error ?? L("Validation failed")
                     print("[License] Activation failed: \(error ?? "unknown")")

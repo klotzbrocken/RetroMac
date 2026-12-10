@@ -233,6 +233,37 @@ final class GameLibraryTests: XCTestCase {
         XCTAssertEqual(Set(withShareware), ["doom", "heretic", "duke3d", "quake", "quake2"])
     }
 
+    /// The game's one file comes out of the archive whatever its case and folder, also out of the
+    /// archive inside (Duke Nukem 3D); what is there already stays, and a web page is no archive.
+    func testTheGameFileComesOutOfItsArchive() throws {
+        let fm = FileManager.default
+        func zip(_ name: String, _ path: String, _ data: Data) throws -> URL {
+            let dir = tempDir.appendingPathComponent(UUID().uuidString), file = dir.appendingPathComponent(path)
+            try fm.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: file)
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/zip"); p.currentDirectoryURL = dir
+            p.arguments = ["-qr", name, path]
+            try p.run(); p.waitUntilExit()
+            return dir.appendingPathComponent(name)
+        }
+        let target = tempDir.appendingPathComponent("grp/DUKE3D.GRP")
+        let inner = try zip("inner.zip", "Duke3d.grp", Data("episode one".utf8))
+        let outer = try zip("outer.zip", "sub/DN3DSW13.SHR", Data(contentsOf: inner))
+        XCTAssertTrue(try TrustedDownloadInstaller.extract("DUKE3D.GRP", from: outer, to: target))
+        XCTAssertEqual(try String(contentsOf: target, encoding: .utf8), "episode one")
+
+        let other = try zip("other.zip", "Swp426/duke3d.grp", Data("other".utf8))
+        XCTAssertTrue(try TrustedDownloadInstaller.extract("DUKE3D.GRP", from: other, to: target))
+        XCTAssertEqual(try String(contentsOf: target, encoding: .utf8), "episode one")
+
+        let page = tempDir.appendingPathComponent("503.zip")
+        try Data("<html>Service Unavailable</html>".utf8).write(to: page)
+        let none = tempDir.appendingPathComponent("grp/SW.GRP")
+        XCTAssertFalse(try TrustedDownloadInstaller.extract("SW.GRP", from: page, to: none))
+        XCTAssertFalse(fm.fileExists(atPath: none.path))
+    }
+
     /// Each shareware source has to be reachable through `fetchBuiltInGame`, which switches
     /// exhaustively — so a new case that nobody wired up would not compile. This pins the other
     /// direction: no two titles quietly sharing one download.

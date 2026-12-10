@@ -125,4 +125,22 @@ final class SettingsNavigationTests: XCTestCase {
         XCTAssertFalse(ShaderHiding.wanted(shaderOn: false, rule: true))
         XCTAssertFalse(ShaderHiding.wanted(shaderOn: true, rule: false))
     }
+
+    /// Shader on, another theme, shader off: the menu bar is then as the theme on show wants it,
+    /// not as the one did under which the shader went on.
+    func testTheMenuBarFollowsTheThemeThatIsOnWhenTheShaderEnds() throws {
+        func hides(_ bundle: String) throws -> Bool {
+            let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            return try ThemeBundle(url: root.appendingPathComponent("Resources/Themes/\(bundle).retromactheme"), isBuiltIn: true).config.hideMenuBarDefault ?? false
+        }
+        let windows = try hides("Windows98"), mac = try hides("MacOSX-SnowLeopard")
+        for (first, then) in [(windows, mac), (mac, windows)] {
+            let away = [(false, first), (true, first), (true, then), (false, then)].map { on, theme in
+                ShaderHiding.menuBarAway(theme: theme, shader: ShaderHiding.wanted(shaderOn: on, rule: true), voiceOver: false)
+            }
+            XCTAssertEqual(away, [first, true, true, then])
+        }
+        XCTAssertNotEqual(windows, mac)
+        XCTAssertFalse(ShaderHiding.menuBarAway(theme: true, shader: true, voiceOver: true))
+    }
 }

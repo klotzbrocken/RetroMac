@@ -257,11 +257,6 @@ final class ThemeBundle {
         return options
     }
 
-    func previewImage() -> NSImage? {
-        guard let previewURL = previewImageURL else { return nil }
-        return NSImage(contentsOf: previewURL)
-    }
-
     func backgroundImage() -> NSImage? {
         guard let bgURL = rootResource(config.dock.backgroundImage) else { return nil }
         return NSImage(contentsOf: bgURL)

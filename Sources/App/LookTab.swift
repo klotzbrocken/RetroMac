@@ -295,6 +295,8 @@ struct LookTab: View {
                     Text(L("Some values changed elsewhere. The new ones are shown."))
                         .font(.rmSecondary).foregroundColor(.rmTextSecondary).lineLimit(2)
                     Button(L("Keep them")) { conflicts.forEach { session.settle($0) } }.buttonStyle(RMDefaultButtonStyle())
+                } else if let error = session.sourceError {
+                    Text(error).font(.rmSecondary).foregroundColor(.rmTextPrimary).lineLimit(2)
                 } else {
                     Text(n == 0 ? L(session.hasOpenDrafts ? "Changes to another theme are open" : "No pending changes")
                                 : n == 1 ? L("1 pending change") : String(format: L("%d pending changes"), n))
@@ -306,7 +308,7 @@ struct LookTab: View {
                 let ready = n > 0 && conflicts.isEmpty
                 Button(L("Apply")) {
                     quiet()
-                    if session.apply() { MenuKeyboard.announce(L("Applied")) }
+                    MenuKeyboard.announce(session.apply() ? L("Applied") : session.sourceError ?? L("Some values changed elsewhere. The new ones are shown."))
                 }
                 .buttonStyle(RMPrimaryButtonStyle()).disabled(!ready).opacity(ready ? 1 : 0.5)
             }

@@ -312,6 +312,12 @@ enum ShaderHiding {
     /// What each rule does now; separate from the Mac, for the tests.
     static func wanted(shaderOn: Bool, rule: Bool) -> Bool { shaderOn && rule }
 
+    /// Whether the menu bar is away: for the theme on show, or for the shader's rule. Not under
+    /// VoiceOver: without the menu bar RetroMac's own item is out of its reach.
+    static func menuBarAway(theme: Bool, shader: Bool, voiceOver: Bool = NSWorkspace.shared.isVoiceOverEnabled) -> Bool {
+        (theme || shader) && !voiceOver
+    }
+
     /// Asked again whenever the shader goes on or off, or a rule is switched.
     static func update(shaderOn: Bool = AppDelegate.shared?.isActive ?? false) {
         let s = AppSettings.shared
@@ -320,8 +326,7 @@ enum ShaderHiding {
             desktopIcons = icons
             if icons || s.dockEnabled { SystemUIHelper.syncDesktopSource() } else { SystemUIHelper.releaseDesktopSource() }
         }
-        // Not under VoiceOver: without the menu bar RetroMac's own item is out of its reach.
-        let bar = wanted(shaderOn: shaderOn, rule: s.shaderHidesMenuBar) && !NSWorkspace.shared.isVoiceOverEnabled
+        let bar = menuBarAway(theme: false, shader: wanted(shaderOn: shaderOn, rule: s.shaderHidesMenuBar))
         if bar != menuBar {
             menuBar = bar
             if s.dockEnabled { ThemeManager.shared.syncMenuBarVisibility() } else { s.hideMenuBar = bar }

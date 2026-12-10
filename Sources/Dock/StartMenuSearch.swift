@@ -178,8 +178,6 @@ final class StartMenuTyping {
     private static let keys: [Int] = Array(0...47).filter { $0 != kVK_Return && $0 != kVK_Tab }
         + [kVK_Space, kVK_ANSI_Grave] + [65, 67, 69, 75, 78, 81, 82, 83, 84, 85, 86, 87, 88, 89, 91, 92]
 
-    var isAttached: Bool { !refs.isEmpty }
-
     func attach(onText: @escaping (String) -> Void, onDelete: @escaping () -> Void) {
         detach()
         self.onText = onText

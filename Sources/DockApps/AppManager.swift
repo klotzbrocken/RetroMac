@@ -204,16 +204,6 @@ final class AppManager {
         NotificationCenter.default.post(name: .dockAppsChanged, object: nil)
     }
 
-    func moveApp(from sourceIndex: Int, to destIndex: Int) {
-        guard sourceIndex != destIndex,
-              sourceIndex >= 0, sourceIndex < apps.count,
-              destIndex >= 0, destIndex < apps.count else { return }
-        let app = apps.remove(at: sourceIndex)
-        apps.insert(app, at: destIndex)
-        save()
-        NotificationCenter.default.post(name: .dockAppsChanged, object: nil)
-    }
-
     /// `apps` with `id` moved to `slot` of its row. `slot` counts the items `inRow` puts in the
     /// same row, *without* the moved one — the dock counts the icons it drops between the
     /// same way — and the item goes before the one at that slot, or after the row's last.

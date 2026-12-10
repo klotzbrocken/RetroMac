@@ -11,10 +11,6 @@ struct CameraScene: Codable, Identifiable, Equatable {
     var lowerThird: Bool          // show the name/title lower-third (needs an LT-capable shader)
     var lowerThirdStyle: String   // "latenight" | "newsroom"
 
-    /// Lower-third only renders on these shaders (see VirtualCameraManager).
-    static let lowerThirdShaders: Set<String> = ["late-night-crt", "newsroom-1987"]
-    var supportsLowerThird: Bool { CameraScene.lowerThirdShaders.contains(shader) }
-
     /// Curated starting looks. Custom user scenes live in AppSettings.cameraScenes.
     static let builtIns: [CameraScene] = [
         CameraScene(id: "builtin.latenight", name: "Late Night Talk",

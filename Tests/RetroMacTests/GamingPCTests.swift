@@ -171,6 +171,14 @@ final class GamingPCTests: XCTestCase {
         XCTAssertFalse(try FileManager.default.subpathsOfDirectory(atPath: to.path).contains { $0.contains(".retromac-") })
     }
 
+    /// A link inside the game's folder that points back up is not copied into itself.
+    func testCopyingLeavesOutLinkedFolders() throws {
+        let from = try folder(["valve/pak0.pak": "game", "outside/x": "x"]), to = try folder([:])
+        try FileManager.default.createSymbolicLink(at: from.appendingPathComponent("valve/loop"), withDestinationURL: from)
+        try GamePort.merge(from.appendingPathComponent("valve"), into: to.appendingPathComponent("valve"))
+        XCTAssertEqual(try FileManager.default.subpathsOfDirectory(atPath: to.path).sorted(), ["valve", "valve/pak0.pak"])
+    }
+
     func testWallpapersAreThereAndQuakeIsTheDefault() throws {
         let t = try theme(), files = t.config.wallpapers?.map(\.file) ?? []
         XCTAssertEqual(files.count, 8)

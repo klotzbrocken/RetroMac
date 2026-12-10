@@ -59,6 +59,36 @@ enum TrustedDownloadInstaller {
         return p.terminationStatus == 0
     }
 
+    /// Downloads `url` and puts the one file wanted out of it at `target`. Returns what went wrong.
+    static func fetch(_ file: String, from url: URL, to target: URL) -> String? {
+        let fm = FileManager.default
+        let tmp = fm.temporaryDirectory.appendingPathComponent("game_data_\(UUID().uuidString)")
+        defer { try? fm.removeItem(at: tmp) }
+        do {
+            try fm.createDirectory(at: tmp, withIntermediateDirectories: true)
+            let archive = tmp.appendingPathComponent("archive")
+            guard download(url, to: archive) else { return String(format: L("The download of %@ did not finish."), file) }
+            return try extract(file, from: archive, to: target) ? nil : String(format: L("%@ was not in the download."), file)
+        } catch { return String(format: L("Could not install %@: %@"), file, error.localizedDescription) }
+    }
+
+    /// Takes `file` out of an archive, whatever its case and folder, also out of a self-extracting
+    /// `.shr` in it (Duke Nukem 3D). False when it is not in there. A file already at `target` stays.
+    static func extract(_ file: String, from archive: URL, to target: URL) throws -> Bool {
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent("game_extract_\(UUID().uuidString)")
+        defer { try? fm.removeItem(at: dir) }
+        func find(_ matches: (String) -> Bool) -> URL? {
+            fm.enumerator(at: dir, includingPropertiesForKeys: nil)?.lazy.compactMap { $0 as? URL }.first { matches($0.lastPathComponent.lowercased()) }
+        }
+        // unzip ends with a warning on a self-extracting archive: what counts is the file.
+        unzip(archive, into: dir)
+        if let inner = find({ $0.hasSuffix(".shr") }) { unzip(inner, into: dir) }
+        guard let found = find({ $0 == file.lowercased() }) else { return false }
+        try GamePort.merge(found, into: target)   // arrives whole or not at all
+        return true
+    }
+
     /// Mount a DMG read-only, run `body(mountPoint)`, then always detach. Returns body's result,
     /// or nil if the mount failed.
     static func withMountedDMG<T>(_ dmg: URL, _ body: (URL) -> T) -> T? {
@@ -152,7 +182,7 @@ enum TrustedDownloadInstaller {
     /// a signed bundle, so a swapped-in ad-hoc app would otherwise get the same "Install Anyway"
     /// people click through for the few known unsigned apps.
     static func installVerifiedApp(bundleAt src: URL, to targetURL: URL,
-                                   expectedTeamID: String? = nil, expectedBundleID: String? = nil,
+                                   expectedBundleID: String? = nil,
                                    allowUnverified: Bool = false,
                                    confirmUnverified: () -> Bool) -> InstallResult {
         let fm = FileManager.default
@@ -164,19 +194,18 @@ enum TrustedDownloadInstaller {
         // compromised endpoint could serve a different (but legitimately notarized) app and pass
         // Gatekeeper. Hard fail, no user override (a wrong identity is the attack, not a warning).
         // Only enforced for verified apps; the unverified path below stays an explicit user choice.
-        if verified, expectedBundleID != nil || expectedTeamID != nil {
+        if verified, let want = expectedBundleID {
             let id = AppSignatureVerifier.readIdentity(at: src.path)
-            if let want = expectedBundleID, id.bundleID != want {
+            if id.bundleID != want {
                 return .failed("identity mismatch: bundle ID \(id.bundleID ?? "nil") ≠ expected \(want)")
             }
-            if let want = expectedTeamID, id.teamID != want {
-                return .failed("identity mismatch: team ID \(id.teamID ?? "nil") ≠ expected \(want)")
+            if let team = AppSignatureVerifier.teams[want], id.teamID != team {
+                return .failed("identity mismatch: team ID \(id.teamID ?? "nil") ≠ expected \(team)")
             }
         }
 
         if !verified {
-            let expectsIdentity = expectedBundleID != nil || expectedTeamID != nil
-            if expectsIdentity && !allowUnverified { return .failed(L("it is not signed and notarized by its developer")) }
+            if expectedBundleID != nil && !allowUnverified { return .failed(L("it is not signed and notarized by its developer")) }
             if !confirmUnverified() { return .cancelled }
         }
 

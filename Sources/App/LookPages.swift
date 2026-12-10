@@ -154,7 +154,6 @@ extension LookTab {
     private var shaderButton: some View { Button("Configure\u{2026}") { go(.shader) }.buttonStyle(RMDefaultButtonStyle()) }
 
     private var sourceNote: String? {
-        if let e = session.sourceError { return e }
         switch session.draft.source {
         case nil: return "Both are on the desktop now. Choose one."
         case .finder: return "Your own files and folders. The preview shows examples."

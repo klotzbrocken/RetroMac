@@ -31,8 +31,6 @@ enum CrashCopy {
     static let vxds = ["VMM(01)", "VWIN32(05)", "IOS(04)", "IFSMGR(01)", "VFAT(04)"]
     /// The modules a 9x invalid page fault liked to blame.
     static let modules = ["KERNEL32.DLL", "USER32.DLL", "GDI32.DLL", "SHELL32.DLL", "MSGSRV32.EXE"]
-    /// The programs that did the faulting.
-    static let culprits = ["EXPLORER", "IEXPLORE", "WINWORD", "NOTEPAD", "SNDREC32"]
 
     /// Stop code name and number, paired the way Windows paired them.
     static let stopCodes: [(name: String, code: String)] = [

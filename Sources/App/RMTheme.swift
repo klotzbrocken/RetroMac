@@ -61,8 +61,6 @@ extension Font {
     static let rmCaption = Font.system(size: 10.5)
     /// 11 pt section header, weight 600 — monospaced (Retro skin)
     static let rmSectionHeader = Font.system(size: 11, weight: .semibold, design: .monospaced)
-    /// 10 pt sidebar header, weight 600 — monospaced (Retro skin)
-    static let rmSidebarHeader = Font.system(size: 10, weight: .semibold, design: .monospaced)
     /// 13 pt sidebar item
     static let rmSidebarItem = Font.system(size: 13)
     /// 14 pt toolbar title, weight 600

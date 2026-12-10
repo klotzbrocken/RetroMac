@@ -452,11 +452,6 @@ final class WelcomeFlowWindowController: NSObject, NSWindowDelegate {
         present(pages: pages)
     }
 
-    /// Open directly at the setup pages (menu "Re-run setup").
-    func showSetup() {
-        present(pages: [.setupScreenRecording, .setupAccessibility])
-    }
-
     /// Open directly at the coffee / unlock page (e.g. when a locked preset is clicked).
     func showCoffee() {
         present(pages: [.coffee])

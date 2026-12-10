@@ -116,9 +116,11 @@ final class VirtualCameraManager: NSObject, ObservableObject {
             return
         }
         if cameraStatus == .notDetermined {
+            activationPending = true   // the toggle is on while macOS asks, and a click takes it back
+            NotificationCenter.default.post(name: .virtualCameraStateChanged, object: nil)
             AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
-                if granted {
-                    DispatchQueue.main.async { self?.startIfWanted() }
+                DispatchQueue.main.async {
+                    if granted { self?.startIfWanted() } else { self?.stop() }
                 }
             }
             return

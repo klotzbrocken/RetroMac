@@ -95,7 +95,6 @@ enum SETISimulation {
         case sending = "Sending Data"
 
         var isTransfer: Bool { self == .connecting || self == .receiving || self == .sending }
-        var isAnalysis: Bool { !isTransfer && self != .header }
     }
 
     struct Phase { let step: Step; let weight: Double; let pass: Int }

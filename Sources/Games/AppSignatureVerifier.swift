@@ -8,6 +8,17 @@ import Foundation
 ///   2. Gatekeeper acceptance (`spctl --assess --type execute` → Developer ID + notarized).
 /// Both must return exit status 0.
 enum AppSignatureVerifier {
+    /// The developer (Apple's team ID) behind a bundle ID, where a signed copy was read: any other
+    /// developer can sign an app under the same bundle ID, but not with this team.
+    /// shortcut: only these five were at hand, add one once its download has been read (codesign -dv).
+    static let teams = [
+        AppSettings.reframeBundleID: "FTJLR8JRNS",
+        "de.maik.RetroFind": "FTJLR8JRNS",
+        "info.filesmanager.Files": "AC5SJT236H",
+        "org.vanderheiden.twinc": "T3FY6Z3LZD",
+        "com.macsourceports.vkQuake": "9UY8SFDNQ8",
+    ]
+
     /// Returns true only if the bundle at `path` passes both codesign and Gatekeeper checks.
     /// Runs synchronously (call off the main thread) and never blocks on the checks failing.
     static func verifyAppSignature(at path: String) -> Bool {
@@ -26,12 +37,13 @@ enum AppSignatureVerifier {
     }
 
     /// The same for a bare program, which `spctl` does not judge: intact, signed with a Developer ID
-    /// under `identifier`, and notarized.
+    /// under `identifier`, by the developer in `teams` where one is known, and notarized.
     static func verifyProgram(at path: String, identifier: String) -> Bool {
+        let team = teams[identifier].map { " and certificate leaf[subject.OU] = \"\($0)\"" } ?? ""
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
         p.arguments = ["--verify", "--strict", "--check-notarization",
-                       "-R=notarized and anchor apple generic and identifier \"\(identifier)\" and certificate leaf[field.1.2.840.113635.100.6.1.13]", path]
+                       "-R=notarized and anchor apple generic and identifier \"\(identifier)\" and certificate leaf[field.1.2.840.113635.100.6.1.13]" + team, path]
         p.standardOutput = FileHandle.nullDevice
         p.standardError = FileHandle.nullDevice
         do { try p.run() } catch { return false }

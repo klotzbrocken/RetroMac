@@ -11,6 +11,7 @@ final class LookDraftTests: XCTestCase {
     }
 
     private final class FakeStore: LookStore {
+        var refusal: String?   // macOS does not let the Finder's icons change
         var activeThemeID: String?
         var lastThemeID: String?
         var themes: [String: LookTheme] = [:]
@@ -25,9 +26,9 @@ final class LookDraftTests: XCTestCase {
         func write(_ t: ThemeBundle, from base: LookTheme, to draft: LookTheme, fields: Set<String>) -> String? {
             writes.append(t.name + ":" + fields.sorted().joined(separator: ","))
             var now = read(t)
-            for f in LookTheme.fields where fields.contains(f.id) { f.copy(&now, draft) }
+            for f in LookTheme.fields where fields.contains(f.id) && !(refusal != nil && f.id == "source") { f.copy(&now, draft) }
             themes[t.stableID] = now
-            return nil
+            return fields.contains("source") ? refusal : nil
         }
         func writeGlobal(_ draft: LookGlobal, base: LookGlobal, fields: Set<String>, switching: Bool) {
             writes.append("all:" + fields.sorted().joined(separator: ","))
@@ -72,6 +73,24 @@ final class LookDraftTests: XCTestCase {
         s.all.bios.quickPOST.toggle(); s.all.pins.append("b")
         s.apply()
         XCTAssertEqual(store.writes, ["all:quickPOST", "all:pins"])
+        XCTAssertFalse(s.hasChanges)
+    }
+
+    /// What macOS refused stays open and is said; the rest of the same Apply is done.
+    func testARefusedDesktopStaysOpen() throws {
+        let (s, store, xp, _) = try session()
+        store.activeThemeID = xp.stableID; store.refusal = "No."
+        s.choose(xp)
+        s.draft.source = .finder; s.draft.boot = "os"
+        XCTAssertFalse(s.apply(), "the page must not close on it")
+        XCTAssertEqual(s.sourceError, "No.")
+        XCTAssertEqual(s.draft.source, .finder)
+        XCTAssertEqual(s.pending, 1)
+        XCTAssertEqual(store.themes[xp.stableID]?.boot, "os")
+        s.draft.source = .widgets
+        XCTAssertNil(s.sourceError, "taken back")
+        s.draft.source = .finder; store.refusal = nil
+        XCTAssertTrue(s.apply())
         XCTAssertFalse(s.hasChanges)
     }
 

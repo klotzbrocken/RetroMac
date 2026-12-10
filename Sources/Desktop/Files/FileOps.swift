@@ -25,7 +25,6 @@ final class FileOps {
     var canUndo: Bool { busy == 0 && !undoActions.isEmpty }
     var canRedo: Bool { busy == 0 && !redoActions.isEmpty }
     var undoTitle: String { undoActions.last.map { "Undo \($0.name.rawValue)" } ?? "Can't Undo" }
-    var redoTitle: String { redoActions.last.map { "Redo \($0.name.rawValue)" } ?? "Can't Redo" }
 
     typealias Work = (FileOperations, OperationControl, _ resolve: (FileConflict) -> ConflictChoice,
                       _ progress: @escaping (OperationProgress) -> Void) -> OperationOutcome

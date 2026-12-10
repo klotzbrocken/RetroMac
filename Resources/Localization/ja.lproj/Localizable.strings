@@ -163,23 +163,16 @@
 "Downloading Heretic Shareware…" = "Hereticのシェアウェア版をダウンロード中…";
 "Download Failed" = "ダウンロードに失敗しました";
 "Download failed." = "ダウンロードに失敗しました。";
-"Extraction Failed" = "展開に失敗しました";
-"HERETIC1.WAD not found in archive." = "アーカイブにHERETIC1.WADが見つかりません。";
 "Downloading Doom…" = "Doomをダウンロード中…";
 "Downloading Shareware Episode 1: Knee-Deep in the Dead…" = "シェアウェア版エピソード1「Knee-Deep in the Dead」をダウンロード中…";
-"Could not download the Doom shareware episode." = "Doomのシェアウェア版エピソードをダウンロードできませんでした。";
-"DOOM1.WAD not found in the archive." = "アーカイブにDOOM1.WADが見つかりません。";
 "Downloading Shadow Warrior…" = "Shadow Warriorをダウンロード中…";
 "Downloading Shadow Warrior Shareware…" = "Shadow Warriorのシェアウェア版をダウンロード中…";
 "Downloading Freedoom…" = "Freedoomをダウンロード中…";
 "Downloading Freedoom Phase 1…" = "Freedoom Phase 1をダウンロード中…";
-"Extracting freedoom1.wad…" = "freedoom1.wadを展開中…";
 "Downloading Quake II…" = "Quake IIをダウンロード中…";
 "Downloading Quake II Demo…" = "Quake IIのデモ版をダウンロード中…";
-"Extracting pak0.pak…" = "pak0.pakを展開中…";
 "Downloading Quake…" = "Quakeをダウンロード中…";
 "Downloading Quake Shareware (Episode 1)…" = "Quakeのシェアウェア版（エピソード1）をダウンロード中…";
-"Extracting PAK0.PAK…" = "PAK0.PAKを展開中…";
 "Installing %@…" = "%@をインストール中…";
 "Fetching latest release from GitHub…" = "GitHubから最新リリースを取得中…";
 "Could not fetch %@ release info from GitHub.\n%@" = "GitHubから%@のリリース情報を取得できませんでした。\n%@";
@@ -199,9 +192,7 @@
 "Could not install %@: %@" = "%@をインストールできませんでした：%@";
 "Downloading Duke Nukem 3D…" = "Duke Nukem 3Dをダウンロード中…";
 "Downloading Shareware Episode 1: L.A. Meltdown…" = "シェアウェア版エピソード1「L.A. Meltdown」をダウンロード中…";
-"Could not download Duke Nukem 3D Shareware." = "Duke Nukem 3Dのシェアウェア版をダウンロードできませんでした。";
 "Extracting game data…" = "ゲームデータを展開中…";
-"DUKE3D.GRP was not found in the downloaded archive." = "ダウンロードしたアーカイブにDUKE3D.GRPが見つかりません。";
 "Another Space still shows the theme's wallpaper" = "ほかの操作スペースにテーマの壁紙が残っています";
 "%d other Spaces still show the theme's wallpaper" = "ほかの%d個の操作スペースにテーマの壁紙が残っています";
 "macOS lets RetroMac change only the Space on screen. Switch to each of them before you quit and they get your own picture back; quit now and they keep the theme's until you change it." = "macOSでは、RetroMacが変更できるのは画面に表示中の操作スペースだけです。終了する前にそれぞれの操作スペースに切り替えると、ご自分の壁紙に戻ります。今終了すると、変更するまでテーマの壁紙のままになります。";
@@ -333,7 +324,7 @@
 /* Onboarding: SetupWizardWindow.swift */
 "Welcome to RetroMac" = "RetroMacへようこそ";
 "Let’s set up how RetroMac looks and behaves. Just a few choices — change any of them later in Settings, or re-run this assistant from the menu." = "RetroMacの見た目と動作を設定しましょう。選ぶ項目はわずかです。どれも後から設定で変更でき、このアシスタントはメニューからいつでも再実行できます。";
-"Appearance — desktop, shader, menu bar, widgets" = "外観：デスクトップ、シェーダ、メニューバー、ウィジェット";
+"Appearance — desktop, shader, widgets" = "外観：デスクトップ、シェーダ、ウィジェット";
 "Games — Doom, Quake, Duke Nukem & Warcraft" = "ゲーム：Doom、Quake、Duke Nukem、Warcraft";
 "Apps — Reframe, the Retro Family and more from RetroHub" = "アプリ：Reframe、Retro FamilyなどをRetroHubから";
 "System — Dock Mode, start at login" = "システム：Dockモード、ログイン時に起動";
@@ -346,8 +337,6 @@
 "Shader on theme change" = "テーマ変更時にシェーダをオン";
 "Turn on a theme’s CRT shader automatically." = "テーマのCRTシェーダを自動的にオンにします。";
 "Boot Phases" = "起動フェーズ";
-"Hide the macOS menu bar" = "macOSのメニューバーを隠す";
-"Show it again by moving the pointer to the top of the screen." = "ポインタを画面の上端に移動すると再び表示されます。";
 "Also apply theme widgets" = "テーマのウィジェットも適用";
 "On = Dock, Wallpaper & widgets (desktop Clock). Off = Dock & Wallpaper only." = "オン＝Dock、壁紙、ウィジェット（デスクトップの時計）。オフ＝Dockと壁紙のみ。";
 "Match colour scheme" = "カラースキームを合わせる";

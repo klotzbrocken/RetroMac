@@ -3630,10 +3630,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             launchRazeWithGRP(grpPath: grpPath, gameName: "Duke Nukem 3D")
         } else {
             print("[Duke3D] GRP not found — downloading shareware…")
-            downloadDuke3DShareware { [weak self] grpPath in
-                if let grpPath = grpPath {
-                    self?.launchRazeWithGRP(grpPath: grpPath, gameName: "Duke Nukem 3D")
-                }
+            fetchBuiltInGame(.duke3dShareware) { [weak self] ok in
+                if ok { self?.launchRazeWithGRP(grpPath: AppSettings.shared.razeGrpFolder + "/DUKE3D.GRP", gameName: "Duke Nukem 3D") }
             }
         }
     }
@@ -3833,7 +3831,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         guard let wadPath = wadPaths.first(where: { fm.fileExists(atPath: $0) }) else {
             // Auto-download shareware
-            downloadHereticShareware()
+            fetchBuiltInGame(.hereticShareware) { [weak self] ok in if ok { self?.launchHeretic() } }
             return
         }
 
@@ -3882,162 +3880,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Fetch the Heretic shareware WAD.
-    ///
-    /// `startWhenDone` is what the two callers differ in: launching Heretic without data has
-    /// always downloaded and then started the game, which is right there and wrong in the Game
-    /// Library, where the press meant "get me the data" and starting a game unasked would be a
-    /// surprise. The default keeps the launcher's behaviour.
-    private func downloadHereticShareware(startWhenDone: Bool = true,
-                                          completion: ((Bool) -> Void)? = nil) {
-        let targetDir = AppSettings.shared.doomWadFolder
-        let targetWAD = targetDir + "/HERETIC1.WAD"
-        let fm = FileManager.default
-        try? fm.createDirectory(atPath: targetDir, withIntermediateDirectories: true, attributes: nil)
-
-        // Never overwrites: a retail HERETIC.WAD and this one live side by side, and a second
-        // press must not spend five megabytes to replace a file with itself.
-        if fm.fileExists(atPath: targetWAD) {
-            if startWhenDone { launchHeretic() }
-            completion?(true)
-            return
-        }
-
-        let progressWindow = createProgressWindow(title: L("Downloading Heretic…"), detail: L("Downloading Heretic Shareware…"))
-
-        guard let url = URL(string: "https://archive.org/download/hereticsw/hereticsw.zip") else {
-            progressWindow.close(); completion?(false); return
-        }
-
-        URLSession.shared.downloadTask(with: url) { [weak self] tempURL, _, error in
-            guard let tempURL = tempURL, error == nil else {
-                DispatchQueue.main.async {
-                    progressWindow.close()
-                    let alert = NSAlert()
-                    alert.messageText = L("Download Failed")
-                    alert.informativeText = error?.localizedDescription ?? L("Download failed.")
-                    alert.addButton(withTitle: L("OK"))
-                    alert.runModal()
-                    completion?(false)
-                }
-                return
-            }
-
-            let tempDir = NSTemporaryDirectory() + "heretic_extract"
-            try? fm.removeItem(atPath: tempDir)
-            try? fm.createDirectory(atPath: tempDir, withIntermediateDirectories: true, attributes: nil)
-
-            let unzip = Process()
-            unzip.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
-            unzip.arguments = ["-o", "-j", tempURL.path, "-d", tempDir]
-            unzip.standardOutput = FileHandle.nullDevice
-            unzip.standardError = FileHandle.nullDevice
-            try? unzip.run()
-            unzip.waitUntilExit()
-
-            // Find HERETIC1.WAD
-            var found: String?
-            if let contents = try? fm.contentsOfDirectory(atPath: tempDir) {
-                found = contents.first(where: { $0.lowercased().contains("heretic") && $0.lowercased().hasSuffix(".wad") })
-                    .map { tempDir + "/" + $0 }
-            }
-
-            if let src = found {
-                try? fm.copyItem(atPath: src, toPath: targetWAD)
-                print("[Heretic] Shareware WAD installed to \(targetWAD)")
-            }
-            try? fm.removeItem(atPath: tempDir)
-
-            DispatchQueue.main.async {
-                progressWindow.close()
-                if fm.fileExists(atPath: targetWAD) {
-                    if startWhenDone { self?.launchHeretic() }
-                    completion?(true)
-                } else {
-                    let alert = NSAlert()
-                    alert.messageText = L("Extraction Failed")
-                    alert.informativeText = L("HERETIC1.WAD not found in archive.")
-                    alert.addButton(withTitle: L("OK"))
-                    alert.runModal()
-                    completion?(false)
-                }
-            }
-        }.resume()
-    }
-
-    /// Fetch the Doom shareware episode.
-    ///
-    /// The whole 1995 shareware package, `doom.ZIP`, is a plain file in the item rather than a
-    /// member to be extracted on the fly, so it arrives with a real Content-Length and one
-    /// unzip gets DOOM1.WAD out of it. 2,431,248 bytes in, a 4,196,020-byte IWAD out; both
-    /// measured.
-    ///
-    /// DOOM1.WAD and a retail DOOM.WAD live side by side, and `launchDoomIWAD` sorts its
-    /// candidates, so "doom.wad" is still chosen ahead of "doom1.wad" where both are present.
-    private func downloadDoomShareware(completion: @escaping (Bool) -> Void) {
-        let targetDir = AppSettings.shared.doomWadFolder
-        let targetWAD = targetDir + "/DOOM1.WAD"
-        let fm = FileManager.default
-        try? fm.createDirectory(atPath: targetDir, withIntermediateDirectories: true, attributes: nil)
-        if fm.fileExists(atPath: targetWAD) { completion(true); return }
-
-        let progressWindow = createProgressWindow(title: L("Downloading Doom…"),
-                                                  detail: L("Downloading Shareware Episode 1: Knee-Deep in the Dead…"))
-        guard let url = URL(string: "https://archive.org/download/DoomsharewareEpisode/doom.ZIP") else {
-            progressWindow.close(); completion(false); return
-        }
-
-        URLSession.shared.downloadTask(with: url) { tempURL, _, error in
-            guard let tempURL, error == nil else {
-                DispatchQueue.main.async {
-                    progressWindow.close()
-                    let alert = NSAlert()
-                    alert.messageText = L("Download Failed")
-                    alert.informativeText = error?.localizedDescription ?? L("Could not download the Doom shareware episode.")
-                    alert.addButton(withTitle: L("OK"))
-                    alert.runModal()
-                    completion(false)
-                }
-                return
-            }
-
-            let tempDir = NSTemporaryDirectory() + "doom_extract_\(ProcessInfo.processInfo.processIdentifier)"
-            try? fm.removeItem(atPath: tempDir)
-            try? fm.createDirectory(atPath: tempDir, withIntermediateDirectories: true, attributes: nil)
-
-            let unzip = Process()
-            unzip.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
-            unzip.arguments = ["-o", "-j", tempURL.path, "-d", tempDir]
-            unzip.standardOutput = FileHandle.nullDevice
-            unzip.standardError = FileHandle.nullDevice
-            try? unzip.run()
-            unzip.waitUntilExit()
-
-            // The package also carries DOOM.EXE and the order form, so the WAD is picked by name
-            // rather than by taking whatever came out first.
-            if let contents = try? fm.contentsOfDirectory(atPath: tempDir),
-               let wad = contents.first(where: { $0.lowercased() == "doom1.wad" }) {
-                try? fm.copyItem(atPath: tempDir + "/" + wad, toPath: targetWAD)
-                print("[Doom] Shareware WAD installed to \(targetWAD)")
-            }
-            try? fm.removeItem(atPath: tempDir)
-
-            DispatchQueue.main.async {
-                progressWindow.close()
-                if fm.fileExists(atPath: targetWAD) {
-                    completion(true)
-                } else {
-                    let alert = NSAlert()
-                    alert.messageText = L("Extraction Failed")
-                    alert.informativeText = L("DOOM1.WAD not found in the archive.")
-                    alert.addButton(withTitle: L("OK"))
-                    alert.runModal()
-                    completion(false)
-                }
-            }
-        }.resume()
-    }
-
     // MARK: - Shadow Warrior Launcher (Raze)
 
     @objc private func launchShadowWarrior() {
@@ -4057,10 +3899,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let grpPath = findSWGRP() {
             launchRazeWithGRP(grpPath: grpPath, gameName: "Shadow Warrior")
         } else {
-            downloadSWShareware { [weak self] path in
-                if let path = path {
-                    self?.launchRazeWithGRP(grpPath: path, gameName: "Shadow Warrior")
-                }
+            fetchBuiltInGame(.shadowWarrior) { [weak self] ok in
+                if ok { self?.launchRazeWithGRP(grpPath: AppSettings.shared.razeGrpFolder + "/SW.GRP", gameName: "Shadow Warrior") }
             }
         }
     }
@@ -4080,69 +3920,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             home + "/Library/Application Support/Raze/sw.grp",
         ]
         return paths.first(where: { fm.fileExists(atPath: $0) })
-    }
-
-    private func downloadSWShareware(completion: @escaping (String?) -> Void) {
-        let targetDir = AppSettings.shared.razeGrpFolder
-        let targetGRP = targetDir + "/SW.GRP"
-        let fm = FileManager.default
-        try? fm.createDirectory(atPath: targetDir, withIntermediateDirectories: true, attributes: nil)
-
-        if fm.fileExists(atPath: targetGRP) { completion(targetGRP); return }
-
-        let progressWindow = createProgressWindow(title: L("Downloading Shadow Warrior…"), detail: L("Downloading Shadow Warrior Shareware…"))
-        guard let url = URL(string: "https://archive.org/download/swp426shadowwarriorshareware/Swp426.zip") else {
-            progressWindow.close(); completion(nil); return
-        }
-
-        URLSession.shared.downloadTask(with: url) { tempURL, _, error in
-            guard let tempURL = tempURL, error == nil else {
-                DispatchQueue.main.async {
-                    progressWindow.close()
-                    let alert = NSAlert(); alert.messageText = L("Download Failed")
-                    alert.informativeText = error?.localizedDescription ?? L("Download failed.")
-                    alert.addButton(withTitle: L("OK")); alert.runModal()
-                    completion(nil)
-                }
-                return
-            }
-
-            let tempDir = NSTemporaryDirectory() + "sw_extract"
-            try? fm.removeItem(atPath: tempDir)
-            try? fm.createDirectory(atPath: tempDir, withIntermediateDirectories: true, attributes: nil)
-
-            // DO NOT use -j flag — file is in Swp426/ subfolder
-            let unzip = Process()
-            unzip.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
-            unzip.arguments = ["-o", tempURL.path, "-d", tempDir]
-            unzip.standardOutput = FileHandle.nullDevice
-            unzip.standardError = FileHandle.nullDevice
-            try? unzip.run()
-            unzip.waitUntilExit()
-
-            // Find SW.GRP recursively
-            var found: String?
-            if let enumerator = fm.enumerator(atPath: tempDir) {
-                while let file = enumerator.nextObject() as? String {
-                    if file.lowercased().hasSuffix("/sw.grp") || file.lowercased() == "sw.grp" {
-                        found = tempDir + "/" + file
-                        break
-                    }
-                }
-            }
-
-            if let src = found {
-                try? fm.removeItem(atPath: targetGRP)
-                try? fm.copyItem(atPath: src, toPath: targetGRP)
-                print("[ShadowWarrior] Shareware GRP installed to \(targetGRP)")
-            }
-            try? fm.removeItem(atPath: tempDir)
-
-            DispatchQueue.main.async {
-                progressWindow.close()
-                completion(fm.fileExists(atPath: targetGRP) ? targetGRP : nil)
-            }
-        }.resume()
     }
 
     // MARK: - Freedoom Launcher (GZDoom)
@@ -4167,7 +3944,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if fm.fileExists(atPath: freedoomWAD) {
             launchFreedoomGame(wadPath: freedoomWAD)
         } else {
-            downloadFreedoom { [weak self] success in
+            fetchBuiltInGame(.freedoom) { [weak self] success in
                 if success {
                     self?.launchFreedoomGame(wadPath: freedoomWAD)
                 }
@@ -4207,74 +3984,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func downloadFreedoom(completion: @escaping (Bool) -> Void) {
-        let settings = AppSettings.shared
-        let wadDir = settings.doomWadFolder
-        let targetWAD = wadDir + "/freedoom1.wad"
-        let fm = FileManager.default
-        try? fm.createDirectory(atPath: wadDir, withIntermediateDirectories: true, attributes: nil)
-
-        if fm.fileExists(atPath: targetWAD) { completion(true); return }
-
-        let progressWindow = createProgressWindow(title: L("Downloading Freedoom…"), detail: L("Downloading Freedoom Phase 1…"))
-        guard let url = URL(string: "https://github.com/freedoom/freedoom/releases/download/v0.13.0/freedoom-0.13.0.zip") else {
-            progressWindow.close(); completion(false); return
-        }
-
-        URLSession.shared.downloadTask(with: url) { [weak self] tempURL, _, error in
-            guard let tempURL = tempURL, error == nil else {
-                DispatchQueue.main.async {
-                    progressWindow.close()
-                    let alert = NSAlert()
-                    alert.messageText = L("Download Failed")
-                    alert.informativeText = error?.localizedDescription ?? L("Download failed.")
-                    alert.addButton(withTitle: L("OK")); alert.runModal()
-                    completion(false)
-                }
-                return
-            }
-
-            DispatchQueue.main.async {
-                self?.updateProgressWindow(progressWindow, detail: L("Extracting freedoom1.wad…"))
-            }
-
-            let tempDir = NSTemporaryDirectory() + "freedoom_extract"
-            try? fm.removeItem(atPath: tempDir)
-            try? fm.createDirectory(atPath: tempDir, withIntermediateDirectories: true, attributes: nil)
-
-            let unzip = Process()
-            unzip.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
-            unzip.arguments = ["-o", tempURL.path, "-d", tempDir]
-            unzip.standardOutput = FileHandle.nullDevice
-            unzip.standardError = FileHandle.nullDevice
-            try? unzip.run()
-            unzip.waitUntilExit()
-
-            // Find freedoom1.wad recursively
-            var found: String?
-            if let enumerator = fm.enumerator(atPath: tempDir) {
-                while let file = enumerator.nextObject() as? String {
-                    if file.lowercased().hasSuffix("freedoom1.wad") {
-                        found = tempDir + "/" + file
-                        break
-                    }
-                }
-            }
-
-            if let src = found {
-                try? fm.removeItem(atPath: targetWAD)
-                try? fm.copyItem(atPath: src, toPath: targetWAD)
-                print("[Freedoom] freedoom1.wad installed to \(targetWAD)")
-            }
-            try? fm.removeItem(atPath: tempDir)
-
-            DispatchQueue.main.async {
-                progressWindow.close()
-                completion(fm.fileExists(atPath: targetWAD))
-            }
-        }.resume()
-    }
-
     // MARK: - Quake Launcher (vkQuake)
 
     @objc private func launchQuake() {
@@ -4295,7 +4004,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if fm.fileExists(atPath: pakPath) {
             launchVkQuake(basePath: basePath)
         } else {
-            downloadQuakeShareware { [weak self] success in
+            fetchBuiltInGame(.quakeShareware) { [weak self] success in
                 if success {
                     self?.launchVkQuake(basePath: basePath)
                 }
@@ -4352,7 +4061,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if fm.fileExists(atPath: pakPath) {
             launchYamagiQuake2(appPath: appPath, basePath: basePath)
         } else {
-            downloadQuake2Demo { [weak self] success in
+            fetchBuiltInGame(.quake2Demo) { [weak self] success in
                 if success {
                     self?.launchYamagiQuake2(appPath: appPath, basePath: basePath)
                 }
@@ -4431,151 +4140,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         print("[RetroMac] Applied \(presetID) overlay to \(bundleID)")
     }
 
-    private func downloadQuake2Demo(completion: @escaping (Bool) -> Void) {
-        let settings = AppSettings.shared
-        let basePath = settings.quake2BasePath
-        let baseq2Path = basePath + "/baseq2"
-        let targetPAK = baseq2Path + "/pak0.pak"
-        let fm = FileManager.default
-
-        try? fm.createDirectory(atPath: baseq2Path, withIntermediateDirectories: true, attributes: nil)
-        if fm.fileExists(atPath: targetPAK) { completion(true); return }
-
-        let progressWindow = createProgressWindow(title: L("Downloading Quake II…"), detail: L("Downloading Quake II Demo…"))
-        // id Software's own FTP tree, mirrored at the GWDG in Göttingen. The `quake-ii-demo`
-        // Archive item this used to point at has been taken down — its metadata API returns
-        // nothing and the file answers 503 — so this download had stopped working. The mirror
-        // serves the original `q2-314-demo-x86.exe`, 39,015,499 bytes, Last-Modified March 1998,
-        // and its baseq2/pak0.pak is byte-identical to the one in the official demo installer.
-        guard let url = URL(string: "https://ftp.gwdg.de/pub/misc/ftp.idsoftware.com/idstuff/quake2/q2-314-demo-x86.exe") else {
-            progressWindow.close(); completion(false); return
-        }
-
-        URLSession.shared.downloadTask(with: url) { [weak self] tempURL, _, error in
-            guard let tempURL = tempURL, error == nil else {
-                DispatchQueue.main.async {
-                    progressWindow.close()
-                    let alert = NSAlert()
-                    alert.messageText = L("Download Failed")
-                    alert.informativeText = error?.localizedDescription ?? L("Download failed.")
-                    alert.addButton(withTitle: L("OK")); alert.runModal()
-                    completion(false)
-                }
-                return
-            }
-
-            DispatchQueue.main.async {
-                self?.updateProgressWindow(progressWindow, detail: L("Extracting pak0.pak…"))
-            }
-
-            let tempDir = NSTemporaryDirectory() + "quake2_extract"
-            try? fm.removeItem(atPath: tempDir)
-            try? fm.createDirectory(atPath: tempDir, withIntermediateDirectories: true, attributes: nil)
-
-            let unzip = Process()
-            unzip.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
-            unzip.arguments = ["-o", tempURL.path, "-d", tempDir]
-            unzip.standardOutput = FileHandle.nullDevice
-            unzip.standardError = FileHandle.nullDevice
-            try? unzip.run()
-            unzip.waitUntilExit()
-
-            var found: String?
-            if let enumerator = fm.enumerator(atPath: tempDir) {
-                while let file = enumerator.nextObject() as? String {
-                    if file.lowercased().hasSuffix("pak0.pak") {
-                        found = tempDir + "/" + file
-                        break
-                    }
-                }
-            }
-
-            if let src = found {
-                try? fm.removeItem(atPath: targetPAK)
-                try? fm.copyItem(atPath: src, toPath: targetPAK)
-                print("[Quake2] pak0.pak installed to \(targetPAK)")
-            }
-            try? fm.removeItem(atPath: tempDir)
-
-            DispatchQueue.main.async {
-                progressWindow.close()
-                completion(fm.fileExists(atPath: targetPAK))
-            }
-        }.resume()
-    }
-
     @discardableResult
     private func runUnzip(_ zipPath: String, into dir: String) -> Bool {
         TrustedDownloadInstaller.unzip(URL(fileURLWithPath: zipPath), into: URL(fileURLWithPath: dir))
-    }
-
-    private func downloadQuakeShareware(completion: @escaping (Bool) -> Void) {
-        let settings = AppSettings.shared
-        let basePath = settings.quakeBasePath
-        let id1Path = basePath + "/id1"
-        let targetPAK = id1Path + "/PAK0.PAK"
-        let fm = FileManager.default
-
-        try? fm.createDirectory(atPath: id1Path, withIntermediateDirectories: true, attributes: nil)
-        if fm.fileExists(atPath: targetPAK) { completion(true); return }
-
-        let progressWindow = createProgressWindow(title: L("Downloading Quake…"), detail: L("Downloading Quake Shareware (Episode 1)…"))
-        guard let url = URL(string: "https://archive.org/download/quakeshareware/QUAKE_SW.zip") else {
-            progressWindow.close(); completion(false); return
-        }
-
-        URLSession.shared.downloadTask(with: url) { [weak self] tempURL, _, error in
-            guard let tempURL = tempURL, error == nil else {
-                DispatchQueue.main.async {
-                    progressWindow.close()
-                    let alert = NSAlert()
-                    alert.messageText = L("Download Failed")
-                    alert.informativeText = error?.localizedDescription ?? L("Download failed.")
-                    alert.addButton(withTitle: L("OK")); alert.runModal()
-                    completion(false)
-                }
-                return
-            }
-
-            DispatchQueue.main.async {
-                self?.updateProgressWindow(progressWindow, detail: L("Extracting PAK0.PAK…"))
-            }
-
-            let tempDir = NSTemporaryDirectory() + "quake_extract"
-            try? fm.removeItem(atPath: tempDir)
-            try? fm.createDirectory(atPath: tempDir, withIntermediateDirectories: true, attributes: nil)
-
-            let unzip = Process()
-            unzip.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
-            unzip.arguments = ["-o", tempURL.path, "-d", tempDir]
-            unzip.standardOutput = FileHandle.nullDevice
-            unzip.standardError = FileHandle.nullDevice
-            try? unzip.run()
-            unzip.waitUntilExit()
-
-            // Find PAK0.PAK recursively (it's at QUAKE_SW/ID1/PAK0.PAK)
-            var found: String?
-            if let enumerator = fm.enumerator(atPath: tempDir) {
-                while let file = enumerator.nextObject() as? String {
-                    if file.lowercased().hasSuffix("pak0.pak") {
-                        found = tempDir + "/" + file
-                        break
-                    }
-                }
-            }
-
-            if let src = found {
-                try? fm.removeItem(atPath: targetPAK)
-                try? fm.copyItem(atPath: src, toPath: targetPAK)
-                print("[Quake] PAK0.PAK installed to \(targetPAK)")
-            }
-            try? fm.removeItem(atPath: tempDir)
-
-            DispatchQueue.main.async {
-                progressWindow.close()
-                completion(fm.fileExists(atPath: targetPAK))
-            }
-        }.resume()
     }
 
     // MARK: - Raze Auto-Install
@@ -4730,26 +4297,66 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Fetch data that does not come out of the Internet Archive catalogue: Freedoom from its own
     /// GitHub release, and the publishers' shareware and demo episodes.
     ///
-    /// Every one of these already had a downloader here — they are what happens today when you
-    /// start Heretic or Quake with no data at all. Nothing new is downloaded from anywhere; the
-    /// Game Library simply gets a way to reach them before the game is started rather than as a
-    /// surprise in the middle of launching it.
+    /// They are also what starting Heretic or Quake with no data at all downloads: one way for the
+    /// launchers and the Game Library.
     ///
-    /// Each of them also refuses to overwrite data that is already in place, which is what makes
-    /// it safe to offer the shareware Duke GRP and Quake pak beside the retail ones: they carry
-    /// the same filenames.
+    /// None of them overwrites data that is already in place, which is what makes it safe to offer
+    /// the shareware Duke GRP and Quake pak beside the retail ones: they carry the same filenames.
+    /// `completion` runs on the main queue; what went wrong has been said by then.
     func fetchBuiltInGame(_ kind: InternetArchive.BuiltIn, completion: @escaping (Bool) -> Void) {
-        let done: (Bool) -> Void = { ok in
-            if Thread.isMainThread { completion(ok) } else { DispatchQueue.main.async { completion(ok) } }
-        }
+        let settings = AppSettings.shared
+        let title, detail, url, file, target: String
         switch kind {
-        case .freedoom:          downloadFreedoom(completion: done)
-        case .shadowWarrior:     downloadSWShareware { done($0 != nil) }
-        case .doomShareware:     downloadDoomShareware(completion: done)
-        case .hereticShareware:  downloadHereticShareware(startWhenDone: false) { done($0) }
-        case .duke3dShareware:   downloadDuke3DShareware { done($0 != nil) }
-        case .quakeShareware:    downloadQuakeShareware(completion: done)
-        case .quake2Demo:        downloadQuake2Demo(completion: done)
+        case .freedoom:
+            (title, detail) = (L("Downloading Freedoom…"), L("Downloading Freedoom Phase 1…"))
+            url = "https://github.com/freedoom/freedoom/releases/download/v0.13.0/freedoom-0.13.0.zip"
+            (file, target) = ("freedoom1.wad", settings.doomWadFolder + "/freedoom1.wad")
+        case .shadowWarrior:
+            (title, detail) = (L("Downloading Shadow Warrior…"), L("Downloading Shadow Warrior Shareware…"))
+            url = "https://archive.org/download/swp426shadowwarriorshareware/Swp426.zip"
+            (file, target) = ("SW.GRP", settings.razeGrpFolder + "/SW.GRP")
+        case .doomShareware:
+            // DOOM1.WAD and a retail DOOM.WAD live side by side, and `launchDoomIWAD` sorts its
+            // candidates, so "doom.wad" is still chosen ahead of "doom1.wad" where both are present.
+            (title, detail) = (L("Downloading Doom…"), L("Downloading Shareware Episode 1: Knee-Deep in the Dead…"))
+            url = "https://archive.org/download/DoomsharewareEpisode/doom.ZIP"
+            (file, target) = ("DOOM1.WAD", settings.doomWadFolder + "/DOOM1.WAD")
+        case .hereticShareware:
+            (title, detail) = (L("Downloading Heretic…"), L("Downloading Heretic Shareware…"))
+            url = "https://archive.org/download/hereticsw/hereticsw.zip"
+            (file, target) = ("HERETIC1.WAD", settings.doomWadFolder + "/HERETIC1.WAD")
+        case .duke3dShareware:
+            (title, detail) = (L("Downloading Duke Nukem 3D…"), L("Downloading Shareware Episode 1: L.A. Meltdown…"))
+            url = "https://archive.org/download/3dduke13/3dduke13.zip"
+            (file, target) = ("DUKE3D.GRP", settings.razeGrpFolder + "/DUKE3D.GRP")
+        case .quakeShareware:
+            (title, detail) = (L("Downloading Quake…"), L("Downloading Quake Shareware (Episode 1)…"))
+            url = "https://archive.org/download/quakeshareware/QUAKE_SW.zip"
+            (file, target) = ("PAK0.PAK", settings.quakeBasePath + "/id1/PAK0.PAK")
+        case .quake2Demo:
+            // id Software's own FTP tree, mirrored at the GWDG in Göttingen. The `quake-ii-demo`
+            // Archive item this used to point at has been taken down. The mirror serves the original
+            // `q2-314-demo-x86.exe`, 39,015,499 bytes, Last-Modified March 1998, and its
+            // baseq2/pak0.pak is byte-identical to the one in the official demo installer.
+            (title, detail) = (L("Downloading Quake II…"), L("Downloading Quake II Demo…"))
+            url = "https://ftp.gwdg.de/pub/misc/ftp.idsoftware.com/idstuff/quake2/q2-314-demo-x86.exe"
+            (file, target) = ("pak0.pak", settings.quake2BasePath + "/baseq2/pak0.pak")
+        }
+        guard !FileManager.default.fileExists(atPath: target) else { completion(true); return }
+        let window = createProgressWindow(title: title, detail: detail)
+        DispatchQueue.global(qos: .userInitiated).async {
+            let problem = TrustedDownloadInstaller.fetch(file, from: URL(string: url)!, to: URL(fileURLWithPath: target))
+            DispatchQueue.main.async {
+                window.close()
+                if let problem {
+                    let alert = NSAlert()
+                    alert.messageText = L("Download Failed")
+                    alert.informativeText = problem
+                    alert.addButton(withTitle: L("OK"))
+                    alert.runModal()
+                }
+                completion(problem == nil)
+            }
         }
     }
 
@@ -4894,164 +4501,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             completion(false)
         }
-    }
-
-    // MARK: - Duke3D Shareware Auto-Download
-
-    /// Download Duke Nukem 3D Shareware GRP, returns path on success.
-    /// Archive structure: 3dduke13.zip → DN3DSW13.SHR (self-extracting PKZIP) → DUKE3D.GRP
-    private func downloadDuke3DShareware(completion: @escaping (String?) -> Void) {
-        let targetDir = AppSettings.shared.razeGrpFolder
-        let targetGRP = targetDir + "/DUKE3D.GRP"
-        let fm = FileManager.default
-
-        try? fm.createDirectory(atPath: targetDir, withIntermediateDirectories: true, attributes: nil)
-
-        // Already exists?
-        if fm.fileExists(atPath: targetGRP) {
-            completion(targetGRP)
-            return
-        }
-
-        // Show progress window
-        let progressWindow = createProgressWindow(title: L("Downloading Duke Nukem 3D…"), detail: L("Downloading Shareware Episode 1: L.A. Meltdown…"))
-
-        // Duke3D Shareware v1.3D from Internet Archive (lowercase filename!)
-        guard let downloadURL = URL(string: "https://archive.org/download/3dduke13/3dduke13.zip") else {
-            progressWindow.close()
-            completion(nil)
-            return
-        }
-
-        print("[Duke3D] Downloading shareware from Internet Archive…")
-
-        URLSession.shared.downloadTask(with: downloadURL) { [weak self] tempURL, response, error in
-            guard let tempURL = tempURL, error == nil else {
-                DispatchQueue.main.async {
-                    progressWindow.close()
-                    let alert = NSAlert()
-                    alert.messageText = L("Download Failed")
-                    alert.informativeText = error?.localizedDescription ?? L("Could not download Duke Nukem 3D Shareware.")
-                    alert.addButton(withTitle: L("OK"))
-                    alert.runModal()
-                    completion(nil)
-                }
-                return
-            }
-
-            DispatchQueue.main.async {
-                self?.updateProgressWindow(progressWindow, detail: L("Extracting game data…"))
-            }
-
-            let tempDir = NSTemporaryDirectory() + "duke3d_extract_\(ProcessInfo.processInfo.processIdentifier)"
-            let tempDir2 = NSTemporaryDirectory() + "duke3d_grp_\(ProcessInfo.processInfo.processIdentifier)"
-            try? fm.removeItem(atPath: tempDir)
-            try? fm.removeItem(atPath: tempDir2)
-            try? fm.createDirectory(atPath: tempDir, withIntermediateDirectories: true, attributes: nil)
-            try? fm.createDirectory(atPath: tempDir2, withIntermediateDirectories: true, attributes: nil)
-
-            // Step 1: Unzip the outer archive (3dduke13.zip → DN3DSW13.SHR)
-            let unzip1 = Process()
-            unzip1.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
-            unzip1.arguments = ["-o", "-j", tempURL.path, "-d", tempDir]
-            unzip1.standardOutput = FileHandle.nullDevice
-            unzip1.standardError = FileHandle.nullDevice
-            do {
-                try unzip1.run()
-                unzip1.waitUntilExit()
-            } catch {
-                print("[Duke3D] Outer unzip failed: \(error)")
-            }
-
-            // Step 2: Find the .SHR self-extracting archive (it's a PKZIP, unzip can handle it)
-            var shrPath: String?
-            if let contents = try? fm.contentsOfDirectory(atPath: tempDir) {
-                shrPath = contents.first(where: { $0.lowercased().hasSuffix(".shr") })
-                    .map { tempDir + "/" + $0 }
-            }
-
-            if let shrPath = shrPath {
-                // Step 3: Unzip the SHR (DN3DSW13.SHR → DUKE3D.GRP + other files)
-                let unzip2 = Process()
-                unzip2.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
-                unzip2.arguments = ["-o", "-j", shrPath, "-d", tempDir2]
-                unzip2.standardOutput = FileHandle.nullDevice
-                unzip2.standardError = FileHandle.nullDevice
-                do {
-                    try unzip2.run()
-                    unzip2.waitUntilExit()
-                } catch {
-                    print("[Duke3D] SHR unzip failed: \(error)")
-                }
-            }
-
-            // Step 4: Find DUKE3D.GRP (case-insensitive) in either extraction directory
-            var foundGRP: String?
-            for dir in [tempDir2, tempDir] {
-                if let contents = try? fm.contentsOfDirectory(atPath: dir) {
-                    if let grp = contents.first(where: { $0.lowercased() == "duke3d.grp" }) {
-                        foundGRP = dir + "/" + grp
-                        break
-                    }
-                }
-                // Also search subdirectories
-                if foundGRP == nil, let enumerator = fm.enumerator(atPath: dir) {
-                    while let file = enumerator.nextObject() as? String {
-                        if file.lowercased().hasSuffix("duke3d.grp") {
-                            foundGRP = dir + "/" + file
-                            break
-                        }
-                    }
-                }
-                if foundGRP != nil { break }
-            }
-
-            // Cleanup helper
-            let cleanup = {
-                try? fm.removeItem(atPath: tempDir)
-                try? fm.removeItem(atPath: tempDir2)
-            }
-
-            if let grpSource = foundGRP {
-                do {
-                    if fm.fileExists(atPath: targetGRP) {
-                        try fm.removeItem(atPath: targetGRP)
-                    }
-                    try fm.copyItem(atPath: grpSource, toPath: targetGRP)
-                    print("[Duke3D] Shareware GRP installed to \(targetGRP)")
-                    cleanup()
-
-                    DispatchQueue.main.async {
-                        progressWindow.close()
-                        completion(targetGRP)
-                    }
-                } catch {
-                    print("[Duke3D] Failed to copy GRP: \(error)")
-                    cleanup()
-                    DispatchQueue.main.async {
-                        progressWindow.close()
-                        let alert = NSAlert()
-                        alert.messageText = L("Installation Failed")
-                        alert.informativeText = String(format: L("Could not install %@: %@"), "DUKE3D.GRP", error.localizedDescription)
-                        alert.addButton(withTitle: L("OK"))
-                        alert.runModal()
-                        completion(nil)
-                    }
-                }
-            } else {
-                print("[Duke3D] DUKE3D.GRP not found in downloaded archive")
-                cleanup()
-                DispatchQueue.main.async {
-                    progressWindow.close()
-                    let alert = NSAlert()
-                    alert.messageText = L("Extraction Failed")
-                    alert.informativeText = L("DUKE3D.GRP was not found in the downloaded archive.")
-                    alert.addButton(withTitle: L("OK"))
-                    alert.runModal()
-                    completion(nil)
-                }
-            }
-        }.resume()
     }
 
     // MARK: - Progress Window Helper

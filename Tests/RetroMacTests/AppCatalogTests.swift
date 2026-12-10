@@ -80,6 +80,12 @@ final class AppCatalogTests: XCTestCase {
         XCTAssertFalse(AppSignatureVerifier.verifyProgram(at: "/nowhere", identifier: "org.vanderheiden.twinc"))
     }
 
+    /// A mistyped bundle ID in the list of developers would check nothing.
+    func testEveryKnownDeveloperBelongsToAnAppRetroMacInstalls() {
+        let ids = Set(AppCatalog.catalogue.map(\.bundleID) + ["com.macsourceports.vkQuake"])
+        XCTAssertEqual(Set(AppSignatureVerifier.teams.keys).subtracting(ids), [])
+    }
+
     /// A Terminal program is no app: the themes offer it, but not for their Dock or taskbar.
     func testTerminalProgramsAreOfferedWithoutAPlaceInTheDock() throws {
         let dos = LookOffer.fitting(themeID: "com.retromac.microsoft.windows98")

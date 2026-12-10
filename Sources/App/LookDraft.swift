@@ -237,6 +237,7 @@ final class LookSession: ObservableObject {
                                              scales: .init(dock: 1, desktop: 1, linked: true), boot: nil) }
         set {
             guard var t = themes[id] else { return }
+            if t.draft.source != newValue.source { sourceError = nil }
             for f in LookTheme.fields where !f.same(t.draft, newValue) { t.conflicts.remove(f.id) }   // decided again
             t.draft = newValue
             themes[id] = t
@@ -333,7 +334,8 @@ final class LookSession: ObservableObject {
     }
 
     /// Applies the theme on show, and nothing of the other drafts. False when something changed
-    /// outside in the meantime and is to be decided again first.
+    /// outside in the meantime and is to be decided again first, or when macOS refused the desktop's
+    /// source: that choice stays open, with `sourceError` saying why.
     @discardableResult
     func apply() -> Bool {
         guard let theme else { return false }
@@ -351,9 +353,11 @@ final class LookSession: ObservableObject {
         wish = nil
         if !late.isEmpty { store.writeGlobal(global.draft, base: global.base, fields: late, switching: false) }
         global = LookDraft(store.readGlobal())
-        themes[theme.stableID] = LookDraft(store.read(theme))
+        var now = LookDraft(store.read(theme))
+        if error != nil { now.draft.source = t.draft.source }
+        themes[theme.stableID] = now
         sourceError = error
-        return true
+        return error == nil
     }
 
     /// A theme's file is gone, and with it what was open for it.
@@ -378,7 +382,10 @@ final class LookSession: ObservableObject {
         alert.addButton(withTitle: L("Keep Editing")).keyEquivalent = "\u{1b}"
         let answer = alert.runModal().rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue + (hasChanges ? 0 : 1)
         switch answer {
-        case 0: return apply()
+        case 0:
+            let done = apply()
+            if let sourceError { MenuKeyboard.announce(sourceError) }
+            return done
         case 1: discard(); return true
         default: return false
         }

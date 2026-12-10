@@ -25,12 +25,6 @@ final class ThemeReadmeController: NSObject, WKScriptMessageHandler, WKNavigatio
         }
     }
 
-    /// A theme has a readme when its bundle ships a `readme.html`.
-    static func activeThemeHasReadme() -> Bool {
-        guard let t = ThemeManager.shared.activeTheme else { return false }
-        return FileManager.default.fileExists(atPath: t.url.appendingPathComponent("readme.html").path)
-    }
-
     /// `readme.ja.html` when RetroMac runs in Japanese and the theme has one, else `readme.html`.
     static func readmeURL(in themeURL: URL, language: String = AppLanguage.current) -> URL {
         let local = themeURL.appendingPathComponent("readme.\(language).html")

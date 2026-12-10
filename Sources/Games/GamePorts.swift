@@ -57,14 +57,17 @@ struct GamePort {
     }
 
     /// Copies what is not there yet. Saved games and settings in `to` stay, and each file arrives
-    /// whole or not at all.
+    /// whole or not at all. A link to a folder is left out: one that points upward would be copied
+    /// into itself again and again.
     static func merge(_ from: URL, into to: URL) throws {
         let fm = FileManager.default
         var isDir: ObjCBool = false
         if fm.fileExists(atPath: from.path, isDirectory: &isDir), isDir.boolValue {
             try fm.createDirectory(at: to, withIntermediateDirectories: true)
             for f in try fm.contentsOfDirectory(atPath: from.path) where f != ".DS_Store" {
-                try merge(from.appendingPathComponent(f), into: to.appendingPathComponent(f))
+                let file = from.appendingPathComponent(f)
+                if (try? fm.destinationOfSymbolicLink(atPath: file.path)) != nil, fm.fileExists(atPath: file.path, isDirectory: &isDir), isDir.boolValue { continue }
+                try merge(file, into: to.appendingPathComponent(f))
             }
         } else if !fm.fileExists(atPath: to.path) {
             try fm.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true)
