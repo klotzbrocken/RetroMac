@@ -15,9 +15,11 @@ final class WebAppController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDo
     private static var openWindows: [String: WebAppController] = [:]
 
     /// `messageHandler`: a bundled page's own bridge to the app (SETI@home), local pages only.
+    /// `taskbar`: the window's taskbar button; with one it minimises into it and zooms.
     static func open(name: String, url rawURL: String, width: CGFloat, height: CGFloat, icon: String? = nil, titleOnly: Bool = false,
-                     messageHandler: (String, WKScriptMessageHandler)? = nil) {
+                     messageHandler: (String, WKScriptMessageHandler)? = nil, taskbar: PanelTask? = nil) {
         let url = rehomed(rawURL)
+        if openWindows[url] != nil, let taskbar { taskbar.restore(); return }
         if let existing = openWindows[url], existing.panel?.isVisible == true {
             existing.panel?.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
@@ -25,6 +27,7 @@ final class WebAppController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDo
         }
         let c = WebAppController(name: name, url: url, size: NSSize(width: width, height: height), icon: icon, titleOnly: titleOnly)
         c.messageHandler = messageHandler
+        c.taskbar = taskbar
         openWindows[url] = c
         c.show()
     }
@@ -75,12 +78,17 @@ final class WebAppController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDo
             p.setFrame(f, display: true, animate: true); preZoomFrame = nil
         } else {
             preZoomFrame = p.frame
-            p.setFrame(screen.visibleFrame.insetBy(dx: 24, dy: 24), display: true, animate: true)
+            // A Windows program's maximise reaches the edges and the taskbar; the Mac's zoom stops short.
+            p.setFrame(taskbar == nil ? screen.visibleFrame.insetBy(dx: 24, dy: 24)
+                                      : DesktopIconsController.iconArea(of: screen, bar: DockController.shared.barScreenFrame), display: true, animate: taskbar == nil)
         }
     }
     private weak var webView: WKWebView?
     private var bridgeActive = false   // true only for trusted 98.js windows (native Save/Print)
     private var messageHandler: (String, WKScriptMessageHandler)?
+    private var taskbar: PanelTask?
+
+    static func close(url: String) { openWindows[url]?.close() }
 
     private init(name: String, url: String, size: NSSize, icon: String? = nil, titleOnly: Bool = false) {
         self.appName = name; self.appURL = url; self.size = size; self.appIcon = icon; self.titleOnly = titleOnly
@@ -107,6 +115,10 @@ final class WebAppController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDo
             .flatMap { NSImage(contentsOf: $0) }
         let chrome = WebAppChromeView(frame: frame, title: appName, showNav: showNav, iconImage: iconImage)
         chrome.onClose = { [weak self] in self?.close() }
+        if let taskbar {
+            chrome.drawsWindowControls = true
+            chrome.onMinimize = { taskbar.minimize() }
+        }
 
         let cfg = WKWebViewConfiguration()
         cfg.preferences.javaScriptCanOpenWindowsAutomatically = true
@@ -207,9 +219,12 @@ final class WebAppController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDo
         }
         NSApp.activate(ignoringOtherApps: true)
         p.makeKeyAndOrderFront(nil)
+        if taskbar != nil { p.makeFirstResponder(wv) }   // the page's keys work at once
+        taskbar?.opened(p)
     }
 
     private func close() {
+        taskbar?.closed()
         // Tear down the WebView explicitly: removing the script-message handler breaks the
         // userContentController → self retain cycle (WebKit can otherwise keep the handler,
         // config and web content process alive long after the window is gone).
@@ -470,6 +485,8 @@ final class WebAppChromeView: NSView {
     var onForward: (() -> Void)?
     var onZoom: (() -> Void)?
     var onMinimize: (() -> Void)?
+    /// Windows 98: minimise and maximise beside Close, for a window with a taskbar button.
+    var drawsWindowControls = false
     /// A real window (Tiger's Finder): all three lights in colour and working, not a widget's close.
     var windowControls = false
     /// The Tiger Finder retitles its window as it moves from folder to folder.
@@ -876,10 +893,11 @@ final class WebAppChromeView: NSView {
 
         // caption: active-title gradient (scheme, or built-in navy), left → right
         let cap = NSRect(x: pad, y: pad, width: b.width - pad * 2, height: titleH)
-        cs.captionGradient?.draw(in: cap)
+        let behind = drawsWindowControls && !isActiveWindow   // the taskbar shows it as behind, so does its title
+        if behind { line(cap, shade) } else { cs.captionGradient?.draw(in: cap) }
 
-        // Caption button: only Close — a fixed web-app window has no working min/max, so no
-        // dead grey placeholders (98.css likewise only styles real controls).
+        // Caption button: only Close, unless the window has a taskbar button to minimise into —
+        // no dead grey placeholders (98.css likewise only styles real controls).
         let bw: CGFloat = 20, bh: CGFloat = 18
         let by = cap.minY + (titleH - bh) / 2
         let closeR = NSRect(x: cap.maxX - 2 - bw, y: by, width: bw, height: bh)
@@ -897,6 +915,23 @@ final class WebAppChromeView: NSView {
         x.move(to: NSPoint(x: closeR.maxX - 6 + o, y: closeR.minY + 5 + o))
         x.line(to: NSPoint(x: closeR.minX + 6 + o, y: closeR.maxY - 5 + o))
         x.stroke()
+        if drawsWindowControls {
+            let maxR = closeR.offsetBy(dx: -bw - 2, dy: 0), minR = maxR.offsetBy(dx: -bw, dy: 0)
+            for (kind, r) in [(ChromeButtonKind.minimize, minR), (.zoom, maxR)] {
+                tracker.add(kind, r, interactive: true)
+                let state = tracker.state(for: kind), o: CGFloat = state == .pressed ? 1 : 0
+                drawW98Button(ctx, r, state: state)
+                if kind == .minimize {
+                    line(NSRect(x: r.minX + 5 + o, y: r.maxY - 6 + o, width: 7, height: 2), .black)
+                } else {
+                    let g = NSRect(x: r.minX + 4 + o, y: r.minY + 3 + o, width: 11, height: 11)
+                    line(NSRect(x: g.minX, y: g.minY, width: g.width, height: 2), .black)
+                    line(NSRect(x: g.minX, y: g.minY, width: 1, height: g.height), .black)
+                    line(NSRect(x: g.maxX - 1, y: g.minY, width: 1, height: g.height), .black)
+                    line(NSRect(x: g.minX, y: g.maxY - 1, width: g.width, height: 1), .black)
+                }
+            }
+        }
 
         // program icon at the far left of the caption (Win95/98 title bars always show one)
         var titleX = cap.minX + 6
@@ -934,7 +969,7 @@ final class WebAppChromeView: NSView {
         // title text — bold, scheme title colour (white default), left
         let font = NSFont(name: "Tahoma-Bold", size: 12) ?? NSFont.boldSystemFont(ofSize: 12)
         (title as NSString).draw(at: NSPoint(x: titleX, y: cap.minY + (titleH - 15) / 2),
-                                 withAttributes: [.font: font, .foregroundColor: cs.titleColor])
+                                 withAttributes: [.font: font, .foregroundColor: behind ? cs.windowFill : cs.titleColor])
     }
 
     private func drawW98Button(_ ctx: CGContext, _ r: NSRect, state: ChromeButtonState = .normal) {

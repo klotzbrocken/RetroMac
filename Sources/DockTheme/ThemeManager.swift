@@ -763,6 +763,10 @@ final class ThemeManager {
                let tiled = tiledWallpaperURL(tile: wpURL, for: screen, themeName: theme.name) {
                 finalURL = tiled
             }
+            if theme.config.hasWindowsDesktop, let position = AppSettings.shared.themeWallpaperPosition[theme.stableID],
+               let laid = positionedWallpaperURL(wpURL, for: screen, position: position, themeName: theme.name) {
+                finalURL = laid
+            }
             // Menu-bar tint: paint the strip into the copy that actually gets set. Only Apple
             // themes get one — see `menuBarStyle(for:)` — and never while the bar is hidden.
             if !AppSettings.shared.menuBarTint {
@@ -1062,6 +1066,46 @@ final class ThemeManager {
 
         guard let png = rep.representation(using: .png, properties: [:]) else { return nil }
         do { try png.write(to: out) } catch { return nil }
+        return out
+    }
+
+    /// Where a picture of `image` pixels lies on a screen of `screen` points. Centred, one of its
+    /// pixels is a point, as Windows showed it.
+    static func wallpaperRect(image: CGSize, screen: CGSize, position: String) -> CGRect {
+        var size = image
+        switch position {
+        case "stretch": size = screen
+        case "fit":
+            let k = min(screen.width / image.width, screen.height / image.height)
+            size = CGSize(width: image.width * k, height: image.height * k)
+        default: break
+        }
+        return CGRect(x: ((screen.width - size.width) / 2).rounded(), y: ((screen.height - size.height) / 2).rounded(), width: size.width, height: size.height)
+    }
+
+    /// The wallpaper fitted, centred or stretched on Windows' teal, drawn at the screen's size
+    /// (setDesktopImageURL's own scaling leaves the ground to the last picture's setting).
+    private func positionedWallpaperURL(_ source: URL, for screen: NSScreen, position: String, themeName: String) -> URL? {
+        guard let image = NSImage(contentsOf: source), let first = image.representations.first, first.pixelsWide > 0 else { return nil }
+        let scale = screen.backingScaleFactor, size = screen.frame.size
+        let pxW = Int(size.width * scale), pxH = Int(size.height * scale)
+        let dir = Self.tiledWallpaperDir
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let stamp = Int((try? source.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate?.timeIntervalSince1970 ?? 0)
+        let out = dir.appendingPathComponent("\(themeName.replacingOccurrences(of: " ", with: "-"))-\(source.deletingPathExtension().lastPathComponent)-\(stamp)-\(position)-\(pxW)x\(pxH).png")
+        if FileManager.default.fileExists(atPath: out.path) { Self.markUsed(out); return out }
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: pxW, pixelsHigh: pxH, bitsPerSample: 8, samplesPerPixel: 4,
+                                         hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+              let ctx = NSGraphicsContext(bitmapImageRep: rep) else { return nil }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = ctx
+        NSColor(deviceRed: 0, green: 128 / 255, blue: 128 / 255, alpha: 1).setFill()
+        NSRect(x: 0, y: 0, width: pxW, height: pxH).fill()
+        ctx.imageInterpolation = position == "center" ? .none : .high
+        let r = Self.wallpaperRect(image: CGSize(width: first.pixelsWide, height: first.pixelsHigh), screen: size, position: position)
+        image.draw(in: NSRect(x: r.minX * scale, y: r.minY * scale, width: r.width * scale, height: r.height * scale))
+        NSGraphicsContext.restoreGraphicsState()
+        guard let png = rep.representation(using: .png, properties: [:]), (try? png.write(to: out)) != nil else { return nil }
         return out
     }
 

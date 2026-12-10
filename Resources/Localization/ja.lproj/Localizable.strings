@@ -1267,6 +1267,11 @@
 "Show only when the system Dock is hidden" = "システムのDockが隠れているときだけ表示";
 "Appears when the macOS Dock auto-hides." = "macOSのDockが自動的に隠れると表示されます。";
 "Position" = "位置";
+"Fit and Center lay the picture on Windows’ teal." = "「フィット」と「中央」では、画像がWindowsの青緑の地に置かれます。";
+"Fill" = "全体に拡大";
+"Fit" = "フィット";
+"Center" = "中央";
+"Stretch" = "引き伸ばす";
 "Control Strip edge" = "コントロールストリップの位置";
 "Flush to the left or right screen edge, like classic Mac OS." = "従来のMac OSと同じように、画面の左端か右端にぴったり付けます。";
 "Magnification on hover" = "ポインタを重ねると拡大";

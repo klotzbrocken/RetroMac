@@ -115,9 +115,10 @@ Everything under `"dock"`. Sizes are points.
 | `taskbarStyle` | `superbar`: Windows 7's taskbar, one icon button per program holding its pin and all its windows, no Quick Launch; the theme's `apps` come first in their order |
 | `startMenuPins` | Windows 7's Start menu: the bundle IDs pinned above its line; below it the programs the Mac opened last, ten rows in all. Without it the Start menu lists the dock's pins |
 | `showQuickLaunch` | `false` for Windows 95, which had none |
-| `startMenuProfile` | Which classic Start menu: `win95` (no Windows Update, Favorites or Log Off), `nt4` (the same with NT's program groups), `win2000` (Search instead of Find, no Favorites or Log Off); absent, Windows 98's |
+| `startMenuProfile` | Which classic Start menu: `win95` (no Windows Update, Favorites or Log Off), `nt4` (the same with NT's program groups), `win2000` (Search instead of Find, no Favorites or Log Off), `gaming1999` (German, with the desktop's shortcuts under Programme and the Mac's programs in a folder); absent, Windows 98's |
 | `startMenuBanner` | The side banner's text, `\|` alternating bold and regular (`"Windows \|2000\| Professional"`); absent, the theme's name |
 | `showClock`, `clockFormat`, `clockFontSize` | The tray clock; `clockFormat` in the `h:mm a` / `HH:mm` family |
+| `trayVolumeOnly` | `true`: the tray holds the speaker and the clock, without messenger, network and battery |
 | `showTrash`, `showUrlLauncher`, `showGrip`, `showDiskFree`, `showLabels` | Extra tiles: trash, an editable URL tile, the BeOS grip, OS/2's disk-free readout, Aqua's name labels |
 | `magnification`, `magnificationScale` | Aqua magnification |
 | `windowPreview`, `folderStacks` | Hover previews and folder fans |
@@ -198,6 +199,8 @@ too is stored per theme `id`. The `type` decides what a double-click does:
 | `app` | `bundleID`, with optional `args` |
 | `url` | `url` in the default browser |
 | `webapp` | `url` inside a themed window (the era's chrome around a web page) |
+| `sandra` | SiSoft Sandra with the fixed hardware of the Gaming-PC 1999 |
+| `shortcut`, `object` | Nothing: a program's shortcut (with the arrow under `desktopStyle` `"windows"`) or a system icon that is only looked at |
 | `trash` | The Trash; `iconFull` is shown while it has contents |
 | `volumes` | One icon per mounted volume, each with this entry's `icon`, in the rows from this one down |
 | `network` | Network Neighbourhood: the Network pane |
@@ -240,6 +243,8 @@ its top.
 | `defaultPreset` | The shader preset the theme suggests |
 | `menuBarApple` | What covers the Apple menu: `off`, `rainbow`, `aqua`, `aqua-classic`, `hell`, `futurama`, `mono` (solid black, the 1-bit Mac's) |
 | `desktopLabel` | How the desktop icons are labelled: `font` (PostScript name of an installed or shipped face — `PixelOperator`, `ChiKareGo2`, `Px437_IBM_VGA_9x16`), `size`, `color`, and `background`, a plate behind the text (Mac OS 9 (authentic): Pixel Operator 16 on `#CFCFE1`). Absent: white system text with a shadow |
+| `desktopStyle` | `"windows"`: the desktop behaves like Windows 98's. Icons flow from the top left, each `gridX` group in columns of its own (`gridY` is ignored); the arrow keys move, Return opens, the selected name is navy in a dotted frame and shown whole; no Read Me icon; Settings offers the wallpaper's position |
+| `desktopCellWidth` | Width of a desktop icon's cell in points |
 | `<icon>-sel.png` | Beside a desktop icon in `icons/`: its selected picture, shown instead of the highlight behind the name (AmigaOS's …Sel images) |
 | `menuBar.appleMenu` | `true` makes the Apple cover a menu of its own — Mac OS 9's: About This Computer, Applications, Apple System Profiler, Calculator, Chooser, Control Panels, Favorites, Network Browser, Recent Applications / Documents / Servers, Sherlock 2, Stickies — each pointed at what macOS has today |
 | `menuBar.appleMenuStyle` | `"system7"` (System 7.1) or `"macosx"` (Mac OS X 10.0, in Aqua) gives the Apple menu System 7.1's items instead of Mac OS 9's: About This Macintosh, Alarm Clock, Applications ▸, Calculator, Chooser, Control Panels, Key Caps, Note Pad, Scrapbook. Absent: Mac OS 9's |

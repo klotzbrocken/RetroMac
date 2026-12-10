@@ -121,6 +121,9 @@ enum DesktopLauncher {
         case "notepad":
             NotepadController.shared.show()
 
+        case "sandra":
+            SandraController.show()
+
         case "seti":
             SETIController.shared.showWindow()
 

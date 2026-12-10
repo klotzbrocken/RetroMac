@@ -109,8 +109,26 @@ struct DesktopSettingsTab: View {
                         }
                     }
                 }
+                if themeConfig?.hasWindowsDesktop == true {
+                    RMRow(label: "Position", hint: "Fit and Center lay the picture on Windows\u{2019} teal.") {
+                        Picker("", selection: Binding(
+                            get: { settings.themeWallpaperPosition[themeKey] ?? "" },
+                            set: { position in
+                                settings.themeWallpaperPosition[themeKey] = position.isEmpty ? nil : position
+                                ThemeManager.shared.applyWallpaper()
+                            })) {
+                            Text("Fill").tag("")
+                            Text("Fit").tag("fit")
+                            Text("Center").tag("center")
+                            Text("Stretch").tag("stretch")
+                        }
+                        .labelsHidden()
+                        .frame(width: 200)
+                    }
+                }
                 RMRow(label: "Reset to the theme's default", isLast: true) {
                     Button("Reset") {
+                        settings.themeWallpaperPosition[themeKey] = nil
                         settings.themeCustomWallpaper[themeKey] = nil
                         settings.themeWallpaperOverrides[themeKey] = nil
                         ThemeManager.shared.applyWallpaper()

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>SiSoft Sandra</title>
+<style>
+  @font-face{font-family:"W95FA";src:url("W95FA.woff") format("woff");}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;overflow:hidden;}
+  body{display:flex;flex-direction:column;background:#c0c0c0;color:#000;font:12px/13px "W95FA","MS Sans Serif",Tahoma,sans-serif;
+       -webkit-font-smoothing:none;-webkit-user-select:none;user-select:none;cursor:default;}
+  button{font:inherit;color:inherit;background:none;border:0;}
+  [hidden]{display:none!important;}
+  :focus{outline:none;}
+  .raised{box-shadow:inset 1px 1px #fff,inset -1px -1px #000,inset 2px 2px #dfdfdf,inset -2px -2px #808080;background:#c0c0c0;}
+  .sunken{box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;padding:2px;background:#fff;}
+
+  #menubar{height:19px;display:flex;padding-left:1px;flex:none;}
+  #menubar>div{position:relative;}
+  #menubar>div>button{height:18px;padding:0 6px;}
+  #menubar button:focus,#menubar .open>button{background:#000080;color:#fff;}
+  u{text-underline-offset:1px;}
+  .drop{position:absolute;left:0;top:18px;z-index:5;min-width:150px;padding:3px;}
+  .drop button{display:block;width:100%;height:18px;padding:0 20px;text-align:left;white-space:nowrap;}
+  .drop button[aria-disabled=true]{color:#808080;text-shadow:1px 1px #fff;}
+  .drop button[aria-disabled=true]:focus{text-shadow:none;}
+  .drop hr{border:0;border-top:1px solid #808080;border-bottom:1px solid #fff;margin:3px 1px;}
+  .drop .on::before{content:"\2022";position:absolute;margin-left:-13px;}
+
+  #toolbar{height:25px;flex:none;border-top:1px solid #808080;box-shadow:inset 0 1px #fff;position:relative;}
+  #toolbar::before{content:"";position:absolute;left:0;top:1px;width:470px;height:24px;background:url(toolbar.png) -4px 0 no-repeat;image-rendering:pixelated;}
+  #toolbar button{position:absolute;left:437px;top:2px;width:22px;height:21px;}
+  #toolbar button:focus{outline:1px dotted #000;outline-offset:-2px;}
+
+  #well{flex:1;min-height:0;}
+  #list,#detail{width:100%;height:100%;overflow-y:scroll;overflow-x:hidden;background:#fff;}
+  #list{display:grid;grid-template-columns:repeat(auto-fill,75px);grid-auto-rows:75px;align-content:start;}
+  .mod{height:75px;padding-top:2px;text-align:center;}
+  .mod i,#detail h1 i{display:block;width:32px;height:32px;margin:0 auto 4px;background:url(modules.png);image-rendering:pixelated;}
+  .mod span{display:-webkit-inline-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:75px;padding:0 1px;overflow-wrap:anywhere;}
+  .mod.sel span{background:#000080;color:#fff;-webkit-line-clamp:unset;position:relative;z-index:1;}
+  #list:focus .mod.cur span{outline:1px dotted #000;outline-offset:-1px;}
+  #list:focus .mod.cur.sel span{outline-color:#ff0;}
+  .mod.off i{opacity:.4;filter:grayscale(1);}
+  .mod.off:not(.sel) span{color:#808080;}
+
+  #detail h1{font:inherit;display:flex;align-items:center;gap:10px;padding:8px 10px;}
+  #detail h1 i{margin:0;flex:none;}
+  #detail table{width:calc(100% - 20px);margin:0 10px;border-collapse:collapse;}
+  #detail th{text-align:left;font-weight:normal;height:18px;padding:0 6px;}
+  #detail td{height:17px;padding:0 6px;-webkit-user-select:text;user-select:text;vertical-align:top;padding-top:2px;}
+  #detail tr.group td{color:#000080;padding-top:8px;}
+  #detail td:first-child{width:200px;}
+  #detail tr:not(.group) td:first-child{padding-left:18px;}
+  #detail footer{display:flex;justify-content:flex-end;gap:6px;padding:14px 10px;}
+  .btn{min-width:75px;height:23px;padding:0 10px;}
+  .btn:focus{outline:1px dotted #000;outline-offset:-4px;}
+  .btn:active:not(:disabled){box-shadow:inset 1px 1px #000,inset -1px -1px #fff,inset 2px 2px #808080,inset -2px -2px #dfdfdf;}
+  .btn:disabled{color:#808080;text-shadow:1px 1px #fff;}
+
+  #status{height:20px;flex:none;display:flex;gap:2px;padding-top:2px;}
+  #status div{box-shadow:inset 1px 1px #808080,inset -1px -1px #fff;height:18px;padding:3px 3px 0;white-space:nowrap;overflow:hidden;}
+  #status div:first-child{width:146px;}#status div:last-child{flex:1;margin-right:1px;}
+
+  #help{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;}
+  #help>div{width:330px;padding:3px;}
+  #help header{background:linear-gradient(90deg,#000080,#1084d0);color:#fff;height:18px;padding:3px 4px;}
+  #help p{margin:10px 12px 0;}#help footer{text-align:center;padding:14px;}
+
+  ::-webkit-scrollbar{width:16px;}
+  ::-webkit-scrollbar-track{background:conic-gradient(#c0c0c0 90deg,#fff 90deg 180deg,#c0c0c0 180deg 270deg,#fff 270deg) 0 0/2px 2px;}
+  ::-webkit-scrollbar-thumb,::-webkit-scrollbar-button{background-color:#c0c0c0;box-shadow:inset 1px 1px #fff,inset -1px -1px #000,inset 2px 2px #dfdfdf,inset -2px -2px #808080;}
+  ::-webkit-scrollbar-button{display:block;width:16px;height:16px;background-position:4px 6px;background-repeat:no-repeat;}
+  ::-webkit-scrollbar-button:start:increment,::-webkit-scrollbar-button:end:decrement{display:none;}
+  ::-webkit-scrollbar-button:start:decrement{background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='7' height='4' shape-rendering='crispEdges'><path d='M3 0h1v1h1v1h1v1h1v1H0V3h1V2h1V1h1z'/></svg>");}
+  ::-webkit-scrollbar-button:end:increment{background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='7' height='4' shape-rendering='crispEdges'><path d='M0 0h7v1H6v1H5v1H4v1H3V3H2V2H1V1H0z'/></svg>");}
+</style></head>
+<body>
+<div id="menubar" role="menubar"></div>
+<div id="toolbar"><button aria-label="Help" tabindex="-1"></button></div>
+<div id="well" class="sunken">
+  <div id="list" role="listbox" aria-label="Active Modules" tabindex="0"></div>
+  <div id="detail" hidden></div>
+</div>
+<div id="status"><div>Active Modules</div><div>For Help, press F1</div></div>
+<div id="help" role="dialog" aria-label="Sandra Help" hidden><div class="raised">
+  <header>Sandra Help</header>
+  <p>This is the gaming PC of December 1999. Every value Sandra shows belongs to that simulated PC and is the same on every Mac; nothing is read from yours.</p>
+  <p>Arrow keys choose a module, Enter opens it and Escape comes back. The benchmarks do not run here.</p>
+  <footer><button class="btn raised">OK</button></footer>
+</div></div>
+<script src="modules.js"></script>
+<script>
+const $ = s => document.querySelector(s), list = $("#list"), detail = $("#detail"), help = $("#help");
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const tell = m => window.webkit?.messageHandlers?.sandra?.postMessage(m);
+const sprite = i => { const e = el("i"); e.style.backgroundPosition = `${-(i % 8) * 32}px ${-(i >> 3) * 32}px`; return e; };
+let cur = 0, open = -1, back = list;
+
+MODULES.forEach((m, i) => {
+  const d = el("div", { id: "m" + i, className: "mod" + (m.benchmark ? " off" : ""), title: m.name }, sprite(i), el("span", { textContent: m.name }));
+  d.setAttribute("role", "option"); d.setAttribute("aria-label", m.name + (m.benchmark ? ", not available" : ""));
+  d.onmousedown = e => { e.preventDefault(); list.focus(); select(i); };
+  d.ondblclick = () => show(i);
+  list.append(d);
+});
+function select(i, mark = true) {
+  cur = Math.max(0, Math.min(MODULES.length - 1, i));
+  [...list.children].forEach((d, k) => { d.classList.toggle("cur", k === cur); d.classList.toggle("sel", mark && k === cur); d.setAttribute("aria-selected", mark && k === cur); });
+  list.setAttribute("aria-activedescendant", "m" + cur);
+  list.children[cur].scrollIntoView({ block: "nearest" });
+}
+list.onmousedown = e => { if (e.target === list) select(cur, false); };
+
+function show(i) {
+  const m = MODULES[i];
+  select(i); open = i;
+  const rows = m.rows || [m.benchmark ? ["Result", "Not measured on this simulated PC"] : ["This module", "No information recorded for this PC"]];
+  const table = el("table", {}, el("tr", {}, el("th", { className: "raised", textContent: "Item" }), el("th", { className: "raised", textContent: "Value" })),
+    ...rows.map(r => r.length > 1 ? el("tr", {}, el("td", { textContent: r[0] }), el("td", { textContent: r[1] }))
+                                  : el("tr", { className: "group" }, el("td", { colSpan: 2, textContent: r[0] }))));
+  const close = el("button", { className: "btn raised", textContent: "Close", onclick: overview });
+  detail.replaceChildren(el("h1", {}, sprite(i), m.name), table,
+    el("footer", {}, ...(m.benchmark ? [el("button", { className: "btn raised", textContent: "Start Test", disabled: true })] : []), close));
+  list.hidden = true; detail.hidden = false; detail.scrollTop = 0; close.focus({ preventScroll: true });
+}
+function overview() { open = -1; detail.hidden = true; list.hidden = false; list.focus(); select(cur); }
+function setHelp(on) {
+  if (on === !help.hidden) return;
+  if (on) back = document.activeElement;
+  help.hidden = !on;
+  (on ? help.querySelector("button") : back).focus();
+}
+help.querySelector("button").onclick = () => setHelp(false);
+$("#toolbar button").onclick = () => setHelp(true);
+
+const MENUS = [["File", [["Exit", () => tell("close")]]],
+  ["Modules", [["Open", () => show(cur), () => open < 0], ["Close Module", overview, () => open >= 0]]],
+  ["View", [["Large Icons", () => {}, null, true], ["Minimize", () => tell("minimize")]]],
+  ["Tools", [["Options…", null, () => false]]],
+  ["Help", [["Help Topics", () => setHelp(true)]]]];
+const bar = $("#menubar");
+MENUS.forEach(([name, items], n) => {
+  const top = el("button", { innerHTML: `<u>${name[0]}</u>${name.slice(1)}`, tabIndex: n ? -1 : 0 });
+  const drop = el("div", { className: "drop raised", hidden: true }, ...items.map(([label, run, when, on]) => {
+    const b = el("button", { textContent: label, className: on ? "on" : "", tabIndex: -1 });
+    b.setAttribute("role", "menuitem");
+    b.refresh = () => b.setAttribute("aria-disabled", when ? !when() : false);
+    b.onclick = () => { if (b.getAttribute("aria-disabled") === "true") return; closeMenu(); run(); };
+    b.onmouseenter = () => b.focus();
+    return b;
+  }));
+  top.setAttribute("role", "menuitem"); top.setAttribute("aria-label", name); top.setAttribute("aria-haspopup", "true"); top.setAttribute("aria-expanded", "false"); drop.setAttribute("role", "menu");
+  const box = el("div", {}, top, drop);
+  top.onmousedown = e => { e.preventDefault(); box.className ? closeMenu() : openMenu(n); };
+  top.onmouseenter = () => { if (bar.querySelector(".open")) openMenu(n); };
+  bar.append(box);
+});
+function openMenu(n, first) {
+  const wasOpen = !!bar.querySelector(".open");
+  shut(); if (!wasOpen && !bar.contains(document.activeElement)) back = document.activeElement;
+  const box = bar.children[(n + MENUS.length) % MENUS.length];
+  box.className = "open"; box.firstChild.setAttribute("aria-expanded", "true");
+  const drop = box.lastChild; drop.hidden = false; [...drop.children].forEach(b => b.refresh());
+  (first ? drop.firstChild : box.firstChild).focus();
+}
+function shut() { [...bar.children].forEach(b => { b.className = ""; b.firstChild.setAttribute("aria-expanded", "false"); b.lastChild.hidden = true; }); }
+function closeMenu() { shut(); (back.isConnected && !back.closest("[hidden]") ? back : open < 0 ? list : detail.querySelector(".btn:not(:disabled)")).focus(); }
+document.addEventListener("mousedown", e => { if (bar.querySelector(".open") && !bar.contains(e.target)) closeMenu(); });
+
+document.addEventListener("keydown", e => {
+  const k = e.key, menu = [...bar.children].findIndex(b => b.contains(document.activeElement));
+  const done = () => e.preventDefault();
+  if (e.metaKey && k === "w" || e.altKey && k === "F4") { done(); return tell("close"); }
+  if (e.metaKey && k === "m") { done(); return tell("minimize"); }
+  if (e.metaKey) return;
+  if (k === "F1") { done(); if (menu >= 0) closeMenu(); return setHelp(true); }
+  if (!help.hidden) { if (k === "Escape") setHelp(false); if (k === "Tab") done(); return; }
+  if (k === "F10") { done(); return menu >= 0 ? closeMenu() : openMenu(0); }
+  if (menu >= 0) {
+    const drop = bar.children[menu].lastChild, items = [...drop.children], at = items.indexOf(document.activeElement);
+    if (k === "Escape") { done(); closeMenu(); }
+    else if (k === "ArrowRight" || k === "ArrowLeft") { done(); openMenu(menu + (k === "ArrowRight" ? 1 : -1), at >= 0); }
+    else if (k === "ArrowDown") { done(); drop.hidden ? openMenu(menu, true) : items[(at + 1) % items.length].focus(); }
+    else if (k === "ArrowUp") { done(); items[(at + items.length - 1) % items.length]?.focus(); }
+    else if (k === "Enter" && at < 0) { done(); openMenu(menu, true); }
+    else if (k === "Tab") shut();
+    return;
+  }
+  if (open >= 0) {
+    if (k === "Escape") { done(); overview(); }
+    else if (k === "ArrowDown" || k === "ArrowUp") { done(); detail.scrollTop += k === "ArrowDown" ? 34 : -34; }
+    return;
+  }
+  if (document.activeElement !== list) return;
+  const columns = getComputedStyle(list).gridTemplateColumns.split(" ").length;
+  const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: columns, ArrowUp: -columns }[k];
+  if (step) { done(); if (cur + step >= 0 && cur + step < MODULES.length) select(cur + step); }
+  else if (k === "Home") { done(); select(0); } else if (k === "End") { done(); select(MODULES.length - 1); }
+  else if (k === "Enter") { done(); show(cur); }
+});
+select(0, false);
+list.focus();
+</script>
+</body></html>

@@ -68,6 +68,12 @@ struct DockThemeConfig: Codable {
     var desktopIconSize: CGFloat? = nil        // per-theme desktop icon size (e.g. Win98: 40)
     /// Rows of desktop icons this far apart, in points (Rhapsody: about 80); default icon size + 66.
     var desktopCellHeight: CGFloat? = nil
+    /// Columns of desktop icons this far apart, in points; default icon size + 46.
+    var desktopCellWidth: CGFloat? = nil
+    /// "windows": the desktop behaves as Windows' own did. Each `gridX` is a group that starts a
+    /// column of its own and runs on into the next one on a low screen; a selected name is white on
+    /// navy with a dotted frame; the arrow keys move the selection and Enter opens it.
+    var desktopStyle: String? = nil
     /// How the desktop icons are labelled: a shipped or installed font by PostScript name, its
     /// size, the text colour, and a colour behind the text (Mac OS 9's label plate). Absent →
     /// white system text with a shadow.
@@ -284,7 +290,8 @@ struct DockThemeConfig: Codable {
         var taskbarStyle: String?    // "superbar": Windows 7's one button per program, pins and windows together
         var showQuickLaunch: Bool?   // Windows Quick Launch (pinned tiles + Show Desktop); false = Win95, which had none
         /// Which classic Start menu: "win95" (no Windows Update, Favorites or Log Off), "nt4" (the same,
-        /// with NT's program groups) or "win2000" (Search instead of Find, no Favorites or Log Off).
+        /// with NT's program groups), "win2000" (Search instead of Find, no Favorites or Log Off) or
+        /// "gaming1999" (98's in German, its programs the Gaming-PC's).
         /// Absent: Windows 98's.
         var startMenuProfile: String?
         /// The side banner's text, "|" alternating bold and regular ("Windows NT|Workstation",
@@ -297,6 +304,8 @@ struct DockThemeConfig: Codable {
         var startButtonStyle: String?  // "raised" (default, Win98), "sunken" (OS/2 WarpCenter tray), "flat"
         var clockFormat: String?       // strftime-style: "h:mm a" (default), "hh:mm:ss a", "HH:mm", etc.
         var clockFontSize: CGFloat?    // explicit clock font size override
+        /// A Windows 9x tray with the speaker and the clock alone: no network, battery or messenger.
+        var trayVolumeOnly: Bool?
         var showDiskFree: Bool?        // show disk free space tray (OS/2 WarpCenter style)
         var dockStyle: String?         // nil/"dock" (default), "controlStrip" (Mac OS 9 Control Strip of apps),
                                        // "controlStripModules" (Mac OS 9 Control Strip of system modules, no dock)
@@ -399,6 +408,7 @@ extension DockThemeConfig {
     var hasGradientBackground: Bool { dock.backgroundGradientTop != nil && dock.backgroundGradientBottom != nil }
 
     var isPixelated: Bool { icon.renderStyle == "pixelated" }
+    var hasWindowsDesktop: Bool { desktopStyle == "windows" }
 
     /// The dock edge after applying any user override: "top"/"bottom"/"left"/"right".
     var effectiveDockPosition: String {
@@ -420,7 +430,7 @@ extension DockThemeConfig {
 
     /// Themes whose real-world dock/taskbar supported auto-hide.
     var supportsAutoHide: Bool {
-        ["Mac OS X Tiger", "Snow Leopard", "Mountain Lion", "Mavericks", "Windows XP", "Windows 98", "Windows 95", "Windows NT 4.0", "Windows 2000", "Windows Me", "Windows 7", "Windows Vista", "OS/2 Warp 4"].contains(name)
+        ["Mac OS X Tiger", "Snow Leopard", "Mountain Lion", "Mavericks", "Windows XP", "Windows 98", "Gaming-PC 1999", "Windows 95", "Windows NT 4.0", "Windows 2000", "Windows Me", "Windows 7", "Windows Vista", "OS/2 Warp 4"].contains(name)
     }
     var dockAutoHideEnabled: Bool {
         supportsAutoHide && (AppSettings.shared.themeDockAutoHide[settingsKey] ?? false)

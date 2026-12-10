@@ -6,6 +6,11 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 ## Unreleased
 
 ### New
+- **New theme: Gaming-PC 1999.** A German Windows 98 SE as it stood under many desks in December 1999, next to the Windows 98 theme and with settings of its own.
+  - **Desktop:** the system's icons, nine games and eight tools in columns on the left, over the Quake II wallpaper. They can be reached with the arrow keys. All but Sandra are there to look at: a double-click does nothing.
+  - **SiSoft Sandra** opens from the desktop and the Start menu with its 46 modules and reports that PC: an Athlon at 750 MHz, 256 MB, a Matrox Millennium II and two Voodoo2 cards in SLI. The values are fixed, and nothing is read from your Mac.
+  - **Wallpapers:** eight, marked as from the period or modern. "Position" in Settings, Desktop fills, fits, centers or stretches them.
+  - **Your Mac's programs** are in Start, Programme, "Programme dieses Macs" and in Quick Launch.
 - **Windows XP, Vista and 7 come in their own colours.** "Customize Appearance…" under the theme's picture in Settings, and in the desktop's right-click menu, opens a preview with two windows, the Start menu and the taskbar. Nothing changes until Apply, which dresses open windows, taskbar and Start menu together, without setting the wallpaper or playing the boot again. Each system remembers its own choice.
   - **Windows XP:** Luna in Default (blue), Olive Green or Silver, from title bars, taskbar, tray and Start menu to Explorer's task pane. The Start button stays green.
   - **Windows Vista:** Windows Vista Basic, or Windows Aero in its eight glass colours. The taskbar stays black, and a maximized window's title bar darkens.

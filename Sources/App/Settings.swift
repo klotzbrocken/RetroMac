@@ -570,6 +570,11 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(themeDockAutoHide, forKey: "themeDockAutoHide") }
     }
 
+    /// Theme id → how its wallpaper lies on the screen, for themes with `desktopStyle` "windows":
+    /// "fit", "center" or "stretch"; absent, it fills.
+    @Published var themeWallpaperPosition: [String: String] {
+        didSet { defaults.set(themeWallpaperPosition, forKey: "themeWallpaperPosition") }
+    }
     // Per-theme wallpaper overrides (theme name → wallpaper filename)
     @Published var themeWallpaperOverrides: [String: String] {
         didSet { defaults.set(themeWallpaperOverrides, forKey: "themeWallpaperOverrides") }
@@ -1329,6 +1334,7 @@ final class AppSettings: ObservableObject {
         controlStripScale = scale >= 1 ? scale : 1.5
         themeDockAutoHide = defaults.dictionary(forKey: "themeDockAutoHide") as? [String: Bool] ?? [:]
         themeWallpaperOverrides = defaults.dictionary(forKey: "themeWallpaperOverrides") as? [String: String] ?? [:]
+        themeWallpaperPosition = defaults.dictionary(forKey: "themeWallpaperPosition") as? [String: String] ?? [:]
         themeCustomWallpaper = defaults.dictionary(forKey: "themeCustomWallpaper") as? [String: String] ?? [:]
         Self.migrateBootPhases(defaults)
         themeBootPhase = defaults.dictionary(forKey: "themeBootPhase") as? [String: String] ?? [:]

@@ -11,7 +11,10 @@ final class DesktopIconView: NSView {
     private let imageView: NSImageView
     private let label: NSTextField
     private let iconSize: CGFloat
-    private var isSelected = false { didSet { if selectedImage != nil { needsLayout = true } } }
+    private var isSelected = false { didSet { if selectedImage != nil { needsLayout = true }; if windowsStyle, isSelected != oldValue { showWholeName() } } }
+    /// Windows 98's selection (`desktopStyle`): the name white on navy with a dotted frame, all of
+    /// its lines shown while it is selected.
+    var windowsStyle = false
     var selected: Bool { isSelected }
     private var isPixelated: Bool
 
@@ -114,7 +117,7 @@ final class DesktopIconView: NSView {
 
         // Room for the two lines the name may wrap to, in whatever font the theme gives it;
         // exactly the two-line plate where the theme measured its lines.
-        let labelH = labelLineHeight.map { 2 * $0 + 2 } ?? max(30, 2 * lineHeight + 4)
+        let labelH = (labelLineHeight.map { 2 * $0 + 2 } ?? max(30, 2 * lineHeight + 4)) + nameOverflow
         // Label hugs the icon; the remaining cell space below becomes spacing to the
         // NEXT row (instead of a growing icon→label gap). A plate needs a little more air
         // than shadowed text, or it touches the icon. (`gap` counts from the cell's 2 pt top margin.)
@@ -146,6 +149,23 @@ final class DesktopIconView: NSView {
             toolTip = name
         }
         if label.stringValue != shown { label.attributedStringValue = NSAttributedString(string: shown, attributes: attrs) }
+    }
+
+    /// How far a selected Windows icon has grown downwards for the lines of its name two cannot hold.
+    private var nameOverflow: CGFloat = 0
+    private func showWholeName() {
+        label.maximumNumberOfLines = isSelected ? 0 : 2
+        var overflow: CGFloat = 0
+        if isSelected, let cell = label.cell?.copy() as? NSCell {
+            let needed = cell.cellSize(forBounds: NSRect(x: 0, y: 0, width: label.frame.width, height: 10_000)).height
+            overflow = max(0, ceil(needed) - 2 * lineHeight)
+        }
+        let grow = overflow - nameOverflow
+        nameOverflow = overflow
+        layer?.zPosition = isSelected ? 1 : 0
+        guard grow != 0 else { return }
+        frame = NSRect(x: frame.minX, y: frame.minY - grow, width: frame.width, height: frame.height + grow)
+        needsLayout = true
     }
 
     /// One line of the label as its own cell lays it out (a pixel font's metrics say less
@@ -189,7 +209,7 @@ final class DesktopIconView: NSView {
         let lf = label.frame
         let (textW, lines) = laidOutText()
         let w = min(ceil(textW) + 4, lf.width)
-        let h = CGFloat(lines) * lineHeight + 2
+        let h = CGFloat(lines) * lineHeight + nameOverflow + 2
         // The label is TOP-aligned in its frame, so anchor to its top to hug the text. The
         // highlight may lean 2 pt above the frame; the plate stays inside it, clear of the icon.
         let lift: CGFloat = labelPlate == nil ? 2 : 0
@@ -203,7 +223,13 @@ final class DesktopIconView: NSView {
             if let plate = labelPlate { plate.setFill(); textRect.fill() }
             return
         }
-        if isSelected {
+        if windowsStyle, isSelected {
+            NSColor(srgbRed: 0, green: 0, blue: 0.5, alpha: 1).setFill()
+            textRect.fill()
+            let frame = NSBezierPath(rect: textRect.insetBy(dx: 0.5, dy: 0.5))
+            frame.setLineDash([1, 1], count: 2, phase: 0)
+            NSColor.white.setStroke(); frame.stroke()
+        } else if isSelected {
             // Highlight hugs the LABEL TEXT only (the word), not the full two-line cell.
             // System 7.1's Finder: the name inverts, white on black, whatever the colours.
             if Mac256.active {

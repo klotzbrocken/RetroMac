@@ -62,6 +62,7 @@ struct SwitcherCapability: Equatable {
         "com.retromac.microsoft.windows95": pending(.altTab, "The Windows 95 Alt+Tab panel"),
         "com.retromac.microsoft.windows-nt4-workstation": pending(.altTab, "The Windows NT 4.0 Alt+Tab panel"),
         "com.retromac.microsoft.windows98": pending(.altTab, "The Windows 98 Alt+Tab panel"),
+        "com.retromac.microsoft.gaming-pc-1999": pending(.altTab, "The Windows 98 Alt+Tab panel"),
         "com.retromac.microsoft.windowsme": pending(.altTab, "The Windows Me Alt+Tab panel"),
         "com.retromac.microsoft.windows2000": pending(.altTab, "The Windows 2000 Alt+Tab panel"),
         "com.retromac.microsoft.windowsxp": pending(.altTab, "The Windows XP Alt+Tab panel"),

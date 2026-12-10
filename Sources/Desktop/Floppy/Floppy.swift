@@ -248,7 +248,7 @@ final class FloppyDrive {
 
     /// The themes whose machine had the drive (Konzept 23): Windows 3.1 to 2000 on a PC, the Falcon.
     static func driveLetter(forThemeID id: String?) -> String? {
-        let ids: Set<String> = ["com.retromac.microsoft.windows31", "com.retromac.microsoft.windows95", "com.retromac.microsoft.windows98", "com.retromac.microsoft.windowsme",
+        let ids: Set<String> = ["com.retromac.microsoft.windows31", "com.retromac.microsoft.windows95", "com.retromac.microsoft.windows98", "com.retromac.microsoft.gaming-pc-1999", "com.retromac.microsoft.windowsme",
                                 "com.retromac.microsoft.windows-nt4-workstation", "com.retromac.microsoft.windows2000",
                                 "com.retromac.atari.tos404"]
         return id.map(ids.contains) == true ? "A" : nil

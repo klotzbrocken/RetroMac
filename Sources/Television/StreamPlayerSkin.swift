@@ -140,7 +140,7 @@ class StreamPlayerSkinView: NSView {
     static func type(forThemeID id: String?) -> StreamPlayerSkinView.Type? {
         switch id {
         case "com.retromac.microsoft.windows95": return Win95MediaPlayerSkin.self
-        case "com.retromac.microsoft.windows98": return WMP64Skin.self
+        case "com.retromac.microsoft.windows98", "com.retromac.microsoft.gaming-pc-1999": return WMP64Skin.self
         case "com.retromac.microsoft.windowsme": return WMP7Skin.self
         case "com.retromac.microsoft.windowsxp": return WMP8Skin.self
         case "com.retromac.microsoft.windowsvista": return WMP11Skin.self

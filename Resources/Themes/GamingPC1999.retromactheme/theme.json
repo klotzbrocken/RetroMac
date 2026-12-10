@@ -1,0 +1,312 @@
+{
+  "schemaVersion": 2,
+  "id": "com.retromac.microsoft.gaming-pc-1999",
+  "family": {
+    "id": "microsoft",
+    "name": "Microsoft Windows",
+    "order": 2
+  },
+  "release": {
+    "label": "Windows 98 SE",
+    "year": 1999
+  },
+  "experienceLevel": "full",
+  "chrome": {
+    "style": "win98"
+  },
+  "name": "Gaming-PC 1999",
+  "hideMenuBarDefault": true,
+  "version": "1.0",
+  "author": "RetroMac",
+  "splashScreen": "splash.png",
+  "splashFullscreen": true,
+  "wallpaper": "quake-2.jpg",
+  "wallpapers": [
+    {
+      "name": "Quake II (logo art, date unknown)",
+      "file": "quake-2.jpg"
+    },
+    {
+      "name": "StarCraft (modern, AI-generated)",
+      "file": "starcraft.jpg"
+    },
+    {
+      "name": "Unreal Tournament (modern, AI-generated)",
+      "file": "unreal-tournament.jpg"
+    },
+    {
+      "name": "Tomb Raider (modern, Remastered art)",
+      "file": "tomb-raider.jpg"
+    },
+    {
+      "name": "StarCraft: Terran (period, Blizzard)",
+      "file": "blizzard-terran.jpg"
+    },
+    {
+      "name": "Half-Life (period, 1998 fan theme)",
+      "file": "half-life-1998.bmp"
+    },
+    {
+      "name": "Dangerous Creatures (period, Microsoft)",
+      "file": "wp-dangerous-creatures.jpg"
+    },
+    {
+      "name": "Windows teal (period)",
+      "file": "wallpaper-teal.png"
+    }
+  ],
+  "dock": {
+    "height": 28,
+    "iconSize": 28,
+    "padding": 4,
+    "spacing": 4,
+    "cornerRadius": 0,
+    "backgroundColor": "#C0C0C0FF",
+    "backgroundImage": null,
+    "backgroundImageMode": "tile",
+    "borderColor": "#000000FF",
+    "borderWidth": 0,
+    "shadowEnabled": false,
+    "shadowColor": "#00000000",
+    "shadowRadius": 0,
+    "bevelTopColor": "#FFFFFFFF",
+    "bevelBottomColor": "#808080FF",
+    "bevelWidth": 2,
+    "orientation": "horizontal",
+    "position": "bottom",
+    "fullWidth": true,
+    "startButton": true,
+    "startButtonLabel": "Start",
+    "startButtonIcon": "start.png",
+    "startMenuStyle": "classic",
+    "taskbarProfile": "classic",
+    "showClock": true,
+    "clockFormat": "HH:mm",
+    "trayVolumeOnly": true,
+    "startMenuProfile": "gaming1999",
+    "startMenuBanner": "Windows 98"
+  },
+  "icon": {
+    "renderStyle": "pixelated",
+    "reflectionEnabled": false,
+    "reflectionOpacity": 0,
+    "hoverScale": 1.0,
+    "hoverAnimationDuration": 0.05
+  },
+  "indicator": {
+    "style": "none",
+    "color": "#000080",
+    "size": 4,
+    "offset": 3
+  },
+  "fallbackIcon": "generic.png",
+  "iconMappings": {
+    "com.google.Chrome": "chrome.png",
+    "org.mozilla.firefox": "firefox.png",
+    "com.apple.finder": "finder.png",
+    "com.apple.Safari": "ie.png",
+    "com.apple.mail": "mail.png",
+    "com.apple.Photos": "photos.png",
+    "com.apple.MobileSMS": "icq.png",
+    "com.apple.Notes": "notes.png",
+    "com.apple.iCal": "calendar.png",
+    "com.apple.systempreferences": "settings.png",
+    "com.apple.Music": "music.png",
+    "com.apple.Terminal": "terminal.png",
+    "com.apple.AppStore": "appstore.png",
+    "com.apple.Preview": "preview.png",
+    "com.apple.TextEdit": "textedit.png",
+    "com.apple.calculator": "calculator.png",
+    "com.apple.Maps": "maps.png",
+    "com.apple.AddressBook": "contacts.png",
+    "com.apple.reminders": "reminders.png",
+    "com.apple.iBooksX": "books.png",
+    "com.apple.ActivityMonitor": "activitymonitor.png",
+    "com.apple.archiveutility": "archive.png",
+    "com.apple.dt.Xcode": "xcode.png",
+    "com.microsoft.Word": "word.png",
+    "com.microsoft.Excel": "excel.png",
+    "com.microsoft.Powerpoint": "powerpoint.png",
+    "org.gimp.gimp": "gimp.png",
+    "org.videolan.vlc": "vlc.png",
+    "com.apple.FaceTime": "facetime.png",
+    "com.apple.clock": "clock.png",
+    "com.apple.podcasts": "podcasts.png",
+    "com.microsoft.Outlook": "outlook-32.png",
+    "com.googlecode.iterm2": "iterm2-32.png"
+  },
+  "desktopIconsSide": "left",
+  "desktopIconSize": 32,
+  "desktopCellHeight": 78,
+  "splashVideo": "boot.mp4",
+  "screensaver": "flowerbox",
+  "appearance": "light",
+  "accentColor": "blue",
+  "systemTweaks": [
+    {
+      "domain": "-g",
+      "key": "NSConvolutionOverride1",
+      "type": "float",
+      "value": "2",
+      "refresh": "Finder"
+    }
+  ],
+  "desktopIcons": [
+    {
+      "name": "Arbeitsplatz",
+      "icon": "computer.png",
+      "type": "object",
+      "gridX": 0,
+      "gridY": 0
+    },
+    {
+      "name": "Eigene Dateien",
+      "icon": "documents.png",
+      "type": "object",
+      "gridX": 0,
+      "gridY": 1
+    },
+    {
+      "name": "Netzwerkumgebung",
+      "icon": "network.png",
+      "type": "object",
+      "gridX": 0,
+      "gridY": 2
+    },
+    {
+      "name": "Papierkorb",
+      "icon": "trash.png",
+      "type": "object",
+      "gridX": 0,
+      "gridY": 3
+    },
+    {
+      "name": "GLQuake",
+      "icon": "glquake.png",
+      "type": "shortcut",
+      "gridX": 1,
+      "gridY": 0
+    },
+    {
+      "name": "Quake II",
+      "icon": "quake-2.png",
+      "type": "shortcut",
+      "gridX": 1,
+      "gridY": 1
+    },
+    {
+      "name": "Half-Life",
+      "icon": "half-life.png",
+      "type": "shortcut",
+      "gridX": 1,
+      "gridY": 2
+    },
+    {
+      "name": "Age of Empires",
+      "icon": "age-of-empires.png",
+      "type": "shortcut",
+      "gridX": 1,
+      "gridY": 3
+    },
+    {
+      "name": "StarCraft",
+      "icon": "starcraft.png",
+      "type": "shortcut",
+      "gridX": 1,
+      "gridY": 4
+    },
+    {
+      "name": "Diablo",
+      "icon": "diablo.png",
+      "type": "shortcut",
+      "gridX": 1,
+      "gridY": 5
+    },
+    {
+      "name": "The Curse of Monkey Island",
+      "icon": "monkey-island.png",
+      "type": "shortcut",
+      "gridX": 1,
+      "gridY": 6
+    },
+    {
+      "name": "X-Wing Alliance",
+      "icon": "x-wing-alliance.png",
+      "type": "shortcut",
+      "gridX": 1,
+      "gridY": 7
+    },
+    {
+      "name": "Command & Conquer: Tiberian Sun",
+      "icon": "tiberian-sun.png",
+      "type": "shortcut",
+      "gridX": 1,
+      "gridY": 8
+    },
+    {
+      "name": "Tweak UI",
+      "icon": "tweakui.png",
+      "type": "shortcut",
+      "gridX": 2,
+      "gridY": 0
+    },
+    {
+      "name": "Norton Commander",
+      "icon": "norton-commander.png",
+      "type": "shortcut",
+      "gridX": 2,
+      "gridY": 1
+    },
+    {
+      "name": "Norton Utilities 3.0",
+      "icon": "norton-utilities.png",
+      "type": "shortcut",
+      "gridX": 2,
+      "gridY": 2
+    },
+    {
+      "name": "GameSpy 3D",
+      "icon": "gamespy.png",
+      "type": "shortcut",
+      "gridX": 2,
+      "gridY": 3
+    },
+    {
+      "name": "Nero Burning ROM",
+      "icon": "nero.png",
+      "type": "shortcut",
+      "gridX": 2,
+      "gridY": 4
+    },
+    {
+      "name": "Winamp",
+      "icon": "winamp.png",
+      "type": "shortcut",
+      "gridX": 2,
+      "gridY": 5
+    },
+    {
+      "name": "Netscape Communicator 4",
+      "icon": "netscape.png",
+      "type": "shortcut",
+      "gridX": 2,
+      "gridY": 6
+    },
+    {
+      "name": "SiSoft Sandra",
+      "icon": "sandra.png",
+      "type": "sandra",
+      "gridX": 2,
+      "gridY": 7
+    }
+  ],
+  "chromeColors": {
+    "face": "#C0C0C0"
+  },
+  "desktopStyle": "windows",
+  "desktopCellWidth": 110,
+  "desktopLabel": {
+    "color": "#FFFFFF",
+    "background": "#008080"
+  }
+}

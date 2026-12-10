@@ -35,7 +35,7 @@ final class DesktopIconsController {
         let bs = NSScreen.main?.backingScaleFactor ?? 2.0
         return (bs >= 2.0 ? 64 : 48) * scale
     }
-    private var cellWidth: CGFloat { iconSize + 46 * (Win9xText.hasSizeSteps ? CGFloat(AppSettings.shared.effectiveDesktopIconScale) : 1) }      // breathing room between columns (fits longer labels like "My Computer")
+    private var cellWidth: CGFloat { (ThemeManager.shared.activeTheme?.config.desktopCellWidth.map { $0 - (ThemeManager.shared.activeTheme?.config.desktopIconSize ?? 32) } ?? 46) * (Win9xText.hasSizeSteps ? CGFloat(AppSettings.shared.effectiveDesktopIconScale) : 1) + iconSize }      // breathing room between columns (fits longer labels like "My Computer")
     /// Windows stacks its desktop icons down the left edge, the Mac down the right.
     private var iconsFromLeft: Bool {
         ThemeManager.shared.activeTheme?.config.desktopIconsSide == "left"
@@ -94,7 +94,8 @@ final class DesktopIconsController {
         // ships a readme.html AND shows a themed desktop (skips NeXT, whose desktop has no icons).
         // Not on Rhapsody's: DR2's desktop had none (its Read Me is Help › Rhapsody Help).
         // Nor where the theme has its own (OS/2's Assistance Center).
-        if !entries.isEmpty, !RetroFrameTheme.isRhapsody, !entries.contains(where: { $0.type == "readme" }), let theme = ThemeManager.shared.activeTheme, ThemeReadmeController.activeThemeHasReadme() {
+        // Nor on the Gaming-PC, whose desktop is its owner's.
+        if !entries.isEmpty, !RetroFrameTheme.isRhapsody, !entries.contains(where: { $0.type == "readme" }), ThemeManager.shared.activeTheme?.config.hasWindowsDesktop != true, let theme = ThemeManager.shared.activeTheme, ThemeReadmeController.activeThemeHasReadme() {
             let col0Rows = entries.compactMap { ($0.gridX ?? 0) == 0 ? ($0.gridY ?? 0) : nil }
             var e = DockThemeConfig.DesktopIconEntry(name: "Read Me", icon: readmeIconName(for: theme), type: "readme")
             e.gridX = 0
@@ -362,7 +363,18 @@ final class DesktopIconsController {
             custom.layoutHash = layoutHash
             DesktopStore.save(custom, theme: themeName)
         }
-        let effective = entries.filter { !custom.removed.contains($0.name) } + custom.added.filter { !custom.removed.contains($0.name) }
+        var effective = entries.filter { !custom.removed.contains($0.name) } + custom.added.filter { !custom.removed.contains($0.name) }
+        let windowsDesktop = theme?.config.hasWindowsDesktop == true
+
+        let rowsPerColumn = max(4, Int((visibleFrame.height - marginY * 2) / cellHeight))
+        var cw = cellWidth
+        let ch = cellHeight
+        if windowsDesktop {
+            let placed = effective.indices.filter { effective[$0].gridY != nil }
+            let cells = Self.flow(groups: placed.map { effective[$0].gridX ?? 0 }, rows: rowsPerColumn)
+            for (i, c) in zip(placed, cells) { (effective[i].gridX, effective[i].gridY) = (c.col, c.row) }
+            cw = Self.flowWidth(cells, cell: cw, least: iconSize + 46, screen: visibleFrame.width)
+        }
 
         // Where an icon with no grid position goes. `index` was the old answer, and it put the
         // sixteenth icon on row sixteen — below the bottom of any screen. Added shortcuts now
@@ -371,7 +383,6 @@ final class DesktopIconsController {
         for e in effective {
             if let y = e.gridY { taken.insert([e.gridX ?? 0, e.anchor == "middle" ? 1000 + y : y]) }
         }
-        let rowsPerColumn = max(4, Int((visibleFrame.height - marginY * 2) / cellHeight))
         func firstFreeCell() -> (Int, Int) {
             var col = 0
             while col < 12 {
@@ -384,7 +395,6 @@ final class DesktopIconsController {
             return (0, 0)
         }
 
-        let cw = cellWidth, ch = cellHeight
         /// The frame of grid cell (`col`, `row`) in the panel.
         func cellFrame(_ col: Int, _ row: Int, middle: Bool = false) -> NSRect {
             // A negative column counts from the other side (-1 its outermost): OS/2's Shredder
@@ -406,6 +416,7 @@ final class DesktopIconsController {
         for entry in effective {
             var iconImage = loadIconImage(for: entry, theme: theme, size: iSize)
             if let ov = custom.iconOverrides[entry.name], let o = NSImage(contentsOfFile: ov) { iconImage = o }
+            if Self.isShortcut(entry) { iconImage = ShortcutArrow.on(iconImage) }
             let fullImage: NSImage? = (entry.type == "trash" && entry.iconFull != nil)
                 ? loadIconImageByName(entry.iconFull!, theme: theme, size: iSize) : nil
 
@@ -416,6 +427,7 @@ final class DesktopIconsController {
             if custom.iconOverrides[entry.name] == nil, !entry.icon.isEmpty {
                 view.selectedImage = loadIconImageByName((entry.icon as NSString).deletingPathExtension + "-sel.png", theme: theme, size: iSize)
             }
+            view.windowsStyle = windowsDesktop
             view.target = self
             view.action = #selector(iconDoubleClicked(_:))
             view.onMoved = { [weak self] v in self?.iconMoved(v) }
@@ -639,7 +651,8 @@ final class DesktopIconsController {
             FloppyDrive.shared.eject()
             return
         }
-        custom.positions[v.entry.name] = [v.frame.minX, v.frame.minY]
+        // Counted from the top: a selected Windows icon may be taller than its cell.
+        custom.positions[v.entry.name] = [v.frame.minX, v.frame.maxY - cellHeight]
         persist()
     }
 
@@ -666,9 +679,73 @@ final class DesktopIconsController {
         update()
     }
 
+    // MARK: - The Windows desktop (Gaming-PC 1999)
+
+    /// The Gaming-PC's links carry Windows' shortcut arrow. "shortcut" ones open nothing, whatever
+    /// asks for it: `DesktopLauncher` does not know the type.
+    static func isShortcut(_ e: DockThemeConfig.DesktopIconEntry) -> Bool { e.type == "shortcut" || e.type == "sandra" }
+
+    /// The cells of icons listed group by group: every group starts a column and runs on into the
+    /// next when it reaches the last row.
+    static func flow(groups: [Int], rows: Int) -> [(col: Int, row: Int)] {
+        var out: [(col: Int, row: Int)] = []
+        for (i, g) in groups.enumerated() {
+            guard i > 0, let last = out.last else { out.append((0, 0)); continue }
+            out.append(g == groups[i - 1] && last.row + 1 < rows ? (last.col, last.row + 1) : (last.col + 1, 0))
+        }
+        return out
+    }
+
+    /// A small screen needs more columns: narrower ones keep them in its left half, off the
+    /// wallpaper's motif, as far as a name still fits.
+    static func flowWidth(_ cells: [(col: Int, row: Int)], cell: CGFloat, least: CGFloat, screen: CGFloat) -> CGFloat {
+        min(cell, max(least, screen / 2 / CGFloat((cells.map(\.col).max() ?? 0) + 1)))
+    }
+
+    /// Which of `frames` an arrow key reaches from the one at `i`: the nearest in that direction,
+    /// one in the same row or column before one beside it. Not flipped: up is +y.
+    static func neighbour(of i: Int, in frames: [NSRect], dx: CGFloat, dy: CGFloat) -> Int? {
+        let from = frames[i]
+        func cost(_ f: NSRect) -> CGFloat? {
+            let x = f.midX - from.midX, y = f.maxY - from.maxY
+            let along = x * dx + y * dy, across = abs(x * dy) + abs(y * dx)
+            return along > 8 ? along + 3 * across : nil
+        }
+        return frames.indices.filter { $0 != i }.compactMap { k in cost(frames[k]).map { (k, $0) } }.min { $0.1 < $1.1 }?.0
+    }
+
+    /// A key on the Windows desktop; false when it is none of its own.
+    func desktopKey(_ event: NSEvent) -> Bool {
+        guard ThemeManager.shared.activeTheme?.config.hasWindowsDesktop == true, !iconViews.isEmpty else { return false }
+        let selected = iconViews.firstIndex { $0.selected }
+        var step: (CGFloat, CGFloat)?
+        switch event.keyCode {
+        case 36, 76: if let s = selected { DesktopLauncher.launch(iconViews[s].entry) }; return true
+        case 123: step = (-1, 0)
+        case 124: step = (1, 0)
+        case 125: step = (0, -1)
+        case 126: step = (0, 1)
+        default: return false
+        }
+        let next = selected.map { s in step.flatMap { Self.neighbour(of: s, in: iconViews.map(\.frame), dx: $0.0, dy: $0.1) } ?? s } ?? 0
+        deselectAll()
+        iconViews[next].select()
+        NSAccessibility.post(element: iconViews[next], notification: .focusedUIElementChanged)
+        return true
+    }
+
     /// Right-click on an icon.
     private func showIconMenu(_ v: DesktopIconView, _ event: NSEvent) {
         let menu = NSMenu()
+        if ThemeManager.shared.activeTheme?.config.hasWindowsDesktop == true {   // the Gaming-PC's shell is German
+            deselectAll(); v.select()
+            menu.addItem(withTitle: "Öffnen", action: #selector(menuOpen(_:)), keyEquivalent: "").representedObject = v
+            menu.addItem(.separator())
+            menu.addItem(withTitle: "Entfernen", action: #selector(menuRemove(_:)), keyEquivalent: "").representedObject = v
+            for it in menu.items { it.target = self }
+            NSMenu.popUpContextMenu(menu, with: event, for: v)
+            return
+        }
         menu.addItem(withTitle: L("Open"), action: #selector(menuOpen(_:)), keyEquivalent: "").representedObject = v
         menu.addItem(withTitle: L("Change Icon…"), action: #selector(menuChangeIcon(_:)), keyEquivalent: "").representedObject = v
         menu.addItem(.separator())
@@ -808,11 +885,48 @@ final class DesktopIconsController {
     @objc private func menuSnapGrid() { snapToGrid() }
 }
 
-/// The desktop's icon layer. Only Rhapsody's takes the keyboard, after a click on an icon, so the
-/// Workspace's ⌘O and ⌘W reach it; every other theme's never becomes key, as before.
+/// The desktop's icon layer. Rhapsody's takes the keyboard, after a click on an icon, so the
+/// Workspace's ⌘O and ⌘W reach it, and a Windows desktop's for the arrow keys and Enter; every
+/// other theme's never becomes key, as before.
 final class DesktopIconsPanel: NSPanel {
-    override var canBecomeKey: Bool { RetroFrameTheme.isRhapsody }
-    override func keyDown(with event: NSEvent) {}   // keys the Workspace does not take: no beep
+    override var canBecomeKey: Bool { RetroFrameTheme.isRhapsody || ThemeManager.shared.activeTheme?.config.hasWindowsDesktop == true }
+    override func keyDown(with event: NSEvent) { _ = DesktopIconsController.shared.desktopKey(event) }   // keys nothing takes: no beep
+}
+
+/// Windows 98's shortcut arrow, 11 by 10 pixels in the icon's lower left corner.
+enum ShortcutArrow {
+    /// g the grey rim, w white, b black.
+    static let pixels = ["ggggggggggg",
+                         "gwwwwwwwbwg",
+                         "gwwwwbbbbwg",
+                         "gwbbbbbbbwg",
+                         "gwwbbbbbbwg",
+                         "gwwbbbbbbwg",
+                         "gwbbbwwwbwg",
+                         "gwbbwwwwwwg",
+                         "gbwwwwwwwwg",
+                         "ggggggggggg"]
+
+    static func on(_ icon: NSImage) -> NSImage {
+        let side = 32
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: side, pixelsHigh: side, bitsPerSample: 8, samplesPerPixel: 4,
+                                         hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+              let ctx = NSGraphicsContext(bitmapImageRep: rep) else { return icon }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = ctx
+        ctx.imageInterpolation = .none
+        icon.draw(in: NSRect(x: 0, y: 0, width: side, height: side))
+        for (y, row) in pixels.enumerated() {
+            for (x, c) in row.enumerated() {
+                NSColor(deviceWhite: c == "g" ? 128.0 / 255 : c == "w" ? 1 : 0, alpha: 1).setFill()
+                NSRect(x: x, y: pixels.count - 1 - y, width: 1, height: 1).fill()
+            }
+        }
+        NSGraphicsContext.restoreGraphicsState()
+        let out = NSImage(size: NSSize(width: side, height: side))
+        out.addRepresentation(rep)
+        return out
+    }
 }
 
 // MARK: - Content View (handles click-on-empty to deselect + desktop context menu)

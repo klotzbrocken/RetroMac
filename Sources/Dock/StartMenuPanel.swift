@@ -1806,7 +1806,7 @@ private final class ClassicStartMenuContentView: NSView, StartMenuPanel.SubmenuH
     /// above and below, the label where it is (measured off Maik's Me screenshot, 4 December 2026).
     private var drawnIconSize: CGFloat {
         let id = ThemeManager.shared.activeTheme?.config.id ?? ""
-        return ["windows95", "windows-nt4-workstation", "windows98", "windowsme", "windows2000"].contains { id.hasSuffix(".\($0)") } ? 24 : iconSize
+        return ["windows95", "windows-nt4-workstation", "windows98", "gaming-pc-1999", "windowsme", "windows2000"].contains { id.hasSuffix(".\($0)") } ? 24 : iconSize
     }
     private let separatorHeight: CGFloat = 9
     private let bevelWidth: CGFloat = 2

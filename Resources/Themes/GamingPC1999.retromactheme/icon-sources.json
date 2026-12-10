@@ -1,0 +1,116 @@
+[
+ {
+  "file": "icons/3dfx.png",
+  "origin": "3dfx-Tools-Archivmotiv; Versionsbeleg für den Voodoo2-Treiber offen",
+  "source": "https://oldwindowsicons.tumblr.com/post/656066394307313665/3dfx-tools",
+  "sha256": "4f0b0b4368a0d64ea06973ea7172ab408448050d32ec6c5410820ed6a62e605d"
+ },
+ {
+  "file": "icons/age-of-empires.png",
+  "origin": "Empires.exe aus der Originalspiel-Trial",
+  "source": "https://archive.org/details/msao-e-trial-setup",
+  "sha256": "34a8a352ac56cc2b4ab42f8f5bafe47b40b46c276876007cddb6f25a2fb20c7e"
+ },
+ {
+  "file": "icons/diablo.png",
+  "origin": "Devilution, Diablo.ico; Community-Überlieferung",
+  "source": "https://github.com/diasurgical/devilution/blob/HEAD/Diablo.ico",
+  "sha256": "ca032d524d3a9fbe68bda80520b11210047410cd13dcb3b1bffaa2bac8fe1978"
+ },
+ {
+  "file": "icons/dxdiag.png",
+  "origin": "dxdiag.exe aus Microsoft DirectX 7.0 (spanisches Paket)",
+  "source": "https://archive.org/details/dx-70spa",
+  "sha256": "8b20f4eb7ad6954688f958c1768332041b112b71dd6ffdc07c5f73d3bfe5849c"
+ },
+ {
+  "file": "icons/gamespy.png",
+  "origin": "GameSpy-Archivmotiv; exakte Versionszuordnung zu GameSpy 3D offen",
+  "source": "https://oldwindowsicons.tumblr.com/post/663857880475336704/gamespy",
+  "sha256": "6740fc9fbdcf51106d0c3ec3ea1ac5a38d2fa6ec580300bcd4b22675738c08f5"
+ },
+ {
+  "file": "icons/glquake.png",
+  "origin": "id Software · WinQuake/quake.ico · Quake-Familienmotiv",
+  "source": "https://github.com/id-Software/Quake/blob/HEAD/WinQuake/quake.ico",
+  "sha256": "8b6c85a735bab914c3e98ffc816fb14062d48408129449d5743411e5c271f6af"
+ },
+ {
+  "file": "icons/half-life.png",
+  "origin": "Historisches Iconarchiv; ursprüngliche Programmdatei nicht verifiziert",
+  "source": "https://oldwindowsicons.tumblr.com/post/656428787637141505/half-life",
+  "sha256": "28c974a915a51ccfb9a96fffe39ca79c2b74867b439ee71cc3550ac244584cba"
+ },
+ {
+  "file": "icons/monkey-island.png",
+  "origin": "ScummVM-Katalog, scumm-comi.png; Ersatzmotiv",
+  "source": "https://github.com/scummvm/scummvm-icons/blob/HEAD/icons/scumm-comi.png",
+  "sha256": "bc2013bccb3d76ef96a72a9aed8d34db95a5efe282ab33018a2d8c7bad08de6e"
+ },
+ {
+  "file": "icons/nero.png",
+  "origin": "NERO.EXE · Dateiversion 4.0.7.8, Grafikreferenz für die 4er-Familie",
+  "source": "https://archive.org/details/Nero4",
+  "sha256": "e32bd68516b3d5c8d7d8c4161763cc8ae96d102fc62843990197b417b3a87ebc"
+ },
+ {
+  "file": "icons/netscape.png",
+  "origin": "Reframe-Bestand, Windows-Netscape-Motiv; exaktes 4.7-Retailicon unbestätigt",
+  "source": "Reframe",
+  "sha256": "06e987203dc8277fada9f1c3e504fc4ac35a6499c77247c28dd5a1b22171a71d"
+ },
+ {
+  "file": "icons/norton-commander.png",
+  "origin": "Originaldiskette · NC.EXE",
+  "source": "https://archive.org/details/NortonCommanderForWindows95German",
+  "sha256": "ba1ad4a1881834e6763f17f50cba46569c821c4df24a5acc91738465aa3e22ab"
+ },
+ {
+  "file": "icons/norton-utilities.png",
+  "origin": "Norton Utilities 3.07 deutsch · NORTON.EXE",
+  "source": "https://archive.org/details/nu-307",
+  "sha256": "d252a05d0afbf160d577f0cea1ef1a03ef2b42d90b23197cd69adece6615f446"
+ },
+ {
+  "file": "icons/quake-2.png",
+  "origin": "id Software · win32/q2.ico",
+  "source": "https://github.com/id-Software/Quake-2/blob/HEAD/win32/q2.ico",
+  "sha256": "4cfe127d5827b78fdac2976ce388a6c41af7d94cac1f64ebbdba96282394ec4c"
+ },
+ {
+  "file": "icons/sandra.png",
+  "origin": "sandra.exe · Dateiversion 5.30.99.8",
+  "source": "https://archive.org/details/san530_zip",
+  "sha256": "652a1200e4c2d9d302612dc15de222680fb05a1973c394c3aaaeeb77cd0f8be1"
+ },
+ {
+  "file": "icons/starcraft.png",
+  "origin": "Historisches Iconarchiv; ursprüngliche Programmdatei nicht verifiziert",
+  "source": "https://oldwindowsicons.tumblr.com/post/656089041688739840/starcraft",
+  "sha256": "1bc4b61cd27edc7e2a70f6ca23be481768876db723db30459d8b6da330e7cec0"
+ },
+ {
+  "file": "icons/tiberian-sun.png",
+  "origin": "CnCNet, TibSun/93.ico; Community-Überlieferung",
+  "source": "https://github.com/CnCNet/ts-patches/blob/HEAD/res/tibsun/93.ico",
+  "sha256": "ebdd37105fac7e701958ed80c158138257e83d7e15d1ee4876bd07635cdb1d12"
+ },
+ {
+  "file": "icons/tweakui.png",
+  "origin": "Historisches Iconarchiv; ursprüngliche Programmdatei nicht verifiziert",
+  "source": "https://oldwindowsicons.tumblr.com/post/654435703397187585/tweak-ui",
+  "sha256": "fbae5ce0282ac13aefe07a667fa3f125909e78f02759463531b705f91a4bf169"
+ },
+ {
+  "file": "icons/winamp.png",
+  "origin": "winamp25e · eingebetteter Player, Versionsressource 2.5.0.1",
+  "source": "https://archive.org/details/winamp25e_exe",
+  "sha256": "4ce0c96ed2294d3e1fffec9194f9f3956494cbcfcd2ecce273617b21b76d617d"
+ },
+ {
+  "file": "icons/x-wing-alliance.png",
+  "origin": "alliance.exe, LucasArts-Demostarter 1999",
+  "source": "https://archive.org/details/star-wars-x-wing-alliance-demo",
+  "sha256": "e61ae4a36999f3649a70845940ca8190eb473d37e5165afe7dd8205d3299e060"
+ }
+]

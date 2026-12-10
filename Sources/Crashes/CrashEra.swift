@@ -38,7 +38,7 @@ enum CrashEra: String, CaseIterable {
 
         switch config.id {
         case "com.retromac.microsoft.windows95": return .win95
-        case "com.retromac.microsoft.windows98": return .win98
+        case "com.retromac.microsoft.windows98", "com.retromac.microsoft.gaming-pc-1999": return .win98
         case "com.retromac.microsoft.windowsme": return .winMe
         case "com.retromac.microsoft.windowsxp", "com.retromac.microsoft.longhorn4051": return .winXP
         case "com.retromac.microsoft.windows7":  return .win7
