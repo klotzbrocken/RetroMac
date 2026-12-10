@@ -51,6 +51,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### Fixed
 - **Maximized windows reach the top edge in the Windows themes** while RetroMac hides the Mac menu bar, where an empty strip could stay. Beside a camera housing the Explorer's title colour fills the strip and its buttons sit below it.
+- **The Windows 95 to 2000 taskbars have the originals' edges.** Start stays pressed in while its menu is open, black over grey with the label moved along and, except in 2000, the dotted frame. Buttons, clock and the bar itself draw edges one pixel wide, where they had been two and blurred at the Standard size without Retina.
 - **Right-click on a taskbar button offers what works for that window.** Explorer, Notepad, Calculator and RetroMac's other windows have Restore, Minimize and Close, where the Explorer's button offered to quit the Finder. Maximize fills the desktop instead of going full screen, commands a window does not have are grey, and without Accessibility a program can be minimized and restored.
 - **A theme's Read Me that is taller than the screen** opens at its beginning with its title bar in view, and no longer runs under the taskbar.
 - **Notepad in the Windows 95 to 2000 themes:** its title and About box no longer run together on a screen without Retina resolution.

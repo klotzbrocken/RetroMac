@@ -177,6 +177,14 @@ enum Win98Bevel {
         edges(r, tl: scheme?.shadow ?? NSColor(white: 0.25, alpha: 1), br: scheme?.hilight ?? .white)
     }
 
+    /// A push button's two edges, as the taskbars of 95 to 2000 draw them: raised white over light
+    /// and black over grey, pressed black over grey and white over light.
+    static func button(_ r: NSRect, pressed: Bool) {
+        let c = Win98Scheme.activeBevelColors() ?? (.white, NSColor(white: 0.87, alpha: 1), NSColor(white: 0.5, alpha: 1), .black)
+        edges(r.insetBy(dx: 1, dy: 1), tl: pressed ? c.shadow : c.light, br: pressed ? c.light : c.shadow)
+        edges(r, tl: pressed ? c.dkShadow : c.hilight, br: pressed ? c.hilight : c.dkShadow)
+    }
+
     private static func edges(_ r: NSRect, tl: NSColor, br: NSColor) {
         tl.setFill()
         NSRect(x: r.minX, y: r.maxY - 1, width: r.width, height: 1).fill()

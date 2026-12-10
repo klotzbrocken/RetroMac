@@ -70,7 +70,7 @@ final class DockView: NSView {
     private var clockString: String = ""
     private var startButtonIcon: NSImage?
     private var startButtonImages: (normal: NSImage, hover: NSImage, pressed: NSImage)?
-    private var startButtonPressed = false
+    var startButtonPressed = false
     /// Drawn pressed while the mouse is down on it AND while its Start menu is open, as every
     /// Windows from 95 to 7 kept it.
     private var startButtonDown: Bool { startButtonPressed || startMenuPanel?.isVisible == true }
@@ -271,6 +271,28 @@ final class DockView: NSView {
         guard isClassicTaskbar, !isVertical, !isControlStrip,
               ThemeManager.shared.activeTheme?.config.dock.startButtonStyle != "sunken" else { return nil }
         return dockBarRect.height / 28
+    }
+
+    /// On whole device pixels in the Windows 95 to 2000 bar: at 35 points its buttons fell on half
+    /// ones, and their one-pixel edges blurred into two or three on a display without Retina.
+    func onPixels(_ r: NSRect) -> NSRect {
+        guard win9xUnit != nil else { return r }
+        let s = window?.backingScaleFactor ?? 2
+        let x = (r.minX * s).rounded() / s, y = (r.minY * s).rounded() / s
+        return NSRect(x: x, y: y, width: (r.maxX * s).rounded() / s - x, height: (r.maxY * s).rounded() / s - y)
+    }
+
+    /// The dotted focus frame inside the pressed Start button of 95, NT 4.0, 98 and Me, 3 pixels in;
+    /// 2000 hides it until the keyboard is used.
+    private func drawFocusDots(in r: NSRect, unit u: CGFloat) {
+        let f = r.insetBy(dx: (3 * u).rounded(.down), dy: (3 * u).rounded(.down))
+        let cols = Int(f.width), rows = Int(f.height)   // dots as wide as the button's edges
+        NSColor.black.setFill()
+        for row in 0..<rows {
+            for col in 0..<cols where (row == 0 || row == rows - 1 || col == 0 || col == cols - 1) && (row + col) % 2 == 1 {
+                NSRect(x: f.minX + CGFloat(col), y: f.maxY - CGFloat(row + 1), width: 1, height: 1).fill()
+            }
+        }
     }
 
     /// Mac OS X put Dashboard in the Dock right after Finder. Driven off the theme's own desktop
@@ -1080,7 +1102,7 @@ final class DockView: NSView {
                 }
 
                 let isSunkenLayout = theme.dock.startButtonStyle == "sunken"
-                startButtonFrame = NSRect(x: barRect.minX + (win9xUnit.map { 2 * $0 } ?? (isXP || isSunkenLayout ? 0 : 3)), y: btnY, width: btnWidth, height: btnHeight)
+                startButtonFrame = onPixels(NSRect(x: barRect.minX + (win9xUnit.map { 2 * $0 } ?? (isXP || isSunkenLayout ? 0 : 3)), y: btnY, width: btnWidth, height: btnHeight))
                 x = startButtonFrame.maxX + spacing
                 if let u = win9xUnit {
                     // 98: an etched line 2 after Start, its grip, the first Quick Launch button at +11.
@@ -1174,7 +1196,7 @@ final class DockView: NSView {
                     clockFrame = NSRect(x: rightEdge - clockWidth, y: barRect.minY, width: clockWidth, height: barRect.height)
                 } else {
                     if let u = win9xUnit {   // the well: in the 22-pixel button row, 2 from the edge
-                        clockFrame = NSRect(x: rightEdge - clockWidth - 2 * u, y: barRect.minY + 2 * u, width: clockWidth, height: 22 * u)
+                        clockFrame = onPixels(NSRect(x: rightEdge - clockWidth - 2 * u, y: barRect.minY + 2 * u, width: clockWidth, height: 22 * u))
                     } else {
                     let clockHeight = barRect.height - 6
                     clockFrame = NSRect(x: rightEdge - clockWidth - 3, y: 3, width: clockWidth, height: clockHeight)
@@ -1484,7 +1506,7 @@ final class DockView: NSView {
                 }
 
                 let isSunkenLayout = theme.dock.startButtonStyle == "sunken"
-                startButtonFrame = NSRect(x: barRect.minX + (win9xUnit.map { 2 * $0 } ?? (isXP || isSunkenLayout ? 0 : 3)), y: btnY, width: btnWidth, height: btnHeight)
+                startButtonFrame = onPixels(NSRect(x: barRect.minX + (win9xUnit.map { 2 * $0 } ?? (isXP || isSunkenLayout ? 0 : 3)), y: btnY, width: btnWidth, height: btnHeight))
                 x = startButtonFrame.maxX + spacing
                 if let u = win9xUnit {
                     // 98: an etched line 2 after Start, its grip, the first Quick Launch button at +11.
@@ -1578,7 +1600,7 @@ final class DockView: NSView {
                     clockFrame = NSRect(x: rightEdge - clockWidth, y: barRect.minY, width: clockWidth, height: barRect.height)
                 } else {
                     if let u = win9xUnit {   // the well: in the 22-pixel button row, 2 from the edge
-                        clockFrame = NSRect(x: rightEdge - clockWidth - 2 * u, y: barRect.minY + 2 * u, width: clockWidth, height: 22 * u)
+                        clockFrame = onPixels(NSRect(x: rightEdge - clockWidth - 2 * u, y: barRect.minY + 2 * u, width: clockWidth, height: 22 * u))
                     } else {
                     let clockHeight = barRect.height - 6
                     clockFrame = NSRect(x: rightEdge - clockWidth - 3, y: 3, width: clockWidth, height: clockHeight)
@@ -1919,7 +1941,7 @@ final class DockView: NSView {
         if limited {
             // Without Accessibility the buttons are programs, not windows. Say so where the
             // difference shows, with the way to change it one click away.
-            let notice = TaskbarNoticeView(frame: NSRect(x: x, y: y, width: h, height: h), style: style)
+            let notice = TaskbarNoticeView(frame: onPixels(NSRect(x: x, y: y, width: h, height: h)), style: style)
             notice.toolTip = "Showing programs, not windows: RetroMac has no Accessibility permission. Click to grant it and get a button per window, minimised ones included."
             notice.onClick = { TaskbarNoticeView.requestAccessibility() }
             addSubview(notice)
@@ -1945,7 +1967,7 @@ final class DockView: NSView {
         }
         for m in shownModels {
             if x + bw > rightEdge { break }   // don't draw under the trays
-            let btn = TaskButtonView(frame: NSRect(x: x, y: y, width: bw, height: h),
+            let btn = TaskButtonView(frame: onPixels(NSRect(x: x, y: y, width: bw, height: h)),
                                      title: m.label, icon: m.icon, style: style, isActive: m.active,
                                      // Quick Launch icons render inset by 2px (DockItemView) → their
                                      // visible size is iconSize-4; cap tab icons to that, never larger.
@@ -2199,7 +2221,7 @@ final class DockView: NSView {
     /// The » button at the right end of the window buttons, for the windows that had no room.
     private func addOverflowButton(_ rest: [TaskModel], frame: NSRect, style: TaskButtonView.Style = .win98, unit u: CGFloat?) {
         let label = String(format: L("More windows (%d)"), rest.count)
-        let btn = TaskButtonView(frame: frame, title: label, icon: nil, style: style,
+        let btn = TaskButtonView(frame: onPixels(frame), title: label, icon: nil, style: style,
                                  isActive: rest.contains { $0.active }, maxIconSize: 0)
         btn.isOverflow = true
         btn.unit = u
@@ -3535,7 +3557,15 @@ final class DockView: NSView {
         }
 
         // 3D bevel (for Platinum / Win95 themes)
-        if theme.dock.bevelWidth > 0, LunaPalette.current == nil {
+        if win9xUnit != nil {
+            // 95 to 2000: the bar runs off the screen at both sides and below, so only its top shows
+            // an edge, one pixel of light and one of white.
+            let edge = Win98Scheme.activeBevelColors()
+            (edge?.light ?? NSColor(white: 0.87, alpha: 1)).setFill()
+            NSRect(x: rect.minX, y: rect.maxY - 1, width: rect.width, height: 1).fill()
+            (edge?.hilight ?? .white).setFill()
+            NSRect(x: rect.minX, y: rect.maxY - 2, width: rect.width, height: 1).fill()
+        } else if theme.dock.bevelWidth > 0, LunaPalette.current == nil {
             let bw = theme.dock.bevelWidth
             if let topColor = theme.parsedBevelTopColor {
                 topColor.setStroke()
@@ -3631,10 +3661,10 @@ final class DockView: NSView {
             if let u = win9xUnit {
                 // 98: an etched line over the button row (shadow, then highlight) and 4 after it a
                 // raised 3 x 18 grip, 2 below the row's top.
-                let row = NSRect(x: sx.rounded(), y: rect.minY + 2 * u, width: 1, height: 22 * u)
+                let row = onPixels(NSRect(x: sx.rounded(), y: rect.minY + 2 * u, width: 1, height: 22 * u))
                 NSColor(white: 0.5, alpha: 1).setFill(); row.fill()
                 NSColor.white.setFill(); row.offsetBy(dx: 1, dy: 0).fill()
-                let grip = NSRect(x: (sx + 4 * u).rounded(), y: row.maxY - 20 * u, width: (3 * u).rounded(), height: 18 * u)
+                let grip = onPixels(NSRect(x: (sx + 4 * u).rounded(), y: row.maxY - 20 * u, width: (3 * u).rounded(), height: 18 * u))
                 NSColor.white.setFill()
                 NSRect(x: grip.minX, y: grip.minY, width: 1, height: grip.height).fill()
                 NSRect(x: grip.minX, y: grip.maxY - 1, width: grip.width, height: 1).fill()
@@ -3876,7 +3906,6 @@ final class DockView: NSView {
                 }   // end programmatic-fallback flag + label
             } else {
                 let btnStyle = theme.dock.startButtonStyle ?? "raised"
-                let bw: CGFloat = btnStyle == "flat" ? 0 : (theme.dock.bevelWidth > 0 ? theme.dock.bevelWidth : 1)
 
                 if btnStyle == "sunken" {
                     // OS/2 WarpCenter: bitmap-based start button
@@ -3941,36 +3970,11 @@ final class DockView: NSView {
                     (Win98Scheme.activeFaceColor() ?? NSColor(red: 0.75, green: 0.75, blue: 0.75, alpha: 1)).setFill()
                     NSBezierPath(rect: startButtonFrame).fill()
                 } else {
-                    // Classic Win98 raised: light top-left, dark bottom-right
-                    let lightColor: NSColor = startButtonDown ? NSColor(white: 0.5, alpha: 1) : .white
-                    let darkColor: NSColor = startButtonDown ? .white : NSColor(white: 0.5, alpha: 1)
-
+                    // Windows 95 to 2000
                     (Win98Scheme.activeFaceColor() ?? NSColor(red: 0.75, green: 0.75, blue: 0.75, alpha: 1)).setFill()
-                    NSBezierPath(rect: startButtonFrame).fill()
-
-                    lightColor.setStroke()
-                    var bevelLine = NSBezierPath()
-                    bevelLine.move(to: NSPoint(x: startButtonFrame.minX, y: startButtonFrame.maxY - bw / 2))
-                    bevelLine.line(to: NSPoint(x: startButtonFrame.maxX, y: startButtonFrame.maxY - bw / 2))
-                    bevelLine.lineWidth = bw
-                    bevelLine.stroke()
-                    bevelLine = NSBezierPath()
-                    bevelLine.move(to: NSPoint(x: startButtonFrame.minX + bw / 2, y: startButtonFrame.minY))
-                    bevelLine.line(to: NSPoint(x: startButtonFrame.minX + bw / 2, y: startButtonFrame.maxY))
-                    bevelLine.lineWidth = bw
-                    bevelLine.stroke()
-
-                    darkColor.setStroke()
-                    bevelLine = NSBezierPath()
-                    bevelLine.move(to: NSPoint(x: startButtonFrame.minX, y: startButtonFrame.minY + bw / 2))
-                    bevelLine.line(to: NSPoint(x: startButtonFrame.maxX, y: startButtonFrame.minY + bw / 2))
-                    bevelLine.lineWidth = bw
-                    bevelLine.stroke()
-                    bevelLine = NSBezierPath()
-                    bevelLine.move(to: NSPoint(x: startButtonFrame.maxX - bw / 2, y: startButtonFrame.minY))
-                    bevelLine.line(to: NSPoint(x: startButtonFrame.maxX - bw / 2, y: startButtonFrame.maxY))
-                    bevelLine.lineWidth = bw
-                    bevelLine.stroke()
+                    startButtonFrame.fill()
+                    Win98Bevel.button(startButtonFrame, pressed: startButtonDown)
+                    if startButtonDown, let u = win9xUnit, !Win9xText.tahoma { drawFocusDots(in: startButtonFrame, unit: u) }
                 }
 
                 // Only draw procedural icon+label when NOT using bitmap sprite sheet
@@ -4122,7 +4126,7 @@ final class DockView: NSView {
                     line.lineWidth = 1; line.stroke()
                 } else {
                     // Classic Win98 style: gray sunken bevel
-                    let bw: CGFloat = theme.dock.bevelWidth > 0 ? theme.dock.bevelWidth : 2
+                    let bw: CGFloat = win9xUnit != nil ? 1 : theme.dock.bevelWidth > 0 ? theme.dock.bevelWidth : 2
 
                     // The theme's own face colour, not a fixed grey: Windows Me's taskbar is
                     // #D6CFC6, so a hardcoded #BFBFBF made the systray read as a foreign panel

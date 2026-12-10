@@ -33,6 +33,7 @@ final class QuickLaunchDropTests: XCTestCase {
         init(program: String) { super.init(); draggingPasteboard.clearContents(); draggingPasteboard.setString(program, forType: .retromacProgram) }
     }
 
+    private let window = NSWindow(contentRect: .zero, styleMask: .borderless, backing: .buffered, defer: true)
     private var userPins: URL?, scale: Float = 1
     private let pins = FileManager.default.temporaryDirectory.appendingPathComponent("pins-\(UUID().uuidString).json")
     private var order: [String] { AppManager.shared.apps.map(\.bundleID) }
@@ -50,6 +51,8 @@ final class QuickLaunchDropTests: XCTestCase {
         AppSettings.shared.dockIconScale = scale
         let h = 28 * CGFloat(scale)
         let view = DockView(frame: NSRect(x: 0, y: 0, width: 1200, height: h))
+        window.setContentSize(view.frame.size)
+        window.contentView = view   // never shown; its scale is the screen's
         view.rebuildItems()
         return view
     }
@@ -178,22 +181,61 @@ final class QuickLaunchDropTests: XCTestCase {
         XCTAssertEqual(did, ["restore"])
     }
 
+    /// Start's edges as in the originals' screenshots: black over grey while its menu is open, with
+    /// the dotted frame everywhere but in 2000, and white at the raised one's left.
+    @MainActor func testStartIsPressedWhileItsMenuIsOpen() throws {
+        try pin([])
+        for (theme, dark, dots) in [("Windows95", 0x00, true), ("Windows98", 0x00, true), ("WindowsMe", 0x40, true),
+                                    ("WindowsNT4-Workstation", 0x00, true), ("GamingPC1999", 0x00, true), ("Windows2000", 0x40, false)] {
+            let view = try bar(theme, scale: 1)
+            func grey(_ x: Int, _ yFromTop: Int) throws -> Int {
+                let rep = try picture(view)
+                return Int(((try XCTUnwrap(rep.colorAt(x: x, y: yFromTop))).redComponent * 255).rounded())
+            }
+            // The bar's top edge, then Start at 2, 4 below the top, 22 high.
+            XCTAssertEqual(try grey(600, 1), 255, theme)
+            XCTAssertEqual(try grey(2, 12), 255, theme)
+            XCTAssertEqual(try grey(10, 25), dark, accuracy: 2, theme)   // its outer lower edge
+            view.startButtonPressed = true
+            XCTAssertEqual(try grey(2, 12), dark, accuracy: 2, theme)
+            XCTAssertEqual(try grey(3, 12), 0x80, accuracy: 2, theme)
+            XCTAssertEqual(try grey(10, 25), 255, theme)
+            XCTAssertEqual(try grey(6, 7) == 0, dots, theme)
+            // Nothing along the bar's foot.
+            XCTAssertGreaterThan(try grey(600, 27), 0xB0, theme)
+        }
+    }
+
+    /// The view at one pixel per point, as on a display without Retina.
+    @MainActor private func picture(_ view: NSView) throws -> NSBitmapImageRep {
+        let rep = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(view.bounds.width), pixelsHigh: Int(view.bounds.height), bitsPerSample: 8,
+                                                 samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        view.cacheDisplay(in: view.bounds, to: rep)
+        return rep
+    }
+
     /// Drawn for a look: RETROMAC_SNAPSHOT_DIR gets each size with and without a drag over it.
     @MainActor func testSnapshots() throws {
         guard let dir = ProcessInfo.processInfo.environment["RETROMAC_SNAPSHOT_DIR"] else { throw XCTSkip("no RETROMAC_SNAPSHOT_DIR") }
         try pin([safari, textEdit, calculator])
-        for theme in ["Windows2000", "Windows98"] {
+        for theme in ["Windows2000", "Windows98", "Windows95"] {
             for size in AppSettings.TaskbarSize.allCases {
                 for dragging in [false, true] {
                     let view = try bar(theme, scale: size.rawValue)
-                    if dragging {
+                    if dragging, theme != "Windows95" {
                         let drag = Drag(program: "com.apple.Notes")
                         drag.draggingLocation = NSPoint(x: try tile(view, textEdit).maxX + 1, y: view.bounds.midY)
                         XCTAssertEqual(view.draggingEntered(drag), .copy)
                     }
-                    let rep = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 1200, pixelsHigh: Int(view.bounds.height), bitsPerSample: 8,
-                                                             samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
-                    view.cacheDisplay(in: view.bounds, to: rep)
+                    view.startButtonPressed = dragging
+                    let u = CGFloat(size.rawValue)
+                    for (n, active) in [false, true].enumerated() {
+                        let b = TaskButtonView(frame: view.onPixels(NSRect(x: 400 + CGFloat(n) * 163 * u, y: 2 * u, width: 160 * u, height: 22 * u)),
+                                               title: "Windows - A long title for a window", icon: nil, style: .win98, isActive: active, maxIconSize: 20)
+                        b.unit = u
+                        view.addSubview(b)
+                    }
+                    let rep = try picture(view)
                     try rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(theme)-\(size.title)\(dragging ? "-drag" : "").png"))
                 }
             }

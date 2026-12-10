@@ -31,11 +31,8 @@ final class TaskbarNoticeView: NSView {
         // Face: the 9x bevel or the Luna/Aero rounded plate, sunken while pressed.
         switch style {
         case .win98:
-            NSColor(white: 0.77, alpha: 1).setFill(); b.fill()
-            let hi = pressed ? NSColor(white: 0.5, alpha: 1) : .white
-            let lo = pressed ? NSColor.white : NSColor(white: 0.5, alpha: 1)
-            hi.setFill(); NSRect(x: 0, y: b.height - 1, width: b.width, height: 1).fill(); NSRect(x: 0, y: 0, width: 1, height: b.height).fill()
-            lo.setFill(); NSRect(x: 0, y: 0, width: b.width, height: 1).fill(); NSRect(x: b.width - 1, y: 0, width: 1, height: b.height).fill()
+            (Win98Scheme.activeFaceColor() ?? NSColor(white: 0.77, alpha: 1)).setFill(); b.fill()
+            Win98Bevel.button(b, pressed: pressed)
         case .winxp, .win7:
             let path = NSBezierPath(roundedRect: b.insetBy(dx: 0.5, dy: 0.5), xRadius: 3, yRadius: 3)
             (pressed ? NSColor(white: 1, alpha: 0.12) : NSColor(white: 1, alpha: 0.22)).setFill(); path.fill()

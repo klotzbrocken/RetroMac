@@ -13,7 +13,7 @@ enum Win9xText {
         return d.startMenuStyle == "classic" && d.startButtonStyle != "sunken"
     }
 
-    private static var tahoma: Bool {
+    static var tahoma: Bool {
         ThemeManager.shared.activeTheme?.config.id?.contains("windows2000") ?? false
     }
 

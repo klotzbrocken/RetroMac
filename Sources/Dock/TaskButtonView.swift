@@ -141,24 +141,7 @@ final class TaskButtonView: NSView {
         let b = bounds
         (Win98Scheme.activeFaceColor() ?? NSColor(srgbRed: 0.769, green: 0.769, blue: 0.769, alpha: 1)).setFill()   // scheme face / #C4C4C4
         ctx.fill(b)
-        func line(_ r: NSRect, _ c: NSColor) { c.setFill(); ctx.fill(r) }
-        let white = NSColor.white
-        let light = NSColor(srgbRed: 0.859, green: 0.859, blue: 0.859, alpha: 1)  // #DBDBDB
-        let shade = NSColor(srgbRed: 0.502, green: 0.502, blue: 0.502, alpha: 1)  // #808080
-        let dark  = NSColor.black
-        // top-left vs bottom-right depending on raised/sunken
-        let tl1 = sunken ? shade : white
-        let tl2 = sunken ? dark  : light
-        let br1 = sunken ? light : shade
-        let br2 = sunken ? white : dark
-        line(NSRect(x: 0, y: b.maxY - 1, width: b.width, height: 1), tl1)            // top (flipped? no — y-up: top = maxY)
-        line(NSRect(x: 0, y: 0, width: 1, height: b.height), tl1)                    // left
-        line(NSRect(x: 0, y: b.maxY - 2, width: b.width - 1, height: 1), tl2)
-        line(NSRect(x: 1, y: 1, width: 1, height: b.height - 2), tl2)
-        line(NSRect(x: 0, y: 0, width: b.width, height: 1), br1)                     // bottom
-        line(NSRect(x: b.width - 1, y: 0, width: 1, height: b.height), br1)          // right
-        line(NSRect(x: 1, y: 1, width: b.width - 2, height: 1), br2)
-        line(NSRect(x: b.width - 2, y: 1, width: 1, height: b.height - 2), br2)
+        Win98Bevel.button(b, pressed: sunken)
     }
 
     /// The window in front: inside the pressed bevel a 2x2 checkerboard of white and face, one
