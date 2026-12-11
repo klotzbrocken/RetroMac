@@ -21,6 +21,16 @@ final class DockBarFrameTests: XCTestCase {
                        NSRect(x: 0, y: 100, width: 60, height: 700))
     }
 
+    /// The green button's window (AppKit, y up) ends on the shelf, and beside a dock at the side it
+    /// keeps its full height (GitHub #18).
+    func testZoomedWindowReachesTheShelf() {
+        let screen = NSRect(x: 0, y: 0, width: 1470, height: 956), visible = NSRect(x: 0, y: 0, width: 1470, height: 923)
+        let bottom = DockController.barFrame(window: NSRect(x: 10, y: 0, width: 1450, height: 161), screen: screen, mag: 100, ends: 40)
+        XCTAssertEqual(WorkArea.usable(visible: visible, bar: bottom), NSRect(x: 0, y: 61, width: 1470, height: 862))
+        let left = DockController.barFrame(window: NSRect(x: 0, y: 100, width: 160, height: 756), screen: screen, mag: 100, ends: 0)
+        XCTAssertEqual(WorkArea.usable(visible: visible, bar: left), NSRect(x: 60, y: 0, width: 1410, height: 923))
+    }
+
     /// The 3D shelves listen only where drawn: the lower 55 %, the ends leaning in.
     func testThe3DShelfIsOnlyWhereItIsDrawn() {
         let bar = NSRect(x: 0, y: 0, width: 600, height: 80)

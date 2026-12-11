@@ -630,8 +630,8 @@ final class TitleBarOverlayController {
         // A window as tall as the screen would now end under the taskbar or the Dock: take the
         // overhang off its height, as far as the app allows.
         var usableBottom = top - scr.visibleFrame.minY
-        if let bar = DockController.shared.barScreenFrame, bar.intersects(scr.frame), bar.midY < scr.frame.midY {
-            usableBottom = min(usableBottom, top - bar.maxY)
+        if let bar = DockController.shared.currentBarFrame(), bar.intersects(scr.frame) {
+            usableBottom = top - WorkArea.usable(visible: scr.visibleFrame, bar: bar).minY
         }
         let overhang = target.maxY - usableBottom
         if overhang > 0 { target.size.height = max(100, target.height - overhang) }
@@ -1887,14 +1887,10 @@ final class TitleBarOverlayController {
         // a maximised window stopped at the taskbar, and a window the size of the screen would
         // also lose its bar (screen-sized windows get none, so a native full-screen one is left alone).
         var visible = WorkArea.visible(of: screen)
-        if let bar = DockController.shared.barScreenFrame, bar.intersects(screen.frame) {
-            if bar.midY < screen.frame.midY {
-                let top = bar.maxY
-                if top > visible.minY { visible = NSRect(x: visible.minX, y: top, width: visible.width, height: visible.maxY - top) }
-            } else {
-                let bottom = bar.minY
-                if bottom < visible.maxY { visible = NSRect(x: visible.minX, y: visible.minY, width: visible.width, height: bottom - visible.minY) }
-            }
+        // The dock's shelf, not its window: the room Mac OS X's dock keeps for magnified icons left
+        // a zoomed window 100 points short of it, and a dock at the side took half the height (#18).
+        if let bar = DockController.shared.currentBarFrame(), bar.intersects(screen.frame) {
+            visible = WorkArea.usable(visible: visible, bar: bar)
         }
         // The Unix desktops keep their panels in view: CDE's Front Panel at the bottom, Photon's
         // taskbar at the bottom and its shelf on the right. They live on the main display.
