@@ -1378,6 +1378,7 @@ final class AppSettings: ObservableObject {
         themePresetOverrides = overrides
         themeShaderDisabled = disabled
         themeOrientationOverrides = defaults.dictionary(forKey: "themeOrientationOverrides") as? [String: String] ?? [:]
+        Self.keepWarpCenterAtBottom(defaults)
         themeDockPositionOverride = defaults.dictionary(forKey: "themeDockPositionOverride") as? [String: String] ?? [:]
         controlStripSide = defaults.string(forKey: "controlStripSide") ?? "left"
         controlStripOffsets = (defaults.dictionary(forKey: "controlStripOffsets") as? [String: Double]) ?? [:]
@@ -1830,6 +1831,19 @@ extension AppSettings {
         guard on, let old = defaults.dictionary(forKey: "themeBootscreenEnabled") as? [String: Bool] else { return }
         let off = old.filter { !$0.value }.mapValues { _ in BootPhaseMode.desktop.rawValue }
         if !off.isEmpty { defaults.set(off, forKey: "themeBootPhase") }
+    }
+
+    /// The WarpCenter starts along the top now, as on a fresh Warp 4. An install from before keeps
+    /// it at the bottom, where it always was, until its user moves it.
+    static func keepWarpCenterAtBottom(_ defaults: UserDefaults) {
+        let done = "warpCenterPositionMigrated", id = "com.retromac.ibm.os2warp4"
+        guard defaults.object(forKey: done) == nil else { return }
+        defaults.set(true, forKey: done)
+        guard defaults.object(forKey: "dockTheme") != nil || defaults.bool(forKey: "setupWizardComplete") else { return }
+        var all = defaults.dictionary(forKey: "themeDockPositionOverride") as? [String: String] ?? [:]
+        guard all[id] == nil else { return }
+        all[id] = "bottom"
+        defaults.set(all, forKey: "themeDockPositionOverride")
     }
 
     /// The Boot Phases choice for a theme: its own, else the global one.

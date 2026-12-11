@@ -47,8 +47,12 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 - **Six more games in RetroHub's Games tab:** Half-Life, Diablo, The Curse of Monkey Island, X-Wing Alliance, Tiberian Sun and StarCraft, with the setup the Windows Gaming PC 99's desktop opens, under any theme.
 - **Nimble Commander and twinc are in RetroHub's Apps tab.** Two-panel file managers run from the keyboard: one a Mac app, the other Walter van der Heiden's blue panels in a Terminal window, which RetroMac installs and opens there. "Complete the look" offers twinc under Windows 3.1 to XP and OS/2.
 - **DOpusMac is in RetroHub's Apps tab.** Michael Braun's rebuild of the Amiga's Directory Opus 4 for the Mac, for Apple silicon. It is not signed with a Developer ID, so RetroMac asks before installing it.
+- **OS/2 Warp 4's Programs folder is a Workplace Shell window.** It opens as an icon view with the Presentation Manager title bar, Folder, Edit, View, Selected and Help, and every installed app on white. The historical 32-pixel icons keep their pixels, and Microsoft 365 has one too.
 
 ### Changed
+- **The WarpCenter is sharp on modern displays.** The OS/2 Warp word mark, the drive gauge and the clock are drawn at the display's own resolution in place of enlarged pixels, on a medium grey bar. The 16-pixel icons keep their pixels.
+- **The WarpCenter can stand at the top or the bottom.** Choose it in Settings, Complete the look, Taskbar & Start menu; menus, desktop objects and zoomed windows follow. A new install starts with it at the top, as Warp 4 did; yours stays at the bottom until you move it.
+- **OS/2 Warp 4's Find opens the Finder's search,** and Templates has a picture in the Warp menu.
 - **Settings are tidied into four areas:** Complete the look, Shader, Features (Sounds, Webcam, TV & Streaming, Screensaver, Desktop companion, Games, Crashes, Favourite) and General (startup and language, Spaces and displays, shortcuts, permissions, recovery, about). Every option is still there, each in one place. The sidebar shows its symbols alone until you unfold it with the button at its top.
 - **Hiding the menu bar or the desktop icons with the shader** lasts as long as the shader runs and no longer changes what a theme has chosen.
 - **The Setup Assistant no longer asks about the macOS menu bar.** The theme picked at its end set the bar its own way, so the switch did not hold. Settings, Shader hides the bar for as long as the shader runs.

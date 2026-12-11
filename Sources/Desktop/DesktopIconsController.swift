@@ -308,6 +308,10 @@ final class DesktopIconsController {
             area.size.height = area.maxY - bar.maxY
             area.origin.y = bar.maxY
         }
+        // The WarpCenter along the top, under the Mac's menu bar.
+        if WarpCenterController.atTop, let top = WarpCenterController.shared.frame, screen.frame.contains(top), top.minY < area.maxY {
+            area.size.height = top.minY - area.minY
+        }
         return area
     }
 

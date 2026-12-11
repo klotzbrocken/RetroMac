@@ -1,9 +1,9 @@
 import AppKit
 
-/// OS/2 Warp 4's WarpCenter (Lastenheft 32): one bar along the bottom of the main display, in
-/// place of the dock. Measured off the 640 × 22 strip of a Warp 4 desktop (32-Assets-OS2-Warp),
-/// one reference pixel `u` points. The bar is painted at reference size and scaled up without
-/// smoothing, so text and icons keep Warp's pixels. Drawing, hit tests and menu anchors all use
+/// OS/2 Warp 4's WarpCenter (Lastenheft 32): one bar along the top or bottom of the main display,
+/// in place of the dock. Measured off the 640 × 22 strip of a Warp 4 desktop (32-Assets-OS2-Warp),
+/// one reference pixel `u` points. Edges, word mark and text are drawn at the display's own
+/// resolution, the 16-pixel icons without smoothing. Drawing, hit tests and menu anchors all use
 /// the rectangles of `WarpCenterLayout`.
 final class WarpCenterController {
     static let shared = WarpCenterController()
@@ -57,19 +57,26 @@ final class WarpCenterController {
         view?.start()
     }
 
-    /// The physical bottom, as the dock themes: the Mac's Dock is put away a moment after the
-    /// theme starts, and a visible frame read before that would leave the bar 45 pt up.
+    static var atTop: Bool { ThemeManager.shared.activeTheme?.config.effectiveDockPosition == "top" }
+
     private func layout() {
-        guard let screen = NSScreen.screens.first else { return }
-        let f = screen.frame
-        bar?.setFrame(NSRect(x: f.minX, y: f.minY, width: f.width, height: WarpCenterView.height), display: true)
+        guard let bar, let screen = NSScreen.screens.first else { return }
+        let f = Self.barFrame(screen: screen.frame, visible: WorkArea.visible(of: screen), top: Self.atTop)
+        guard bar.frame != f else { return }
+        bar.setFrame(f, display: true)
+        DesktopIconsController.shared.update()   // the desktop's objects stand clear of the bar
     }
 
-    /// The bar on screen, so the desktop's objects stand above it.
-    var frame: NSRect? { bar?.isVisible == true ? bar?.frame : nil }
+    /// Under the Mac's menu bar, or the physical bottom, as the dock themes: the Mac's Dock is put
+    /// away a moment after the theme starts, and a visible frame read before that would leave the
+    /// bar 45 pt up.
+    static func barFrame(screen f: NSRect, visible: NSRect, top: Bool) -> NSRect {
+        let h = WarpCenterView.height
+        return NSRect(x: f.minX, y: top ? visible.maxY - h : f.minY, width: f.width, height: h)
+    }
 
-    /// The height the bar keeps free at the bottom, for maximised windows.
-    var reserved: CGFloat? { bar == nil ? nil : WarpCenterView.height }
+    /// The bar on screen, so the desktop's objects and maximised windows stand clear of it.
+    var frame: NSRect? { bar?.frame }
 }
 
 /// The WarpCenter's parts, left to right, in reference pixels (y down, the bar 22 high): the
@@ -149,9 +156,12 @@ enum WarpColors {
     static let selection = NSColor.fromHex("#828282")
     static let gauge = NSColor.fromHex("#0000AA")
     static let menuFont = NSFont(name: "Helvetica-Bold", size: 13) ?? .boldSystemFont(ofSize: 13)
-    /// WarpSans on the bar, narrow, 9 pixels to the capital: Arial Narrow 12 sets "C:(HPFS)" in
-    /// the strip's 42 pixels, Helvetica twelve too wide.
-    static let barFont = NSFont(name: "ArialNarrow", size: 12) ?? NSFont(name: "Helvetica", size: 10) ?? .systemFont(ofSize: 10)
+    /// The WarpCenter's own face, a step darker than Warp's (Maik, 11 December 2026), and the light of its edges.
+    static let bar = NSColor.fromHex("#A8A8A8"), barLight = NSColor.fromHex("#E3E3E3")
+    /// WarpSans on the bar, narrow, 9 reference pixels (13.5 pt) to the capital. Set a little
+    /// tight, "C:(HPFS)" keeps the strip's width.
+    static let barFont = NSFont(name: "ArialNarrow", size: 18.85) ?? NSFont(name: "Helvetica", size: 15) ?? .systemFont(ofSize: 15)
+    static let barKern: CGFloat = -0.45
 
     /// A raised PM frame: white along the top and left, grey inside black along the bottom and right.
     static func raised(_ r: NSRect) {
@@ -172,28 +182,56 @@ final class WarpCenterView: NSView, NSViewToolTipOwner {
     private let theme: ThemeBundle
     private var trays = WarpTrays.load()
     private var pressed: WarpCenterLayout.Part?
-    private var timer: Timer?
+    private var timers: [Timer] = []
     private var images: [String: NSImage] = [:]
     /// Which mounted volume the gauge shows; a click moves on to the next, as on Warp.
     private var volumeIndex = 0
+    private(set) var drives: [Volume] = []
+    private var driveObservers: [NSObjectProtocol] = []
+    private let clock = WarpClockView()
 
     init(theme: ThemeBundle) {
         self.theme = theme
         super.init(frame: .zero)
         registerForDraggedTypes([.fileURL])
+        addSubview(clock)
     }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
     override var isFlipped: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
+    /// The clock ticks in a view of its own, so the bar's picture stays as it is; the drives are
+    /// read off the main thread, every half minute and when one comes or goes.
     func start() {
-        guard timer == nil else { return }
-        let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.needsDisplay = true }   // the clock shows seconds
-        RunLoop.main.add(t, forMode: .common)
-        timer = t
+        guard timers.isEmpty else { return }
+        func every(_ t: TimeInterval, _ run: @escaping () -> Void) {
+            let timer = Timer(timeInterval: t, repeats: true) { _ in run() }
+            RunLoop.main.add(timer, forMode: .common)
+            timers.append(timer)
+        }
+        every(1) { [weak self] in self?.clock.needsDisplay = true }
+        every(30) { [weak self] in self?.readDrives() }
+        driveObservers = [NSWorkspace.didMountNotification, NSWorkspace.didUnmountNotification].map {
+            NSWorkspace.shared.notificationCenter.addObserver(forName: $0, object: nil, queue: .main) { [weak self] _ in self?.readDrives() }
+        }
+        readDrives()
         needsDisplay = true
     }
-    func stop() { timer?.invalidate(); timer = nil }
+    func stop() {
+        timers.forEach { $0.invalidate() }; timers = []
+        driveObservers.forEach(NSWorkspace.shared.notificationCenter.removeObserver); driveObservers = []
+    }
+
+    private func readDrives() {
+        DispatchQueue.global(qos: .utility).async {
+            let v = Self.volumes()
+            DispatchQueue.main.async { [weak self] in self?.show(drives: v) }
+        }
+    }
+    func show(drives v: [Volume]) {
+        drives = v
+        setNeedsDisplay(points(rects.drive))
+    }
 
     private var refWidth: CGFloat { (bounds.width / Self.u).rounded(.up) }
     var rects: WarpCenterLayout.Rects { WarpCenterLayout.rects(width: refWidth, trayCount: trays.shown.count) }
@@ -204,61 +242,93 @@ final class WarpCenterView: NSView, NSViewToolTipOwner {
 
     private func image(_ file: String) -> NSImage? {
         if let i = images[file] { return i }
-        let i = theme.iconResource(file).flatMap { NSImage(contentsOf: $0) }
+        let i = theme.iconResource(file).flatMap { file.hasSuffix(".svg") ? NSImage(contentsOf: $0) : Self.withoutFace($0) }
         images[file] = i
         return i
+    }
+
+    /// The bar's pictures are cut from the strip with its face (#CFCFCF and, inside a button,
+    /// #C3C3C3); that becomes clear, so the bar's own grey shows.
+    private static func withoutFace(_ url: URL) -> NSImage? {
+        guard let i = NSImage(contentsOf: url) else { return nil }
+        guard url.lastPathComponent.hasPrefix("wc_"), let cg = i.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return i }
+        let rep = NSBitmapImageRep(cgImage: cg)
+        var px = [Int](repeating: 0, count: 4), clear = [0, 0, 0, 0]
+        guard rep.samplesPerPixel == 4 else { return i }
+        for y in 0..<rep.pixelsHigh { for x in 0..<rep.pixelsWide {
+            rep.getPixel(&px, atX: x, y: y)
+            if px[0] == px[1], px[1] == px[2], px[0] == 0xCF || px[0] == 0xC3 { rep.setPixel(&clear, atX: x, y: y) }
+        } }
+        let out = NSImage(size: i.size)
+        out.addRepresentation(rep)
+        return out
     }
 
     // MARK: Drawing
 
     override func draw(_ dirtyRect: NSRect) {
-        let w = Int(refWidth), h = Int(WarpCenterLayout.height)
-        guard w > 0, let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: w, pixelsHigh: h, bitsPerSample: 8, samplesPerPixel: 4,
-                                                hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
-              let cg = NSGraphicsContext(bitmapImageRep: rep)?.cgContext else { return }
-        cg.translateBy(x: 0, y: CGFloat(h)); cg.scaleBy(x: 1, y: -1)
-        cg.setShouldAntialias(false); cg.setShouldSmoothFonts(false)
-        let ctx = NSGraphicsContext(cgContext: cg, flipped: true)
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = ctx
-        ctx.imageInterpolation = .none
         paint(rects)
-        NSGraphicsContext.restoreGraphicsState()
-        NSGraphicsContext.current?.imageInterpolation = .none
-        rep.draw(in: NSRect(x: 0, y: 0, width: CGFloat(w) * Self.u, height: CGFloat(h) * Self.u), from: .zero, operation: .copy,
-                 fraction: 1, respectFlipped: true, hints: [.interpolation: NSNumber(value: NSImageInterpolation.none.rawValue)])
     }
 
-    /// One button: white on its left, black on its right; sunk while pressed, its picture a
-    /// pixel down and right. The bar's own white top line and black bottom line close it.
+    private static func fill(_ r: NSRect, _ c: NSColor) {
+        c.setFill()
+        NSRect(x: r.minX * u, y: r.minY * u, width: r.width * u, height: r.height * u).fill(using: .sourceOver)
+    }
+
+    /// On whole pixels of the display, so an unsmoothed picture keeps its outline.
+    private static func aligned(_ r: NSRect) -> NSRect {
+        guard let cg = NSGraphicsContext.current?.cgContext else { return r }
+        let d = cg.convertToDeviceSpace(r)
+        return cg.convertToUserSpace(CGRect(x: d.minX.rounded(), y: d.minY.rounded(), width: d.width.rounded(), height: d.height.rounded()))
+    }
+
+    private func draw(_ img: NSImage?, at p: NSPoint, side: CGFloat? = nil) {
+        guard let img else { return }
+        let size = side.map { NSSize(width: $0, height: $0) } ?? img.size
+        img.draw(in: Self.aligned(points(NSRect(origin: p, size: size))), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true,
+                 hints: [.interpolation: NSNumber(value: NSImageInterpolation.none.rawValue)])
+    }
+
+    /// One button: light on its left, black on its right; sunk while pressed, its picture a
+    /// pixel down and right. The bar's own light top line and black bottom line close it.
     private func button(_ r: NSRect, _ part: WarpCenterLayout.Part, picture: String? = nil, draw content: ((NSRect) -> Void)? = nil) {
         let down = pressed == part
-        (down ? NSColor.black : .white).setFill(); NSRect(x: r.minX, y: r.minY, width: 1, height: r.height - 1).fill()
-        (down ? NSColor.white : .black).setFill(); NSRect(x: r.maxX - 1, y: r.minY + 1, width: 1, height: r.height).fill()
-        if down {
-            NSColor.black.setFill(); NSRect(x: r.minX, y: r.minY, width: r.width - 1, height: 1).fill()
-            NSColor.white.setFill(); NSRect(x: r.minX + 1, y: r.maxY - 1, width: r.width - 1, height: 1).fill()
-        }
         let inner = NSRect(x: r.minX + 1, y: 2, width: r.width - 2, height: 19).offsetBy(dx: down ? 1 : 0, dy: down ? 1 : 0)
-        if let picture, let img = image(picture) {
-            img.draw(in: NSRect(origin: inner.origin, size: img.size), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
-        }
+        if let picture { draw(image(picture), at: inner.origin) }
         content?(inner)
+        Self.edges(r, down: down)
     }
 
-    private func text(_ s: String, x: CGFloat, color: NSColor = .black) {
-        let f = WarpColors.barFont
-        (s as NSString).draw(at: NSPoint(x: x, y: 15 - f.ascender), withAttributes: [.font: f, .foregroundColor: color])
+    fileprivate static func edges(_ r: NSRect, down: Bool) {
+        let light = WarpColors.barLight
+        fill(NSRect(x: r.minX, y: r.minY, width: 1, height: r.height - 1), down ? .black : light)
+        fill(NSRect(x: r.maxX - 1, y: r.minY + 1, width: 1, height: r.height - 1), down ? light : .black)
+        if down {
+            fill(NSRect(x: r.minX, y: r.minY, width: r.width - 1, height: 1), .black)
+            fill(NSRect(x: r.minX + 1, y: r.maxY - 1, width: r.width - 1, height: 1), light)
+        }
     }
-    private func width(_ s: String) -> CGFloat { (s as NSString).size(withAttributes: [.font: WarpColors.barFont]).width }
+
+    /// Bar text from `x`, in points: one baseline, 23 pt down the bar, and one spacing for all of it.
+    private static func attributes(_ c: NSColor) -> [NSAttributedString.Key: Any] { [.font: WarpColors.barFont, .kern: WarpColors.barKern, .foregroundColor: c] }
+    fileprivate static func text(_ s: String, x: CGFloat, baseline: CGFloat = 23, color: NSColor = .black) {
+        (s as NSString).draw(with: NSRect(x: x, y: baseline, width: 0, height: 0), options: [], attributes: attributes(color))
+    }
+    fileprivate static func width(_ s: String) -> CGFloat { (s as NSString).size(withAttributes: attributes(.black)).width }
 
     private func paint(_ r: WarpCenterLayout.Rects) {
-        let full = NSRect(x: 0, y: 0, width: refWidth, height: WarpCenterLayout.height)
-        WarpColors.face.setFill(); full.fill()
-        NSColor.white.setFill(); NSRect(x: 0, y: 1, width: full.width, height: 1).fill()
-        NSColor.black.setFill(); NSRect(x: 0, y: 21, width: full.width, height: 1).fill()
+        let w = refWidth
+        Self.fill(NSRect(x: 0, y: 0, width: w, height: WarpCenterLayout.height), WarpColors.bar)
+        Self.fill(NSRect(x: 0, y: 1, width: w, height: 1), WarpColors.barLight)
+        Self.fill(NSRect(x: 0, y: 21, width: w, height: 1), .black)
 
-        button(r.warp, .warp, picture: "wc_warp.png")
+        // The word mark stands free on the button's grey, 55.5 pt wide in its own proportion.
+        button(r.warp, .warp) { inner in
+            guard let mark = self.image("wc_warp.svg"), mark.size.width > 0 else { return self.draw(self.image("wc_warp.png"), at: inner.origin) }
+            let field = self.points(inner), h = 55.5 * mark.size.height / mark.size.width
+            mark.draw(in: NSRect(x: field.midX - 55.5 / 2, y: field.midY - h / 2, width: 55.5, height: h), from: .zero, operation: .sourceOver,
+                      fraction: 1, respectFlipped: true, hints: [.interpolation: NSNumber(value: NSImageInterpolation.high.rawValue)])
+        }
         button(r.windowList, .windowList, picture: "wc_windowlist.png")
         button(r.lockup, .lockup, picture: "wc_lockup.png")
         button(r.find, .find, picture: "wc_find.png")
@@ -267,38 +337,34 @@ final class WarpCenterView: NSView, NSViewToolTipOwner {
         button(r.switcher, .switcher, picture: "wc_switcher.png")
         button(r.tray, .tray)
         for (i, rect) in r.trayItems.enumerated() {
-            button(rect, .trayItem(i)) { inner in
-                self.trayIcon(self.trays.shown[i])?.draw(in: NSRect(x: inner.minX + 2, y: inner.minY + 2, width: 16, height: 16), from: .zero,
-                                                         operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
-            }
+            button(rect, .trayItem(i)) { inner in self.draw(self.trayIcon(self.trays.shown[i]), at: NSPoint(x: inner.minX + 2, y: inner.minY + 2), side: 16) }
         }
         button(r.info, .info, picture: "wc_info.png")
-        button(r.clock, .clock) { inner in
-            let s = Self.clockText()
-            self.text(s, x: (inner.midX - self.width(s) / 2).rounded())
-        }
+        button(r.clock, .clock)
     }
 
     /// The drive gauge: the drive's picture, its letter and file system, then a box filled in
     /// navy as far as the drive is used, the free space written across it.
     private func paintGauge(_ inner: NSRect) {
-        let v = Self.volumes()
-        guard !v.isEmpty else { return }
-        let d = v[volumeIndex % v.count]
-        image("wc_drive.png")?.draw(in: NSRect(x: inner.minX, y: 2, width: 16, height: 16), from: .zero, operation: .sourceOver,
-                                     fraction: 1, respectFlipped: true, hints: nil)
-        text("\(d.letter):(\(d.fs))", x: inner.minX + 21)
-        let box = NSRect(x: inner.minX + 68, y: 3, width: 105, height: 16)
-        NSColor.black.setFill(); box.frame()
-        let well = box.insetBy(dx: 1, dy: 1)
-        let used = NSRect(x: well.minX, y: well.minY, width: (well.width * d.usedFraction).rounded(), height: well.height)
+        guard !drives.isEmpty, let cg = NSGraphicsContext.current?.cgContext else { return }
+        let d = drives[volumeIndex % drives.count]
+        // Pressed, the whole content moves as one.
+        let shift = inner.minY - 2, base = 23 + shift * Self.u
+        draw(image("wc_drive.png"), at: NSPoint(x: inner.minX, y: 2 + shift), side: 16)
+        Self.text("\(d.letter):(\(d.fs))", x: (inner.minX + 21) * Self.u, baseline: base)
+        let box = NSRect(x: inner.minX + 68, y: 3 + shift, width: 105, height: 16), well = box.insetBy(dx: 1, dy: 1)
+        Self.fill(box, .black)
+        Self.fill(well, WarpColors.bar)
+        // Two halves of one line of text: each colour only on its own side of the fill's edge.
+        let label = "\(Self.size(d.free)) Free", whole = points(well), x = whole.minX + 3
+        let used = Self.aligned(NSRect(x: whole.minX, y: whole.minY, width: whole.width * d.usedFraction, height: whole.height))
+        let rest = NSRect(x: used.maxX, y: whole.minY, width: max(0, whole.maxX - used.maxX), height: whole.height)
         WarpColors.gauge.setFill(); used.fill()
-        let label = "\(Self.size(d.free)) Free"
-        text(label, x: well.minX + 2)
-        NSGraphicsContext.saveGraphicsState()
-        used.clip()
-        text(label, x: well.minX + 2, color: .white)
-        NSGraphicsContext.restoreGraphicsState()
+        for (part, color) in [(used, WarpColors.barLight), (rest, NSColor.black)] {
+            cg.saveGState(); cg.clip(to: part)
+            Self.text(label, x: x, baseline: base, color: color)
+            cg.restoreGState()
+        }
     }
 
     static func size(_ bytes: Int64) -> String {
@@ -355,7 +421,7 @@ final class WarpCenterView: NSView, NSViewToolTipOwner {
     override func mouseDown(with event: NSEvent) {
         guard let part = rects.part(at: reference(convert(event.locationInWindow, from: nil))), part != .tray else { return }
         pressed = part
-        needsDisplay = true
+        changed()
         // The menus open as the button goes down, as on Warp; the others act when it comes up.
         if [.warp, .windowList, .switcher].contains(part) { open(part) }
     }
@@ -363,9 +429,14 @@ final class WarpCenterView: NSView, NSViewToolTipOwner {
     override func mouseUp(with event: NSEvent) {
         let part = pressed
         pressed = nil
-        needsDisplay = true
+        changed()
         guard let part, rects.part(at: reference(convert(event.locationInWindow, from: nil))) == part else { return }
         if ![.warp, .windowList, .switcher].contains(part) { open(part) }
+    }
+
+    private func changed() {
+        needsDisplay = true
+        clock.pressed = pressed == .clock
     }
 
     override func rightMouseDown(with event: NSEvent) {
@@ -386,7 +457,7 @@ final class WarpCenterView: NSView, NSViewToolTipOwner {
         case .shutdown: WarpMenus.shutDown()
         case .drive:
             volumeIndex += 1
-            needsDisplay = true
+            setNeedsDisplay(points(r.drive))
         case .switcher: post(switcherMenu(), under: r.switcher)
         case .trayItem(let i): NSWorkspace.shared.open(URL(fileURLWithPath: trays.shown[i]))
         case .info: ThemeReadmeController.shared.showForActiveTheme()
@@ -395,14 +466,16 @@ final class WarpCenterView: NSView, NSViewToolTipOwner {
         }
     }
 
-    /// The menu over a button, its left edge on the button's, standing on the bar.
+    /// The menu at a button, its left edge on the button's: standing on the bar, or hanging from
+    /// it at the top of the screen.
     private func post(_ items: [CDEMenuItem], under r: NSRect) {
         guard let window else { return }
         CDEMenu.look = .warp   // the size below is measured in Warp's metrics
-        let h = CDEMenu.size(of: items, title: nil).height
-        let origin = window.convertToScreen(convert(points(r), to: nil)).origin
-        CDEMenu.show(items, at: NSPoint(x: origin.x, y: window.frame.maxY + h), look: .warp)
+        let x = window.convertToScreen(convert(points(r), to: nil)).minX
+        CDEMenu.show(items, at: NSPoint(x: x, y: Self.menuTop(bar: window.frame, height: CDEMenu.size(of: items, title: nil).height,
+                                                              atTop: WarpCenterController.atTop)), look: .warp)
     }
+    static func menuTop(bar: NSRect, height: CGFloat, atTop: Bool) -> CGFloat { atTop ? bar.minY : bar.maxY + height }
 
     private func change(_ edit: (inout WarpTrays) -> Void) {
         edit(&trays)
@@ -451,6 +524,7 @@ final class WarpCenterView: NSView, NSViewToolTipOwner {
 
     override func setFrameSize(_ newSize: NSSize) {
         super.setFrameSize(newSize)
+        clock.frame = points(rects.clock)
         rebuildToolTips()
     }
 
@@ -491,6 +565,23 @@ final class WarpCenterView: NSView, NSViewToolTipOwner {
     }
 }
 
+/// The clock's part of the bar, drawn once a second without the rest.
+private final class WarpClockView: NSView {
+    var pressed = false { didSet { if pressed != oldValue { needsDisplay = true } } }
+    override var isFlipped: Bool { true }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }   // the bar takes the clicks
+    override func isAccessibilityElement() -> Bool { false }
+
+    override func draw(_ dirtyRect: NSRect) {
+        // The part starts one reference pixel down the bar.
+        let u = WarpCenterView.u, shift: CGFloat = pressed ? u : 0
+        WarpColors.bar.setFill(); NSRect(x: u, y: u, width: bounds.width - 2 * u, height: bounds.height - 2 * u).fill()
+        // Every digit is as wide as the next, so the line stands still while it counts.
+        let s = WarpCenterView.clockText()
+        WarpCenterView.text(s, x: (bounds.midX - WarpCenterView.width(s) / 2).rounded() + shift, baseline: 23 - u + shift)
+    }
+}
+
 /// The WarpCenter's menus: the Warp button's objects, the Window List.
 enum WarpMenus {
     static func icon(_ file: String) -> NSImage? {
@@ -506,7 +597,7 @@ enum WarpMenus {
             CDEMenuItem(title: "Connections", icon: icon("obj_connect.png"), action: settings("com.apple.Network-Settings.extension")),
             CDEMenuItem(title: "OS/2 System", icon: icon("obj_system.png"), submenu: systemFolder()),
             CDEMenuItem(title: "Programs", icon: icon("obj_programs.png"), submenu: programs()),
-            CDEMenuItem(title: "Templates", submenu: templates()),
+            CDEMenuItem(title: "Templates", icon: icon("obj_templates.png"), submenu: templates()),
             CDEMenuItem(title: "WebExplorer", icon: icon("obj_web.png"), action: CDEActions.defaultApp(for: "https://")),
             CDEMenuItem(title: "Shredder", icon: icon("obj_shredder.png"), action: CDEActions.open(CDEActions.trash)),
             .separator,
@@ -606,10 +697,8 @@ enum WarpMenus {
         return Array(list.prefix(rows - 1)) + [CDEMenuItem(title: "More", submenu: fit(Array(list.dropFirst(rows - 1))))]
     }
 
-    /// Warp's Find looked for objects; the Mac's is the Finder's search.
-    static func find() {
-        if let finder = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.finder") { NSWorkspace.shared.open(finder) }
-    }
+    /// Warp's Find looked for objects; the Mac's is the Finder's search window.
+    static func find() { NSWorkspace.shared.showSearchResults(forQueryString: "") }
 
     /// Warp asked before it shut down, and so does this: the Mac then asks each app to save.
     static func shutDown() {

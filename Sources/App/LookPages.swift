@@ -245,8 +245,16 @@ extension LookTab {
                 let movable = !cfg.hidesDock && !cfg.isFullWidth && !cfg.isControlStrip
                 let styled = ["Mac OS 6 classic", "Mac OS 9.2 Classic", "BeOS"].contains(cfg.name)
                 RMRow(label: "Show retro dock", hint: "Off takes the whole theme off the desktop.",
-                      isLast: !movable && !cfg.isControlStrip && !styled && !cfg.isControlStripModules) {
+                      isLast: !movable && !cfg.isWarpCenter && !cfg.isControlStrip && !styled && !cfg.isControlStripModules) {
                     Toggle("", isOn: $session.on).toggleStyle(.switch).tint(.rmAccent)
+                }
+                if cfg.isWarpCenter {
+                    RMRow(label: "Position", hint: hint("dockPosition"), isLast: true) {
+                        Picker("", selection: Binding(get: { session.draft.dockPosition ?? cfg.dock.position ?? "bottom" }, set: { session.draft.dockPosition = $0 })) {
+                            Text("Top").tag("top"); Text("Bottom").tag("bottom")
+                        }
+                        .pickerStyle(.segmented).labelsHidden().frame(width: 140)
+                    }
                 }
                 if movable {
                     RMRow(label: "Position", hint: hint("dockPosition"), isLast: !styled && !cfg.isControlStripModules) {

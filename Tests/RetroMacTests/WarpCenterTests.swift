@@ -39,6 +39,34 @@ final class WarpCenterTests: XCTestCase {
         XCTAssertEqual(r.part(at: NSPoint(x: 600, y: 10)), .clock)
     }
 
+    /// Under the Mac's menu bar or on the bottom edge, its menus towards the free area.
+    func testTheBarStandsAtEitherEdge() {
+        let screen = NSRect(x: 0, y: 0, width: 1440, height: 900), visible = NSRect(x: 0, y: 70, width: 1440, height: 806)
+        let top = WarpCenterController.barFrame(screen: screen, visible: visible, top: true)
+        let bottom = WarpCenterController.barFrame(screen: screen, visible: visible, top: false)
+        XCTAssertEqual(top, NSRect(x: 0, y: 843, width: 1440, height: 33))
+        XCTAssertEqual(bottom, NSRect(x: 0, y: 0, width: 1440, height: 33))
+        XCTAssertEqual(WarpCenterView.menuTop(bar: top, height: 200, atTop: true), 843)
+        XCTAssertEqual(WarpCenterView.menuTop(bar: bottom, height: 200, atTop: false), 233)
+    }
+
+    /// New installs get Warp 4's top edge; one from before keeps the bottom, and a choice stays.
+    func testAnExistingInstallKeepsItsBarAtTheBottom() throws {
+        let id = "com.retromac.ibm.os2warp4", key = "themeDockPositionOverride"
+        func run(_ set: (UserDefaults) -> Void) throws -> String? {
+            let d = try XCTUnwrap(UserDefaults(suiteName: "WarpCenterTests"))
+            d.removePersistentDomain(forName: "WarpCenterTests")
+            defer { d.removePersistentDomain(forName: "WarpCenterTests") }
+            set(d)
+            AppSettings.keepWarpCenterAtBottom(d)
+            return (d.dictionary(forKey: key) as? [String: String])?[id]
+        }
+        XCTAssertNil(try run { _ in })
+        XCTAssertEqual(try run { $0.set("x", forKey: "dockTheme") }, "bottom")
+        XCTAssertEqual(try run { $0.set("x", forKey: "dockTheme"); $0.set([id: "top"], forKey: key) }, "top")
+        XCTAssertNil(try run { $0.set("x", forKey: "dockTheme"); $0.set(true, forKey: "warpCenterPositionMigrated") })
+    }
+
     /// Each tray keeps its own objects and order across a save and load.
     func testTraysKeepTheirObjects() throws {
         let d = try XCTUnwrap(UserDefaults(suiteName: "WarpCenterTests"))

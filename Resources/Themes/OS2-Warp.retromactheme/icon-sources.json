@@ -3,9 +3,10 @@
  "sources": [
   "https://guidebookgallery.org/screenshots/os2warp4/",
   "https://hobbes.os2voice.org/sw/graphics/icons/m-r/os2icon4.zip",
-  "https://hobbes.os2voice.org/sw/graphics/icons/m-r/os2-icon.zip"
+  "https://hobbes.os2voice.org/sw/graphics/icons/m-r/os2-icon.zip",
+  "https://hobbes.os-2.in/download/multimedia/images/icons/LotusSmartSuite_ICO_r1.zip"
  ],
- "note": "wc_*: cut 1:1 out of a 640 x 22 WarpCenter strip of a Warp 4 desktop, the button faces between their bevels (wc_drive: the 16 px drive picture). obj_*: desktop objects of the same desktop, the blue desktop pattern keyed out (obj_shredder: the selection halftone). os2_*: the collections' ICO files as PNG, white backdrop keyed out; mini/os2_*: drawn anew on a 16 px grid for the WarpCenter tray (Lastenheft 32, WarpCenter-16). os2_clock, os2_cpu, os2_tv: drawn for RetroMac on a 32 px grid in the style of the Warp 4 objects. *-sel.png: the same pictures over Warp's selection halftone. The other icons of this theme predate Lastenheft 32.",
+ "note": "wc_*: cut 1:1 out of a 640 x 22 WarpCenter strip of a Warp 4 desktop, the button faces between their bevels (wc_drive: the 16 px drive picture). obj_*: desktop objects of the same desktop, the blue desktop pattern keyed out (obj_shredder: the selection halftone). os2_*: the collections' ICO files as PNG, white backdrop keyed out; mini/os2_*: drawn anew on a 16 px grid for the WarpCenter tray (Lastenheft 32, WarpCenter-16). os2_clock, os2_cpu, os2_tv: drawn for RetroMac on a 32 px grid in the style of the Warp 4 objects. *-sel.png: the same pictures over Warp's selection halftone. obj_templates: drawn for RetroMac, the folder of obj_web with a pad of sheets on it. wc_warp.svg: the OS/2 Warp 4 word mark as vectors, supplied for RetroMac (4,878 bytes, author and licence not recorded); the mark is IBM's. The collections carry no licence that allows passing their icons on; their rights are not cleared. The other icons of this theme predate Lastenheft 32.",
  "icons": [
   { "file": "os2_word.png", "sourceFile": "os2icon4.zip S-Z-ICON/WORD4WIN.ICO" },
   { "file": "os2_excel.png", "sourceFile": "os2icon4.zip D-F-ICON/EXCEL.ICO" },
@@ -18,6 +19,7 @@
   { "file": "os2_erinnerungen.png", "sourceFile": "os2-icon.zip ALARM.ICO" },
   { "file": "os2_nachrichten.png", "sourceFile": "os2-icon.zip PHONE.ICO" },
   { "file": "os2_chatgpt.png", "sourceFile": "os2-icon.zip ROBOT.ICO" },
-  { "file": "os2_claude.png", "sourceFile": "os2-icon.zip BOOKS.ICO" }
+  { "file": "os2_claude.png", "sourceFile": "os2-icon.zip BOOKS.ICO" },
+  { "file": "os2_m365.png", "sourceFile": "LotusSmartSuite_ICO_r1.zip lotus.ico" }
  ]
 }

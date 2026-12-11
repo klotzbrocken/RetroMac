@@ -571,7 +571,25 @@
 /* ===== Solaris 8 CDE — the File Manager window as dtwm framed it; measured off
    solcdefileman.png. 5 pt frame, 19 pt title bar, 27 pt menu bar, the path as folders and
    as text, the view sunk in #9494A5, a 20 pt status line. ===== */
-.cde-title,.cde-path,.cde-only{display:none;}
+.cde-title,.cde-path,.cde-only,.os2-only{display:none;}
+/* OS/2 Warp 4: the Workplace Shell's icon view. The frame is OS2WidgetChrome's; here the menu row,
+   the white work area with 32 px pictures over their names, and no Explorer furniture. */
+body.theme-os2 .not-os2,body.theme-os2 .w98-toolbar,body.theme-os2 .w98-addr,body.theme-os2 .w98-side,body.theme-os2 .w98-statusrow{display:none!important;}
+body.theme-os2 .os2-only{display:block;}
+body.theme-os2.theme-win98 .be-menubar{height:21px;flex:0 0 21px;margin:0;background:#CFCFCF;gap:6px;}
+body.theme-os2.theme-win98 .be-menubar span{font:700 13px Helvetica,Arial,sans-serif;padding:2px 6px;height:19px;line-height:15px;}
+body.theme-os2 .be-menubar span::first-letter{text-decoration:underline;}
+body.theme-os2.theme-win98 .be-menubar span:hover{background:none;box-shadow:none;}
+body.theme-os2.theme-win98 .be-menubar span.open{top:0;left:0;background:#828282;color:#FFF;box-shadow:none;}
+body.theme-os2.theme-win98 .menu .mi{font-weight:700;}
+body.theme-os2.theme-win98 .menu .mi:not(.disabled):hover{background:#828282;color:#FFF;}
+body.theme-os2.theme-win98 .be-mid{margin:0;}
+body.theme-os2.theme-win98 .be-status{margin:0;}
+body.theme-os2.theme-win98 .be-grid:not(.list) .be-item{width:96px;}
+body.theme-os2.theme-win98 .be-item .lbl{font:13px "Arial Narrow",Helvetica,sans-serif;line-height:14px;color:#000;max-width:94px;padding:0 2px;}
+body.theme-os2.theme-win98 .be-grid.list .be-item .lbl{max-width:none;text-align:left;}
+body.theme-os2.theme-win98 .be-item.sel .ic{background:repeating-conic-gradient(#828282 0 25%,transparent 0 50%) 0 0/2px 2px;}
+body.theme-os2.theme-win98 .be-grid.list .be-item.sel,body.theme-os2.theme-win98 .be-item.sel .lbl{background:#828282;color:#FFF;}
 body.theme-cde .be-tab,body.theme-cde .not-cde,body.theme-cde .hsb,body.theme-cde .be-resize{display:none;}
 body.theme-cde .cde-only{display:block;}
 body.theme-cde{font-family:"Lucida Grande",Helvetica,sans-serif;}
@@ -734,7 +752,7 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
       <span class="cde-btn" id="cdemin"><i class="cde-g-min"></i></span>
       <span class="cde-btn" id="cdemax"><i class="cde-g-max"></i></span>
     </div>
-    <div class="be-menubar"><span>File</span><span class="cde-only">Selected</span><span class="not-cde">Window</span><span class="cde-only">View</span><span class="cde-only cde-help">Help</span></div>
+    <div class="be-menubar"><span class="not-os2">File</span><span class="cde-only">Selected</span><span class="not-cde not-os2">Window</span><span class="cde-only">View</span><span class="cde-only cde-help">Help</span><span class="os2-only">Folder</span><span class="os2-only">Edit</span><span class="os2-only">View</span><span class="os2-only">Selected</span><span class="os2-only">Help</span></div>
     <!-- CDE File Manager furniture: the path as a row of folders, then as text -->
     <div class="cde-path" id="cdepath"><div class="cde-crumbs" id="cdecrumbs"></div><div class="cde-field"><span id="cdefield"></span></div></div>
     <!-- Windows Explorer furniture (theme-win98 only): toolbar, address bar and the info panel
@@ -831,7 +849,7 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
     if (rhCols && isRh()) { buildBrowser(); return; }
     let v=VIEW[viewMode];
     // Win95/98 icon view uses the smaller 32px Start-menu icon size → tighter cells.
-    if (viewMode==='icon' && document.body.classList.contains('theme-win98')) v={CW:76,CH:78};
+    if (viewMode==='icon' && document.body.classList.contains('theme-win98')) v=document.body.classList.contains('theme-os2')?{CW:100,CH:72}:{CW:76,CH:78};
     // Mac OS X 10.0's Finder: 32 px icons, widely spaced, as its icon view had them.
     const cheetah = document.body.classList.contains('theme-macosx') && !document.body.classList.contains('theme-snowleopard');
     if (viewMode==='icon' && cheetah) v={CW:124,CH:60};
@@ -1158,8 +1176,23 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
   }
   // CDE's File Manager menus: File for the folder, Selected for the chosen item, View, Help.
   let cdeDepth=0;
+  // Warp's: Folder for the folder itself, Edit for the selection, View, Selected, Help.
+  function warpSpec(name){
+    if(name==='Folder') return [{label:'Find...', action:()=>post({a:'find'})}, {sep:1}, {label:'Close', action:()=>post({a:'close'})}];
+    if(name==='Edit') return [
+      {label:'Select all', action:()=>grid.querySelectorAll('.be-item').forEach(s=>s.classList.add('sel'))},
+      {label:'Deselect all', action:()=>{ selected=null; grid.querySelectorAll('.be-item').forEach(s=>s.classList.remove('sel')); }},
+    ];
+    if(name==='View') return [
+      {label:'Icon', action:()=>{ viewMode='icon'; selected=null; buildGrid(); }},
+      {label:'Details', action:()=>{ viewMode='list'; selected=null; buildGrid(); }},
+      {sep:1},
+      {label:'Arrange', action:()=>{ selected=null; buildGrid(); }},
+    ];
+  }
   function specFor(name){
-    if(!document.body.classList.contains('theme-cde')) return name==='File'?fileSpec():windowSpec();
+    const warp=document.body.classList.contains('theme-os2')&&warpSpec(name); if(warp) return warp;
+    if(!document.body.classList.contains('theme-cde')&&!document.body.classList.contains('theme-os2')) return name==='File'?fileSpec():windowSpec();
     if(name==='File') return [
       {label:'Go Up', on:cdeDepth>0, action:()=>post({a:'openparent'})},
       {label:'Open in Finder', action:()=>post({a:'find'})},

@@ -286,14 +286,14 @@ enum LookMiniature {
         var left: [(x: CGFloat, w: CGFloat)] = [], right: (x: CGFloat, w: CGFloat)? = nil, fill: CGFloat? = nil, boost = LookMiniature.barBoost
     }
 
-    private static func strips(_ cfg: DockThemeConfig) -> [Strip] {
+    private static func strips(_ cfg: DockThemeConfig, atTop: Bool = false) -> [Strip] {
         let mac = Strip(place: .top, y: 0, height: 28, left: [(0, 460)], right: (1080, 200), fill: 700, boost: 1.4)
         switch cfg.id?.split(separator: ".").last.map(String.init) ?? "" {
         case "workbench41": return [Strip(place: .top, y: 0, height: 27, left: [(0, 230)], fill: 700, boost: 1.4), Strip(place: .bottomRight, y: 776, height: 56, left: [(674, 606)], boost: 1.3)]
         case "tos404": return [Strip(place: .top, y: 0, height: 33, left: [(0, 420)], fill: 700, boost: 1.2)]
         case "beos5": return [Strip(place: .bottom, y: 472, height: 280, left: [(0, 141)], boost: 1.4)]
         case "kde1": return [Strip(place: .bottom, y: 793, height: 39, left: [(0, 150), (387, 355)], right: (1235, 45), fill: 1000, boost: 1.6)]
-        case "os2warp4": return [Strip(place: .bottom, y: 803, height: 29, left: [(0, 600)], right: (1203, 77), fill: 900)]
+        case "os2warp4": return [Strip(place: atTop ? .topLeft : .bottom, y: 803, height: 29, left: [(0, 600)], right: (1203, 77), fill: 900)]
         case "neutrino621-photon": return [Strip(place: .topRight, y: 28, height: 782, left: [(1163, 117)], boost: 1.1), Strip(place: .bottom, y: 810, height: 22, left: [(0, 71)], right: (1188, 92), fill: 700)]
         case "solaris8-cde": return [Strip(place: .middle, y: 757, height: 75, left: [(224, 679)], boost: 1.5)]
         case "nextstep": return [Strip(place: .topRight, y: 32, height: 428, left: [(1222, 58)], boost: 1.4), Strip(place: .bottomRight, y: 694, height: 58, left: [(1222, 58)], boost: 1.4)]
@@ -329,17 +329,20 @@ enum LookMiniature {
         return drawsDock(cfg) && !cfg.isFullWidth && (p == "left" || p == "right") ? p : nil
     }
 
+    /// The WarpCenter along the top, under the Mac's menu bar.
+    private static func atTop(_ s: LookScene) -> Bool { (s.look.dockPosition ?? s.theme.config.dock.position) == "top" }
+
     private static func barHeight(_ s: LookScene) -> CGFloat {
         let cfg = s.theme.config
         if side(s) != nil { return 0 }
         if drawsDock(cfg) { return CGFloat(cfg.dock.height) * barBoost * s.dockScale * (cfg.dock.fullWidth == true ? 1 : 0.85) }
-        return strips(cfg).filter { $0.place == .bottom && $0.fill != nil || $0.place == .middle }.map { $0.height * $0.boost }.max() ?? 0
+        return strips(cfg, atTop: atTop(s)).filter { $0.place == .bottom && $0.fill != nil || $0.place == .middle }.map { $0.height * $0.boost }.max() ?? 0
     }
 
     private static func bars(_ s: LookScene, _ screen: NSRect, top: CGFloat) {
         let cfg = s.theme.config
         if let url = s.theme.previewImageURL, let pic = picture(url, max: 1280) {
-            for strip in strips(cfg) {
+            for strip in strips(cfg, atTop: atTop(s)) {
                 let k = strip.boost * (strip.place == .bottom || strip.place == .bottomRight ? (hasBarSize(cfg) ? s.dockScale : 1) : 1)
                 let w = strip.left.reduce(0) { $0 + $1.w }, h = strip.height * k, u = pic.size.width / 1280
                 func cut(_ x: CGFloat, _ w: CGFloat, to r: NSRect) {

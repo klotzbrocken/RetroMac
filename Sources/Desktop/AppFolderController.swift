@@ -27,7 +27,7 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
         switch kind {
         case .tv: return "Television"
         case .funStuff: return funPath.last ?? "Fun Stuff (D:)"
-        case .apps: return Self.isCDE ? "Application Manager" : "Applications"
+        case .apps: return Self.isCDE ? "Application Manager" : Self.isWarp ? "Programs - Icon View" : "Applications"
         }
     }
 
@@ -151,7 +151,8 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         // Theme the window chrome (BeOS tab vs Mac OS 9 Platinum) before populating.
-        webView.evaluateJavaScript(RetroFrameTheme.widgetThemeJS(RetroFrameTheme.key()))
+        // Warp's Presentation Manager frame goes over the Windows 98 furniture, as on the widgets.
+        webView.evaluateJavaScript(RetroFrameTheme.widgetThemeJS(Self.isWarp ? RetroFrameTheme.widgetKey() : RetroFrameTheme.key()))
         // The chrome key alone cannot tell Windows Me from 95 and 98 — see `eraSlug`. The window
         // furniture differs between them, so the page gets the era as well.
         let era = RetroFrameTheme.eraSlug()
@@ -161,6 +162,7 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
           if ('\(era)') b.classList.add('era-\(era)');})();
         """)
         webView.evaluateJavaScript(Win98Scheme.widgetOverrideJS())   // Win98 Plus! scheme recolour
+        if Self.isWarp { webView.evaluateJavaScript("buildGrid()") }   // the frame's own cells and margins
         if kind == .funStuff {
             reloadFunGrid()
         } else {
@@ -223,6 +225,8 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
     // MARK: - Solaris 8 CDE: Application Manager (Lastenheft 3.0, CDE-04)
 
     private static var isCDE: Bool { RetroFrameTheme.key() == "cde" }
+    /// OS/2 Warp 4: the Workplace Shell's icon view.
+    private static var isWarp: Bool { RetroFrameTheme.key() == "os2" }
     /// The open group, nil at the top where the groups lie as folders.
     private var cdeGroup: String?
     static let cdeGroups = ["Desktop_Apps", "Desktop_Tools", "Developer_Tools", "Graphics", "Audio_Video", "Information", "Games"]
@@ -682,22 +686,26 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
     /// so 30+ system icons produced multi-megabyte JSON that froze the main thread.
     private static func iconDataURL(bundleID: String?, path: String) -> String? {
         let img: NSImage
-        var inset: CGFloat = 0
+        var inset: CGFloat = 0, crisp = false
         if let b = bundleID {
             img = ThemeManager.shared.icon(for: b, size: 128)
             // Mapped pixel-art theme icons are edge-to-edge; native macOS icons carry ~10% built-in
             // transparent padding. Inset the theme icons by the same amount so all grid icons read
             // as one consistent size (fixes "native and Windows icons have different sizes").
-            if ThemeManager.shared.hasThemedIcon(for: b) { inset = 0.10 }
+            // Warp's icon view shows its 32-pixel drawings at their own size instead.
+            if ThemeManager.shared.hasThemedIcon(for: b) {
+                if isWarp { crisp = img.representations.first?.pixelsWide == 32 } else { inset = 0.10 }
+            }
         } else {
             img = NSWorkspace.shared.icon(forFile: path)
         }
-        return pngDataURL(img, inset: inset)
+        return pngDataURL(img, inset: inset, crisp: crisp)
     }
 
     /// Render an NSImage into a fixed 128×128 PNG data URL (bounded size — see note above).
     /// `inset` (fraction per side) pads edge-to-edge icons to match native icons' built-in margin.
-    private static func pngDataURL(_ img: NSImage, inset: CGFloat = 0) -> String? {
+    /// `crisp` repeats the pixels of a 32-pixel drawing four times, so each stays square on screen.
+    private static func pngDataURL(_ img: NSImage, inset: CGFloat = 0, crisp: Bool = false) -> String? {
         let side = 128
         guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: side, pixelsHigh: side,
                                          bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
@@ -707,7 +715,8 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
         let pad = CGFloat(side) * inset
         img.draw(in: NSRect(x: pad, y: pad, width: CGFloat(side) - 2 * pad, height: CGFloat(side) - 2 * pad),
-                 from: .zero, operation: .sourceOver, fraction: 1.0)
+                 from: .zero, operation: .sourceOver, fraction: 1.0, respectFlipped: true,
+                 hints: crisp ? [.interpolation: NSNumber(value: NSImageInterpolation.none.rawValue)] : nil)
         NSGraphicsContext.restoreGraphicsState()
         // A 256-colour theme's grid is in the 256 colours too — the same snap the dock and the
         // desktop get, done once here rather than in every page.
@@ -812,7 +821,7 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
     private static func installedApps() -> [[String: String]] {
         let k = RetroFrameTheme.key()
         let themed = (k == "macos6" || k == "system7" || k == "macos9" || k == "winxp" || k == "maiksfav"
-                      || k == "macosx" || k == "snowleopard" || k == "win98" || k == "cde")
+                      || k == "macosx" || k == "snowleopard" || k == "win98" || k == "cde" || k == "os2")
         let fm = FileManager.default
         let dirs = appSearchDirs
         var seen = Set<String>()
