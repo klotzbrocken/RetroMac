@@ -272,6 +272,26 @@ final class GamingPCTests: XCTestCase {
         XCTAssertGreaterThan(fit.minY, 80)
     }
 
+    /// What a fitted picture leaves free takes the colour of the edge beside it.
+    func testStripsTakeThePicturesEdge() throws {
+        let image = NSImage(size: NSSize(width: 100, height: 50), flipped: false) { r in
+            NSColor(deviceRed: 0, green: 0, blue: 1, alpha: 1).setFill(); r.fill()
+            NSColor(deviceRed: 1, green: 0, blue: 0, alpha: 1).setFill(); NSRect(x: 0, y: 25, width: 100, height: 25).fill()
+            return true
+        }
+        let rep = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 100, pixelsHigh: 100, bitsPerSample: 8, samplesPerPixel: 4,
+                                                 hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        ThemeManager.fillStrips(around: NSRect(x: 0, y: 25, width: 100, height: 50), in: NSRect(x: 0, y: 0, width: 100, height: 100), of: image)
+        NSGraphicsContext.restoreGraphicsState()
+        // A bitmap's rows count from the top.
+        let top = try XCTUnwrap(rep.colorAt(x: 50, y: 5)), bottom = try XCTUnwrap(rep.colorAt(x: 50, y: 95))
+        XCTAssertGreaterThan(top.redComponent, 0.9); XCTAssertLessThan(top.blueComponent, 0.1)
+        XCTAssertGreaterThan(bottom.blueComponent, 0.9); XCTAssertLessThan(bottom.redComponent, 0.1)
+        XCTAssertEqual(rep.colorAt(x: 50, y: 50)?.alphaComponent, 0)
+    }
+
     /// Overview and single modules agree, and say what the hardware profile says.
     func testSandraReportsOneMachine() throws {
         let source = try Self.sandra("hardware.js") + Self.sandra("modules.js")

@@ -133,7 +133,8 @@ enum LookMiniature {
             return
         }
         var at = NSRect(origin: .zero, size: img.size)
-        if s.theme.config.hasWindowsDesktop, let p = s.look.position {
+        let p = s.look.position ?? "fit"
+        if s.theme.config.hasWindowsDesktop, p != "fill" {
             // "Centre" goes by the file's own size, not the reduced picture's.
             let full = NSImage(contentsOf: url)?.representations.first.map { NSSize(width: $0.pixelsWide, height: $0.pixelsHigh) } ?? img.size
             at = ThemeManager.wallpaperRect(image: full, screen: r.size, position: p)
@@ -143,6 +144,7 @@ enum LookMiniature {
             at.origin = NSPoint(x: (r.width - at.width) / 2, y: (r.height - at.height) / 2)
         }
         NSGraphicsContext.saveGraphicsState(); r.clip()
+        if s.theme.config.hasWindowsDesktop, p == "fit" { ThemeManager.fillStrips(around: at, in: r, of: img) }
         img.draw(in: at, from: .zero, operation: .copy, fraction: 1)
         NSGraphicsContext.restoreGraphicsState()
     }

@@ -571,7 +571,7 @@ final class AppSettings: ObservableObject {
     }
 
     /// Theme id → how its wallpaper lies on the screen, for themes with `desktopStyle` "windows":
-    /// "fit", "center" or "stretch"; absent, it fills.
+    /// "fill", "center" or "stretch"; absent, it is fitted, so nothing of it is cut off.
     @Published var themeWallpaperPosition: [String: String] {
         didSet { defaults.set(themeWallpaperPosition, forKey: "themeWallpaperPosition") }
     }

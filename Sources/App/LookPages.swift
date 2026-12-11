@@ -103,9 +103,9 @@ extension LookTab {
                 backgrounds.padding(RMSpacing.card)
                 Rectangle().fill(Color.rmDivider).frame(height: 1).padding(.horizontal, RMSpacing.card)
                 if cfg.hasWindowsDesktop, session.draft.wallpaper != .keep {
-                    RMRow(label: "Position", hint: hint("position", "Fit and Center lay the picture on Windows\u{2019} teal.")) {
-                        Picker("", selection: Binding(get: { session.draft.position ?? "" }, set: { session.draft.position = $0.isEmpty ? nil : $0 })) {
-                            Text("Fill").tag(""); Text("Fit").tag("fit"); Text("Center").tag("center"); Text("Stretch").tag("stretch")
+                    RMRow(label: "Position", hint: hint("position", "Fit shows the whole picture. Center lays it on Windows\u{2019} teal in its own size.")) {
+                        Picker("", selection: Binding(get: { session.draft.position ?? "fit" }, set: { session.draft.position = $0 == "fit" ? nil : $0 })) {
+                            Text("Fit").tag("fit"); Text("Fill").tag("fill"); Text("Center").tag("center"); Text("Stretch").tag("stretch")
                         }
                         .labelsHidden().fixedSize()
                     }

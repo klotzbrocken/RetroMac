@@ -766,7 +766,8 @@ final class ThemeManager {
                let tiled = tiledWallpaperURL(tile: wpURL, for: screen, themeName: theme.name) {
                 finalURL = tiled
             }
-            if theme.config.hasWindowsDesktop, let position = AppSettings.shared.themeWallpaperPosition[theme.stableID],
+            let position = AppSettings.shared.themeWallpaperPosition[theme.stableID] ?? "fit"
+            if theme.config.hasWindowsDesktop, position != "fill",
                let laid = positionedWallpaperURL(wpURL, for: screen, position: position, themeName: theme.name) {
                 finalURL = laid
             }
@@ -1086,7 +1087,30 @@ final class ThemeManager {
         return CGRect(x: ((screen.width - size.width) / 2).rounded(), y: ((screen.height - size.height) / 2).rounded(), width: size.width, height: size.height)
     }
 
-    /// The wallpaper fitted, centred or stretched on Windows' teal, drawn at the screen's size
+    /// The strips a fitted picture leaves free on the screen, each in the average colour of the
+    /// picture's edge beside it.
+    static func fillStrips(around at: NSRect, in r: NSRect, of image: NSImage) {
+        let s = image.size, w = s.width / 50, h = s.height / 50
+        for (strip, edge) in [
+            (NSRect(x: r.minX, y: at.maxY, width: r.width, height: r.maxY - at.maxY), NSRect(x: 0, y: s.height - h, width: s.width, height: h)),
+            (NSRect(x: r.minX, y: r.minY, width: r.width, height: at.minY - r.minY), NSRect(x: 0, y: 0, width: s.width, height: h)),
+            (NSRect(x: r.minX, y: r.minY, width: at.minX - r.minX, height: r.height), NSRect(x: 0, y: 0, width: w, height: s.height)),
+            (NSRect(x: at.maxX, y: r.minY, width: r.maxX - at.maxX, height: r.height), NSRect(x: s.width - w, y: 0, width: w, height: s.height)),
+        ] where strip.width > 0 && strip.height > 0 {
+            guard let dot = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 1, pixelsHigh: 1, bitsPerSample: 8, samplesPerPixel: 4,
+                                             hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+                  let ctx = NSGraphicsContext(bitmapImageRep: dot) else { continue }
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = ctx
+            ctx.imageInterpolation = .high
+            image.draw(in: NSRect(x: 0, y: 0, width: 1, height: 1), from: edge, operation: .copy, fraction: 1)
+            NSGraphicsContext.restoreGraphicsState()
+            dot.colorAt(x: 0, y: 0)?.setFill()
+            strip.insetBy(dx: -1, dy: -1).fill()   // reaches under the picture, so no hairline stays between
+        }
+    }
+
+    /// The wallpaper fitted, stretched, or centred on Windows' teal, drawn at the screen's size
     /// (setDesktopImageURL's own scaling leaves the ground to the last picture's setting).
     private func positionedWallpaperURL(_ source: URL, for screen: NSScreen, position: String, themeName: String) -> URL? {
         guard let image = NSImage(contentsOf: source), let first = image.representations.first, first.pixelsWide > 0 else { return nil }
@@ -1095,7 +1119,7 @@ final class ThemeManager {
         let dir = Self.tiledWallpaperDir
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let stamp = Int((try? source.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate?.timeIntervalSince1970 ?? 0)
-        let out = dir.appendingPathComponent("\(themeName.replacingOccurrences(of: " ", with: "-"))-\(source.deletingPathExtension().lastPathComponent)-\(stamp)-\(position)-\(pxW)x\(pxH).png")
+        let out = dir.appendingPathComponent("\(themeName.replacingOccurrences(of: " ", with: "-"))-\(source.deletingPathExtension().lastPathComponent)-\(stamp)-\(position == "fit" ? "fitted" : position)-\(pxW)x\(pxH).png")
         if FileManager.default.fileExists(atPath: out.path) { Self.markUsed(out); return out }
         guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: pxW, pixelsHigh: pxH, bitsPerSample: 8, samplesPerPixel: 4,
                                          hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
@@ -1106,7 +1130,9 @@ final class ThemeManager {
         NSRect(x: 0, y: 0, width: pxW, height: pxH).fill()
         ctx.imageInterpolation = position == "center" ? .none : .high
         let r = Self.wallpaperRect(image: CGSize(width: first.pixelsWide, height: first.pixelsHigh), screen: size, position: position)
-        image.draw(in: NSRect(x: r.minX * scale, y: r.minY * scale, width: r.width * scale, height: r.height * scale))
+        let at = NSRect(x: r.minX * scale, y: r.minY * scale, width: r.width * scale, height: r.height * scale)
+        if position == "fit" { Self.fillStrips(around: at, in: NSRect(x: 0, y: 0, width: pxW, height: pxH), of: image) }
+        image.draw(in: at)
         NSGraphicsContext.restoreGraphicsState()
         guard let png = rep.representation(using: .png, properties: [:]), (try? png.write(to: out)) != nil else { return nil }
         return out

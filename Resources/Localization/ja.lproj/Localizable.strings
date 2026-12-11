@@ -1235,7 +1235,7 @@
 "Show only when the system Dock is hidden" = "システムのDockが隠れているときだけ表示";
 "Appears when the macOS Dock auto-hides." = "macOSのDockが自動的に隠れると表示されます。";
 "Position" = "位置";
-"Fit and Center lay the picture on Windows’ teal." = "「フィット」と「中央」では、画像がWindowsの青緑の地に置かれます。";
+"Fit shows the whole picture. Center lays it on Windows’ teal in its own size." = "「フィット」では画像全体が表示されます。「中央」では画像が元の大きさでWindowsの青緑の地に置かれます。";
 "Fill" = "全体に拡大";
 "Fit" = "フィット";
 "Center" = "中央";
