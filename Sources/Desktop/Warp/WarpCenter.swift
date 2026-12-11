@@ -400,8 +400,8 @@ final class WarpCenterView: NSView, NSViewToolTipOwner {
         }
     }
 
-    /// A tray object's 16-pixel picture: the theme's own small drawing, else its 32-pixel
-    /// drawing halved without smoothing, else the Mac's icon.
+    /// A tray object's picture, 24 pt wide: the theme's own small drawing, else its large one
+    /// without smoothing, else the Mac's icon.
     private func trayIcon(_ path: String) -> NSImage? {
         let bundleID = Bundle(path: path)?.bundleIdentifier
         if let b = bundleID, let file = theme.config.iconMappings[b] {

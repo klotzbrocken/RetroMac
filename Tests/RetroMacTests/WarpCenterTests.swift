@@ -2,6 +2,19 @@ import XCTest
 @testable import RetroMac
 
 final class WarpCenterTests: XCTestCase {
+    /// Every mapped app has both drawings: 64 pixels for the Programs folder, 48 for the bar.
+    func testEveryMappedAppHasBothDrawings() throws {
+        let theme = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Resources/Themes/OS2-Warp.retromactheme")
+        let config = try JSONDecoder().decode(DockThemeConfig.self, from: Data(contentsOf: theme.appendingPathComponent("theme.json")))
+        for file in Set(config.iconMappings.values) {
+            for (path, side) in [("icons/" + file, 64), ("icons/mini/" + file, 48)] {
+                let rep = NSBitmapImageRep(data: try Data(contentsOf: theme.appendingPathComponent(path)))
+                XCTAssertEqual(rep?.pixelsWide, side, path); XCTAssertEqual(rep?.pixelsHigh, side, path)
+            }
+        }
+    }
+
     /// At 640 pixels the parts stand where they stand in the Warp 4 strip.
     func testTheReferenceStrip() {
         let r = WarpCenterLayout.rects(width: 640, trayCount: 6)

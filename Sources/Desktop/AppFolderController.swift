@@ -694,7 +694,7 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
             // as one consistent size (fixes "native and Windows icons have different sizes").
             // Warp's icon view shows its 32-pixel drawings at their own size instead.
             if ThemeManager.shared.hasThemedIcon(for: b) {
-                if isWarp { crisp = img.representations.first?.pixelsWide == 32 } else { inset = 0.10 }
+                if isWarp { crisp = [32, 64].contains(img.representations.first?.pixelsWide) } else { inset = 0.10 }
             }
         } else {
             img = NSWorkspace.shared.icon(forFile: path)
@@ -704,7 +704,7 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
 
     /// Render an NSImage into a fixed 128×128 PNG data URL (bounded size — see note above).
     /// `inset` (fraction per side) pads edge-to-edge icons to match native icons' built-in margin.
-    /// `crisp` repeats the pixels of a 32-pixel drawing four times, so each stays square on screen.
+    /// `crisp` repeats the pixels of a 32- or 64-pixel drawing, so each stays square on screen.
     private static func pngDataURL(_ img: NSImage, inset: CGFloat = 0, crisp: Bool = false) -> String? {
         let side = 128
         guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: side, pixelsHigh: side,

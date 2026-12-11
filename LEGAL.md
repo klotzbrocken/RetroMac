@@ -119,7 +119,7 @@ files are not offered for any use outside the app. Where a set has a written cre
 | Microsoft (Office Assistants, Microsoft Agent) | Clippit ("Clippy") and The Genius in the app; F1, Genie, Links, Merlin, Peedy, Rocky and Rover downloaded from clippy.js when picked and kept in Application Support. Bonzi is left out | `Resources/Agents/` |
 | Be Inc. (now ACCESS) | BeOS icons, the Deskbar and the yellow tab | `Resources/Themes/BeOSClassic.retromactheme` |
 | IBM | OS/2 Warp 4 icons and WarpCenter, and the OS/2 Warp 4 word mark on its button, as a vector drawing whose author is not known to us | `Resources/Themes/OS2-Warp.retromactheme` |
-| OS/2 icon collections (os2icon4, os2-icon, LotusSmartSuite from the Hobbes archive) | The icons the OS/2 Warp 4 theme gives Mac apps, among them Microsoft's and Lotus's own; no licence found, rights not cleared | `Resources/Themes/OS2-Warp.retromactheme/icons/os2_*.png` |
+| OS/2 icon collections (os2icon4, os2-icon, LotusSmartSuite from the Hobbes archive) | The icons the OS/2 Warp 4 theme gives Mac apps, among them Microsoft's and Lotus's own; no licence found, rights not cleared | `Resources/Themes/OS2-Warp.retromactheme/icons/os2_*.png`, `finder.png`, `mail.png`, `photos.png`, `notes.png`, `calendar.png`, `music.png`, `terminal.png`, and their small versions in `icons/mini` |
 | Silicon Graphics | IRIX icons, Toolchest and 4Dwm look | `Resources/Themes/SGI-IRIX.retromactheme` |
 | Cloanto / Hyperion | AmigaOS Workbench 4.1 icons | `Resources/Themes/AmigaWorkbench41.retromactheme` |
 | NeXT | NeXTSTEP icons and the Workspace shelf | `Resources/Themes/NeXTSTEP.retromactheme` |

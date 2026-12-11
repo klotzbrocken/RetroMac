@@ -95,7 +95,7 @@
     "com.apple.Keynote": "os2_keynote.png",
     "com.apple.reminders": "os2_erinnerungen.png",
     "com.openai.chat": "os2_chatgpt.png",
-    "com.openai.codex": "os2_chatgpt.png",
+    "com.openai.codex": "os2_codex.png",
     "com.anthropic.claudefordesktop": "os2_claude.png"
   },
   "appearance": "light",
