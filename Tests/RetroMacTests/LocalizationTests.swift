@@ -38,4 +38,20 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(ThemeReadmeController.readmeURL(in: dir, language: "ja").lastPathComponent, "readme.ja.html")
         XCTAssertEqual(ThemeReadmeController.readmeURL(in: dir, language: "en").lastPathComponent, "readme.html")
     }
+
+    /// Every picture a theme's Read Me shows is in the theme.
+    func testReadMePicturesExist() throws {
+        let themes = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Resources/Themes")
+        let img = try NSRegularExpression(pattern: "<img[^>]+src=\"([^\":]+)\"")
+        for theme in try FileManager.default.contentsOfDirectory(at: themes, includingPropertiesForKeys: nil) {
+            for name in ["readme.html", "readme.ja.html"] {
+                guard let html = try? String(contentsOf: theme.appendingPathComponent(name), encoding: .utf8) else { continue }
+                for m in img.matches(in: html, range: NSRange(html.startIndex..., in: html)) {
+                    let file = String(html[Range(m.range(at: 1), in: html)!])
+                    XCTAssertTrue(FileManager.default.fileExists(atPath: theme.appendingPathComponent(file).path), "\(theme.lastPathComponent)/\(name): \(file)")
+                }
+            }
+        }
+    }
 }
