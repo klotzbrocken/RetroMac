@@ -118,13 +118,37 @@ struct WelcomeFlowView: View {
             VStack(spacing: 8) {
                 Image(systemName: "sparkles").font(.system(size: 40)).foregroundStyle(.yellow).padding(.top, 24)
                 Text("What's New in RetroMac \(whatsNewVersion)").font(.title2.bold())
-                Text("Windows 7, Snow Leopard and NeXTSTEP rebuilt, OS/2 and BeOS in full")
+                Text("A gaming PC from 1999, Aero Glass in sixteen colours, and one page that dresses it all")
                     .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            }.padding(.bottom, 12)
+            }.padding(.horizontal, 24).padding(.bottom, 12)
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    feature("menubar.dock.rectangle.badge.record", .blue, "Windows 7\u{2019}s Superbar",
-                            "One button per program with live window previews and jump lists, 7\u{2019}s Start menu with recent documents, and an Explorer of its own that opens on Libraries.")
+                    feature("gamecontroller.fill", .green, "Windows Gaming PC 99",
+                            "Windows 98 SE as it stood under many desks in December 1999, with the games and tools of the time on the desktop. Click through Norton Utilities, Nero and GameSpy 3D. Enter the PC you had, and SiSoft Sandra, Norton Utilities and Regedit report it.")
+                    feature("square.on.square.fill", .cyan, "Aero Glass, in your colour",
+                            "Windows 7 in sixteen glass colours, Vista in eight, with transparency, intensity and a colour mixer. Or go Basic. Windows XP gets Luna in blue, olive green and silver.")
+                    feature("menubar.dock.rectangle.badge.record", .blue, "Windows 7, overhauled",
+                            "The Superbar with live previews and jump lists, 7\u{2019}s own Start menu and an Explorer that opens on Libraries. Now the glass tints the taskbar and Start menu too, and the tray shows your Mac\u{2019}s network and battery.")
+                    feature("paintpalette.fill", .orange, "Complete the look",
+                            "One page for everything a theme changes: desktop, dock, windows, startup and extras. A small desktop shows each choice, and nothing happens until you press Apply.")
+                    feature("moon.fill", .indigo, "Aqua after dark",
+                            "Mac OS X 10.0, Snow Leopard and Mavericks in dark versions they never had. Light, Dark or Follow System.")
+                    feature("menubar.rectangle", .gray, "Menu bars of their own",
+                            "System 6, System 7.1, Copland, Mac OS 9 and Mac OS X draw their era\u{2019}s menu bar, with the front app\u{2019}s real menus in it.")
+                    feature("dock.rectangle", .purple, "Docks that behave like Mac OS X",
+                            "Drag an icon off and it goes in a puff of smoke. Drop a file on an app and it opens there.")
+
+                    sectionHeader("Also new")
+
+                    feature("opticaldisc.fill", .red, "Six more games",
+                            "Half-Life, Diablo, Monkey Island, X-Wing Alliance, Tiberian Sun and StarCraft in the Games tab; most need your own copy.")
+                    feature("square.grid.2x2.fill", .teal, "More apps in RetroHub",
+                            "Nimble Commander, twinc and DOpusMac in the Apps tab, and Ferramp as the Winamp of the Windows themes.")
+                    feature("leaf.fill", .green, "Shaders that rest",
+                            "Shaders without motion of their own rest while the picture stands still.")
+
+                    sectionHeader("Also in 3.2.1")
+
                     feature("macwindow.on.rectangle", .cyan, "Windows Vista, all of a piece",
                             "Computer, Documents and every folder open in the Aero Explorer, and Media Player and Notepad wear the same caption as the program windows.")
                     feature("folder.fill", .gray, "Snow Leopard as 10.6.8",

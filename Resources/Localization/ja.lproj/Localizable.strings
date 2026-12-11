@@ -1818,9 +1818,6 @@
 "Log Out" = "ログアウト";
 
 /* What's New 3.2.1 */
-"Windows 7, Snow Leopard and NeXTSTEP rebuilt, OS/2 and BeOS in full" = "Windows 7、Snow Leopard、NeXTSTEPを作り直し、OS/2とBeOSも本格的に";
-"Windows 7’s Superbar" = "Windows 7のスーパーバー";
-"One button per program with live window previews and jump lists, 7’s Start menu with recent documents, and an Explorer of its own that opens on Libraries." = "プログラムごとに1つのボタン、ウインドウのライブプレビューとジャンプリスト、最近使った書類のある7のスタートメニュー、ライブラリから開く独自のエクスプローラ。";
 "Windows Vista, all of a piece" = "Windows Vistaを統一";
 "Computer, Documents and every folder open in the Aero Explorer, and Media Player and Notepad wear the same caption as the program windows." = "コンピュータ、ドキュメント、すべてのフォルダがAeroエクスプローラで開き、Media Playerとメモ帳もプログラムのウインドウと同じタイトルバーになりました。";
 "Snow Leopard as 10.6.8" = "10.6.8としてのSnow Leopard";
@@ -2116,3 +2113,27 @@
 "Interface" = "インターフェイス";
 "Drive A:" = "ドライブA:";
 "Drive D:" = "ドライブD:";
+
+/* What's New */
+"A gaming PC from 1999, Aero Glass in sixteen colours, and one page that dresses it all" = "1999年のゲーミングPC、16色のAero Glass、そしてすべてを着せ替える1ページ";
+"Windows Gaming PC 99" = "Windows Gaming PC 99";
+"Windows 98 SE as it stood under many desks in December 1999, with the games and tools of the time on the desktop. Click through Norton Utilities, Nero and GameSpy 3D. Enter the PC you had, and SiSoft Sandra, Norton Utilities and Regedit report it." = "1999年12月、多くの机の下にあったWindows 98 SEのPC。当時のゲームとツールがデスクトップに並びます。Norton Utilities、Nero、GameSpy 3Dをクリックして操作できます。昔使っていたPCの構成を入力すると、SiSoft Sandra、Norton Utilities、Regeditがそのとおりに表示します。";
+"Aero Glass, in your colour" = "Aero Glassを好みの色で";
+"Windows 7 in sixteen glass colours, Vista in eight, with transparency, intensity and a colour mixer. Or go Basic. Windows XP gets Luna in blue, olive green and silver." = "Windows 7は16色、Vistaは8色のガラス。透明度、濃さ、カラーミキサーも使えます。ベーシックも選べます。Windows XPにはLunaのブルー、オリーブグリーン、シルバー。";
+"Windows 7, overhauled" = "Windows 7を全面的に刷新";
+"The Superbar with live previews and jump lists, 7’s own Start menu and an Explorer that opens on Libraries. Now the glass tints the taskbar and Start menu too, and the tray shows your Mac’s network and battery." = "ライブプレビューとジャンプリストを備えたスーパーバー、7独自のスタートメニュー、ライブラリから開くエクスプローラ。さらに、ガラスの色がタスクバーとスタートメニューにも付き、通知領域にMacのネットワークとバッテリーが表示されます。";
+"One page for everything a theme changes: desktop, dock, windows, startup and extras. A small desktop shows each choice, and nothing happens until you press Apply." = "デスクトップ、Dock、ウインドウ、起動、追加機能。テーマが変えるものすべてを1ページに。小さなデスクトップで選択を確かめられ、「適用」を押すまで何も変わりません。";
+"Aqua after dark" = "夜のAqua";
+"Mac OS X 10.0, Snow Leopard and Mavericks in dark versions they never had. Light, Dark or Follow System." = "Mac OS X 10.0、Snow Leopard、Mavericksに、当時はなかったダーク版。ライト、ダーク、システムに合わせる、から選べます。";
+"Menu bars of their own" = "それぞれの時代のメニューバー";
+"System 6, System 7.1, Copland, Mac OS 9 and Mac OS X draw their era’s menu bar, with the front app’s real menus in it." = "System 6、System 7.1、Copland、Mac OS 9、Mac OS Xが、その時代のメニューバーを描きます。中身は最前面のアプリの本物のメニューです。";
+"Docks that behave like Mac OS X" = "Mac OS Xらしく動くDock";
+"Drag an icon off and it goes in a puff of smoke. Drop a file on an app and it opens there." = "アイコンをDockの外にドラッグすると、煙になって消えます。ファイルをアプリにドロップすると、そのアプリで開きます。";
+"Six more games" = "ゲームを6本追加";
+"Half-Life, Diablo, Monkey Island, X-Wing Alliance, Tiberian Sun and StarCraft in the Games tab; most need your own copy." = "「ゲーム」タブにHalf-Life、Diablo、Monkey Island、X-Wing Alliance、Tiberian Sun、StarCraftが加わりました。ほとんどは、お持ちの製品版が必要です。";
+"More apps in RetroHub" = "RetroHubのアプリが充実";
+"Nimble Commander, twinc and DOpusMac in the Apps tab, and Ferramp as the Winamp of the Windows themes." = "「アプリ」タブにNimble Commander、twinc、DOpusMac。WindowsテーマのWinampはFerrampになりました。";
+"Shaders that rest" = "休むシェーダー";
+"Shaders without motion of their own rest while the picture stands still." = "自ら動かないシェーダーは、画面が静止している間は休みます。";
+"Also new" = "そのほかの新機能";
+"Also in 3.2.1" = "3.2.1でも追加";
