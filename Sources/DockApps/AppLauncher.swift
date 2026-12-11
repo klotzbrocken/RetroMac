@@ -15,6 +15,14 @@ enum AppLauncher {
         }
 
         if let running = ws.runningApplications.first(where: { $0.bundleIdentifier == bundleID }) {
+            // No window on this Space, not even a minimised one (Accessibility leaves out those on
+            // other Spaces): the Mac's own Dock goes to the app's Space. Made frontmost as below,
+            // the app got the focus on macOS 27.2.1 and the Space stayed (GitHub #19).
+            if frontWindowID(pid: running.processIdentifier) == nil, axWindows(pid: running.processIdentifier).isEmpty,
+               pressMacDockTile(bundleID: bundleID) {
+                print("[Dock] Activated \(bundleID) (the Mac's Dock)")
+                return
+            }
             // Raise the app's front window via AX first — on Sonoma/Sequoia
             // NSRunningApplication.activate alone often fails to pull a background
             // app's windows forward (this is why the Win98/XP taskbar, which uses AX,
@@ -59,9 +67,7 @@ enum AppLauncher {
         // modern macOS, where NSRunningApplication.activate often won't raise a background
         // app's windows from a background (LSUIElement) agent.
         AXUIElementSetAttributeValue(axApp, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
-        var winsRef: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(axApp, kAXWindowsAttribute as CFString, &winsRef) == .success,
-              let wins = winsRef as? [AXUIElement] else { print("[Dock] raise: no AX windows for pid \(pid)"); return }
+        let wins = axWindows(pid: pid)
         // Prefer the first non-minimized window; fall back to the first window.
         let target = wins.first { w in
             var minRef: CFTypeRef?
@@ -71,6 +77,33 @@ enum AppLauncher {
         guard let window = target else { return }
         AXUIElementSetAttributeValue(window, kAXMainAttribute as CFString, kCFBooleanTrue)
         AXUIElementPerformAction(window, kAXRaiseAction as CFString)
+    }
+
+    private static func elements(_ e: AXUIElement, _ attribute: String) -> [AXUIElement] {
+        var ref: CFTypeRef?
+        AXUIElementCopyAttributeValue(e, attribute as CFString, &ref)
+        return ref as? [AXUIElement] ?? []
+    }
+
+    /// The app's windows on this Space, minimised ones included; empty without Accessibility.
+    private static func axWindows(pid: pid_t) -> [AXUIElement] {
+        elements(AXUIElementCreateApplication(pid), kAXWindowsAttribute)
+    }
+
+    /// Presses the app's tile in the Mac's own Dock, which still runs, hidden, under a theme and
+    /// has a tile for every running app. False without Accessibility or such a tile.
+    private static func pressMacDockTile(bundleID: String) -> Bool {
+        guard let dock = runningApp(bundleID: "com.apple.dock") else { return false }
+        let tiles = elements(AXUIElementCreateApplication(dock.processIdentifier), kAXChildrenAttribute)
+            .flatMap { elements($0, kAXChildrenAttribute) }
+        guard let tile = tiles.first(where: { tile in
+            var sub: CFTypeRef?, url: CFTypeRef?
+            AXUIElementCopyAttributeValue(tile, kAXSubroleAttribute as CFString, &sub)
+            guard sub as? String == "AXApplicationDockItem" else { return false }   // not a document or a minimised window
+            AXUIElementCopyAttributeValue(tile, kAXURLAttribute as CFString, &url)
+            return (url as? URL).flatMap { Bundle(url: $0)?.bundleIdentifier } == bundleID
+        }) else { return false }
+        return AXUIElementPerformAction(tile, kAXPressAction as CFString) == .success
     }
 
     /// The app's frontmost ordinary window on screen, from the window server's list (front to
