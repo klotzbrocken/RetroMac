@@ -15,6 +15,12 @@ final class WarpCenterTests: XCTestCase {
         }
     }
 
+    /// The widgets' title bar is as high as the one over an app's window.
+    func testWidgetsAndAppsShareTheTitleBarHeight() {
+        XCTAssertEqual(OS2WidgetChrome.bar, "\(Int(TitleBarOverlayController.stripHeight(.os2)))px")
+        XCTAssertTrue(OS2WidgetChrome.css.contains("height:27px!important; flex:0 0 27px"))
+    }
+
     /// At 640 pixels the parts stand where they stand in the Warp 4 strip.
     func testTheReferenceStrip() {
         let r = WarpCenterLayout.rects(width: 640, trayCount: 6)
