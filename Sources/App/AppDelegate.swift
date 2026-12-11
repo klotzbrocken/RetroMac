@@ -1638,7 +1638,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let catItem = NSMenuItem(title: L(category), action: nil, keyEquivalent: "")
             let catMenu = NSMenu()
             for theme in ThemeManager.byAge(inCategory) {
-                // A "100 %" Apple or Windows theme wears its family's logo instead of the 💯.
+                // An Apple or Windows theme wears its family's logo instead of any 💯.
                 let logo = ThemeManager.familyLogo(for: theme)
                 let item = NSMenuItem(title: ThemeManager.displayName(for: theme.name, marker: logo == nil),
                                       action: #selector(selectTheme(_:)), keyEquivalent: "")

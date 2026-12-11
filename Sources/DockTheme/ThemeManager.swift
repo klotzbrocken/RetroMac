@@ -318,14 +318,14 @@ final class ThemeManager {
 
     /// "100 %" themes — the fully-realised, full-chrome specials that carry the 💯 marker,
     /// one consistent badge across every OS family (Mac OS, Windows, BeOS Classic, Maiks
-    /// Favourite, NeXTSTEP, Futurama).
+    /// Favourite, Futurama).
     static func isCrowned(_ name: String) -> Bool {
         let n = name.lowercased()
         return isMacOSTheme(name)
             || n.contains("windows xp") || n.contains("windows 98") || n.contains("windows 95") || n.contains("windows me") || n.contains("windows nt") || n.contains("windows 2000")
             || (n.contains("beos") && n.contains("classic"))
             || n.contains("maiks favourite")
-            || n.contains("nextstep") || n.contains("rhapsody")
+            || n.contains("rhapsody")
             || n.contains("futurama")
     }
 
@@ -353,10 +353,9 @@ final class ThemeManager {
         }
     }
 
-    /// The family a "100 %" theme shows instead of 💯 in the menu: the Apple or the Windows
-    /// logo. Nil for every other theme, which keeps the 💯 (or nothing).
+    /// The logo an Apple or a Windows theme shows before its name in the menu, instead of any 💯.
+    /// Nil for every other theme, which keeps the 💯 (or nothing).
     static func familyLogo(for theme: ThemeBundle) -> NSImage? {
-        guard isCrowned(theme.name) else { return nil }
         let img: NSImage?
         switch category(of: theme) {
         case "Apple": img = NSImage(systemSymbolName: "apple.logo", accessibilityDescription: "Apple")
