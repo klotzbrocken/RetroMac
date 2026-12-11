@@ -91,7 +91,7 @@ async function diskDoctor() {
   if (await progress("Diagnosing Drive " + l.list.row[0], ["Partition Table", "Boot Record", "File Structure", "Directory Structure", "Cross-linked files", "Free space", "Surface Test: 25%", "Surface Test: 50%", "Surface Test: 75%", "Surface Test: 100%"], 450))
     message("Norton Disk Doctor", `Drive ${l.list.row[0]}\n\nPartition Table: OK\nBoot Record: OK\nFile Structure: ${fix ? "1 error, fixed" : "1 error, not fixed"}\nDirectory Structure: OK\nSurface Test: OK`);
 }
-const DRIVES = [["A:", "3½ Floppy"], ["C:", "Hard disk, 38.1 GB, FAT32"]];
+const DRIVES = [["A:", "3½ Floppy"], ["C:", `Hard disk, ${diskGB}, ${PC.fs}`]];
 function drives(first) {
   const node = el("div", {}), l = list(node, { keep: true, rows: () => DRIVES, draw: d => [el("span", { style: "width:26px" }, d[0]), el("span", {}, d[1])] });
   l.show(); l.choose(DRIVES.findIndex(d => d[0] === first));
@@ -188,17 +188,17 @@ async function image() {
 // MARK: Troubleshoot
 function sysInfo() {
   const P = {
-    System: [["Operating system", "Windows 98 SE, 4.10.2222 A"], ["Main processor", "AMD Athlon, 750 MHz"], ["Main board", "MSI MS-6191, AMD-750"], ["Memory", "256 MB SDRAM"], ["Keyboard", "101/102 keys"], ["CD-ROM", "ATAPI CD-RW (D:)"]],
-    Display: [["Video card", "Matrox Millennium II, AGP, 4 MB"], ["Resolution", "1024 x 768, 16 bit"], ["3D accelerator", "3dfx Voodoo2, 12 MB"], ["Second board", "3dfx Voodoo2, 12 MB"], ["Scan-Line Interleave", "Enabled"]],
-    Multimedia: [["Sound card", "Creative Sound Blaster Live!"], ["Joystick", "Gameport"], ["DirectX", "7.0"]],
-    Drive: [["Drive C:", "Maxtor 94098U8, FAT32"], ["Total space", "38.17 GB"], ["Drive D:", "ATAPI CD-RW"], ["Drive A:", "3½ Floppy, 1.44 MB"]],
+    System: [["Operating system", "Windows 98 SE, 4.10.2222 A"], ["Main processor", `${brief(PC.cpu)}, ${PC.speed} MHz`], ["Main board", `${PC.board}, ${brief(PC.chipset)}`], ["Memory", PC.modules * PC.moduleSize + " MB SDRAM"], ["Keyboard", "101/102 keys"], ["CD-ROM", PC.burner + " (D:)"]],
+    Display: [["Video card", `${PC.display}, ${PC.displayBus}, ${PC.displayMemory}`], ["Resolution", "1024 x 768, 16 bit"], ...SLOTS.map((n, i) => [i ? "Second board" : "3D accelerator", `${PC.accelerator}, ${PC.acceleratorMemory} MB`]), ...(SLOTS.length > 1 ? [["Scan-Line Interleave", "Enabled"]] : [])],
+    Multimedia: [["Sound card", PC.sound], ["Joystick", "Gameport"], ["DirectX", "7.0"]],
+    Drive: [["Drive C:", `${PC.disk}, ${PC.fs}`], ["Total space", diskGB], ["Drive D:", PC.burner], ["Drive A:", PC.floppy]],
     Internet: [["Connection", "Offline"], ["Network card", "None"]],
   };
   const box = el("div", { className: "col", style: "height:200px" }), draw = n => box.replaceChildren(tabs(Object.keys(P), n, draw), el("div", { className: "page", role: "tabpanel" }, el("div", { style: "display:grid;grid-template-columns:130px 1fr;gap:6px" }, P[n].flat().map(t => el("span", {}, t)))));
   draw("System");
   dialog("System Information", box, ["Close"], { width: 390 });
 }
-const shots = [["12/01/99 20:14", "Quake II 3.20 installed", 14], ["12/04/99 18:32", "3dfx Voodoo2 drivers installed", 37], ["12/08/99 21:07", "Nero - Burning Rom installed", 22]];
+const shots = [["12/01/99 20:14", "Quake II 3.20 installed", 14], ["12/04/99 18:32", `${SLOTS.length ? PC.accelerator : PC.display} drivers installed`, 37], ["12/08/99 21:07", "Nero - Burning Rom installed", 22]];
 async function tracker() {
   for (;;) {
     const node = el("div", {}), l = list(node, { keep: true, rows: () => shots, draw: s => [el("span", { style: "width:100px" }, s[0]), el("span", { style: "width:190px" }, s[1]), el("span", {}, s[2] + " keys")] });

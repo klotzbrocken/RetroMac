@@ -92,7 +92,7 @@ final class SettingsNavigationTests: XCTestCase {
         clockUse24Hour dockShowDownloads dockShowApplications controlStripSide controlStripScale controlStripOffsets controlStripCollapsed controlStripVisibleWidth
         macos6UseDock macos9UseDock beosUseDock win98Scheme gemResolution themeWindowBorders themeTitleBars titleBarDragMode themeTitleBarsExcludedApps
         themeAdaptAppearance xpCursorSize themeTerminalProfile themeApplySystemTweaks applySystemIcons bootPhaseMode win7Snap win7Shake win7Peek trayMessenger
-        pacmanAnimationEnabled pacmanClockMode slayerScale slayerRunSpeed slayerCombat slayerWeapon slayerDirection doomLaunchTarget sandraHardware
+        pacmanAnimationEnabled pacmanClockMode slayerScale slayerRunSpeed slayerCombat slayerWeapon slayerDirection doomLaunchTarget gamingPCHardware
         """.split(whereSeparator: \.isWhitespace).map(String.init)
         for key in look { XCTAssertEqual(try writers(key), ["LookPages.swift"], key) }
         // The cursor is also given back, under Recovery.

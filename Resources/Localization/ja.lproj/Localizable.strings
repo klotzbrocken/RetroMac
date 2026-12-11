@@ -2085,9 +2085,9 @@
 "Unpin" = "固定を解除";
 "Everything that is on, together." = "オンになっているものをまとめて再生します。";
 
-/* SiSoft Sandra's hardware */
-"Hardware in SiSoft Sandra" = "SiSoft Sandraのハードウェア";
-"The PC that Sandra describes. Nothing is read from your Mac. An empty field has the theme’s own value." = "Sandraが表示するPCです。お使いのMacからは何も読み取りません。空欄にはテーマの標準の値が使われます。";
+/* The Windows Gaming PC 99's hardware */
+"PC hardware" = "PCのハードウェア";
+"The PC that SiSoft Sandra, Norton Utilities and Regedit describe. Nothing is read from your Mac. An empty field has the theme’s own value." = "SiSoft Sandra、Norton Utilities、Regeditが表示するPCです。お使いのMacからは何も読み取りません。空欄にはテーマの標準の値が使われます。";
 "Processor" = "プロセッサ";
 "Speed (MHz)" = "速度（MHz）";
 "Slot or socket" = "スロットまたはソケット";

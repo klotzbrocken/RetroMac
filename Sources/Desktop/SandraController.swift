@@ -2,7 +2,7 @@ import JavaScriptCore
 import WebKit
 
 /// SiSoft Sandra 99 on the Windows Gaming PC 99: one window with the module overview, whose
-/// hardware profile lives in its page (Widgets/Sandra) and in the settings. It reads nothing of the Mac.
+/// hardware profile lives in hardware.js beside its page and in the settings. It reads nothing of the Mac.
 final class SandraController: NSObject, WKScriptMessageHandler {
     static let title = "SiSoft Sandra"
     static let taskbar = PanelTask()
@@ -13,16 +13,17 @@ final class SandraController: NSObject, WKScriptMessageHandler {
     static func show() {
         guard let page else { return }
         WebAppController.open(name: title, url: page, width: 640, height: 544, icon: "sandra.png", titleOnly: true,
-                              messageHandler: ("sandra", shared), startScript: hardwareScript(AppSettings.shared.sandraHardware), taskbar: taskbar)
+                              messageHandler: ("sandra", shared), startScript: hardwareScript(AppSettings.shared.gamingPCHardware), taskbar: taskbar)
     }
 
     static func close() { if let page { WebAppController.close(url: page) } }
 
-    /// The hardware was changed in Settings: an open window shows it.
+    /// The hardware was changed in Settings: the open windows show it.
     static func reload() {
-        guard let page, WebAppController.isOpen(url: page) else { return }
-        close()
-        show()
+        if let page, WebAppController.isOpen(url: page) { close(); show() }
+        for tool in [GamingTool.nortonUtilities, .regedit] {
+            if let page = tool.page, WebAppController.isOpen(url: page) { tool.close(); tool.show() }
+        }
     }
 
     static func hardwareScript(_ changes: [String: String]) -> String? {
@@ -30,9 +31,12 @@ final class SandraController: NSObject, WKScriptMessageHandler {
         return "window.HARDWARE = \(String(decoding: data, as: UTF8.self));"
     }
 
+    /// hardware.js itself, for pages that cannot load it from Sandra's folder.
+    static var profileSource: String { folder.flatMap { try? String(contentsOf: $0.appendingPathComponent("hardware.js"), encoding: .utf8) } ?? "" }
+
     // MARK: - The hardware in Settings
 
-    /// What Settings offers, by the names of `PC` in modules.js.
+    /// What Settings offers, by the names of `PC` in hardware.js.
     static let hardware: [(group: String, parts: [(id: String, label: String)])] = [
         ("Processor", [("cpu", "Processor"), ("speed", "Speed (MHz)"), ("slot", "Slot or socket"), ("clock", "Reference clock (MHz)"), ("bus", "Processor bus")]),
         ("Mainboard", [("board", "Mainboard"), ("chipset", "Chipset"), ("bios", "BIOS version"), ("onboard", "On-board audio")]),
@@ -46,10 +50,7 @@ final class SandraController: NSObject, WKScriptMessageHandler {
     static let counts: [String: ClosedRange<Int>] = ["modules": 1...4, "accelerators": 0...2]
 
     /// The page's own hardware, and which parts of it are numbers.
-    static let standard: (values: [String: String], numbers: Set<String>) = {
-        guard let file = folder?.appendingPathComponent("modules.js"), let source = try? String(contentsOf: file, encoding: .utf8) else { return ([:], []) }
-        return profile(source)
-    }()
+    static let standard = profile(profileSource)
 
     static func profile(_ source: String) -> (values: [String: String], numbers: Set<String>) {
         let js = JSContext()

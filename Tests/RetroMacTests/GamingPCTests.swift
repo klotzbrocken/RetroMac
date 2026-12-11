@@ -7,6 +7,7 @@ import WebKit
 final class GamingPCTests: XCTestCase {
     private static let resources = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Resources")
+    private static func sandra(_ file: String) throws -> String { try String(contentsOf: resources.appendingPathComponent("Widgets/Sandra/" + file), encoding: .utf8) }
     private func theme() throws -> ThemeBundle {
         try ThemeBundle(url: Self.resources.appendingPathComponent("Themes/GamingPC1999.retromactheme"), isBuiltIn: true)
     }
@@ -65,9 +66,13 @@ final class GamingPCTests: XCTestCase {
     }
 
     /// One of the pages, off screen, with a storage of its own.
-    @MainActor private func page(_ tool: GamingTool, store: WKWebsiteDataStore) async throws -> WKWebView {
+    @MainActor private func page(_ tool: GamingTool, store: WKWebsiteDataStore, hardware: [String: String] = [:]) async throws -> WKWebView {
         let c = WKWebViewConfiguration()
         c.websiteDataStore = store
+        if [.nortonUtilities, .regedit].contains(tool) {
+            let script = try XCTUnwrap(SandraController.hardwareScript(hardware)) + "\n" + Self.sandra("hardware.js")
+            c.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
         let w = WKWebView(frame: NSRect(x: 0, y: 0, width: tool.size.width, height: tool.size.height), configuration: c)
         let root = Self.resources.appendingPathComponent("Widgets/GamingTools")
         w.loadFileURL(root.appendingPathComponent("\(tool.rawValue).html"), allowingReadAccessTo: root)
@@ -98,6 +103,39 @@ final class GamingPCTests: XCTestCase {
         XCTAssertEqual(r, "1,0,false,HKEY_LOCAL_MACHINE\\Software")
         r = try await run(again, "go('HKEY_LOCAL_MACHINE'); deleteKey(); await ok('OK'); go('HKEY_CLASSES_ROOT\\\\.txt'); deleteKey(); await ok('Yes'); const gone = !find('HKEY_LOCAL_MACHINE\\\\Software\\\\CLASSES\\\\.txt'); restore(); await ok('Yes'); return [!!find('HKEY_LOCAL_MACHINE'), gone, !!find('HKEY_CLASSES_ROOT\\\\.txt')].join()")
         XCTAssertEqual(r, "true,true,true", "a root stays, a shared key goes in both places, and Restore brings it back")
+    }
+
+    /// Other hardware stands in the registry and in Norton's System Information; the registry keeps
+    /// what was written into it, and the first PC comes back whole.
+    @MainActor func testRegeditAndNortonTakeTheHardwareFromSettings() async throws {
+        let store = WKWebsiteDataStore.nonPersistent()
+        let lm = "HKEY_LOCAL_MACHINE\\\\", cpu = "find('\(lm)hardware\\\\DESCRIPTION\\\\System\\\\CentralProcessor\\\\0').v", pci = "find('\(lm)Enum\\\\PCI')"
+        let enter = "document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));"
+        let first = try await page(.regedit, store: store)
+        let standard = try await run(first, "return JSON.stringify(\(pci))")
+        var r = try await run(first, "go('\(lm)Software'); newKey(); document.activeElement.value = 'RetroMac'; \(enter) return JSON.stringify(\(cpu))")
+        XCTAssertEqual(r, #"[["","s","AMD Athlon(tm) Processor"],["Identifier","s","x86 Family 6 Model 1 Stepping 2"],["VendorIdentifier","s","AuthenticAMD"]]"#)
+        XCTAssertTrue(standard?.contains("Matrox Millennium II AGP") == true && standard?.contains("DEV_0A") == true)
+
+        let other = ["cpu": "Intel Pentium III (Coppermine)", "speed": "733", "display": "GeForce 256", "accelerators": "0", "disk": "IBM Deskstar", "diskMB": "20000"]
+        let second = try await page(.regedit, store: store, hardware: other)
+        r = try await run(second, "return JSON.stringify([\(cpu), !!find('\(lm)Software\\\\RetroMac'), !!find('\(lm)Software\\\\3Dfx Interactive')])")
+        XCTAssertEqual(r, #"[[["","s","Intel Pentium III"],["VendorIdentifier","s","GenuineIntel"]],true,false]"#)
+        let pciNow = try await run(second, "save(); return JSON.stringify(\(pci))")
+        XCTAssertTrue(pciNow?.contains("GeForce 256 AGP") == true && pciNow?.contains("Creative SB Live!") == true)
+        XCTAssertFalse(pciNow?.contains("Matrox") == true || pciNow?.contains("Voodoo") == true)
+
+        let back = try await page(.regedit, store: store)
+        r = try await run(back, "return JSON.stringify(\(pci))")
+        XCTAssertEqual(r, standard)
+
+        for (hardware, says) in [([:], ["AMD Athlon, 750 MHz", "MSI MS-6191, AMD-750", "256 MB SDRAM", "Second board3dfx Voodoo2, 12 MB", "38.17 GB"]),
+                                 (other, ["Intel Pentium III, 733 MHz", "GeForce 256, AGP", "IBM Deskstar, FAT32", "18.63 GB"])] {
+            let norton = try await page(.nortonUtilities, store: store, hardware: hardware)
+            r = try await run(norton, "sysInfo(); await pause(); let t = ''; for (let i = 0; i < 5; i++) { document.querySelectorAll('.dlg [role=tab]')[i].click(); await pause(); t += document.querySelector('.dlg .page').textContent; } return t")
+            for s in says { XCTAssertTrue(r?.contains(s) == true, "\(s): \(r ?? "")") }
+            XCTAssertEqual(r?.contains("Scan-Line Interleave"), hardware.isEmpty)
+        }
     }
 
     @MainActor func testGameSpyNeroAndNortonCanBeUsed() async throws {
@@ -236,7 +274,7 @@ final class GamingPCTests: XCTestCase {
 
     /// Overview and single modules agree, and say what the hardware profile says.
     func testSandraReportsOneMachine() throws {
-        let source = try String(contentsOf: Self.resources.appendingPathComponent("Widgets/Sandra/modules.js"), encoding: .utf8)
+        let source = try Self.sandra("hardware.js") + Self.sandra("modules.js")
         let js = try XCTUnwrap(JSContext())
         js.exceptionHandler = { _, e in XCTFail(e?.toString() ?? "script error") }
         js.evaluateScript(source)
@@ -267,8 +305,8 @@ final class GamingPCTests: XCTestCase {
 
     /// Settings' own hardware reaches every module, and what it leaves empty or cannot be stays the PC's.
     func testSandraTakesTheHardwareFromSettings() throws {
-        let source = try String(contentsOf: Self.resources.appendingPathComponent("Widgets/Sandra/modules.js"), encoding: .utf8)
-        let offered = SandraController.hardware.flatMap(\.parts).map(\.id), own = SandraController.profile(source)
+        let source = try Self.sandra("hardware.js") + Self.sandra("modules.js")
+        let offered = SandraController.hardware.flatMap(\.parts).map(\.id), own = SandraController.profile(try Self.sandra("hardware.js"))
         XCTAssertEqual(offered.filter { own.values[$0] == nil }, [], "Settings offers only what the page has")
         XCTAssertEqual(own.values["speed"], "750")
         XCTAssertTrue(own.numbers.isSuperset(of: ["speed", "diskMB"]))

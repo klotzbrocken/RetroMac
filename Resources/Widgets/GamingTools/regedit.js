@@ -2,6 +2,9 @@
 // roots are windows on a part of another, so they share its arrays, which are changed in place.
 const ROOTS = ["HKEY_CLASSES_ROOT", "HKEY_CURRENT_USER", "HKEY_LOCAL_MACHINE", "HKEY_USERS", "HKEY_CURRENT_CONFIG", "HKEY_DYN_DATA"];
 const OWN = ["HKEY_LOCAL_MACHINE", "HKEY_USERS", "HKEY_DYN_DATA"], STORE = "gaming-pc-registry";
+// What Windows writes anew when it finds other hardware at its start.
+const FOUND = ["Enum\\PCI", "Enum\\SCSI", "hardware", "Software\\3Dfx Interactive", "Software\\Microsoft\\Direct3D", "System\\CurrentControlSet\\Services\\Class\\Display"];
+const MACHINE = JSON.stringify(PC), STANDARD = JSON.stringify(PC_STANDARD);
 const same = (a, b) => a.toLowerCase() === b.toLowerCase(), byName = (a, b) => a.localeCompare(b, "en", { sensitivity: "base" });
 const keyOf = (n, o) => Object.entries(o).reduce((key, [name, x]) => {
   if (typeof x === "object" && !Array.isArray(x)) key.k.push(keyOf(name, x));
@@ -16,10 +19,18 @@ function load(fresh) {
   if (!fresh) try { own = JSON.parse(localStorage.getItem(STORE)); } catch {}
   own ||= OWN.map(n => keyOf(n, SEED[n]));
   const need = (key, ...path) => path.reduce((k, n) => child(k, n) || (k.k.push({ n, k: [], v: [] }), k.k.at(-1)), key);
-  const [lm, users] = own, parts = { HKEY_CLASSES_ROOT: need(lm, "Software", "CLASSES"), HKEY_CURRENT_USER: need(users, ".DEFAULT"), HKEY_CURRENT_CONFIG: need(lm, "Config", "0001") };
+  const [lm, users] = own;
+  if ((localStorage.getItem(STORE + "-pc") || STANDARD) !== MACHINE) {
+    const fresh = keyOf("", SEED.HKEY_LOCAL_MACHINE);
+    for (const path of FOUND) {
+      const names = path.split("\\"), last = names.pop(), into = need(lm, ...names), now = child(names.reduce(child, fresh), last);
+      into.k = into.k.filter(k => !same(k.n, last)).concat(now || []);
+    }
+  }
+  const parts = { HKEY_CLASSES_ROOT: need(lm, "Software", "CLASSES"), HKEY_CURRENT_USER: need(users, ".DEFAULT"), HKEY_CURRENT_CONFIG: need(lm, "Config", "0001") };
   root = { n: "My Computer", v: [], k: ROOTS.map(n => parts[n] ? { n, k: parts[n].k, v: parts[n].v } : own[OWN.indexOf(n)]) };
 }
-function save() { try { localStorage.setItem(STORE, JSON.stringify(OWN.map(n => child(root, n)))); } catch {} }
+function save() { try { localStorage.setItem(STORE, JSON.stringify(OWN.map(n => child(root, n)))); localStorage.setItem(STORE + "-pc", MACHINE); } catch {} }
 const find = path => path ? path.split("\\").reduce(child, root) : root;
 const parent = path => path.slice(0, Math.max(0, path.lastIndexOf("\\")));
 const join = (path, n) => path ? path + "\\" + n : n;

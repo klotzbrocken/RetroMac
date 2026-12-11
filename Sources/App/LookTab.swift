@@ -242,7 +242,7 @@ struct LookTab: View {
             }
             .padding(.horizontal, 24).padding(.top, 8)
         case .setup: if let theme { setup(theme).padding(.horizontal, 24).padding(.top, 8) }
-        case .hardware: chooser(L("Hardware in SiSoft Sandra")) { hardwarePage }
+        case .hardware: chooser(L("PC hardware")) { hardwarePage }
         case .game(let id): if let t = InternetArchive.title(id: id) { chooser(t.name) { gameSetup(t) } }
         }
     }

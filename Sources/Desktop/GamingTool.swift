@@ -46,7 +46,13 @@ enum GamingTool: String, CaseIterable {
     func show() {
         guard let page, let keys = Self.keys[self] else { return }
         WebAppController.open(name: title, url: page, width: size.width, height: size.height, icon: icon, titleOnly: true,
-                              messageHandler: ("tool", keys), taskbar: taskbar, ownFrame: ownFrame)
+                              messageHandler: ("tool", keys), startScript: startScript, taskbar: taskbar, ownFrame: ownFrame)
+    }
+
+    /// Norton Utilities and the registry describe the PC that SiSoft Sandra does.
+    private var startScript: String? {
+        guard self == .nortonUtilities || self == .regedit else { return nil }
+        return SandraController.hardwareScript(AppSettings.shared.gamingPCHardware).map { $0 + "\n" + SandraController.profileSource }
     }
 
     func close() { if let page { WebAppController.close(url: page) } }

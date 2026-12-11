@@ -593,8 +593,8 @@ extension LookTab {
                               hint: hint("peek", "Rest the pointer on the strip at the right end of the taskbar to see the desktop through the windows; click it to show the desktop."), isLast: true) { sw(\.win7Peek) }
                     }
                     if hasSandra {
-                        let own = SandraController.standard.values.merging(session[\.sandraHardware]) { $1 }
-                        RMLinkRow(icon: "cpu", label: "Hardware in SiSoft Sandra", hint: hint("sandra", "\(own["cpu"] ?? ""), \(own["speed"] ?? "") MHz"), isLast: true) { open = .hardware }
+                        let own = SandraController.standard.values.merging(session[\.gamingPCHardware]) { $1 }
+                        RMLinkRow(icon: "cpu", label: "PC hardware", hint: hint("hardware", "\(own["cpu"] ?? ""), \(own["speed"] ?? "") MHz"), isLast: true) { open = .hardware }
                     }
                     if hasMessenger {
                         RMRow(label: "Messenger in the tray", hint: hint("messenger", "ICQ arrived in 1996 and MSN Messenger in 1999."), isLast: !hasFerramp) {
@@ -625,15 +625,15 @@ extension LookTab {
         }
     }
 
-    /// What SiSoft Sandra reports, part by part. An empty field has the theme's own value.
+    /// What SiSoft Sandra, Norton Utilities and Regedit report, part by part. An empty field has the theme's own value.
     @ViewBuilder var hardwarePage: some View {
         let standard = SandraController.standard
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(L("The PC that Sandra describes. Nothing is read from your Mac. An empty field has the theme\u{2019}s own value."))
+                Text(L("The PC that SiSoft Sandra, Norton Utilities and Regedit describe. Nothing is read from your Mac. An empty field has the theme\u{2019}s own value."))
                     .font(.rmSecondary).foregroundColor(.rmTextSecondary).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
-                if !session[\.sandraHardware].isEmpty { Button("Reset") { session[\.sandraHardware] = [:] }.buttonStyle(RMDefaultButtonStyle()) }
+                if !session[\.gamingPCHardware].isEmpty { Button("Reset") { session[\.gamingPCHardware] = [:] }.buttonStyle(RMDefaultButtonStyle()) }
             }
             ForEach(SandraController.hardware, id: \.group) { group in
                 RMCard(title: group.group, bodyPadding: 0) {
@@ -657,9 +657,9 @@ extension LookTab {
     }
 
     private func hardware(_ id: String, _ empty: String, digits: Bool = false) -> Binding<String> {
-        Binding(get: { session[\.sandraHardware][id] ?? empty }, set: { new in
+        Binding(get: { session[\.gamingPCHardware][id] ?? empty }, set: { new in
             let value = digits ? String(new.filter { "0"..."9" ~= $0 }.prefix(6)) : new
-            session[\.sandraHardware][id] = value == empty ? nil : value
+            session[\.gamingPCHardware][id] = value == empty ? nil : value
         })
     }
 
