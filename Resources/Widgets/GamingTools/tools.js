@@ -1,4 +1,4 @@
-// What the four tools of the Gaming PC 1999 share: the menus, dialogs, lists and keys of a Windows 98
+// What the four tools of the Windows Gaming PC 99 share: the menus, dialogs, lists and keys of a Windows 98
 // program. Everything happens in the page; only closing, minimising and opening another tool go out.
 const $ = (s, r = document) => r.querySelector(s);
 const tell = m => window.webkit?.messageHandlers?.tool?.postMessage(m);

@@ -576,8 +576,9 @@ extension LookTab {
     /// Windows 98 and XP: Winamp's shortcut in the taskbar, which Ferramp stands in for.
     private var hasFerramp: Bool { ["Windows 98", "Windows XP"].contains(cfg.name) }
     private var hasMessenger: Bool { ["Windows 95", "Windows 98", "Windows Me"].contains(cfg.name) }
+    private var hasSandra: Bool { cfg.desktopIcons?.contains { $0.type == "sandra" } == true }
     private var hasOwnExtras: Bool {
-        cfg.id == AeroSnap.themeID || hasMessenger || hasFerramp || ["pacman", "doomslayer"].contains(cfg.dock.borderStyle ?? "")
+        cfg.id == AeroSnap.themeID || hasSandra || hasMessenger || hasFerramp || ["pacman", "doomslayer"].contains(cfg.dock.borderStyle ?? "")
     }
 
     @ViewBuilder var extrasPage: some View {
@@ -590,6 +591,10 @@ extension LookTab {
                         RMRow(label: "Aero Shake", hint: hint("shake", "Shake a window by its title bar to hide every other app; shake it again to bring them back.")) { sw(\.win7Shake) }
                         RMRow(label: "Aero Peek",
                               hint: hint("peek", "Rest the pointer on the strip at the right end of the taskbar to see the desktop through the windows; click it to show the desktop."), isLast: true) { sw(\.win7Peek) }
+                    }
+                    if hasSandra {
+                        let own = SandraController.standard.values.merging(session[\.sandraHardware]) { $1 }
+                        RMLinkRow(icon: "cpu", label: "Hardware in SiSoft Sandra", hint: hint("sandra", "\(own["cpu"] ?? ""), \(own["speed"] ?? "") MHz"), isLast: true) { open = .hardware }
                     }
                     if hasMessenger {
                         RMRow(label: "Messenger in the tray", hint: hint("messenger", "ICQ arrived in 1996 and MSN Messenger in 1999."), isLast: !hasFerramp) {
@@ -618,6 +623,44 @@ extension LookTab {
                 RMLinkRow(icon: SettingsTab.screensaver.icon, label: "Screensaver", hint: L("Which one this theme has"), isLast: true) { go(.screensaver) }
             }
         }
+    }
+
+    /// What SiSoft Sandra reports, part by part. An empty field has the theme's own value.
+    @ViewBuilder var hardwarePage: some View {
+        let standard = SandraController.standard
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(L("The PC that Sandra describes. Nothing is read from your Mac. An empty field has the theme\u{2019}s own value."))
+                    .font(.rmSecondary).foregroundColor(.rmTextSecondary).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                if !session[\.sandraHardware].isEmpty { Button("Reset") { session[\.sandraHardware] = [:] }.buttonStyle(RMDefaultButtonStyle()) }
+            }
+            ForEach(SandraController.hardware, id: \.group) { group in
+                RMCard(title: group.group, bodyPadding: 0) {
+                    VStack(spacing: 0) {
+                        ForEach(group.parts, id: \.id) { part in
+                            RMRow(label: part.label, isLast: part.id == group.parts.last?.id) {
+                                let own = standard.values[part.id] ?? ""
+                                if let range = SandraController.counts[part.id] {
+                                    Picker("", selection: hardware(part.id, own)) { ForEach(Array(range), id: \.self) { Text(String($0)).tag(String($0)) } }
+                                        .pickerStyle(.segmented).labelsHidden().fixedSize()
+                                } else {
+                                    TextField(own, text: hardware(part.id, "", digits: standard.numbers.contains(part.id)))
+                                        .textFieldStyle(.roundedBorder).frame(width: 230)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func hardware(_ id: String, _ empty: String, digits: Bool = false) -> Binding<String> {
+        Binding(get: { session[\.sandraHardware][id] ?? empty }, set: { new in
+            let value = digits ? String(new.filter { "0"..."9" ~= $0 }.prefix(6)) : new
+            session[\.sandraHardware][id] = value == empty ? nil : value
+        })
     }
 
     /// The preset the theme runs with.

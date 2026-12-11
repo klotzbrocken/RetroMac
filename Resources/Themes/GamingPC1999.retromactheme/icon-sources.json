@@ -42,6 +42,12 @@
   "sha256": "28c974a915a51ccfb9a96fffe39ca79c2b74867b439ee71cc3550ac244584cba"
  },
  {
+  "file": "icons/ie.png",
+  "origin": "Internet Explorer 5, IEXPLORE.EXE, Icongruppe 32528, 32 px in True Color, aus Bevel95 (Commit ec4b8b2a, art/src/internet.rs, W98_DESKTOP); auch safari, chrome, firefox und menu-internet",
+  "source": "https://github.com/madkmedia/Bevel95/blob/ec4b8b2acb017a626cf936fc53bb6650ae4c87eb/art/src/internet.rs",
+  "sha256": "d2d59e4150b3675c7e88a158631b9cd46edb7accc891faab8258fe62472db37b"
+ },
+ {
   "file": "icons/monkey-island.png",
   "origin": "ScummVM-Katalog, scumm-comi.png; Ersatzmotiv",
   "source": "https://github.com/scummvm/scummvm-icons/blob/HEAD/icons/scumm-comi.png",

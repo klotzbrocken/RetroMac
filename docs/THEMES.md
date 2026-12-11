@@ -199,7 +199,7 @@ too is stored per theme `id`. The `type` decides what a double-click does:
 | `app` | `bundleID`, with optional `args` |
 | `url` | `url` in the default browser |
 | `webapp` | `url` inside a themed window (the era's chrome around a web page) |
-| `sandra` | SiSoft Sandra with the fixed hardware of the Gaming PC 1999 |
+| `sandra` | SiSoft Sandra with the hardware of the Windows Gaming PC 99, which its Theme extras change |
 | `shortcut`, `object` | Nothing: a program's shortcut (with the arrow under `desktopStyle` `"windows"`) or a system icon that is only looked at |
 | `trash` | The Trash; `iconFull` is shown while it has contents |
 | `volumes` | One icon per mounted volume, each with this entry's `icon`, in the rows from this one down |

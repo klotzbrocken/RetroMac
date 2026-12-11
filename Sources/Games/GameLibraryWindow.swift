@@ -184,7 +184,7 @@ struct GameLibraryView: View {
     }
 
     /// A game with a Mac port of its own. The setup, its questions and its progress are the ones
-    /// behind the Gaming PC 1999's desktop links.
+    /// behind the Windows Gaming PC 99's desktop links.
     private func portCard(_ c: GamePorts.Card) -> some View {
         let ready = model.installed.contains(c.id)
         return VStack(alignment: .leading, spacing: 6) {

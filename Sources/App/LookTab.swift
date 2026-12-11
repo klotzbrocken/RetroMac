@@ -19,7 +19,7 @@ struct LookTab: View {
     /// Coming back from a part, VoiceOver stands on its row again.
     @AccessibilityFocusState private var rowFocus: LookSession.Page?
 
-    enum Chooser: Equatable { case theme, library, zoom, setup, game(String) }
+    enum Chooser: Equatable { case theme, library, zoom, setup, hardware, game(String) }
 
     /// `open`: for the tests, which draw the choosers.
     init(session: LookSession = .shared, open: Chooser? = nil) {
@@ -242,6 +242,7 @@ struct LookTab: View {
             }
             .padding(.horizontal, 24).padding(.top, 8)
         case .setup: if let theme { setup(theme).padding(.horizontal, 24).padding(.top, 8) }
+        case .hardware: chooser(L("Hardware in SiSoft Sandra")) { hardwarePage }
         case .game(let id): if let t = InternetArchive.title(id: id) { chooser(t.name) { gameSetup(t) } }
         }
     }

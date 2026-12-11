@@ -670,6 +670,11 @@ final class AppSettings: ObservableObject {
     @Published var trayMessenger: String {
         didSet { defaults.set(trayMessenger, forKey: "trayMessenger") }
     }
+    /// The Windows Gaming PC 99's hardware in SiSoft Sandra where it is not the page's own, by the
+    /// names of `PC` in Widgets/Sandra/modules.js.
+    @Published var sandraHardware: [String: String] {
+        didSet { defaults.set(sandraHardware, forKey: "sandraHardware"); if sandraHardware != oldValue { SandraController.reload() } }
+    }
     @Published var hideMenuBar: Bool {
         didSet {
             defaults.set(hideMenuBar, forKey: "hideMenuBar")
@@ -1466,6 +1471,7 @@ final class AppSettings: ObservableObject {
         themeTitleBarsExcludedApps = Self.withOwnChromeExcluded(defaults.stringArray(forKey: "themeTitleBarsExcludedApps") ?? [], defaults: defaults)
         win98Scheme = defaults.string(forKey: "win98Scheme") ?? ""
         trayMessenger = defaults.string(forKey: "trayMessenger") ?? "msn"
+        sandraHardware = defaults.dictionary(forKey: "sandraHardware") as? [String: String] ?? [:]
         hideMenuBar = defaults.bool(forKey: "hideMenuBar")
         // On unless the user turned it off. The tint only ever reaches an Apple theme with a
         // visible bar — `ThemeManager.menuBarStyle(for:)` returns nil for every other family, and

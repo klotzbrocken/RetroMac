@@ -1,6 +1,6 @@
 import WebKit
 
-/// The Gaming PC 1999's five tools: a Windows 98 window each, with a page of Widgets/GamingTools in it.
+/// The Windows Gaming PC 99's five tools: a Windows 98 window each, with a page of Widgets/GamingTools in it.
 /// Four can be used, on the simulated PC alone: they read and change nothing of the Mac's and keep
 /// what is typed into them in the page's own storage. Tweak UI is for show.
 enum GamingTool: String, CaseIterable {

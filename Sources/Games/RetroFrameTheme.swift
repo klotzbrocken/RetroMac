@@ -65,7 +65,7 @@ enum RetroFrameTheme {
         if name.contains("mac os x") { return "macosx" }
         if name.contains("windows 7") || name.contains("windows vista") { return "win7" }   // Aero glass chrome (drawWin7)
         if name.contains("windows 98") { return "win98" }
-        if name.contains("gaming pc") { return "win98" }    // the Gaming PC 1999 runs 98 SE
+        if name.contains("gaming pc") { return "win98" }    // the Windows Gaming PC 99 runs 98 SE
         if name.contains("windows 95") { return "win98" }   // Win95 reuses the 98 chrome (solid navy via chromeColors)
         if name.contains("windows me") { return "win98" }   // Millennium Edition reuses the 98 chrome
         if name.contains("windows nt") { return "win98" }   // NT 4.0 wore 95's chrome

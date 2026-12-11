@@ -702,7 +702,7 @@ final class DesktopIconsController {
         update()
     }
 
-    // MARK: - The Windows desktop (Gaming PC 1999)
+    // MARK: - The Windows desktop (Windows Gaming PC 99)
 
     /// The Gaming PC's links carry Windows' shortcut arrow. "shortcut" and "unported" ones (a game
     /// without a Mac version) open nothing, whatever asks for it: `DesktopLauncher` does not know them.

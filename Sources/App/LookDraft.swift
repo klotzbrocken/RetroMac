@@ -84,6 +84,7 @@ struct LookOption {
         .init("bootDefault", \.bootPhaseMode),
         // Theme extras
         .init("snap", \.win7Snap), .init("shake", \.win7Shake), .init("peek", \.win7Peek), .init("messenger", \.trayMessenger, .reapply),
+        .init("sandra", \.sandraHardware),
         .init("pacman", \.pacmanAnimationEnabled), .init("pacmanClock", \.pacmanClockMode), .init("slayerSize", \.slayerScale),
         .init("slayerSpeed", \.slayerRunSpeed), .init("slayerCombat", \.slayerCombat), .init("slayerWeapon", \.slayerWeapon),
         .init("slayerDirection", \.slayerDirection), .init("doom", \.doomLaunchTarget),

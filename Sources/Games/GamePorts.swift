@@ -1,7 +1,7 @@
 import AppKit
 import UniformTypeIdentifiers
 
-/// A game of the Gaming PC 1999 that runs on a Mac port of its own: the app that plays it, the
+/// A game of the Windows Gaming PC 99 that runs on a Mac port of its own: the app that plays it, the
 /// files of the user's own copy it needs, and how the two come together. Quake and Quake II are
 /// RetroHub's, StarCraft is Blizzard's own Mac version; `GamePorts` opens them all.
 struct GamePort {
@@ -141,7 +141,7 @@ enum GamePorts {
         } + [Card(id: "starcraft", name: "StarCraft", year: "1998", icon: "starcraft.png", text: [starCraftNote])]
     }
     static func isReady(_ id: String) -> Bool { id == "starcraft" ? starCraft != nil : all.first { $0.id == id }?.isReady == true }
-    /// The desktop icons of the Gaming PC 1999, also when another theme is on.
+    /// The desktop icons of the Windows Gaming PC 99, also when another theme is on.
     static func icon(_ c: Card) -> NSImage? {
         ThemeManager.shared.theme(for: "com.retromac.microsoft.gaming-pc-1999")?.iconResource(c.icon).flatMap { NSImage(contentsOf: $0) }
     }

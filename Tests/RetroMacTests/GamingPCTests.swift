@@ -3,7 +3,7 @@ import JavaScriptCore
 import WebKit
 @testable import RetroMac
 
-/// The Gaming PC 1999 (LASTENHEFT-GAMING-PC-1999, chapter 6).
+/// The Windows Gaming PC 99 (LASTENHEFT-GAMING-PC-1999, chapter 6).
 final class GamingPCTests: XCTestCase {
     private static let resources = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Resources")
@@ -263,5 +263,25 @@ final class GamingPCTests: XCTestCase {
             for v in values { XCTAssertTrue(text.contains(v), "\(name): \(v)\n\(text)") }
             XCTAssertFalse(text.contains("24 MB"), "the accelerators' memories are not added up")
         }
+    }
+
+    /// Settings' own hardware reaches every module, and what it leaves empty or cannot be stays the PC's.
+    func testSandraTakesTheHardwareFromSettings() throws {
+        let source = try String(contentsOf: Self.resources.appendingPathComponent("Widgets/Sandra/modules.js"), encoding: .utf8)
+        let offered = SandraController.hardware.flatMap(\.parts).map(\.id), own = SandraController.profile(source)
+        XCTAssertEqual(offered.filter { own.values[$0] == nil }, [], "Settings offers only what the page has")
+        XCTAssertEqual(own.values["speed"], "750")
+        XCTAssertTrue(own.numbers.isSuperset(of: ["speed", "diskMB"]))
+        XCTAssertFalse(own.numbers.contains("cpu"))
+
+        let js = try XCTUnwrap(JSContext())
+        js.exceptionHandler = { _, e in XCTFail(e?.toString() ?? "script error") }
+        js.evaluateScript("var window = globalThis")
+        js.evaluateScript(try XCTUnwrap(SandraController.hardwareScript([
+            "cpu": "Intel \"Coppermine\" </script>", "speed": "733", "clock": "133", "accelerators": "0", "modules": "900", "moduleSize": "0", "board": " ", "os": "x"])))
+        js.evaluateScript(source)
+        let text = js.evaluateScript("JSON.stringify(DETAILS)").toString() ?? ""
+        for v in ["Intel \\\"Coppermine\\\" </script>, 733 MHz", "5.51×", "512 MB SDRAM at 100 MHz", "MSI MS-6191"] { XCTAssertTrue(text.contains(v), v) }
+        for v in ["Athlon", "Voodoo2", "Scan-Line", "Both accelerators", "NaN"] { XCTAssertFalse(text.contains(v), v) }
     }
 }

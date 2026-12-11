@@ -22,7 +22,7 @@ final class WebAppController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDo
     /// `messageHandler`: a bundled page's own bridge to the app (SETI@home), local pages only.
     /// `taskbar`: the window's taskbar button; with one it minimises into it and zooms.
     static func open(name: String, url rawURL: String, width: CGFloat, height: CGFloat, icon: String? = nil, titleOnly: Bool = false,
-                     messageHandler: (String, WKScriptMessageHandler)? = nil, taskbar: PanelTask? = nil, ownFrame: OwnFrame? = nil) {
+                     messageHandler: (String, WKScriptMessageHandler)? = nil, startScript: String? = nil, taskbar: PanelTask? = nil, ownFrame: OwnFrame? = nil) {
         let url = rehomed(rawURL)
         if openWindows[url] != nil, let taskbar { taskbar.restore(); return }
         if let existing = openWindows[url], existing.panel?.isVisible == true {
@@ -32,6 +32,7 @@ final class WebAppController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDo
         }
         let c = WebAppController(name: name, url: url, size: NSSize(width: width, height: height), icon: icon, titleOnly: titleOnly)
         c.messageHandler = messageHandler
+        c.startScript = startScript
         c.taskbar = taskbar
         c.ownFrame = ownFrame
         openWindows[url] = c
@@ -92,10 +93,12 @@ final class WebAppController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDo
     private weak var webView: WKWebView?
     private var bridgeActive = false   // true only for trusted 98.js windows (native Save/Print)
     private var messageHandler: (String, WKScriptMessageHandler)?
+    private var startScript: String?   // runs before the scripts of a page of the app's own
     private var taskbar: PanelTask?
     private var ownFrame: OwnFrame?
 
     static func close(url: String) { openWindows[url]?.close() }
+    static func isOpen(url: String) -> Bool { openWindows[url] != nil }
 
     private init(name: String, url: String, size: NSSize, icon: String? = nil, titleOnly: Bool = false) {
         self.appName = name; self.appURL = url; self.size = size; self.appIcon = icon; self.titleOnly = titleOnly
@@ -169,6 +172,9 @@ final class WebAppController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDo
 
         if let (name, handler) = messageHandler, appURL.hasPrefix("/") || appURL.hasPrefix("file://") {
             cfg.userContentController.add(handler, name: name)
+            if let startScript {
+                cfg.userContentController.addUserScript(WKUserScript(source: startScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            }
         }
         let wv = WKWebView(frame: chrome.contentRect(), configuration: cfg)
         wv.autoresizingMask = [.width, .height]

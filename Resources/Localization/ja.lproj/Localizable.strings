@@ -1887,10 +1887,10 @@
 "That is the shareware of Quake: pak1.pak of the full version is missing." = "これはQuakeのシェアウェアです。製品版のpak1.pakがありません。";
 "That is the shareware or demo of %@, not the full version." = "これは%@のシェアウェアまたは体験版で、製品版ではありません。";
 "%@ is not installed" = "%@はインストールされていません";
-"Winamp 2 rebuilt from scratch: main window, equalizer and playlist editor docked together, internet radio and every classic .wsz skin. The Winamp on the Gaming PC 1999 opens it." = "ゼロから作り直されたWinamp 2。メインウインドウ、イコライザー、プレイリストエディタが連結し、インターネットラジオとクラシックな.wszスキンに対応します。Gaming PC 1999のWinampはこのアプリを開きます。";
+"Winamp 2 rebuilt from scratch: main window, equalizer and playlist editor docked together, internet radio and every classic .wsz skin. The Winamp on the Windows Gaming PC 99 opens it." = "ゼロから作り直されたWinamp 2。メインウインドウ、イコライザー、プレイリストエディタが連結し、インターネットラジオとクラシックな.wszスキンに対応します。Windows Gaming PC 99のWinampはこのアプリを開きます。";
 "The two blue panels of the DOS commanders in a Terminal window: function-key bar, command line, viewer, editor, and archives that open like folders." = "DOS時代のコマンダーの青い2画面をターミナルのウインドウで。ファンクションキーのバー、コマンドライン、ビューア、エディタ、フォルダのように開けるアーカイブ。";
 "Runs in Terminal. For its Alt keys turn on “Use Option as Meta key” in Terminal’s settings." = "ターミナルで動作します。Altキーを使うには、ターミナルの設定で「OptionキーをMetaキーとして使用」をオンにします。";
-"A two-panel file manager for the Mac, run from the keyboard as the Norton Commander was: function keys, quick search, viewer, archives. The Norton Commander on the Gaming PC 1999 opens it." = "Mac用の2画面ファイルマネージャ。Norton Commanderのようにキーボードで操作します。ファンクションキー、クイック検索、ビューア、アーカイブに対応。Gaming PC 1999のNorton Commanderはこのアプリを開きます。";
+"A two-panel file manager for the Mac, run from the keyboard as the Norton Commander was: function keys, quick search, viewer, archives. The Norton Commander on the Windows Gaming PC 99 opens it." = "Mac用の2画面ファイルマネージャ。Norton Commanderのようにキーボードで操作します。ファンクションキー、クイック検索、ビューア、アーカイブに対応。Windows Gaming PC 99のNorton Commanderはこのアプリを開きます。";
 "Free and open source, also in the Mac App Store. No longer actively maintained." = "無料のオープンソースで、Mac App Storeにもあります。現在は活発には開発されていません。";
 
 /* Complete the look */
@@ -2084,3 +2084,35 @@
 "Use the theme’s icon" = "テーマのアイコンを使用";
 "Unpin" = "固定を解除";
 "Everything that is on, together." = "オンになっているものをまとめて再生します。";
+
+/* SiSoft Sandra's hardware */
+"Hardware in SiSoft Sandra" = "SiSoft Sandraのハードウェア";
+"The PC that Sandra describes. Nothing is read from your Mac. An empty field has the theme’s own value." = "Sandraが表示するPCです。お使いのMacからは何も読み取りません。空欄にはテーマの標準の値が使われます。";
+"Processor" = "プロセッサ";
+"Speed (MHz)" = "速度（MHz）";
+"Slot or socket" = "スロットまたはソケット";
+"Reference clock (MHz)" = "ベースクロック（MHz）";
+"Processor bus" = "プロセッサバス";
+"Mainboard" = "マザーボード";
+"Chipset" = "チップセット";
+"BIOS version" = "BIOSバージョン";
+"On-board audio" = "オンボードオーディオ";
+"Memory" = "メモリ";
+"Size of each (MB)" = "1枚の容量（MB）";
+"Rated class" = "規格";
+"Memory clock (MHz)" = "メモリクロック（MHz）";
+"Graphics" = "グラフィックス";
+"Graphics card" = "グラフィックスカード";
+"Bus" = "バス";
+"Video memory" = "ビデオメモリ";
+"3D accelerators" = "3Dアクセラレータの枚数";
+"3D accelerator" = "3Dアクセラレータ";
+"Memory on each (MB)" = "1枚のメモリ（MB）";
+"Sound card" = "サウンドカード";
+"Chip" = "チップ";
+"Drives" = "ドライブ";
+"Hard disk" = "ハードディスク";
+"Capacity (MB)" = "容量（MB）";
+"Interface" = "インターフェイス";
+"Drive A:" = "ドライブA:";
+"Drive D:" = "ドライブD:";

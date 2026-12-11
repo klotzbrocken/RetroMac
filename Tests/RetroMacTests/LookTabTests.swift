@@ -31,7 +31,7 @@ final class LookTabTests: XCTestCase {
         let out = ProcessInfo.processInfo.environment["RETROMAC_LOOK"].map { URL(fileURLWithPath: $0) }
         let folded = AppSettings.shared.settingsSidebarCollapsed
         defer { AppSettings.shared.settingsSidebarCollapsed = folded }
-        for (folder, width) in [("WindowsXP", 499.0), ("Windows7", 499), ("WindowsXP", 643), ("MacOSX-SnowLeopard", 643), ("MacOS9-Classic", 643), ("MaiksFavouriteII", 643), ("Windows98", 643), ("AtariTOS404", 643)] {
+        for (folder, width) in [("WindowsXP", 499.0), ("Windows7", 499), ("WindowsXP", 643), ("MacOSX-SnowLeopard", 643), ("MacOS9-Classic", 643), ("MaiksFavouriteII", 643), ("GamingPC1999", 499), ("GamingPC1999", 643), ("Windows98", 643), ("AtariTOS404", 643)] {
             AppSettings.shared.settingsSidebarCollapsed = width > 600
             guard let t = try? theme(folder) else { XCTFail("no theme \(folder)"); continue }
             let s = LookSession(store: Store(activeThemeID: t.stableID))
@@ -42,6 +42,7 @@ final class LookTabTests: XCTestCase {
                 pages += [("theme", .overview, .theme), ("library", .overview, .library), ("zoom", .overview, .zoom),
                           ("setup", .startup, .setup), ("game", .extras, .game("quake"))]
             }
+            if folder == "GamingPC1999" { pages.append(("hardware", .extras, .hardware)) }
             for (name, page, open) in pages {
                 s.page = page
                 // The window's height, and for the pictures one that shows the whole of a page.
