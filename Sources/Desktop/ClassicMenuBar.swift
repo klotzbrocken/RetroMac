@@ -507,11 +507,10 @@ final class ClassicMenuBarView: NSView {
                 picture(glass, in: r, open: open)
             }
         }
-        // A divider, then the Mac's own menu-bar symbol: RetroMac's addition, not the era's.
+        // A divider, then RetroMac's icon, as in the Mac's bar and on the floating button: RetroMac's addition, not the era's.
         (dark?.color(\.rule) ?? NSColor(white: profile.platinum || profile.aqua ? 0x99 / 255.0 : 0, alpha: 1)).setFill()
         NSRect(x: revealRect.minX - 4, y: 5, width: 1, height: barH - 10).fill()
-        if let sym = NSImage(systemSymbolName: "menubar.arrow.up.rectangle", accessibilityDescription: nil)?
-            .withSymbolConfiguration(.init(pointSize: 12, weight: .regular)) {
+        if let sym = (NSApp.delegate as? AppDelegate)?.menuBarIconImage(size: NSSize(width: 18, height: 18)) {
             let tinted = sym.tinted(dark?.color(\.textSecondary) ?? NSColor(white: 0.2, alpha: 1))
             let r = revealRect
             tinted.draw(in: NSRect(x: (r.midX - sym.size.width / 2).rounded(), y: ((barH - sym.size.height) / 2).rounded(),

@@ -696,7 +696,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// The menu-bar glyph as a template image (used by the floating launcher button).
+    /// The menu-bar glyph as a template image (the floating launcher button, the classic menu bars).
     func menuBarIconImage(size: NSSize) -> NSImage {
         let icon = makeMenuBarIcon(size: size, active: isActive)
         icon.isTemplate = true
@@ -709,6 +709,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         icon.isTemplate = true
         button.image = icon
         FloatingLauncherButton.shared.refreshIcon()
+        ClassicMenuBarController.shared.barView?.needsDisplay = true
     }
 
     private func makeMenuBarIcon(size: NSSize, active: Bool = false) -> NSImage {
