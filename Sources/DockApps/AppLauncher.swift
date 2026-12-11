@@ -15,6 +15,14 @@ enum AppLauncher {
         }
 
         if let running = ws.runningApplications.first(where: { $0.bundleIdentifier == bundleID }) {
+            // No window on this Space, not even a minimised one (Accessibility leaves out those on
+            // other Spaces): macOS opens the app and goes to its Space. Made frontmost first, as
+            // below, the app is active already and the Space stays (GitHub #19).
+            if frontWindowID(pid: running.processIdentifier) == nil, axWindows(pid: running.processIdentifier).isEmpty {
+                ws.openApplication(at: url, configuration: .init()) { _, _ in }
+                print("[Dock] Opened \(bundleID) (no window on this Space)")
+                return
+            }
             // Raise the app's front window via AX first — on Sonoma/Sequoia
             // NSRunningApplication.activate alone often fails to pull a background
             // app's windows forward (this is why the Win98/XP taskbar, which uses AX,
@@ -59,9 +67,7 @@ enum AppLauncher {
         // modern macOS, where NSRunningApplication.activate often won't raise a background
         // app's windows from a background (LSUIElement) agent.
         AXUIElementSetAttributeValue(axApp, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
-        var winsRef: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(axApp, kAXWindowsAttribute as CFString, &winsRef) == .success,
-              let wins = winsRef as? [AXUIElement] else { print("[Dock] raise: no AX windows for pid \(pid)"); return }
+        let wins = axWindows(pid: pid)
         // Prefer the first non-minimized window; fall back to the first window.
         let target = wins.first { w in
             var minRef: CFTypeRef?
@@ -71,6 +77,13 @@ enum AppLauncher {
         guard let window = target else { return }
         AXUIElementSetAttributeValue(window, kAXMainAttribute as CFString, kCFBooleanTrue)
         AXUIElementPerformAction(window, kAXRaiseAction as CFString)
+    }
+
+    /// The app's windows on this Space, minimised ones included; empty without Accessibility.
+    private static func axWindows(pid: pid_t) -> [AXUIElement] {
+        var ref: CFTypeRef?
+        AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), kAXWindowsAttribute as CFString, &ref)
+        return ref as? [AXUIElement] ?? []
     }
 
     /// The app's frontmost ordinary window on screen, from the window server's list (front to
