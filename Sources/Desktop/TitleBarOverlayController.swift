@@ -2637,22 +2637,14 @@ final class TitleBarOverlayView: NSView {
         if !buttons.contains(where: { $0.0 == .restore }) { buttons.append((.restore, restore)) }
         for (k, r) in buttons {
             let x = r.minX / u, y = r.minY / u
-            let pressed = tracker.state(for: k) == .pressed, framed = k != .restore || zoomed
-            let d: CGFloat = pressed ? 1 : 0
-            if framed { box(x, y, 14, 14, pressed ? grey : white, pressed ? white : grey) }
-            switch k {
-            case .minimize:   // hide: a sunk square crossed by a diagonal
-                box(x + 2 + d, y + 2 + d, 9, 9, grey, white)
-                grey.setFill(); for i in 0..<7 { px(x + 9 - CGFloat(i) + d, y + 3 + CGFloat(i) + d, 1, 1) }
-                white.setFill(); for i in 0..<6 { px(x + 9 - CGFloat(i) + d, y + 4 + CGFloat(i) + d, 1, 1) }
-            case .maximize:   // a sunk square the size of the button's face
-                box(x + 2 + d, y + 2 + d, 9, 10, grey, white)
-            default:          // restore: the corners of a square, etched
-                for (cx, cy) in [(2.0, 2.0), (8.0, 2.0), (2.0, 8.0), (8.0, 8.0)] {
-                    let ox = x + CGFloat(cx) + d, oy = y + CGFloat(cy) + d
-                    white.setFill(); px(ox, oy, 3, 1); px(ox, oy, 1, 3)
-                    grey.setFill(); px(ox + 1, oy + 1, 2, 1); px(ox + 1, oy + 1, 1, 2)
-                }
+            let mark = k == .minimize ? OS2Bar.hide : k == .maximize ? OS2Bar.maximize : OS2Bar.restore
+            let rows = OS2Bar.button(mark, pressed: tracker.state(for: k) == .pressed, framed: k != .restore || zoomed)
+            for (ink, colour) in [(Character("w"), white), ("g", grey)] {   // one path each: no seams at 1x
+                let path = NSBezierPath()
+                for (j, row) in rows.enumerated() { for (i, c) in row.enumerated() where c == ink {
+                    path.appendRect(NSRect(x: (x + CGFloat(i)) * u, y: (y + CGFloat(j)) * u, width: u, height: u))
+                } }
+                colour.setFill(); path.fill()
             }
         }
     }

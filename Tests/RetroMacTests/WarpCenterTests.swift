@@ -15,6 +15,17 @@ final class WarpCenterTests: XCTestCase {
         }
     }
 
+    /// Every button picture is a full 14 by 14 pixels, and each widget button has its pressed one.
+    func testTitleBarButtonsAreWhole() {
+        for mark in [OS2Bar.hide, OS2Bar.restore, OS2Bar.maximize, OS2Bar.close] {
+            XCTAssertEqual(mark.map(\.count), Array(repeating: 10, count: 10))
+            for pressed in [false, true] {
+                XCTAssertEqual(OS2Bar.button(mark, pressed: pressed).map(\.count), Array(repeating: 14, count: 14))
+            }
+        }
+        for id in ["w98min", "w98max", "w98close"] { XCTAssertTrue(OS2WidgetChrome.css.contains("#\(id).is-press {")) }
+    }
+
     /// The widgets' title bar is as high as the one over an app's window.
     func testWidgetsAndAppsShareTheTitleBarHeight() {
         XCTAssertEqual(OS2WidgetChrome.bar, "\(Int(TitleBarOverlayController.stripHeight(.os2)))px")

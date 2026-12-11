@@ -9,13 +9,13 @@ import Foundation
 /// one point here, the widgets' own size, where APPS at "TOS original" draws two.
 enum GEMWidgetChrome {
     /// A `GEMChrome` bitmap as an SVG data URL, "#" set in `ink`, one unit a pixel, crisp.
-    static func svg(_ rows: [String], ink: String) -> String {
+    static func svg(_ rows: [String], ink: String, crisp: Bool = true) -> String {
         var d = ""
         for (y, row) in rows.enumerated() {
             for (x, c) in row.enumerated() where c == "#" { d += "M\(x) \(y)h1v1h-1z" }
         }
         let w = rows.map(\.count).max() ?? 0
-        return "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='\(w)' height='\(rows.count)' shape-rendering='crispEdges'><path fill='\(ink)' d='\(d)'/></svg>\")"
+        return "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='\(w)' height='\(rows.count)'\(crisp ? " shape-rendering='crispEdges'" : "")><path fill='\(ink)' d='\(d)'/></svg>\")"
     }
 
     /// MultiTOS's iconify box, as `GEMOverlayBar` draws it.
