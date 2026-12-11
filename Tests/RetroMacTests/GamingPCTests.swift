@@ -219,7 +219,7 @@ final class GamingPCTests: XCTestCase {
 
     func testWallpapersAreThereAndQuakeIsTheDefault() throws {
         let t = try theme(), files = t.config.wallpapers?.map(\.file) ?? []
-        XCTAssertEqual(files.count, 8)
+        XCTAssertEqual(files.count, 12)
         XCTAssertEqual(t.config.wallpaper, "quake-2.jpg")
         for f in files { XCTAssertNotNil(t.rootResource(f).flatMap { NSImage(contentsOf: $0) }, f) }
         for w in t.config.wallpapers ?? [] { XCTAssertTrue(w.name.contains("modern") || w.name.contains("period") || w.name.contains("unknown"), "its age is named: \(w.name)") }
