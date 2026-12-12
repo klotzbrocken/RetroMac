@@ -96,6 +96,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Under a Windows theme RetroMac goes with its shut-down sound, as Windows did (`WindowsSounds`).
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let wait = WindowsSounds.shared.quitting()
+        guard wait > 0 else { return .terminateNow }
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait) { sender.reply(toApplicationShouldTerminate: true) }
+        return .terminateLater
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         return false  // Menu-bar app — keep running when TV window closes
     }

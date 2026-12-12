@@ -44,7 +44,10 @@ final class DeviceSounds {
     private func fired(_ iterator: io_iterator_t) {
         guard Self.drain(iterator) > 0 else { return }
         let connect = iterator == added
-        guard gate.shouldPlay(connect: connect, at: ProcessInfo.processInfo.systemUptime), Self.wanted else { return }
+        guard gate.shouldPlay(connect: connect, at: ProcessInfo.processInfo.systemUptime) else { return }
+        // Windows' own recording where it is downloaded, in place of the chime.
+        if WindowsSounds.shared.play(connect ? "deviceIn" : "deviceOut", event: .device) { return }
+        guard Self.wanted else { return }
         SoundEngine.shared.playEvent(Self.chime(connect: connect))
     }
 

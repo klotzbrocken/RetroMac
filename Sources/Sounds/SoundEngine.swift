@@ -18,6 +18,8 @@ struct SoundPrefs: Codable, Equatable {
     var keyboard = Keyboard()
     var drive = Drive()
     var fan = Fan()
+    /// The six Windows sounds, once they are downloaded (`WindowsSounds`).
+    var windows = WindowsSoundChoices()
 
     struct Keyboard: Codable, Equatable {
         var enabled = false
@@ -121,6 +123,7 @@ final class SoundEngine: ObservableObject {
     func start() {
         guard subs.isEmpty else { return }
         DeviceSounds.shared.start()
+        WindowsSounds.shared.start()
         if prefs.enabled && !prefs.startAtLaunch { held = true }
         AppSettings.shared.$sounds.dropFirst().removeDuplicates()
             .sink { [weak self] p in self?.update(p) }.store(in: &subs)

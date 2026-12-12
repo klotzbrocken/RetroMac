@@ -2065,6 +2065,7 @@ final class DockController {
         }
         print("[Dock] Trash emptied")
         TrashState.invalidate()
+        WindowsSounds.shared.emptied()
         return true
     }
 

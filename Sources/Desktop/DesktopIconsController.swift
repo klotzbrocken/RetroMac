@@ -787,6 +787,9 @@ final class DesktopIconsController {
         } else {
             menu.addItem(withTitle: L("Open"), action: #selector(menuOpen(_:)), keyEquivalent: "").representedObject = v
         }
+        if windows, v.entry.type == "trash" {   // Windows emptied its Recycle Bin from here
+            menu.addItem(withTitle: L("Empty Recycle Bin"), action: #selector(menuEmptyTrash), keyEquivalent: "")
+        }
         if v.entry.type == "game" {   // the full version after the shareware, or another copy
             menu.addItem(withTitle: L("Set Up…"), action: #selector(menuSetUp(_:)), keyEquivalent: "").representedObject = v
         }
@@ -851,6 +854,7 @@ final class DesktopIconsController {
         custom.iconOverrides[v.entry.name] = url.path
         persist(); update()
     }
+    @objc private func menuEmptyTrash() { if DockController.emptyTrashAfterAsking() { updateTrashState() } }
     @objc private func menuRemove(_ sender: NSMenuItem) {
         guard let v = sender.representedObject as? DesktopIconView else { return }
         custom.added.removeAll { $0.name == v.entry.name }
