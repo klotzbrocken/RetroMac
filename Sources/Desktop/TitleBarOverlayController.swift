@@ -1110,13 +1110,7 @@ final class TitleBarOverlayController {
                 if let corner = o.corner {
                     let cf = Self.cornerFrame(for: g)
                     if cf.size == corner.frame.size { if cf.origin != origin(of: corner) { moves.append((corner, cf.origin)) } }
-                    else {
-                        // AppKit may take a few hundred ms to place it; meanwhile it would stand
-                        // where the window was. Out of sight until the next sync samples it again.
-                        corner.alphaValue = 0
-                        corner.setFrame(cf, display: false)
-                        o.cornerSampledFront = nil
-                    }
+                    else { corner.setFrame(cf, display: false) }   // same window, same colour: no new sample, no gap
                 }
                 if style == .beos { f.size.width = Self.beosTabWidth(o.view.currentTitle, max: f.width) }
                 if let patch = o.patch {
