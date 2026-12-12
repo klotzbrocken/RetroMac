@@ -28,7 +28,7 @@ final class RhapsodyTests: XCTestCase {
         let dir = bundle.appendingPathComponent("icons")
         let normal = try FileManager.default.contentsOfDirectory(atPath: dir.path)
             .filter { $0.hasSuffix(".png") && !$0.hasSuffix("-sel.png") && $0 != "workspace.png" }
-        XCTAssertEqual(normal.count, 40)
+        XCTAssertEqual(normal.count, 55)
         for f in normal {
             let sel = try XCTUnwrap(NSImageRep(contentsOf: dir.appendingPathComponent((f as NSString).deletingPathExtension + "-sel.png")), f)
             XCTAssertEqual([sel.pixelsWide, sel.pixelsHigh], [66, 52], f)
