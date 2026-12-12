@@ -1991,6 +1991,9 @@ final class TitleBarOverlayController {
         // Mac Dock would have taken it; a window without a button yet minimises the Mac's way.
         var zoomed = false
         if attr == kAXMinimizeButtonAttribute, MinimizeZoom.wanted, let o = overlays[wid] {
+            // The band behind a square bar's corners lies under the window: the still of what is
+            // under it would keep it standing where the bar was until the window is gone (Win 9x).
+            o.corner?.orderOut(nil)
             if MinimizeZoom.intoDockIcon {
                 let bundleID = NSRunningApplication(processIdentifier: o.pid)?.bundleIdentifier
                 // AmigaOS: to the icon it becomes on the Workbench (DesktopIconsController).
