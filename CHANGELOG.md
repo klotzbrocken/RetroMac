@@ -6,6 +6,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 ## Unreleased
 
 ### New
+- **Mac OS X: minimised windows get tiles of their own,** beside the Trash, the window in small with its app's icon in the corner, as the Dock had them; a click brings the window back out of its tile. From Snow Leopard on, Settings ▸ Look offers "Minimize windows into application icon", as 10.6 did.
 - **Dark versions of Mac OS X 10.0, Snow Leopard and Mavericks.** A new Appearance setting under Settings, Complete the look, Windows & appearance offers Light, Dark and Follow System. Light stays the default, as the systems shipped; the dark looks are RetroMac's own design, and each theme remembers its choice.
   - **Indigo Aqua (10.0):** pinstriped ink blue, a glossy blue selection and a flat blue dock whose dark triangles stand on a lighter strip of glass.
   - **Graphite (Snow Leopard):** satin graphite bars and a smoked glass shelf with a bright front edge and short reflections.

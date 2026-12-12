@@ -1051,6 +1051,9 @@ final class DockController {
             self?.repositionWindow()
         }.store(in: &settingsObservers)
 
+        s.$dockMinimizeIntoAppIcon.dropFirst().sink { [weak self] _ in
+            DispatchQueue.main.async { self?.recreateWindow() }   // after the value is stored: the tiles read it
+        }.store(in: &settingsObservers)
         s.$dockShowDownloads.dropFirst().sink { [weak self] show in
             let active = (ThemeManager.shared.activeTheme?.config.hasFolderStacks == true) && show
             if show { AppManager.unpinnedAutoFolders.remove(NSHomeDirectory() + "/Downloads") }   // asked for again in Settings

@@ -624,6 +624,7 @@ final class DockItemView: NSView {
 
     private func tooltipText() -> String? {
         if bundleID == "__trash__" { return "Trash" }
+        if let window = DockView.windowTileEntry(bundleID) { return window.title }
         if let app = AppManager.shared.apps.first(where: { $0.bundleID == bundleID }) {
             return app.displayName
         }

@@ -1264,6 +1264,8 @@
 "Show Downloads folder" = "ダウンロードフォルダを表示";
 "Pinned to the dock; click it to fan out the most recent files." = "Dockに固定されます。クリックすると最近のファイルが扇状に開きます。";
 "Show Applications folder" = "アプリケーションフォルダを表示";
+"Minimize windows into application icon" = "ウインドウをアプリケーションアイコンにしまう";
+"As Mac OS X 10.6 offered it. Off, a minimised window gets a tile of its own beside the Trash." = "Mac OS X 10.6 と同じ設定です。オフにすると、しまったウインドウはゴミ箱の横に自分のタイルを持ちます。";
 "Pinned to the dock; click it for a grid of everything installed." = "Dockに固定されます。クリックするとインストール済みのすべてがグリッドで表示されます。";
 "Show indicators for running apps" = "実行中のアプリケーションにインジケータを表示";
 "Open Start with a tap of Left ⌘" = "左⌘をタップしてスタートを開く";

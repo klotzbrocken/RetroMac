@@ -72,6 +72,7 @@ struct LookOption {
         .init("dockOnly", \.dockOnly, .dockOnly), .init("dockAutoHide", \.dockAutoHide), .init("magnification", \.dockMagnification),
         .init("transparency", \.dockTransparency), .init("windowsClear", \.dockFix), .init("indicators", \.dockShowRunningApps),
         .init("badges", \.dockBadges), .init("clock24", \.clockUse24Hour), .init("downloads", \.dockShowDownloads), .init("applications", \.dockShowApplications),
+        .init("minimizeIntoApp", \.dockMinimizeIntoAppIcon),
         .init("stripSide", \.controlStripSide, .strip), .init("stripSize", \.controlStripScale, .strip),
         .init("dockMacOS6", \.macos6UseDock, .reapply), .init("dockMacOS9", \.macos9UseDock, .reapply), .init("dockBeOS", \.beosUseDock, .reapply),
         // Windows and appearance

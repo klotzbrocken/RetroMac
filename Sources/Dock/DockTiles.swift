@@ -23,6 +23,8 @@ struct DockTile {
         case docky(String)
         /// An AmiDock sub-dock, by its index in the theme's `dock.subdocks`.
         case subdock(Int)
+        /// A minimised window, Mac OS X's way: a tile of its own beside the Trash.
+        case window(CGWindowID)
     }
     /// Which separator, if any, belongs in this tile's leading gap.
     enum Separator: Equatable { case transients, rightGroup }
@@ -54,6 +56,7 @@ extension DockView {
                               hasUrlLauncher: Bool,
                               hasTrash: Bool,
                               hasDoomLauncher: Bool,
+                              windows: [CGWindowID] = [],
                               subdocks: [String] = [],
                               dockies: [String] = [],
                               iconSize: CGFloat,
@@ -105,7 +108,7 @@ extension DockView {
                  gap: first ? (groupGap ?? spacing) : 0, sep: first ? .transients : nil)
         }
 
-        if hasUrlLauncher || hasTrash || hasDoomLauncher {
+        if hasUrlLauncher || hasTrash || hasDoomLauncher || !windows.isEmpty {
             var first = true
             func rightTile(_ kind: DockTile.Kind, _ id: String, width: CGFloat = iconSize) {
                 tile(kind, id, width: width,
@@ -114,6 +117,7 @@ extension DockView {
             }
             for app in stacks { rightTile(.app(bundleID: app.bundleID, transient: false), app.bundleID) }
             if hasUrlLauncher { rightTile(.urlLauncher, "__urllauncher__") }
+            for wid in windows { rightTile(.window(wid), DockView.windowTileID(wid)) }
             if hasTrash { rightTile(.trash, "__trash__") }
             if hasDoomLauncher { rightTile(.doomLauncher, "__doomlauncher__", width: doomWidth) }
         }

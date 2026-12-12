@@ -1918,7 +1918,7 @@ final class TitleBarOverlayController {
                     ?? bundleID.flatMap { DockController.shared.itemScreenRect(bundleID: $0) }
                     ?? DockController.shared.barScreenFrame.map { NSRect(x: $0.midX - 24, y: $0.minY, width: 48, height: 48) }
                 zoomed = MinimizeZoom.shared.begin(wid: wid, windowBounds: o.bounds, bar: o.panel, barView: o.view,
-                                                   patch: o.patch, icon: icon)
+                                                   patch: o.patch, icon: icon, tileOf: bundleID)
             } else {
                 // KDE: into kwm's taskbar at the top, which is not the dock's.
                 // TOS: up into the Desk title, where the running programs are listed.
@@ -1943,7 +1943,7 @@ final class TitleBarOverlayController {
             let done = button.map { AXUIElementPerformAction($0, kAXPressAction as CFString) }
                 ?? AXUIElementSetAttributeValue(w, kAXMinimizedAttribute as CFString, kCFBooleanTrue)
             // Refused: the still goes now; otherwise once the window has left the screen.
-            if zoomed { DispatchQueue.main.async { done == .success ? MinimizeZoom.shared.endWhenGone(wid) : MinimizeZoom.shared.end(wid) } }
+            if zoomed { DispatchQueue.main.async { done == .success ? MinimizeZoom.shared.endWhenGone(wid) : MinimizeZoom.shared.refused(wid) } }
             if attr == kAXMinimizeButtonAttribute { DispatchQueue.main.async { MinimizedWindowTracker.shared.refreshSoon() } }
         }
     }

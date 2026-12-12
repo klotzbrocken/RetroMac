@@ -322,6 +322,10 @@ extension LookTab {
                     RMRow(label: "Show Downloads folder", hint: hint("downloads", "Pinned to the dock; click it to fan out the most recent files.")) { sw(\.dockShowDownloads) }
                     RMRow(label: "Show Applications folder", hint: hint("applications", "Pinned to the dock; click it for a grid of everything installed.")) { sw(\.dockShowApplications) }
                 }
+                if let g = MacDockGeneration.of(themeID: cfg.id), g != .early {
+                    RMRow(label: "Minimize windows into application icon",
+                          hint: hint("minimizeIntoApp", "As Mac OS X 10.6 offered it. Off, a minimised window gets a tile of its own beside the Trash.")) { sw(\.dockMinimizeIntoAppIcon) }
+                }
                 RMRow(label: "24-hour clock", hint: hint("clock24", "For the clock in the dock, taskbar or Deskbar."), isLast: true) { sw(\.clockUse24Hour) }
             }
         }

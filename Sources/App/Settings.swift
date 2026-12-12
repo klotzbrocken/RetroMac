@@ -745,6 +745,11 @@ final class AppSettings: ObservableObject {
             NotificationCenter.default.post(name: .dockBadgesChanged, object: nil)
         }
     }
+    /// Mac OS X 10.6 and later: a minimised window goes into its app's icon, not into a tile
+    /// of its own beside the Trash. Off, as the system shipped it.
+    @Published var dockMinimizeIntoAppIcon: Bool {
+        didSet { defaults.set(dockMinimizeIntoAppIcon, forKey: "dockMinimizeIntoAppIcon") }
+    }
     @Published var dockShowDownloads: Bool {
         didSet {
             defaults.set(dockShowDownloads, forKey: "dockShowDownloads")
@@ -1498,6 +1503,7 @@ final class AppSettings: ObservableObject {
         dockTransparency = defaults.object(forKey: "dockTransparency") as? Float ?? 0.85
         dockShowRunningApps = defaults.object(forKey: "dockShowRunningApps") as? Bool ?? true
         dockShowDownloads = defaults.object(forKey: "dockShowDownloads") as? Bool ?? true
+        dockMinimizeIntoAppIcon = defaults.bool(forKey: "dockMinimizeIntoAppIcon")
         dockBadges = defaults.object(forKey: "dockBadges") as? Bool ?? true
         dockShowApplications = defaults.object(forKey: "dockShowApplications") as? Bool ?? true
         let savedTheme = defaults.string(forKey: "dockTheme") ?? "Maiks Favourite"

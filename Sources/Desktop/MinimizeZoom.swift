@@ -36,6 +36,13 @@ final class MinimizeZoom {
         [.fireLights, .aqua, .snowLights, .amiga].contains(TitleBarOverlayController.style(for: RetroFrameTheme.key()))
     }
 
+    /// Mac OS X up to 10.5, and from 10.6 on unless "Minimize windows into application icon"
+    /// is on: a minimised window became a tile of its own beside the Trash and came back out of it.
+    static var intoWindowTile: Bool {
+        guard intoDockIcon, let g = MacDockGeneration.current else { return false }
+        return g == .early || !AppSettings.shared.dockMinimizeIntoAppIcon
+    }
+
     static let duration: TimeInterval = 0.4
     /// Windows' caption flight to the taskbar: quick, as fast as a maximise feels.
     static let captionDuration: TimeInterval = 0.2
@@ -47,6 +54,51 @@ final class MinimizeZoom {
     /// The pictures taken on the way into a dock icon, for the way back: macOS gives none of a
     /// minimised window. The last four only, each at half the display's resolution.
     private var pictures: [(wid: CGWindowID, image: CGImage)] = []
+    /// Each window tile's picture, small. A window on its way in has its tile before the
+    /// tracker sees it minimised, for three seconds at most; its app is kept for the corner icon.
+    private(set) var thumbs: [CGWindowID: CGImage] = [:]
+    private(set) var tileBundleIDs: [CGWindowID: String] = [:]
+    private var arriving: [CGWindowID: Date] = [:]
+    private var tileOrder: [CGWindowID] = []
+
+    /// The window tiles, in the order the windows went: the minimised windows the tracker
+    /// knows and the ones still on their way.
+    func windowTiles() -> [CGWindowID] {
+        guard Self.intoWindowTile else { return [] }
+        var known = Set<CGWindowID>()
+        for e in MinimizedWindowTracker.shared.entries where !e.isAppLevel {
+            var wid: CGWindowID = 0
+            if axUIElementGetWindow?(e.window, &wid) == .success, wid != 0 { known.insert(wid) }
+        }
+        arriving = arriving.filter { !known.contains($0.key) && Date().timeIntervalSince($0.value) < 3 }
+        let all = known.union(arriving.keys)
+        tileOrder = tileOrder.filter(all.contains) + all.subtracting(tileOrder).sorted()
+        thumbs = thumbs.filter { all.contains($0.key) }
+        tileBundleIDs = tileBundleIDs.filter { all.contains($0.key) }
+        return tileOrder
+    }
+
+    /// The window's tile, made now so the window has somewhere to fly; the dock grows for it.
+    private func makeTile(_ wid: CGWindowID, bundleID: String, picture: NSImage) -> NSRect? {
+        let side: CGFloat = 256, s = min(1, side / max(picture.size.width, picture.size.height))
+        let size = NSSize(width: max(1, (picture.size.width * s).rounded()), height: max(1, (picture.size.height * s).rounded()))
+        let small = NSImage(size: size, flipped: false) { picture.draw(in: $0); return true }
+        thumbs[wid] = small.cgImage(forProposedRect: nil, context: nil, hints: nil)
+        tileBundleIDs[wid] = bundleID
+        arriving[wid] = Date()
+        NotificationCenter.default.post(name: .minimizedWindowsChanged, object: nil)   // the dock rebuilds, at once
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.1) {
+            NotificationCenter.default.post(name: .minimizedWindowsChanged, object: nil)   // a window that never went
+        }
+        return DockController.shared.itemScreenRect(bundleID: DockView.windowTileID(wid))
+    }
+
+    /// The app refused the minimise: no still, and no tile.
+    func refused(_ wid: CGWindowID) {
+        end(wid)
+        guard arriving.removeValue(forKey: wid) != nil else { return }
+        NotificationCenter.default.post(name: .minimizedWindowsChanged, object: nil)
+    }
 
     // MARK: Zoom away
 
@@ -55,8 +107,10 @@ final class MinimizeZoom {
     /// false when nothing could be photographed; the minimise then runs as macOS plays it.
     /// `target`: the taskbar button to fly into (screen coordinates); nil zooms to the top.
     /// `icon`: the dock icon the whole window shrinks into, evenly (Halloween).
+    /// `tileOf`: the window's app, for a tile of its own (Mac OS X), which then is the target.
     func begin(wid: CGWindowID, windowBounds: CGRect, bar: NSPanel, barView: NSView, patch: NSPanel?, target button: NSRect? = nil,
-               icon: NSRect? = nil) -> Bool {
+               icon: NSRect? = nil, tileOf bundleID: String? = nil) -> Bool {
+        var icon = icon
         end(wid)
         // Reduce Motion: no flight of our own; macOS fades the window out itself.
         guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return false }
@@ -115,6 +169,7 @@ final class MinimizeZoom {
             patchImage.draw(in: NSRect(origin: NSPoint(x: patch.frame.minX - union.minX, y: patch.frame.minY - union.minY), size: patch.frame.size))
         }
         picture.unlockFocus()
+        if let bundleID, Self.intoWindowTile, let tile = makeTile(wid, bundleID: bundleID, picture: picture) { icon = tile }
 
         let coverPanel = Self.panel(frame: coverRect)
         let coverView = NSImageView(frame: NSRect(origin: .zero, size: coverRect.size))
@@ -193,13 +248,15 @@ final class MinimizeZoom {
     private func beginRestore(_ window: AXUIElement, bundleID: String) -> (() -> Void)? {
         guard Self.intoDockIcon, Self.wanted, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return nil }
         func fail(_ why: String) -> (() -> Void)? { print("[Minimize] \(bundleID) back the Mac's way: \(why)"); return nil }
-        guard let icon = DockController.shared.itemScreenRect(bundleID: bundleID) else { return fail("no dock icon") }
         guard let getWindow = axUIElementGetWindow else { return fail("no window id") }
         var wid: CGWindowID = 0
         var pRef: CFTypeRef?, sRef: CFTypeRef?
         var origin = CGPoint.zero, size = CGSize.zero
-        guard getWindow(window, &wid) == .success,
-              AXUIElementCopyAttributeValue(window, kAXPositionAttribute as CFString, &pRef) == .success, let pRef,
+        guard getWindow(window, &wid) == .success else { return fail("no window id") }
+        // Out of the window's own tile where it has one, else out of its app's icon.
+        guard let icon = DockController.shared.itemScreenRect(bundleID: DockView.windowTileID(wid))
+                ?? DockController.shared.itemScreenRect(bundleID: bundleID) else { return fail("no dock icon") }
+        guard AXUIElementCopyAttributeValue(window, kAXPositionAttribute as CFString, &pRef) == .success, let pRef,
               AXValueGetValue(pRef as! AXValue, .cgPoint, &origin),
               AXUIElementCopyAttributeValue(window, kAXSizeAttribute as CFString, &sRef) == .success, let sRef,
               AXValueGetValue(sRef as! AXValue, .cgSize, &size), size.width > 1, size.height > 1 else { return fail("no window frame") }
@@ -210,7 +267,7 @@ final class MinimizeZoom {
         let kept = pictures.first { $0.wid == wid }?.image
         pictures.removeAll { $0.wid == wid }
         guard let screen = NSScreen.screens.first(where: { $0.frame.intersects(windowFrame) }) ?? NSScreen.main else { return fail("no screen") }
-        guard let shotCG = kept ?? live else { return fail("no picture of the window") }
+        guard let shotCG = kept ?? live ?? thumbs[wid] else { return fail("no picture of the window") }
         end(wid)
         let coverRect = Self.coverRect(window: windowFrame, screen: screen.frame,
                                        dockEdge: CFPreferencesCopyAppValue("orientation" as CFString, "com.apple.dock" as CFString) as? String)

@@ -240,6 +240,7 @@ final class DockView: NSView {
                            hasUrlLauncher: hasUrlLauncher && !isControlStrip,
                            hasTrash: hasTrash && !isControlStrip,
                            hasDoomLauncher: hasDoomLauncher && !isControlStrip,
+                           windows: isWindowsTaskbar || isControlStrip ? [] : MinimizeZoom.shared.windowTiles(),
                            subdocks: isWindowsTaskbar || isControlStrip ? [] : (ThemeManager.shared.activeTheme?.config.dock.subdocks ?? []).map(\.name),
                            dockies: isWindowsTaskbar || isControlStrip ? [] : (ThemeManager.shared.activeTheme?.config.dock.dockies ?? []),
                            iconSize: iconSize,
@@ -2474,7 +2475,45 @@ final class DockView: NSView {
         case .doomLauncher: addDoomLauncherItem(frame: frame, theme: theme, iconSize: iconSize)
         case .docky(let name): addDockyItem(name, frame: frame, theme: theme, iconSize: iconSize)
         case .subdock(let i):  addSubdockItem(i, frame: frame, theme: theme, iconSize: iconSize)
+        case .window(let wid): addWindowItem(wid, frame: frame, theme: theme, iconSize: iconSize)
         }
+    }
+
+    // MARK: - Minimised windows (Mac OS X)
+
+    static func windowTileID(_ wid: CGWindowID) -> String { "__window_\(wid)__" }
+    /// The minimised window behind a window tile, as the tracker knows it.
+    static func windowTileEntry(_ id: String) -> MinimizedWindowTracker.Entry? {
+        guard id.hasPrefix("__window_"), let wid = CGWindowID(id.dropFirst(9).dropLast(2)) else { return nil }
+        return MinimizedWindowTracker.shared.entries.first { e in
+            var w: CGWindowID = 0
+            return axUIElementGetWindow?(e.window, &w) == .success && w == wid
+        }
+    }
+
+    /// The window in small, as it went, with its app's icon in the lower right corner; a
+    /// window minimised before RetroMac saw it shows the icon alone.
+    private func addWindowItem(_ wid: CGWindowID, frame: NSRect, theme: DockThemeConfig, iconSize: CGFloat) {
+        let id = Self.windowTileID(wid)
+        let item = DockItemView(bundleID: id, frame: frame)
+        item.magnificationEnabled = theme.hasMagnification && AppSettings.shared.dockMagnification
+        let bundleID = Self.windowTileEntry(id)?.bundleID ?? MinimizeZoom.shared.tileBundleIDs[wid]
+        let appIcon = bundleID.map { ThemeManager.shared.icon(for: $0, size: iconSize) }
+        let image = NSImage(size: NSSize(width: iconSize, height: iconSize), flipped: false) { r in
+            guard let thumb = MinimizeZoom.shared.thumbs[wid] else { appIcon?.draw(in: r); return true }
+            let w = CGFloat(thumb.width), h = CGFloat(thumb.height), s = min(r.width / w, r.height / h) * 0.92
+            let fit = NSRect(x: r.midX - w * s / 2, y: r.midY - h * s / 2, width: w * s, height: h * s)
+            NSGraphicsContext.current?.cgContext.draw(thumb, in: fit)
+            appIcon?.draw(in: NSRect(x: r.maxX - r.width * 0.45, y: r.minY, width: r.width * 0.45, height: r.height * 0.45))
+            return true
+        }
+        item.updateIcon(image)
+        item.updateTheme(theme)
+        item.onLeftClick = { bid in
+            if let e = Self.windowTileEntry(bid) { MinimizedWindowTracker.shared.activate(e) }
+        }
+        addSubview(item)
+        itemViews.append(item)
     }
 
     /// An AmiDock Docky. The clock and the CPU graph are drawn again every second; WinBar opens
@@ -5528,6 +5567,7 @@ final class DockView: NSView {
         else if bundleID == "__urllauncher__" { name = "Link" }
         else if bundleID == TVBrowserWindow.dockTileID { name = AppDelegate.shared?.tvBrowser.taskTitle ?? "TV" }
         else if bundleID == "__dashboard__" { name = "Dashboard" }
+        else if bundleID.hasPrefix("__window_") { name = Self.windowTileEntry(bundleID)?.title ?? "" }
         else if bundleID == "__showdesktop__" { name = "Show Desktop" }
         else if let d = AmigaDockies.name(of: bundleID) { name = AmigaDockies.names[d] ?? d }
         else if let s = AmigaSubdock.name(of: bundleID) { name = s }

@@ -133,6 +133,18 @@ final class DockTileTests: XCTestCase {
         }
     }
 
+    /// Mac OS X: minimised windows get tiles of their own right of the divider, before the
+    /// Trash, in the order they went; the divider comes once, before the first of the group.
+    func testMinimisedWindowsSitBeforeTheTrash() {
+        let row = DockView.iconDockTiles(taskbar: false, showQuickLaunch: false, apps: [app("a")],
+                                         transients: [], stacksOnRight: true, hasDashboard: false, hasShowDesktop: false,
+                                         hasUrlLauncher: false, hasTrash: true, hasDoomLauncher: false, windows: [7, 3],
+                                         iconSize: icon, spacing: gap, doomWidth: doom)
+        XCTAssertEqual(row.map(\.id), ["a", DockView.windowTileID(7), DockView.windowTileID(3), "__trash__"])
+        XCTAssertEqual(row.filter { $0.separator == .rightGroup }.map(\.id), [DockView.windowTileID(7)])
+        XCTAssertNil(DockView.windowTileEntry("__window_x__"))
+    }
+
     /// Mac OS X 10.0: running apps that are not kept in the Dock follow the others with no
     /// divider, so the only one left is the one before the documents and the trash.
     func testRunningAppsJoinTheRowWithoutADividerBeforeMojave() {
