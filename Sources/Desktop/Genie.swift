@@ -127,11 +127,13 @@ enum Genie {
 
     static func animate(_ layers: [CALayer], window: CGRect, tile: @escaping () -> CGRect, edge: String, reverse: Bool, completion: @escaping () -> Void) {
         let start = CACurrentMediaTime()
-        var frames = 0, last = start, gap = 0.0
+        var frames = 0, last = start, gap = 0.0, gapAt = 0.0
         flying += 1
         let timer = Timer(timeInterval: 1.0 / 120, repeats: true) { timer in
             let now = CACurrentMediaTime()
-            frames += 1; gap = max(gap, now - last); last = now
+            frames += 1
+            if now - last > gap { gap = now - last; gapAt = last - start }
+            last = now
             let t = min(1, (now - start) / duration)
             // Out of the tile it is the way in run backwards: fast out of it, settling.
             let p = reverse ? 1 - t : t
@@ -143,7 +145,7 @@ enum Genie {
             if t >= 1 {
                 timer.invalidate()
                 // A stall shows as a long gap: the main thread held up while the genie ran.
-                print("[Genie] \(reverse ? "out" : "in"): \(frames) frames, longest gap \(Int(gap * 1000)) ms")
+                print("[Genie] \(reverse ? "out" : "in"): \(frames) frames, longest gap \(Int(gap * 1000)) ms from \(Int(gapAt * 1000)) ms on")
                 completion()
                 flying -= 1
                 if flying == 0 { let work = landed; landed = []; work.forEach { $0() } }
