@@ -16,7 +16,12 @@ final class FirefoxMatch: ObservableObject {
     static func profile(forTheme name: String?) -> String? {
         switch name {
         case "Snow Leopard": return "snowleopard"
+        case "Windows 95": return "win95"
+        case "Windows 98": return "win98"
+        case "Windows Me": return "winme"
+        case "Windows NT 4.0": return "nt4"
         case "Windows XP": return "xp"
+        case "Windows Vista": return "vista"
         case "Windows 7": return "win7"
         default: return nil
         }
