@@ -401,7 +401,8 @@ final class TitleBarOverlayController {
         let buried = overlays.contains { target, o in
             guard let t = index[target] else { return false }
             let p = index[CGWindowID(o.panel.windowNumber)] ?? Int.max
-            let q = o.patch.map { index[CGWindowID($0.windowNumber)] ?? Int.max } ?? 0
+            // A rolled-up window's patch is out on purpose: not buried.
+            let q = self.shaded[target] != nil ? 0 : o.patch.map { index[CGWindowID($0.windowNumber)] ?? Int.max } ?? 0
             return p > t || q > t
         }
         reorderDue = others != lastOrderSignature || buried
@@ -843,7 +844,9 @@ final class TitleBarOverlayController {
         // Above the border window when there is one, so the bar is never under the frame.
         let anchor = WindowBorderController.shared.borderWindowID(for: target) ?? target
         o.panel.order(.above, relativeTo: Int(anchor))
-        if let patch = o.patch { orderPatch(patch, above: target) }
+        // A rolled-up window's lights are parked in the corner with it: its patch stays out, or
+        // every re-order showed it for a moment over the bar left behind.
+        if let patch = o.patch, shaded[target] == nil { orderPatch(patch, above: target) }
         if let corner = o.corner, corner.isVisible {
             corner.level = o.panel.level
             corner.order(.below, relativeTo: Int(target))
