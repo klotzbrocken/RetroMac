@@ -18,6 +18,7 @@ final class TitleBarGalleryTests: XCTestCase {
                 let view = TitleBarOverlayView(frame: NSRect(origin: .zero, size: size))
                 view.configure(style: style, title: "Untitled — TextEdit", icon: nil, isFront: front,
                                lights: [:], deadZoneWidth: 0, zoomed: false)
+                view.configure(pill: .hide)   // a window with its toolbar showing
                 let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
                 view.cacheDisplay(in: view.bounds, to: rep)
                 XCTAssertGreaterThan(Self.distinctColours(rep), 1, "\(style) front=\(front) draws nothing")
@@ -87,6 +88,7 @@ final class TitleBarGalleryTests: XCTestCase {
         let view = TitleBarOverlayView(frame: NSRect(origin: .zero, size: size))
         view.configure(style: style, title: "Untitled — TextEdit", icon: nil, isFront: front,
                        lights: [:], deadZoneWidth: 0, zoomed: false)
+        view.configure(pill: .hide)   // a window with its toolbar showing
         let rep = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width), pixelsHigh: Int(size.height),
                                                  bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
                                                  colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))

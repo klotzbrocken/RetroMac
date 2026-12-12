@@ -249,3 +249,13 @@ final class TitleBarCornerBandTests: XCTestCase {
         XCTAssertEqual(band.minX, 100)
     }
 }
+
+/// The pill's hint and state go by which of the two titles the app's item shows (T01).
+final class TitleBarPillTitleTests: XCTestCase {
+    func testShowAndHideTitlesAreToldApart() {
+        let t = TitleBarOverlayController.toolbarTitles
+        XCTAssertTrue(t.show.contains("Show Toolbar"))
+        XCTAssertTrue(t.hide.contains("Hide Toolbar"))
+        XCTAssertTrue(t.show.isDisjoint(with: t.hide))
+    }
+}

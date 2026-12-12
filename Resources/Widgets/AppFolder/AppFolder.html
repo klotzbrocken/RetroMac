@@ -1289,7 +1289,10 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
       viewMode=i.dataset.view; mark(); st.x=st.y=0; buildGrid();
     });
     if(pill) pill.addEventListener('click',e=>{
-      e.stopPropagation(); document.body.classList.toggle('mx-notb'); buildGrid();
+      e.stopPropagation();
+      const hidden=document.body.classList.toggle('mx-notb');
+      pill.title=hidden?'Show Toolbar':'Hide Toolbar';   // the hint names what a click does now
+      buildGrid();
     });
     mark();
   })();

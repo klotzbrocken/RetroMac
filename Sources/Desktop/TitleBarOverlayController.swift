@@ -490,6 +490,7 @@ final class TitleBarOverlayController {
             apply(placed, level: outLevel[i], style: style, isFront: wid == frontWID, screens: screens)
         }
         WindowBorderController.shared.setFront(frontWID)
+        if let o = overlays[frontWID] { askPill(frontWID, pid: o.pid) }
         // A rolled-up window parked off screen may drop off the list; while it exists, its bar
         // stays — forgetting it would leave the window stranded in the corner.
         for wid in overlays.keys where !suitable.contains(wid) {
@@ -1264,6 +1265,7 @@ final class TitleBarOverlayController {
         lightOffsetsRetry.removeValue(forKey: wid)
         titles.removeValue(forKey: wid)
         axWindows.removeValue(forKey: wid)
+        pillAsked.removeValue(forKey: wid)
     }
 
     /// What is known about windows that no longer exist. `forget` runs for windows that had a
@@ -1604,33 +1606,81 @@ final class TitleBarOverlayController {
             AXUIElementPerformAction(w, kAXRaiseAction as CFString)
             let app = AXUIElementCreateApplication(pid)
             AXUIElementSetAttributeValue(app, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
-            if let item = Self.menuItem(of: app, titled: Self.toolbarTitles) {
-                AXUIElementPerformAction(item, kAXPressAction as CFString)
+            // The menu speaks for the focused window: up to a third of a second for this one to be it.
+            var found = Self.pillState(of: w, wid: wid, pid: pid)
+            for _ in 0..<6 where found.0 == nil { usleep(50_000); found = Self.pillState(of: w, wid: wid, pid: pid) }
+            if let target = found.1, let state = found.0, state != .locked {
+                // Pressed once; whatever it answers, no second press (a toggle pressed twice is undone).
+                AXUIElementPerformAction(target, kAXPressAction as CFString)
                 // The real lights move with the toolbar (a unified bar is taller): measured and
                 // photographed again once the window has settled, so the patch covers them.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
                     guard let self else { return }
                     self.lightOffsets.removeValue(forKey: wid)
                     self.overlays[wid]?.patchSampledFront = nil
+                    self.askPill(wid, pid: pid, force: true)
                     self.sync()
                 }
             } else {
-                print("[TitleBar] pill: no Show/Hide Toolbar in \(NSRunningApplication(processIdentifier: pid)?.bundleIdentifier ?? "?")")
+                print("[TitleBar] pill: no Show/Hide Toolbar for this window in \(NSRunningApplication(processIdentifier: pid)?.bundleIdentifier ?? "?")")
             }
         }
     }
 
     /// "Show Toolbar" and "Hide Toolbar" in every language of AppKit's own table.
-    static let toolbarTitles: Set<String> = {
+    static let toolbarTitles: (show: Set<String>, hide: Set<String>) = {
         let url = Bundle(for: NSToolbar.self).url(forResource: "Toolbar", withExtension: "loctable")
         let table = url.flatMap { try? Data(contentsOf: $0) }
             .flatMap { try? PropertyListSerialization.propertyList(from: $0, format: nil) as? [String: [String: Any]] } ?? [:]
-        var titles: Set<String> = ["Show Toolbar", "Hide Toolbar"]
+        var show: Set<String> = ["Show Toolbar"], hide: Set<String> = ["Hide Toolbar"]
         for strings in table.values {
-            for key in ["Show Toolbar", "Hide Toolbar"] { if let t = strings[key] as? String { titles.insert(t) } }
+            if let t = strings["Show Toolbar"] as? String { show.insert(t) }
+            if let t = strings["Hide Toolbar"] as? String { hide.insert(t) }
         }
-        return titles
+        return (show, hide)
     }()
+
+    /// What the pill would do to `w`: the window's own toolbar button first (a toolbar child
+    /// says whether the bar shows), else the app's Show/Hide Toolbar item, which speaks for its
+    /// focused window only. Nil: no toolbar, or no way to tell for this window. On the app's queue.
+    nonisolated static func pillState(of w: AXUIElement, wid: CGWindowID, pid: pid_t) -> (TitleBarOverlayView.Pill?, AXUIElement?) {
+        func value(_ e: AXUIElement, _ a: String) -> CFTypeRef? {
+            var ref: CFTypeRef?
+            return AXUIElementCopyAttributeValue(e, a as CFString, &ref) == .success ? ref : nil
+        }
+        func enabled(_ e: AXUIElement) -> Bool { (value(e, kAXEnabledAttribute) as? Bool) != false }
+        if let b = value(w, kAXToolbarButtonAttribute), CFGetTypeID(b) == AXUIElementGetTypeID() {
+            let button = b as! AXUIElement
+            let shows = (value(w, kAXChildrenAttribute) as? [AXUIElement] ?? []).contains { value($0, kAXRoleAttribute) as? String == kAXToolbarRole }
+            return (enabled(button) ? (shows ? .hide : .show) : .locked, button)
+        }
+        let app = AXUIElementCreateApplication(pid)
+        var focused: CGWindowID = 0
+        guard let f = value(app, kAXFocusedWindowAttribute), CFGetTypeID(f) == AXUIElementGetTypeID(),
+              axUIElementGetWindow?(f as! AXUIElement, &focused) == .success, focused == wid,
+              let item = menuItem(of: app, titled: toolbarTitles.show.union(toolbarTitles.hide)),
+              let title = value(item, kAXTitleAttribute) as? String else { return (nil, nil) }
+        return (enabled(item) ? (toolbarTitles.hide.contains(title) ? .hide : .show) : .locked, item)
+    }
+
+    /// When each window's pill was last asked about: the front one is asked again now and then,
+    /// as the app may show or hide its toolbar by itself (⌥⌘T).
+    private var pillAsked: [CGWindowID: Date] = [:]
+
+    private func askPill(_ wid: CGWindowID, pid: pid_t, force: Bool = false) {
+        guard style == .aqua, force || Date().timeIntervalSince(pillAsked[wid] ?? .distantPast) > 1 else { return }
+        pillAsked[wid] = Date()
+        let cached = axWindows[wid]
+        Self.axQueue(pid).async(qos: .utility) {
+            guard let w = cached ?? Self.findAXWindow(wid, pid: pid) else { return }
+            let (state, _) = Self.pillState(of: w, wid: wid, pid: pid)
+            DispatchQueue.main.async { [weak self] in
+                guard let o = self?.overlays[wid], o.pid == pid else { return }
+                // A window not in front cannot be told from the menu: what it showed before stays.
+                if state != nil || o.view.pill == nil || self?.frontWindowID == wid { o.view.configure(pill: state) }
+            }
+        }
+    }
 
     /// The first menu item of `app` with one of `titles`. Menu bar, its titles, their menus,
     /// their items: three levels.
@@ -2255,6 +2305,12 @@ final class TitleBarOverlayView: NSView {
     private var lights: [ChromeButtonKind: NSRect] = [:]
     private var deadZoneWidth: CGFloat = 0
     private var zoomed = false
+    /// The pill of Mac OS X 10.0 to 10.4 (Lastenheft 57, T01): what a click on it does to this
+    /// window's toolbar, or locked while the app has its command switched off. Without a toolbar,
+    /// or none known for this window, there is no pill and nothing to hit.
+    enum Pill { case hide, show, locked }
+    private(set) var pill: Pill?
+    private var pillTip: (NSRect, Pill)?
     private var tracker = ChromeButtonTracker()
     var currentStyle: TitleBarOverlayController.Style { style }
     var isBarPanel: Bool { style.isBar }
@@ -2283,6 +2339,12 @@ final class TitleBarOverlayView: NSView {
         needsDisplay = true
     }
 
+    func configure(pill: Pill?) {
+        guard pill != self.pill else { return }
+        self.pill = pill
+        needsDisplay = true
+    }
+
     func configure(zoomed: Bool) {
         guard zoomed != self.zoomed else { return }
         self.zoomed = zoomed
@@ -2306,9 +2368,18 @@ final class TitleBarOverlayView: NSView {
                 tracker.add(k, r.insetBy(dx: -2, dy: -2), interactive: true)
                 buttonRects.append((k, r))
             }
-            let pill = AquaChrome.pillRect(in: bar, flipped: true)
-            tracker.add(.collapse, pill.insetBy(dx: -3, dy: -4), interactive: true)
-            buttonRects.append((.collapse, pill))
+            if let pill {
+                let r = AquaChrome.pillRect(in: bar, flipped: true)
+                tracker.add(.collapse, r.insetBy(dx: -3, dy: -4), interactive: pill != .locked)
+                buttonRects.append((.collapse, r))
+            }
+            // The hint names what a click does now; a locked pill has none.
+            let tip = pill.flatMap { p in buttonRects.first { $0.0 == .collapse }.map { ($0.1, p) } }
+            if tip?.0 != pillTip?.0 || tip?.1 != pillTip?.1 {
+                removeAllToolTips()
+                pillTip = tip
+                if let (r, p) = tip, p != .locked { addToolTip(r, owner: (p == .hide ? "Hide Toolbar" : "Show Toolbar") as NSString, userData: nil) }
+            }
         case .snowLights, .fireLights:
             for kind in [ChromeButtonKind.close, .minimize, .zoom] {
                 guard let r = lights[kind] else { continue }
@@ -3072,7 +3143,7 @@ final class TitleBarOverlayView: NSView {
         for (kind, r) in buttonRects {
             let pressed = tracker.state(for: kind) == .pressed
             if kind == .collapse {
-                AquaChrome.pill(r, active: isFront, pressed: pressed, flipped: true)
+                AquaChrome.pill(r, active: isFront && pill != .locked, pressed: pressed, flipped: true)
                 right = r.minX
                 continue
             }
