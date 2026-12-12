@@ -129,7 +129,7 @@ final class RainbowAppleController {
         windows.forEach { $0.orderOut(nil) }
         windows.removeAll()
 
-        let axFrame = appleMenuFrameCocoa()
+        let axFrame = Self.appleMenuFrameCocoa(primaryHeight: Self.primaryHeight)
         for screen in screens {
             windows.append(makeWindow(itemRect: itemRect(for: screen, axFrame: axFrame)))
         }
@@ -155,9 +155,20 @@ final class RainbowAppleController {
     }
 
     /// Re-query AX and move the existing windows in place (no teardown).
+    /// The front app is asked aside: one coming to the front answers slowly, and on the main
+    /// thread that held up the genie bringing a window back (Lastenheft 58).
+    private let axQueue = DispatchQueue(label: "com.retromac.rainbow-apple")
     @objc private func reposition() {
         guard !windows.isEmpty else { return }
-        let axFrame = appleMenuFrameCocoa()
+        let primaryHeight = Self.primaryHeight
+        axQueue.async { [weak self] in
+            let axFrame = Self.appleMenuFrameCocoa(primaryHeight: primaryHeight)
+            DispatchQueue.main.async { self?.place(axFrame) }
+        }
+    }
+
+    private func place(_ axFrame: NSRect?) {
+        guard !windows.isEmpty else { return }
         for win in windows {
             let screen = win.screen ?? NSScreen.main ?? NSScreen.screens.first
             guard let screen else { continue }
@@ -271,7 +282,12 @@ final class RainbowAppleController {
 
     /// Frame of the Apple menu item in Cocoa global coords. Queries a real app that
     /// has a menu bar (never our own agent), so it's correct even right after launch.
-    private func appleMenuFrameCocoa() -> NSRect? {
+    private static var primaryHeight: CGFloat {
+        (NSScreen.screens.first { $0.frame.origin == .zero } ?? NSScreen.main)?.frame.height ?? 0
+    }
+
+    /// Any thread.
+    private static func appleMenuFrameCocoa(primaryHeight: CGFloat) -> NSRect? {
         guard AXIsProcessTrusted() else { return nil }
         let own = Bundle.main.bundleIdentifier
         var apps: [NSRunningApplication] = []
@@ -282,12 +298,12 @@ final class RainbowAppleController {
             $0.activationPolicy == .regular && $0.bundleIdentifier != own
         }
         for app in apps {
-            if let rect = appleFrame(forPID: app.processIdentifier) { return rect }
+            if let rect = appleFrame(forPID: app.processIdentifier, primaryHeight: primaryHeight) { return rect }
         }
         return nil
     }
 
-    private func appleFrame(forPID pid: pid_t) -> NSRect? {
+    private static func appleFrame(forPID pid: pid_t, primaryHeight primaryH: CGFloat) -> NSRect? {
         let axApp = AXUIElementCreateApplication(pid)
         var mbRef: CFTypeRef?
         guard AXUIElementCopyAttributeValue(axApp, kAXMenuBarAttribute as CFString, &mbRef) == .success,
@@ -312,8 +328,6 @@ final class RainbowAppleController {
         guard sz.width > 0, sz.height > 0 else { return nil }
 
         // AX: top-left origin relative to the primary display (the one at (0,0)).
-        let primaryH = (NSScreen.screens.first { $0.frame.origin == .zero }
-            ?? NSScreen.main)?.frame.height ?? 0
         return NSRect(x: pos.x, y: primaryH - pos.y - sz.height, width: sz.width, height: sz.height)
     }
 
