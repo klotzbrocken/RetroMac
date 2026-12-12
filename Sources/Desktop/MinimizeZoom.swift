@@ -74,6 +74,7 @@ final class MinimizeZoom {
         let all = known.union(arriving.keys)
         tileOrder = tileOrder.filter(all.contains) + all.subtracting(tileOrder).sorted()
         thumbs = thumbs.filter { all.contains($0.key) }
+        wantedBack.formIntersection(all)
         tileBundleIDs = tileBundleIDs.filter { all.contains($0.key) }
         return tileOrder
     }
@@ -208,7 +209,7 @@ final class MinimizeZoom {
         // Halloween: the whole window, evenly, into its app's dock icon.
         if let tile = icon, let edge, !strips.isEmpty {
             Genie.animate(strips, window: local(union), tile: { local(aim() ?? tile) }, edge: edge, reverse: false) { zoomPanel.orderOut(nil) }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.end(wid, ifStill: id) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.gaveUp(wid, id) }
             return true
         }
         let into = button ?? icon
@@ -228,7 +229,7 @@ final class MinimizeZoom {
 
         // Never longer than the minimise could take: a window that ignores the request must
         // not leave the desktop frozen under a still.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.end(wid, ifStill: id) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.gaveUp(wid, id) }
         return true
     }
 
@@ -276,12 +277,16 @@ final class MinimizeZoom {
         let windowFrame = NSRect(x: origin.x, y: primaryTop - origin.y - size.height, width: size.width, height: size.height)
         // Out of the picture on the window's tile, as it stands there; out of an app icon whole.
         let icon = tileRect.map { DockView.thumbRect(size, in: $0) } ?? iconRect
-        let live = CGWindowListCreateImage(.null, .optionIncludingWindow, wid, [.boundsIgnoreFraming, .bestResolution])
-            .flatMap { $0.width > 1 && $0.height > 1 ? $0 : nil }
+        // The picture kept from the minimise first; a fresh one of the minimised window only
+        // when there is none, as taking it costs time before anything moves.
+        func live() -> CGImage? {
+            CGWindowListCreateImage(.null, .optionIncludingWindow, wid, [.boundsIgnoreFraming, .bestResolution])
+                .flatMap { $0.width > 1 && $0.height > 1 ? $0 : nil }
+        }
         let kept = pictures.first { $0.wid == wid }?.image
         pictures.removeAll { $0.wid == wid }
         guard let screen = NSScreen.screens.first(where: { $0.frame.intersects(windowFrame) }) ?? NSScreen.main else { return fail("no screen") }
-        guard let shotCG = kept ?? live ?? thumbs[wid] else { return fail("no picture of the window") }
+        guard let shotCG = kept ?? live() ?? thumbs[wid] else { return fail("no picture of the window") }
         end(wid)
         let coverRect = Self.coverRect(window: windowFrame, screen: screen.frame,
                                        dockEdge: CFPreferencesCopyAppValue("orientation" as CFString, "com.apple.dock" as CFString) as? String)
@@ -381,8 +386,10 @@ final class MinimizeZoom {
     /// The app answered the minimise. Some answer at once, before the WindowServer's own
     /// minimise has run, which then showed beside our own: the still stays until the window is
     /// off the screen (or the limit `begin` set is up).
-    func endWhenGone(_ wid: CGWindowID) {
-        guard let id = covers[wid]?.id else { return }
+    /// The run whose still is over `wid` now.
+    func run(of wid: CGWindowID) -> Int? { covers[wid]?.id }
+
+    func endWhenGone(_ wid: CGWindowID, run id: Int) {
         func check() {
             guard covers[wid]?.id == id else { return }
             let info = CGWindowListCopyWindowInfo(.optionIncludingWindow, wid) as? [[String: Any]]
@@ -395,6 +402,27 @@ final class MinimizeZoom {
     /// `wid`'s minimise or way back is done, refused or given up: its still goes.
     func end(_ wid: CGWindowID) {
         covers.removeValue(forKey: wid)?.panel.orderOut(nil)
+    }
+
+    /// The minimise's time is up with its still still standing: the still goes, and a window
+    /// still on screen refused, so the tile made for it goes at once, not three seconds on.
+    private func gaveUp(_ wid: CGWindowID, _ id: Int) {
+        guard covers[wid]?.id == id else { return }
+        end(wid)
+        let info = CGWindowListCopyWindowInfo(.optionIncludingWindow, wid) as? [[String: Any]]
+        guard (info?.first?[kCGWindowIsOnscreen as String] as? Bool) == true, arriving.removeValue(forKey: wid) != nil else { return }
+        wantedBack.remove(wid)
+        NotificationCenter.default.post(name: .minimizedWindowsChanged, object: nil)
+    }
+
+    /// Tiles clicked before macOS had reported their window minimised: brought back, once,
+    /// as soon as it has (Lastenheft 57, G04).
+    private var wantedBack = Set<CGWindowID>()
+    func wantBack(_ wid: CGWindowID) { if arriving[wid] != nil { wantedBack.insert(wid) } }
+    func takeWantedBack(_ ready: (CGWindowID) -> Bool) -> [CGWindowID] {
+        let now = wantedBack.filter(ready)
+        wantedBack.subtract(now)
+        return now.sorted()
     }
 
     /// Only if the still over `wid` is still the one of run `id`, not a later run's.

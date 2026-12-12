@@ -833,6 +833,9 @@ final class DockView: NSView {
         // event forced a reposition (the "wrong size until mouse-over" bug on custom docks).
         minimizedObserver = nc2.addObserver(forName: .minimizedWindowsChanged, object: nil, queue: .main) { [weak self] _ in
             guard let self else { return }
+            for wid in MinimizeZoom.shared.takeWantedBack({ Self.windowTileEntry(Self.windowTileID($0)) != nil }) {
+                if let e = Self.windowTileEntry(Self.windowTileID(wid)) { MinimizedWindowTracker.shared.activate(e) }
+            }
             // The tracker also reports focus and title changes, so every switch between apps
             // came through here, and the rebuild dropped a running magnification for a moment.
             // An icon dock only changes when a minimized window comes, goes or is renamed; a
@@ -2533,6 +2536,7 @@ final class DockView: NSView {
         item.updateTheme(theme)
         item.onLeftClick = { bid in
             if let e = Self.windowTileEntry(bid) { MinimizedWindowTracker.shared.activate(e) }
+            else { MinimizeZoom.shared.wantBack(wid) }   // not reported minimised yet: as soon as it is
         }
         addSubview(item)
         itemViews.append(item)
@@ -5691,7 +5695,8 @@ final class DockView: NSView {
     /// Duration-based ease-out so the phase REACHES the target in a fixed time and flattens
     /// at the end (the icons settle without a late "nudge"). Bar + icons use the same phase.
     private func magTick() {
-        let duration: CFTimeInterval = 0.18
+        // With Reduce Motion the magnification follows at once, with no ease of its own.
+        let duration: CFTimeInterval = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0.001 : 0.18
         let t = min(1.0, max(0.0, (CACurrentMediaTime() - magRampStart) / duration))
         let u = 1.0 - t
         let e = CGFloat(1.0 - u * u * u)   // cubic ease-out: very gentle finish, exact at t=1

@@ -1,8 +1,15 @@
 import AppKit
 import ApplicationServices
+import os
 import SkyLightBridge
 
 enum AppLauncher {
+
+    /// Each bring-to-front's turn. The app is asked on its own queue, and one that answers late
+    /// gives way to a later click instead of taking the front back (Lastenheft 57, W03).
+    private static let latest = OSAllocatedUnfairLock(initialState: 0)
+    static func newActivation() -> Int { latest.withLock { $0 += 1; return $0 } }
+    static func isLatest(_ turn: Int) -> Bool { latest.withLock { $0 == turn } }
 
     static func launchOrActivate(bundleID: String) {
         // The Windows themes' Finder is their Explorer: Start menu, Quick Launch and the rest.
@@ -15,6 +22,30 @@ enum AppLauncher {
         }
 
         if let running = ws.runningApplications.first(where: { $0.bundleIdentifier == bundleID }) {
+            // Read here, on the main thread; the rest asks the app and waits on it, off it.
+            let pid = running.processIdentifier
+            let tracked = MinimizedWindowTracker.shared.allWindows.contains(where: { $0.pid == pid && !$0.isAppLevel })
+            let turn = newActivation()
+            TitleBarOverlayController.axQueue(pid).async {
+                guard isLatest(turn) else { return }
+                activate(running, url: url, bundleID: bundleID, tracked: tracked, turn: turn)
+            }
+        } else {
+            let config = NSWorkspace.OpenConfiguration()
+            config.activates = true
+            ws.openApplication(at: url, configuration: config) { _, error in
+                if let error = error {
+                    print("[Dock] Launch failed for \(bundleID): \(error)")
+                } else {
+                    print("[Dock] Launched \(bundleID)")
+                }
+            }
+        }
+    }
+
+    private static func activate(_ running: NSRunningApplication, url: URL, bundleID: String, tracked: Bool, turn: Int) {
+        let ws = NSWorkspace.shared
+        do {
             // No window on this Space, not even a minimised one (Accessibility leaves out those on
             // other Spaces): the Mac's own Dock goes to the app's Space. Made frontmost as below,
             // the app got the focus on macOS 27.2.1 and the Space stayed (GitHub #19).
@@ -22,8 +53,7 @@ enum AppLauncher {
             // screen yet, and Accessibility may not list it that moment) keeps the Mac's Dock out:
             // pressed, it played its own way back out of its hidden tile.
             if frontWindowID(pid: running.processIdentifier) == nil, axWindows(pid: running.processIdentifier).isEmpty,
-               !MinimizedWindowTracker.shared.allWindows.contains(where: { $0.pid == running.processIdentifier && !$0.isAppLevel }),
-               pressMacDockTile(bundleID: bundleID) {
+               !tracked, isLatest(turn), pressMacDockTile(bundleID: bundleID) {
                 print("[Dock] Activated \(bundleID) (the Mac's Dock)")
                 return
             }
@@ -31,6 +61,7 @@ enum AppLauncher {
             // NSRunningApplication.activate alone often fails to pull a background
             // app's windows forward (this is why the Win98/XP taskbar, which uses AX,
             // worked while plain Dock tiles didn't). Then activate, ignoring others.
+            guard isLatest(turn) else { return }   // a later click while this app was asked
             raiseFrontWindow(pid: running.processIdentifier)
             if running.isHidden { running.unhide() }
             // Since macOS 14 a background app's activate() is ignored, and the window came up only
@@ -47,16 +78,6 @@ enum AppLauncher {
                 ws.openApplication(at: url, configuration: config) { _, _ in }
             }
             print("[Dock] Activated \(bundleID)")
-        } else {
-            let config = NSWorkspace.OpenConfiguration()
-            config.activates = true
-            ws.openApplication(at: url, configuration: config) { _, error in
-                if let error = error {
-                    print("[Dock] Launch failed for \(bundleID): \(error)")
-                } else {
-                    print("[Dock] Launched \(bundleID)")
-                }
-            }
         }
     }
 

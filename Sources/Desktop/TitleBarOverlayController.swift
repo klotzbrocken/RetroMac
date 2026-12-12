@@ -307,6 +307,9 @@ final class TitleBarOverlayController {
                 && (enabled as? Bool) == true
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
+                // The front moved on while the app was asked: the key was for the window that
+                // was in front, and nothing goes to the one that is now.
+                guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid, self.frontWindowID == front else { return }
                 if ours, self.belongs(front, pid: pid, session: session), self.overlays[front]?.pid == pid {
                     self.perform(.minimize, on: front, pid: pid)
                 } else {
@@ -1955,6 +1958,9 @@ final class TitleBarOverlayController {
         // that gives the trick away. Comes back on the next sync if the app asked to save.
         // The same for minimise: the WindowServer's minimise event arrives when the genie
         // has finished, and until then the lights would sit over a shrinking window.
+        // The press's answer belongs to this run: a later minimise of the same window has a still
+        // of its own, which this answer must not take away.
+        let run = zoomed ? MinimizeZoom.shared.run(of: wid) : nil
         leave(wid)
         // The press itself runs off the main thread: most apps answer it only when their
         // minimise or close animation is over (half a second for the genie), and a main thread
@@ -1965,7 +1971,7 @@ final class TitleBarOverlayController {
             // The still goes once the window has left the screen, whatever the press answered:
             // some apps (Claude) report an error and minimise all the same. One that really
             // stays keeps the still only until begin's limit, and its tile goes after three seconds.
-            if zoomed { DispatchQueue.main.async { MinimizeZoom.shared.endWhenGone(wid) } }
+            if let run { DispatchQueue.main.async { MinimizeZoom.shared.endWhenGone(wid, run: run) } }
             if attr == kAXMinimizeButtonAttribute { DispatchQueue.main.async { MinimizedWindowTracker.shared.refreshSoon() } }
         }
     }
