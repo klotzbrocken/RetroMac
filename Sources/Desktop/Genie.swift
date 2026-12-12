@@ -48,18 +48,26 @@ enum Genie {
             }
         }
         let w = turn(window), t = turn(tile)
-        let bend = min(1, p / 0.4), pour = max(0, (p - 0.4) / 0.6)
-        let span = max(1, w.maxY - t.maxY)
         func ease(_ x: CGFloat) -> CGFloat { let c = min(1, max(0, x)); return c * c * (3 - 2 * c) }
-        // The sides at a height: the window's at its top, the tile's from the tile's top down.
+        // `p` is the share of the time. The near end bends toward the tile over the first 45 %;
+        // from 15 % on the picture runs down the bend, faster and faster, the far end with it.
+        let bend = ease(p / 0.45)
+        let run = max(0, (p - 0.15) / 0.85), travel = run * run
+        let span = max(1, w.maxY - t.maxY)
+        // The sides at a height: the window's at its top, the tile's from the tile's top down
+        // once bent, so nothing that has gone in stands out of it.
         func sides(_ y: CGFloat) -> (l: CGFloat, r: CGFloat) {
             let k = ease((w.maxY - y) / span) * bend
             return (w.minX + (t.minX - w.minX) * k, w.maxX + (t.maxX - w.maxX) * k)
         }
-        // Moving down, and squeezed into the tile once past its top.
-        let top = w.maxY + (t.maxY - w.maxY) * pour
-        let squeeze = 1 - pour * (1 - t.height / max(1, w.height))
-        func place(_ y: CGFloat) -> CGFloat { y >= t.maxY ? y : t.maxY - (t.maxY - y) * squeeze }
+        // What has passed the tile's top is folded into the tile, the more the further it went
+        // in, so none of it shows beyond the tile and none of it comes back out.
+        // A window already reaching past the tile's top keeps that part as it is at first.
+        let top = w.maxY + (t.maxY - w.maxY) * travel
+        let entered = t.maxY - (top - w.height), already = max(0, t.maxY - w.minY)
+        let room = max(t.height, already + (t.height - already) * travel)
+        let fold = entered > room ? room / entered : 1
+        func place(_ y: CGFloat) -> CGFloat { y >= t.maxY ? y : t.maxY - (t.maxY - y) * fold }
         return (0..<n).map { i in
             let a = place(top - w.height * CGFloat(i) / CGFloat(n)), b = place(top - w.height * CGFloat(i + 1) / CGFloat(n))
             let sa = sides(a), sb = sides(b)
@@ -110,13 +118,14 @@ enum Genie {
     }
 
     /// Run the strips from where `layers` put them to the other end, frame by frame.
-    static func animate(_ layers: [CALayer], window: CGRect, tile: CGRect, edge: String, reverse: Bool, completion: @escaping () -> Void) {
+    /// `tile` is asked every frame: a tile the dock moves meanwhile is followed to where it is.
+    static func animate(_ layers: [CALayer], window: CGRect, tile: @escaping () -> CGRect, edge: String, reverse: Bool, completion: @escaping () -> Void) {
         let start = CACurrentMediaTime()
         let timer = Timer(timeInterval: 1.0 / 120, repeats: true) { timer in
             let t = min(1, (CACurrentMediaTime() - start) / duration)
-            // In: slow at first, then fast into the tile. Out: fast out of it, settling.
-            let p = reverse ? (1 - t) * (1 - t) : t * t
-            let quads = strips(window: window, tile: tile, edge: edge, progress: CGFloat(p), count: layers.count)
+            // Out of the tile it is the way in run backwards: fast out of it, settling.
+            let p = reverse ? 1 - t : t
+            let quads = strips(window: window, tile: tile(), edge: edge, progress: CGFloat(p), count: layers.count)
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             for (layer, q) in zip(layers, quads) { layer.frame = q.rect }

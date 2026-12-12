@@ -2330,9 +2330,19 @@ final class DockView: NSView {
                                    action: () -> Void, own: NSWindow?, close: (() -> Void)?, minimize: (() -> Void)?, maximize: (() -> Void)?)
 
     /// Where an app's icon is on screen, for a window minimising into it (Halloween).
+    /// Where the tile stands, or is sliding to: a window flying in aims at the place its tile
+    /// takes, not at the sliver it grows from.
     func itemScreenRect(bundleID: String) -> NSRect? {
         guard let item = itemViews.first(where: { $0.bundleID == bundleID }), let win = item.window else { return nil }
-        return win.convertToScreen(item.convert(item.bounds, to: nil))
+        let frame = slide != nil ? slideLayout[ObjectIdentifier(item)] ?? item.frame : item.frame
+        return win.convertToScreen(convert(frame, to: nil))
+    }
+
+    /// A window's picture as its tile shows it: fitted, its own shape, a little inside the tile.
+    static func thumbRect(_ size: CGSize, in r: NSRect) -> NSRect {
+        guard size.width > 0, size.height > 0 else { return r }
+        let s = min(r.width / size.width, r.height / size.height) * 0.92
+        return NSRect(x: r.midX - size.width * s / 2, y: r.midY - size.height * s / 2, width: size.width * s, height: size.height * s)
     }
 
     /// Where a window's taskbar button is on screen, for the minimise to fly into: a window in
@@ -2515,9 +2525,7 @@ final class DockView: NSView {
         let appIcon = bundleID.map { ThemeManager.shared.icon(for: $0, size: iconSize) }
         let image = NSImage(size: NSSize(width: iconSize, height: iconSize), flipped: false) { r in
             guard let thumb = MinimizeZoom.shared.thumbs[wid] else { appIcon?.draw(in: r); return true }
-            let w = CGFloat(thumb.width), h = CGFloat(thumb.height), s = min(r.width / w, r.height / h) * 0.92
-            let fit = NSRect(x: r.midX - w * s / 2, y: r.midY - h * s / 2, width: w * s, height: h * s)
-            NSGraphicsContext.current?.cgContext.draw(thumb, in: fit)
+            NSGraphicsContext.current?.cgContext.draw(thumb, in: Self.thumbRect(CGSize(width: thumb.width, height: thumb.height), in: r))
             appIcon?.draw(in: NSRect(x: r.maxX - r.width * 0.45, y: r.minY, width: r.width * 0.45, height: r.height * 0.45))
             return true
         }
@@ -5753,6 +5761,8 @@ final class DockView: NSView {
     /// lays the row out meanwhile, so it goes on while the magnification follows the pointer.
     private var slide: (views: [DockItemView], from: [NSRect], fromBar: NSRect, rest: [NSRect], start: CFTimeInterval)?
     private var slideTimer: Timer?
+    /// Where the row's layout puts each sliding icon, before the slide pulls it back.
+    private var slideLayout: [ObjectIdentifier: NSRect] = [:]
     private func slide(from before: (items: [String: NSRect], bar: NSRect)?) {
         slide = nil
         guard let before, let win = window, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
@@ -5792,9 +5802,12 @@ final class DockView: NSView {
     private func blendSlide() {
         guard let s = slide else { return }
         let p = min(1, (CACurrentMediaTime() - s.start) / 0.25)
-        guard itemViews == s.views, p < 1 else { slide = nil; return }   // done, or rebuilt meanwhile
+        guard itemViews == s.views, p < 1 else { slide = nil; slideLayout = [:]; return }   // done, or rebuilt meanwhile
         let u = 1 - p, e = CGFloat(1 - u * u * u)
-        for (i, v) in s.views.enumerated() { v.frame = Self.lerpRect(s.from[i], v.frame, e) }
+        for (i, v) in s.views.enumerated() {
+            slideLayout[ObjectIdentifier(v)] = v.frame
+            v.frame = Self.lerpRect(s.from[i], v.frame, e)
+        }
         magnifiedDockBarRect = Self.lerpRect(s.fromBar, magnifiedDockBarRect ?? dockBarRect, e)
         needsDisplay = true
     }

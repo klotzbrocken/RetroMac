@@ -65,4 +65,21 @@ final class GenieTests: XCTestCase {
         XCTAssertEqual(DockController.chosenEffect(now: "scale", hidden: false, original: nil), "scale")
         XCTAssertNil(DockController.chosenEffect(now: nil, hidden: false, original: "scale"))
     }
+
+    /// G03: the audit's case (window 150,140 1150×740 into a 56 pt tile at 1200,0). The far end
+    /// moves well before two thirds of the time, nothing shows beyond the tile, and what went
+    /// in stays in.
+    func testThePictureNeverPassesTheTile() {
+        let window = CGRect(x: 150, y: 140, width: 1150, height: 740), tile = CGRect(x: 1200, y: 0, width: 56, height: 56)
+        let early = Genie.strips(window: window, tile: tile, edge: "bottom", progress: 0.4, count: 370)
+        XCTAssertLessThan(early[0].topLeft.y, window.maxY - 20, "the far end has started down by 200 ms")
+        var lastIn = 0
+        for p in stride(from: CGFloat(0), through: 1, by: 0.02) {
+            let quads = Genie.strips(window: window, tile: tile, edge: "bottom", progress: p, count: 370)
+            for q in quads { XCTAssertGreaterThanOrEqual(q.bounds.minY, tile.minY - 0.01, "below the tile at \(p)") }
+            let inside = quads.filter { $0.bounds.maxY <= tile.maxY + 0.01 }.count
+            XCTAssertGreaterThanOrEqual(inside, lastIn, "a strip came back out at \(p)")
+            lastIn = inside
+        }
+    }
 }

@@ -163,7 +163,14 @@ final class MinimizeZoom {
             patchImage.draw(in: NSRect(origin: NSPoint(x: patch.frame.minX - union.minX, y: patch.frame.minY - union.minY), size: patch.frame.size))
         }
         picture.unlockFocus()
-        if let bundleID, Self.intoWindowTile, let tile = makeTile(wid, bundleID: bundleID, picture: picture) { icon = tile }
+        // Into the window's own tile: at the picture there, its shape, wherever the tile goes.
+        var aim: () -> NSRect? = { icon }
+        if let bundleID, Self.intoWindowTile, let tile = makeTile(wid, bundleID: bundleID, picture: picture) {
+            let fit = { DockView.thumbRect(union.size, in: $0) }
+            icon = fit(tile)
+            var last = fit(tile)
+            aim = { last = DockController.shared.itemScreenRect(bundleID: DockView.windowTileID(wid)).map(fit) ?? last; return last }
+        }
 
         let coverPanel = Self.panel(frame: coverRect)
         let coverView = NSImageView(frame: NSRect(origin: .zero, size: coverRect.size))
@@ -200,7 +207,7 @@ final class MinimizeZoom {
         // window's taskbar button, shrinking to its size.
         // Halloween: the whole window, evenly, into its app's dock icon.
         if let tile = icon, let edge, !strips.isEmpty {
-            Genie.animate(strips, window: local(union), tile: local(tile), edge: edge, reverse: false) { zoomPanel.orderOut(nil) }
+            Genie.animate(strips, window: local(union), tile: { local(aim() ?? tile) }, edge: edge, reverse: false) { zoomPanel.orderOut(nil) }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.end(wid, ifStill: id) }
             return true
         }
@@ -259,14 +266,16 @@ final class MinimizeZoom {
         var origin = CGPoint.zero, size = CGSize.zero
         guard getWindow(window, &wid) == .success else { return fail("no window id") }
         // Out of the window's own tile where it has one, else out of its app's icon.
-        guard let icon = DockController.shared.itemScreenRect(bundleID: DockView.windowTileID(wid))
-                ?? DockController.shared.itemScreenRect(bundleID: bundleID) else { return fail("no dock icon") }
+        let tileRect = DockController.shared.itemScreenRect(bundleID: DockView.windowTileID(wid))
+        guard let iconRect = tileRect ?? DockController.shared.itemScreenRect(bundleID: bundleID) else { return fail("no dock icon") }
         guard AXUIElementCopyAttributeValue(window, kAXPositionAttribute as CFString, &pRef) == .success, let pRef,
               AXValueGetValue(pRef as! AXValue, .cgPoint, &origin),
               AXUIElementCopyAttributeValue(window, kAXSizeAttribute as CFString, &sRef) == .success, let sRef,
               AXValueGetValue(sRef as! AXValue, .cgSize, &size), size.width > 1, size.height > 1 else { return fail("no window frame") }
         let primaryTop = NSScreen.screens.first?.frame.maxY ?? 0
         let windowFrame = NSRect(x: origin.x, y: primaryTop - origin.y - size.height, width: size.width, height: size.height)
+        // Out of the picture on the window's tile, as it stands there; out of an app icon whole.
+        let icon = tileRect.map { DockView.thumbRect(size, in: $0) } ?? iconRect
         let live = CGWindowListCreateImage(.null, .optionIncludingWindow, wid, [.boundsIgnoreFraming, .bestResolution])
             .flatMap { $0.width > 1 && $0.height > 1 ? $0 : nil }
         let kept = pictures.first { $0.wid == wid }?.image
@@ -314,7 +323,7 @@ final class MinimizeZoom {
         return { [weak self] in
             let started = Date()
             if let edge, !strips.isEmpty {
-                Genie.animate(strips, window: local(windowFrame), tile: local(icon), edge: edge, reverse: true) { [weak self] in
+                Genie.animate(strips, window: local(windowFrame), tile: { local(icon) }, edge: edge, reverse: true) { [weak self] in
                     self?.endWhenShown(wid, id: id, zoomPanel: zoomPanel, started: started)
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
