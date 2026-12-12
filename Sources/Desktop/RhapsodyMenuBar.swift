@@ -202,8 +202,11 @@ enum RhapsodyMenus {
         case "Tools":
             return [.action("Processes") { RhapsodyMenus.showProcesses() }]
         case "Window":
+            // DR2's Miniaturize Window rolls the File Viewer up to its title strip in place, and
+            // ⌘M on the rolled-up viewer brings it back (document 55a).
             return [.action("Applications", ticked: catalogue.isVisible) { catalogue.show() },
                     .separator(),
+                    .action("Miniaturize Window", dimmed: !catalogue.isVisible, shortcut: "⌘M") { catalogue.toggleCollapse() },
                     .action("Close Window", dimmed: !catalogue.isVisible) { catalogue.close() }]
         case "Services":
             return [.action("No Services Apply", dimmed: true) {}]

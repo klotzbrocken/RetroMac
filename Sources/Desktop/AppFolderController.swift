@@ -301,10 +301,16 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
         return f.string(fromByteCount: bytes) + " available"
     }
 
-    private func toggleCollapse() {
+    /// Rolled up to its title strip (Copland's drive window, DR2's File Viewer).
+    var isCollapsed: Bool { collapsed }
+
+    func toggleCollapse() {
         guard let panel = panel else { return }
         if collapsed {
-            panel.setContentSize(NSSize(width: panel.frame.width, height: preCollapseHeight))
+            // Back down from the strip where it stands, so all four edges are where they were.
+            var f = panel.frame
+            f.origin.y = f.maxY - preCollapseHeight; f.size.height = preCollapseHeight
+            panel.setFrame(f, display: true)
             collapsed = false
         } else {
             preCollapseHeight = panel.frame.height

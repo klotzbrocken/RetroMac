@@ -54,7 +54,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 ### Changed
 - **3.5 MB smaller.** Pictures, icons and a font that several themes ship identically are kept once and shared, as Tiger already shares Cheetah's.
 - **Mac OS X 10.0 and Tiger: the pill shows and hides the toolbar,** as it did then, through the app's own Show/Hide Toolbar command (⌥⌘T). It no longer rolls the window up; Mac OS X had no such thing.
-- **Copland and Rhapsody minimise the way macOS does.** Their windows no longer zoom away to the top of the screen. Nothing shows how those builds took a window away.
+- **Copland and Rhapsody minimise the way macOS does.** Their windows no longer zoom away to the top of the screen. Rhapsody's Applications window rolls up to its title strip in place, as DR2's File Viewer did, from its title-bar box, from the new Miniaturize Window in the Window menu or with ⌘M, and comes back the same three ways.
 - **Less work in the background.** The dock badges, the list of minimised windows and the title bars pause while the displays sleep or the screen is locked. The dock badges also do less every two seconds. The list of windows behind the taskbars and docks follows the windows' own events and checks every five seconds only for one it missed, not every one and a half.
 - **Lighter minimise.** The still that hides macOS's own minimise covers only the window and its way to the Dock, not the whole screen, and a window flying into its taskbar button is no longer photographed.
 - **The WarpCenter is sharp on modern displays.** The OS/2 Warp word mark, the drive gauge and the clock are drawn at the display's own resolution in place of enlarged pixels, on a medium grey bar, and the programs' icons keep their pixels.
@@ -72,6 +72,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 - **Quick Launch shows where it takes a program.** While you drag one over the taskbar in Windows 98, Me, 2000, XP, Vista and Windows Gaming PC 99, Quick Launch lights up, makes room even when it is empty, and shows a line where the program will go. Programs come from the Finder, the RetroMac desktop and the classic Start menu; one that is pinned already moves instead of staying put. Let go over the window buttons, nothing is pinned, and a document held over a pinned program opens in it or does nothing.
 
 ### Fixed
+- **RetroMac's Applications window rolls back down where it was.** Rolled up and opened again, it came back with its top edge higher by the height it had lost.
 - **⌘M reaches the right window.** RetroMac minimises only the window in front that wears its title bar; in a dialog, an app left out of the title bars or right after switching apps the app gets ⌘M itself, and a disabled Minimize stays disabled.
 - **Two windows minimised one right after the other both leave cleanly.** The second no longer took away the still that hides the first one's way out, nor did a late answer for the first take away the second's.
 - **A minimised window comes back out of its icon.** Under the Mac OS X themes it grew out of the hidden Mac Dock, somewhere beside the theme's dock icon.

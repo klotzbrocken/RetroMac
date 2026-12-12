@@ -69,6 +69,7 @@ final class RhapsodyTests: XCTestCase {
         XCTAssertEqual(file.first { $0.title == "Close Window" }?.shortcut, "⌘W")
         XCTAssertEqual(RhapsodyMenus.row(forKey: "o")?.title, "Open")
         XCTAssertEqual(RhapsodyMenus.row(forKey: "w")?.title, "Close Window")
+        XCTAssertEqual(RhapsodyMenus.row(forKey: "m")?.title, "Miniaturize Window")
         XCTAssertNil(RhapsodyMenus.row(forKey: "q"), "no key the menus do not show")
     }
 
