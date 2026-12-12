@@ -292,13 +292,38 @@ final class TitleBarOverlayController {
     }
 
     func minimizeFront() {
-        if let o = overlays[frontWindowID] { perform(.minimize, on: frontWindowID, pid: o.pid); return }
         guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return }
-        var ref: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), kAXFocusedWindowAttribute as CFString, &ref) == .success,
-              let ref else { return }
-        let w = ref as! AXUIElement
-        Self.axQueue(pid).async(qos: .userInteractive) { AXUIElementSetAttributeValue(w, kAXMinimizedAttribute as CFString, kCFBooleanTrue) }
+        let front = frontWindowID, session = syncGeneration
+        // Ours only when the window with the keyboard is the one with our bar and its minimise
+        // button works; asked on the app's queue, as a slow app must not hold the main thread.
+        // A dialog, a disabled minimise, an excluded app or a front not yet synced: the app's own
+        // ⌘M, posted to it alone, which the hot key does not catch again.
+        Self.axQueue(pid).async(qos: .userInteractive) {
+            var ref: CFTypeRef?, wid: CGWindowID = 0, enabled: CFTypeRef?, button: CFTypeRef?
+            let ours = AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), kAXFocusedWindowAttribute as CFString, &ref) == .success
+                && ref.map { axUIElementGetWindow?($0 as! AXUIElement, &wid) == .success } == true && wid == front
+                && AXUIElementCopyAttributeValue(ref as! AXUIElement, kAXMinimizeButtonAttribute as CFString, &button) == .success
+                && button.map { AXUIElementCopyAttributeValue($0 as! AXUIElement, kAXEnabledAttribute as CFString, &enabled) == .success } == true
+                && (enabled as? Bool) == true
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                if ours, self.belongs(front, pid: pid, session: session), self.overlays[front]?.pid == pid {
+                    self.perform(.minimize, on: front, pid: pid)
+                } else {
+                    Self.postCommandM(to: pid)
+                }
+            }
+        }
+    }
+
+    /// ⌘M to one app, past the hot key RetroMac holds for it.
+    private static func postCommandM(to pid: pid_t) {
+        let source = CGEventSource(stateID: .hidSystemState)
+        for down in [true, false] {
+            let e = CGEvent(keyboardEventSource: source, virtualKey: 0x2E, keyDown: down)   // kVK_ANSI_M
+            e?.flags = .maskCommand
+            e?.postToPid(pid)
+        }
     }
 
     /// Write (or withdraw) the corner key through the adapter that handles the theme's own
