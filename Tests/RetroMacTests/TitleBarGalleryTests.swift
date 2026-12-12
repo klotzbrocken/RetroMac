@@ -40,6 +40,85 @@ final class TitleBarGalleryTests: XCTestCase {
         try html.write(to: out.appendingPathComponent("gallery.html"), atomically: true, encoding: .utf8)
     }
 
+    // MARK: Reference pictures
+
+    /// Every bar style, front and behind, at 1x, pixel for pixel against the picture kept in
+    /// Tests/TitleBarGolden. A difference fails and leaves the new picture and a difference
+    /// picture (changed pixels red) in the temporary folder named in the failure. A change made on
+    /// purpose is taken over with RETROMAC_REGEN_GOLDEN=1; so is a new macOS that draws text
+    /// differently, after a look at the pictures.
+    func testEveryTitleBarMatchesItsReferencePicture() throws {
+        let golden = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("TitleBarGolden")
+        let regenerate = ProcessInfo.processInfo.environment["RETROMAC_REGEN_GOLDEN"] == "1"
+        let failures = FileManager.default.temporaryDirectory.appendingPathComponent("retromac-golden")
+        if regenerate { try FileManager.default.createDirectory(at: golden, withIntermediateDirectories: true) }
+        for style in TitleBarOverlayController.Style.allCases where style.isBar {
+            for front in [true, false] {
+                let name = "titlebar-\(style)-\(front ? "front" : "behind").png"
+                let actual = try Self.pixels(Self.render(style, front: front))
+                let file = golden.appendingPathComponent(name)
+                if regenerate { try Self.png(actual).write(to: file); continue }
+                guard let data = try? Data(contentsOf: file), let rep = NSBitmapImageRep(data: data), let cg = rep.cgImage else {
+                    XCTFail("\(name): no reference picture; make it with RETROMAC_REGEN_GOLDEN=1"); continue
+                }
+                let expected = try Self.pixels(cg)
+                guard expected.width == actual.width, expected.height == actual.height else {
+                    XCTFail("\(name): \(actual.width)×\(actual.height), the reference is \(expected.width)×\(expected.height)"); continue
+                }
+                var diff = actual
+                var changed = 0
+                for i in stride(from: 0, to: actual.bytes.count, by: 4) {
+                    let same = (0..<4).allSatisfy { abs(Int(actual.bytes[i + $0]) - Int(expected.bytes[i + $0])) <= 1 }
+                    if !same { changed += 1; diff.bytes.replaceSubrange(i..<i + 4, with: [255, 0, 0, 255]) }
+                }
+                guard changed > 0 else { continue }
+                try FileManager.default.createDirectory(at: failures, withIntermediateDirectories: true)
+                try Self.png(actual).write(to: failures.appendingPathComponent(name))
+                try Self.png(diff).write(to: failures.appendingPathComponent("diff-" + name))
+                XCTFail("\(name): \(changed) pixels differ; see \(failures.path)")
+            }
+        }
+    }
+
+    /// The bar as the overlay draws it, at 1x whatever the screen.
+    private static func render(_ style: TitleBarOverlayController.Style, front: Bool) throws -> CGImage {
+        let size = NSSize(width: 420, height: TitleBarOverlayController.stripHeight(style))
+        let view = TitleBarOverlayView(frame: NSRect(origin: .zero, size: size))
+        view.configure(style: style, title: "Untitled — TextEdit", icon: nil, isFront: front,
+                       lights: [:], deadZoneWidth: 0, zoomed: false)
+        let rep = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width), pixelsHigh: Int(size.height),
+                                                 bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                                 colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        rep.size = size
+        view.cacheDisplay(in: view.bounds, to: rep)
+        return try XCTUnwrap(rep.cgImage)
+    }
+
+    /// RGBA bytes in sRGB, premultiplied, the same layout for a rendered and a loaded picture.
+    private struct Pixels { let width: Int, height: Int; var bytes: [UInt8] }
+    private static func pixels(_ image: CGImage) throws -> Pixels {
+        var p = Pixels(width: image.width, height: image.height, bytes: [UInt8](repeating: 0, count: image.width * image.height * 4))
+        let drawn = p.bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let ctx = CGContext(data: buffer.baseAddress, width: image.width, height: image.height, bitsPerComponent: 8,
+                                      bytesPerRow: image.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            ctx.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            return true
+        }
+        XCTAssertTrue(drawn)
+        return p
+    }
+    private static func png(_ p: Pixels) throws -> Data {
+        var bytes = p.bytes
+        let image = try bytes.withUnsafeMutableBytes { buffer in
+            try XCTUnwrap(CGContext(data: buffer.baseAddress, width: p.width, height: p.height, bitsPerComponent: 8,
+                                    bytesPerRow: p.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?.makeImage())
+        }
+        return try XCTUnwrap(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
+    }
+
     /// Up to a few distinct colours: a blank or single-colour picture has one.
     private static func distinctColours(_ rep: NSBitmapImageRep) -> Int {
         var seen = Set<UInt32>()
