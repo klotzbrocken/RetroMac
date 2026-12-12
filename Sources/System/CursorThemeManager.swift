@@ -131,6 +131,14 @@ final class CursorThemeManager {
         guard isSupported, AppSettings.shared.themeAdaptCursor,
               let set = Self.cursorSet(for: config.name) else { restore(); return }
         captureOriginalsIfNeeded()
+        // A set without some pointers after one with them: those are the Mac's again, not
+        // the last theme's (Lastenheft 58a, C02).
+        if d.bool(forKey: appliedKey), let snap = loadSnapshot() {
+            let covered = Set(set.keys.flatMap { idGroups[$0] ?? [] })
+            for (id, cap) in snap.cursors where !covered.contains(id) {
+                if let frames = frames(from: cap) { register(id: id, frames) }
+            }
+        }
         for (slot, frames) in set { registerGroup(slot, frames) }
         finalizeApply()
         d.set(true, forKey: appliedKey)

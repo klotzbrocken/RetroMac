@@ -22,10 +22,17 @@ extension CursorThemeManager {
         case "Halloween":                               return loadBundledSet("Cursors/Halloween")   // the knife, arrow only
         case "Windows XP":                              return loadBundledSet("Cursors/WindowsXP", scale: AppSettings.shared.xpCursorScale)
         case "Windows 98":
-            // The default Windows 98 scheme keeps the system pointer; the Plus! schemes ship a set.
-            guard let dir = Win98Scheme.byID[AppSettings.shared.win98Scheme]?.cursorDir else { return nil }
-            return loadBundledSet(dir)
+            // The Plus! schemes ship a set of their own; the default scheme has 95's pointers,
+            // which 98 kept (Lastenheft 58a, C01).
+            return loadBundledSet(Win98Scheme.byID[AppSettings.shared.win98Scheme]?.cursorDir ?? "Cursors/Windows95")
+        case "Windows Gaming PC 99":                    return loadBundledSet("Cursors/Windows95")   // a Windows 98 PC of 1999
+        // Build 4051 kept XP's arrow and hourglass; no set of its own is confirmed (C01).
+        case "Windows Longhorn 4051":                   return loadBundledSet("Cursors/WindowsXP")
         case "NeXTSTEP":                                return nextstepSet()
+        // X.Org's cursor font, the core X11 pointers KDE 1 and CDE ran on (Lastenheft 58a, C01).
+        case "KDE 1.0", "Solaris 8 — CDE":              return loadBundledSet("Cursors/X11")
+        // Haiku's rasters (MIT), BeOS's hand as the pointer; kin to R5's, not taken from it.
+        case "BeOS":                                    return loadBundledSet("Cursors/BeOS-Haiku")
         // levellord's AmigaOS 4.1 pointers (2022, CC BY-SA 4.0): the red arrow and the ZZ cloud.
         case "Amiga Workbench 4.1":                     return loadBundledSet("Cursors/AmigaOS4")
         default:                                        return nil
