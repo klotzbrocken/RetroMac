@@ -56,16 +56,6 @@ final class GenieTests: XCTestCase {
         }
     }
 
-    /// G01: the Scale the hidden Mac Dock carries is RetroMac's, so the user's own choice from
-    /// before decides; a choice made meanwhile, or with the Dock not hidden, counts as it stands.
-    func testTheHiddenDocksScaleIsNotTheUsersChoice() {
-        XCTAssertNil(DockController.chosenEffect(now: "scale", hidden: true, original: nil))
-        XCTAssertEqual(DockController.chosenEffect(now: "scale", hidden: true, original: "scale"), "scale")
-        XCTAssertEqual(DockController.chosenEffect(now: "genie", hidden: true, original: "scale"), "genie")
-        XCTAssertEqual(DockController.chosenEffect(now: "scale", hidden: false, original: nil), "scale")
-        XCTAssertNil(DockController.chosenEffect(now: nil, hidden: false, original: "scale"))
-    }
-
     /// G03: the audit's case (window 150,140 1150×740 into a 56 pt tile at 1200,0). The far end
     /// moves well before two thirds of the time, nothing shows beyond the tile, and what went
     /// in stays in.

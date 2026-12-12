@@ -1433,17 +1433,6 @@ final class DockController {
         clearPersistedDockState()
     }
 
-    /// The minimise effect chosen on the Mac, nil for none (macOS's genie). The Scale the hide
-    /// writes there is RetroMac's own and never counts (Lastenheft 57, G01).
-    var chosenMinimizeEffect: String? {
-        CFPreferencesAppSynchronize("com.apple.dock" as CFString)
-        let now = CFPreferencesCopyAppValue("mineffect" as CFString, "com.apple.dock" as CFString) as? String
-        return Self.chosenEffect(now: now, hidden: didHideSystemDock && !hidViaCoreDock, original: originalMinEffect)
-    }
-    static func chosenEffect(now: String?, hidden: Bool, original: String?) -> String? {
-        hidden && now == "scale" ? original : now
-    }
-
     private func readSystemDockPref(_ key: String) -> String? {
         SystemBridge.shared.readDefault("com.apple.dock", key)
     }

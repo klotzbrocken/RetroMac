@@ -7,12 +7,10 @@ import AppKit
 enum Genie {
     static let duration: TimeInterval = 0.5
 
-    /// Reduce Motion first, then the theme, then the effect the user chose on the Mac: Scale
-    /// keeps the even shrink from 10.4 on. Mac OS X 10.0 only ever had the genie.
+    /// Reduce Motion first, then the theme: every Mac OS X theme plays the genie, whatever the
+    /// Mac's own effect says, since hiding the Mac Dock sets that to Scale (Lastenheft 57, G01).
     static var wanted: Bool {
-        guard MacDockGeneration.current != nil, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return false }
-        return ThemeManager.shared.activeTheme?.config.id == "com.retromac.apple.aqua-cheetah"
-            || DockController.shared.chosenMinimizeEffect != "scale"
+        MacDockGeneration.current != nil && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     }
 
     /// The edge the theme's dock is on, nil for one at the top, where the Mac never had it.
@@ -121,8 +119,11 @@ enum Genie {
     /// `tile` is asked every frame: a tile the dock moves meanwhile is followed to where it is.
     static func animate(_ layers: [CALayer], window: CGRect, tile: @escaping () -> CGRect, edge: String, reverse: Bool, completion: @escaping () -> Void) {
         let start = CACurrentMediaTime()
+        var frames = 0, last = start, gap = 0.0
         let timer = Timer(timeInterval: 1.0 / 120, repeats: true) { timer in
-            let t = min(1, (CACurrentMediaTime() - start) / duration)
+            let now = CACurrentMediaTime()
+            frames += 1; gap = max(gap, now - last); last = now
+            let t = min(1, (now - start) / duration)
             // Out of the tile it is the way in run backwards: fast out of it, settling.
             let p = reverse ? 1 - t : t
             let quads = strips(window: window, tile: tile(), edge: edge, progress: CGFloat(p), count: layers.count)
@@ -130,7 +131,12 @@ enum Genie {
             CATransaction.setDisableActions(true)
             for (layer, q) in zip(layers, quads) { layer.frame = q.rect }
             CATransaction.commit()
-            if t >= 1 { timer.invalidate(); completion() }
+            if t >= 1 {
+                timer.invalidate()
+                // A stall shows as a long gap: the main thread held up while the genie ran.
+                print("[Genie] \(reverse ? "out" : "in"): \(frames) frames, longest gap \(Int(gap * 1000)) ms")
+                completion()
+            }
         }
         RunLoop.main.add(timer, forMode: .common)
     }
