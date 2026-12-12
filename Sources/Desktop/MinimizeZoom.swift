@@ -188,7 +188,7 @@ final class MinimizeZoom {
         layer.contents = picture.cgImage(forProposedRect: nil, context: nil, hints: nil)
         layer.contentsGravity = .resize
         layer.frame = NSRect(x: union.minX - screen.frame.minX, y: union.minY - screen.frame.minY, width: union.width, height: union.height)
-        // Mac OS X: the genie, unless the Mac is set to Scale.
+        // Mac OS X: the genie, unless Reduce Motion is on.
         let local = { (r: NSRect) in r.offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY) }
         let edge = Genie.edge
         let strips = button == nil && Genie.wanted && edge != nil ? icon.flatMap { tile in
@@ -325,11 +325,11 @@ final class MinimizeZoom {
         coverPanel.display(); zoomPanel.display()
         CATransaction.flush()
 
+        let frame = CGRect(origin: origin, size: size)
         return { [weak self] in
-            let started = Date()
             if let edge, !strips.isEmpty {
                 Genie.animate(strips, window: local(windowFrame), tile: { local(icon) }, edge: edge, reverse: true) { [weak self] in
-                    self?.endWhenShown(wid, id: id, zoomPanel: zoomPanel, started: started)
+                    self?.endWhenShown(wid, id: id, zoomPanel: zoomPanel, at: frame)
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
                     zoomPanel.orderOut(nil)
@@ -341,7 +341,7 @@ final class MinimizeZoom {
             CATransaction.begin()
             CATransaction.setAnimationDuration(Self.duration)
             CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
-            CATransaction.setCompletionBlock { [weak self] in self?.endWhenShown(wid, id: id, zoomPanel: zoomPanel, started: started) }
+            CATransaction.setCompletionBlock { [weak self] in self?.endWhenShown(wid, id: id, zoomPanel: zoomPanel, at: frame) }
             let move = CABasicAnimation(keyPath: "position"); move.fromValue = from; move.toValue = to
             let grow = CABasicAnimation(keyPath: "transform"); grow.fromValue = layer.transform; grow.toValue = CATransform3DIdentity
             layer.position = to; layer.transform = CATransform3DIdentity
@@ -367,20 +367,28 @@ final class MinimizeZoom {
         return ctx.makeImage()
     }
 
-    /// The picture has arrived: the still and the picture go once the real window is up and
-    /// macOS's own way back, which takes about half a second, has run under the still.
-    private func endWhenShown(_ wid: CGWindowID, id: Int, zoomPanel: NSPanel, started: Date) {
+    /// The picture has arrived: the still and the picture go as soon as macOS's own way back
+    /// under the still has ended, which shows as the window on screen at its own frame
+    /// (`frame`, screen coordinates from the top), as macOS reports the bounds it draws the
+    /// window at during that animation (Lastenheft 58, G58-03). A window the app put elsewhere
+    /// meanwhile is left to the time limit `beginRestore` set.
+    private func endWhenShown(_ wid: CGWindowID, id: Int, zoomPanel: NSPanel, at frame: CGRect) {
         guard covers[wid]?.id == id else { zoomPanel.orderOut(nil); return }
-        let info = CGWindowListCopyWindowInfo(.optionIncludingWindow, wid) as? [[String: Any]]
-        let shown = (info?.first?[kCGWindowIsOnscreen as String] as? Bool) == true
-        let left = 0.65 - Date().timeIntervalSince(started)
-        guard shown, left <= 0 else {
-            DispatchQueue.main.asyncAfter(deadline: .now() + max(0.05, left)) { [weak self] in
-                self?.endWhenShown(wid, id: id, zoomPanel: zoomPanel, started: started)
+        let info = (CGWindowListCopyWindowInfo(.optionIncludingWindow, wid) as? [[String: Any]])?.first
+        let bounds = (info?[kCGWindowBounds as String] as? NSDictionary).flatMap { CGRect(dictionaryRepresentation: $0) }
+        guard (info?[kCGWindowIsOnscreen as String] as? Bool) == true, let bounds, Self.landed(bounds, at: frame) else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.008) { [weak self] in
+                self?.endWhenShown(wid, id: id, zoomPanel: zoomPanel, at: frame)
             }
             return
         }
         end(wid); zoomPanel.orderOut(nil)
+    }
+
+    /// The window stands at its frame, give or take a point of rounding.
+    static func landed(_ bounds: CGRect, at frame: CGRect) -> Bool {
+        abs(bounds.minX - frame.minX) <= 1 && abs(bounds.minY - frame.minY) <= 1
+            && abs(bounds.width - frame.width) <= 1 && abs(bounds.height - frame.height) <= 1
     }
 
     /// The app answered the minimise. Some answer at once, before the WindowServer's own

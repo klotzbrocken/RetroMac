@@ -2770,7 +2770,7 @@ final class DockView: NSView {
                 guard let bid = app.bundleIdentifier,
                       !pinnedIDs.contains(bid),
                       bid != ownBundleID,
-                      app.activationPolicy == .regular else { return false }
+                      RegularApps.contains(app) else { return false }
                 return true
             }
             .compactMap { $0.bundleIdentifier })

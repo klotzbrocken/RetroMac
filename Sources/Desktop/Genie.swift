@@ -48,9 +48,10 @@ enum Genie {
         let w = turn(window), t = turn(tile)
         func ease(_ x: CGFloat) -> CGFloat { let c = min(1, max(0, x)); return c * c * (3 - 2 * c) }
         // `p` is the share of the time. The near end bends toward the tile over the first 45 %;
-        // from 15 % on the picture runs down the bend, faster and faster, the far end with it.
+        // from 25 % on the picture runs down the bend, the far end with it, out of rest, fastest
+        // in the middle and slowing into the tile, as Snow Leopard's far edge does (Lastenheft 58, G58-02).
         let bend = ease(p / 0.45)
-        let run = max(0, (p - 0.15) / 0.85), travel = run * run
+        let travel = ease((p - 0.25) / 0.75)
         let span = max(1, w.maxY - t.maxY)
         // The sides at a height: the window's at its top, the tile's from the tile's top down
         // once bent, so nothing that has gone in stands out of it.
@@ -135,7 +136,7 @@ enum Genie {
             if now - last > gap { gap = now - last; gapAt = last - start }
             last = now
             let t = min(1, (now - start) / duration)
-            // Out of the tile it is the way in run backwards: fast out of it, settling.
+            // Out of the tile it is the way in run backwards.
             let p = reverse ? 1 - t : t
             let quads = strips(window: window, tile: tile(), edge: edge, progress: CGFloat(p), count: layers.count)
             CATransaction.begin()

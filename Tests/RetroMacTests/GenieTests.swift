@@ -72,4 +72,27 @@ final class GenieTests: XCTestCase {
             lastIn = inside
         }
     }
+
+    /// G58-02: the far end follows Snow Leopard's filmed far edge (Lastenheft 58, scene C) within
+    /// ten points at 300, 367 and 400 ms, and slows down before it reaches the tile.
+    func testTheFarEndSlowsIntoTheTile() {
+        let window = CGRect(x: 150, y: 140, width: 1150, height: 740), tile = CGRect(x: 1200, y: 0, width: 56, height: 56)
+        func share(_ ms: Double) -> CGFloat {
+            let top = Genie.strips(window: window, tile: tile, edge: "bottom", progress: CGFloat(ms / 500), count: 64)[0].topLeft.y
+            return (window.maxY - top) / (window.maxY - tile.maxY)
+        }
+        for (ms, film) in [(300.0, 0.458), (367.0, 0.710), (400.0, 0.818)] {
+            XCTAssertEqual(share(ms), film, accuracy: 0.10, "\(ms) ms")
+        }
+        let steps = stride(from: 300.0, through: 500, by: 33.4).map(share)
+        let widths = zip(steps.dropFirst(), steps).map { $0 - $1 }
+        XCTAssertGreaterThan(widths.first!, widths.last!, "the far end does not slow down before the tile")
+    }
+
+    /// G58-03: the way back hands over once macOS draws the window at its own frame.
+    func testTheWayBackEndsWhenTheWindowStandsAtItsFrame() {
+        let frame = CGRect(x: 300, y: 200, width: 700, height: 500)
+        XCTAssertTrue(MinimizeZoom.landed(CGRect(x: 300.5, y: 200, width: 700, height: 499.5), at: frame))
+        XCTAssertFalse(MinimizeZoom.landed(CGRect(x: 323, y: 221, width: 686, height: 490), at: frame), "still growing")
+    }
 }
