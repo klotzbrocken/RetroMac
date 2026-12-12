@@ -5569,6 +5569,14 @@ final class DockView: NSView {
         return true
     }
 
+    /// A window tile's name, as the Mac OS X Dock wrote a long one: its start and its end with
+    /// an ellipsis between, so a web page's whole title does not run across the screen.
+    static func shortened(_ title: String, to limit: Int = 40) -> String {
+        guard title.count > limit else { return title }
+        let head = (limit - 1) / 2 + (limit - 1) % 2, tail = (limit - 1) / 2
+        return title.prefix(head).trimmingCharacters(in: .whitespaces) + "…" + title.suffix(tail).trimmingCharacters(in: .whitespaces)
+    }
+
     private func nameFor(_ bundleID: String) -> String {
         if let cached = hoverNames[bundleID] { return cached }
         let name: String
@@ -5576,7 +5584,7 @@ final class DockView: NSView {
         else if bundleID == "__urllauncher__" { name = "Link" }
         else if bundleID == TVBrowserWindow.dockTileID { name = AppDelegate.shared?.tvBrowser.taskTitle ?? "TV" }
         else if bundleID == "__dashboard__" { name = "Dashboard" }
-        else if bundleID.hasPrefix("__window_") { name = Self.windowTileEntry(bundleID)?.title ?? "" }
+        else if bundleID.hasPrefix("__window_") { name = Self.shortened(Self.windowTileEntry(bundleID)?.title ?? "") }
         else if bundleID == "__showdesktop__" { name = "Show Desktop" }
         else if let d = AmigaDockies.name(of: bundleID) { name = AmigaDockies.names[d] ?? d }
         else if let s = AmigaSubdock.name(of: bundleID) { name = s }

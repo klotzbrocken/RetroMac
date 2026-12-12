@@ -219,4 +219,13 @@ final class DesktopIconPlacementTests: XCTestCase {
         let inside = NSPoint(x: 100, y: 200)
         XCTAssertEqual(DesktopIconsController.onScreen(inside, size: cell, in: area), inside, "a spot on screen stays put")
     }
+
+    /// A long window title is cut in the middle, a short one stays whole.
+    func testLongWindowTitlesAreShortenedInTheMiddle() {
+        XCTAssertEqual(DockView.shortened("Inbox"), "Inbox")
+        let long = String(repeating: "a", count: 30) + String(repeating: "b", count: 30)
+        let short = DockView.shortened(long)
+        XCTAssertEqual(short.count, 40)
+        XCTAssertTrue(short.hasPrefix("aaaa") && short.hasSuffix("bbbb") && short.contains("…"))
+    }
 }
