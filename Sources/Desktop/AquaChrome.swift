@@ -147,7 +147,7 @@ enum AquaChrome {
         NSGraphicsContext.restoreGraphicsState()
     }
 
-    /// The pill that rolls the window up. White, a grey waist, a dark outline and a shadow under.
+    /// The pill that shows and hides the toolbar. White, a grey waist, a dark outline and a shadow under.
     static func pill(_ r: NSRect, active: Bool, pressed: Bool, flipped: Bool) {
         let radius = r.height / 2
         let shape = NSBezierPath(roundedRect: r.insetBy(dx: 0.5, dy: 0.5), xRadius: radius - 0.5, yRadius: radius - 0.5)

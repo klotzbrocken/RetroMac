@@ -1564,6 +1564,48 @@ final class TitleBarOverlayController {
         DragOutline.shared.hide()
     }
 
+    // MARK: - The toolbar pill
+
+    /// The pill of Mac OS X 10.0 to 10.4: the window comes to the front and its app's own
+    /// Show/Hide Toolbar command runs, found by its key, ⌥⌘T, as the menu's title is in the
+    /// user's language. An app without that command leaves the pill without effect.
+    private func toggleToolbar(_ w: AXUIElement, pid: pid_t) {
+        Self.axQueue(pid).async(qos: .userInteractive) {
+            AXUIElementSetAttributeValue(w, kAXMainAttribute as CFString, kCFBooleanTrue)
+            AXUIElementPerformAction(w, kAXRaiseAction as CFString)
+            let app = AXUIElementCreateApplication(pid)
+            AXUIElementSetAttributeValue(app, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
+            if let item = Self.menuItem(of: app, key: "T", modifiers: 2) {   // 2: Option, with Command
+                AXUIElementPerformAction(item, kAXPressAction as CFString)
+            }
+        }
+    }
+
+    /// The first menu item of `app` with the key `key` and `modifiers` (kAXMenuItemModifier
+    /// bits; 0 is Command alone). Menu bar, its titles, their menus, their items: three levels.
+    static func menuItem(of app: AXUIElement, key: String, modifiers: Int) -> AXUIElement? {
+        func children(_ e: AXUIElement) -> [AXUIElement] {
+            var ref: CFTypeRef?
+            return AXUIElementCopyAttributeValue(e, kAXChildrenAttribute as CFString, &ref) == .success ? (ref as? [AXUIElement]) ?? [] : []
+        }
+        var bar: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app, kAXMenuBarAttribute as CFString, &bar) == .success, let bar,
+              CFGetTypeID(bar) == AXUIElementGetTypeID() else { return nil }
+        for title in children(bar as! AXUIElement) {
+            for menu in children(title) {
+                for item in children(menu) {
+                    var c: CFTypeRef?, m: CFTypeRef?
+                    guard AXUIElementCopyAttributeValue(item, kAXMenuItemCmdCharAttribute as CFString, &c) == .success,
+                          (c as? String)?.uppercased() == key,
+                          AXUIElementCopyAttributeValue(item, kAXMenuItemCmdModifiersAttribute as CFString, &m) == .success,
+                          (m as? Int) == modifiers else { continue }
+                    return item
+                }
+            }
+        }
+        return nil
+    }
+
     // MARK: - WindowShade
 
     /// Windows rolled up to their title bar, the way Mac OS 8 and 9 collapsed a window: the frame
@@ -1583,9 +1625,8 @@ final class TitleBarOverlayController {
     func isShaded(_ wid: CGWindowID) -> Bool { shaded[wid] != nil }
 
     private func toggleShade(_ w: AXUIElement, wid: CGWindowID, pid: pid_t) {
-        guard !GarageDoor.shared.isMoving(wid) else { return }   // a door on its way finishes first
         if let record = shaded[wid] {
-            // Unroll: the window back where its bar is — under Mac OS X once the door is down.
+            // Unroll: the window back where its bar is.
             let frame = record.frame
             // The way back is forgotten only once the window is back: an app that does not
             // answer leaves it rolled up, its bar in place, to be unrolled again.
@@ -1601,15 +1642,14 @@ final class TitleBarOverlayController {
                     }
                 }
             }
-            if style == .aqua { GarageDoor.shared.rollDown(wid, bounds: frame, then: unroll) } else { unroll() }
+            unroll()
             return
         }
         guard let o = overlays[wid] else { return }
         let frame = o.bounds
         let screens = NSScreen.screens.map { Self.quartz($0.frame) }
         guard !screens.isEmpty else { return }
-        // Mac OS X rolled the window up into its bar; Mac OS 8 and 9 took it away at once.
-        if style == .aqua { GarageDoor.shared.rollUp(wid, bounds: frame) }
+        // Mac OS 8 and 9 took the window away at once.
         shaded[wid] = ShadeRecord(frame: frame, pid: o.pid, bundleID: Self.bundleID(for: o.pid))
         saveShadeRecovery()
         var park = Self.parkingSpot(for: frame.size, screens: screens)
@@ -1676,7 +1716,6 @@ final class TitleBarOverlayController {
 
     private func forgetShade(_ wid: CGWindowID) {
         shaded.removeValue(forKey: wid)
-        GarageDoor.shared.forget(wid)
         saveShadeRecovery()
     }
 
@@ -1685,7 +1724,7 @@ final class TitleBarOverlayController {
     /// there runs first, so it cannot send a window away again after it was put back. A window
     /// that still exists but could not be moved keeps its record on disk, for the next start.
     private func unshadeAll() {
-        guard !shaded.isEmpty else { GarageDoor.shared.forgetAll(); return }
+        guard !shaded.isEmpty else { return }
         let jobs = shaded.map { wid, record in (wid, record, axWindows[wid] ?? Self.findAXWindow(wid, pid: record.pid)) }
         var outcomes: [(CGWindowID, ShadeRecord, ShadeOutcome)] = []
         for (wid, record, w) in jobs {
@@ -1693,7 +1732,6 @@ final class TitleBarOverlayController {
             outcomes.append((wid, record, restored ? .restored : (PrivateWindowAPI.bounds(of: wid) == nil ? .gone : .failed)))
         }
         shaded.removeAll()
-        GarageDoor.shared.forgetAll()
         saveShadeRecovery(Self.remainingShadeRecords(outcomes))
     }
 
@@ -1835,6 +1873,8 @@ final class TitleBarOverlayController {
     private func finishPerform(_ kind: ChromeButtonKind, w: AXUIElement, wid: CGWindowID, pid: pid_t,
                                attr: String?, button: AXUIElement?) {
         switch kind {
+        // Mac OS X 10.0 to 10.4: the pill showed and hid the toolbar; nothing was rolled up.
+        case .collapse where style == .aqua: toggleToolbar(w, pid: pid); return
         case .collapse: toggleShade(w, wid: wid, pid: pid); return
         case .maximize, .zoom, .restore: zoom(w, wid: wid, pid: pid); return
         default: break
@@ -2207,7 +2247,7 @@ final class TitleBarOverlayView: NSView {
         let h = bounds.height, w = bounds.width
         switch style {
         case .aqua:
-            // Mac OS X 10.0: the three gems on the left, the pill that rolls the window up on the right.
+            // Mac OS X 10.0: the three gems on the left, the pill that shows and hides the toolbar on the right.
             let bar = NSRect(x: 0, y: 0, width: w, height: h)
             for (k, r) in zip([ChromeButtonKind.close, .minimize, .zoom], AquaChrome.lightRects(in: bar, flipped: true)) {
                 tracker.add(k, r.insetBy(dx: -2, dy: -2), interactive: true)
