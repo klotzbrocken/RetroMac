@@ -15,18 +15,46 @@ enum DotMatrixSound {
         /// When each band (eight rows) is done, in seconds from the start: the animation follows it.
         let bandEnds: [Double]
         let duration: Double
+        /// Per band the columns the head crosses (nil: a blank band, only fed), and the page's width
+        /// in columns: the carriage's way, on the same clock as the sound.
+        var spans: [ClosedRange<Int>?] = []
+        var columns = 1
+
+        /// Where the head is at `t`, 0 the page's left edge and 1 its right: across a band's struck
+        /// columns while it strikes, left to right as the sound has it, back to the next band's
+        /// first column during the feed.
+        func head(at t: Double) -> Double {
+            guard let i = bandEnds.firstIndex(where: { $0 > t }), spans.indices.contains(i) else {
+                return Double(spans.last??.upperBound ?? 0) / Double(columns)
+            }
+            let start = i == 0 ? 0 : bandEnds[i - 1]
+            guard let span = spans[i] else { return Double(spans[..<i].last { $0 != nil }??.upperBound ?? 0) / Double(columns) }
+            let strike = Double(span.count) / columnsPerSecond
+            if t - start < strike { return (Double(span.lowerBound) + (t - start) * columnsPerSecond) / Double(columns) }
+            let next = spans[(i + 1)...].first { $0 != nil } ?? nil
+            let k = min(1, (t - start - strike) / lineFeed)
+            let to = Double(next?.lowerBound ?? span.upperBound)
+            return (Double(span.upperBound) + (to - Double(span.upperBound)) * k) / Double(columns)
+        }
     }
 
     /// The passes' timing for a page's dots.
     static func timeline(w: Int, h: Int, bits: [Bool]) -> Timeline {
-        var t = 0.0, ends: [Double] = []
+        var t = 0.0, ends: [Double] = [], spans: [ClosedRange<Int>?] = []
         for band in passes(w: w, h: h, bits: bits) {
             if let span = band.span { t += Double(span.count) / columnsPerSecond }
             t += lineFeed
-            ends.append(t)
+            ends.append(t); spans.append(band.span)
         }
-        return Timeline(bandEnds: ends, duration: t)
+        return Timeline(bandEnds: ends, duration: t, spans: spans, columns: max(1, w))
     }
+
+    /// The line feed's thunk alone, for the paper fed by hand.
+    static let feedPulse: Data = {
+        var samples = [Float](repeating: 0, count: Int(0.12 * CrashSound.sampleRate))
+        CrashSound.thud(&samples, at: 0, hz: 170, length: lineFeed, strength: 0.12)
+        return CrashSound.wav(samples)
+    }()
 
     /// Per band: the pins fired in each column, and the columns the head has to cross.
     static func passes(w: Int, h: Int, bits: [Bool]) -> [(pins: [UInt8], span: ClosedRange<Int>?)] {
