@@ -174,7 +174,21 @@ final class MinimizeZoom {
         }
     }
 
-    /// The minimise is done (the app answered): the still goes.
+    /// The app answered the minimise. Some answer at once, before the WindowServer's own
+    /// minimise has run, which then showed beside our own: the still stays until the window is
+    /// off the screen (or the limit `begin` set is up).
+    func endWhenGone(_ wid: CGWindowID) {
+        let generation = coverGeneration
+        func check() {
+            guard coverGeneration == generation, cover != nil else { return }
+            let info = CGWindowListCopyWindowInfo(.optionIncludingWindow, wid) as? [[String: Any]]
+            if (info?.first?[kCGWindowIsOnscreen as String] as? Bool) != true { end(); return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { check() }
+        }
+        check()
+    }
+
+    /// The minimise is done: the still goes.
     func end() {
         coverGeneration += 1
         if let cover { cover.orderOut(nil); self.cover = nil }

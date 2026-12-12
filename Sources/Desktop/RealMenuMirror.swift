@@ -76,7 +76,8 @@ final class RealMenuMirror {
     /// What the bar should show now; `apply` runs at once for the desktop and the Mac's bar, and
     /// once the menus are read for an app (dropped if another app came to the front meanwhile).
     func follow(ownDesktopKey: Bool, apply: @escaping (Shown) -> Void) {
-        let front = NSWorkspace.shared.frontmostApplication
+        // Right after a quit macOS can still name the program that has gone as the one in front.
+        let front = NSWorkspace.shared.frontmostApplication.flatMap { $0.isTerminated ? nil : $0 }
         let kind = Self.classify(front: front?.processIdentifier, own: getpid(), ownDesktopKey: ownDesktopKey,
                                  isFinder: front?.bundleIdentifier == "com.apple.finder",
                                  finderWindowInFront: Self.windowInFront(of: front?.processIdentifier ?? 0),

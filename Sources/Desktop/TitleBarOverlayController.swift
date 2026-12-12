@@ -434,6 +434,11 @@ final class TitleBarOverlayController {
         fullScreenDisplays = Set(screens.compactMap { s in
             s.displayUUID.flatMap { skb_display_shows_fullscreen_space($0 as CFString) ? $0 : nil }
         })
+        // A bar made while the Space was still changing can land on the Space being left: its
+        // window is here and the bar is not. It is built again, on this one.
+        for (wid, o) in Array(overlays) where index[wid] != nil && o.panel.isVisible && !o.panel.isOnActiveSpace {
+            drop(for: wid)
+        }
         var frontWID: CGWindowID = 0
         var suitable = Set<CGWindowID>()
         for i in 0..<count {
@@ -1866,13 +1871,14 @@ final class TitleBarOverlayController {
         // The same for minimise: the WindowServer's minimise event arrives when the genie
         // has finished, and until then the lights would sit over a shrinking window.
         leave(wid)
-        // The press itself runs off the main thread: the app answers it only when its
+        // The press itself runs off the main thread: most apps answer it only when their
         // minimise or close animation is over (half a second for the genie), and a main thread
         // waiting that long would not have committed the panel's disappearance first.
         Self.axQueue(pid).async(qos: .userInteractive) {
-            if let button { AXUIElementPerformAction(button, kAXPressAction as CFString) }
-            else { AXUIElementSetAttributeValue(w, kAXMinimizedAttribute as CFString, kCFBooleanTrue) }
-            if zoomed { DispatchQueue.main.async { MinimizeZoom.shared.end() } }
+            let done = button.map { AXUIElementPerformAction($0, kAXPressAction as CFString) }
+                ?? AXUIElementSetAttributeValue(w, kAXMinimizedAttribute as CFString, kCFBooleanTrue)
+            // Refused: the still goes now; otherwise once the window has left the screen.
+            if zoomed { DispatchQueue.main.async { done == .success ? MinimizeZoom.shared.endWhenGone(wid) : MinimizeZoom.shared.end() } }
             if attr == kAXMinimizeButtonAttribute { DispatchQueue.main.async { MinimizedWindowTracker.shared.refreshSoon() } }
         }
     }
