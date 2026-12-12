@@ -60,6 +60,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var wasActiveBeforeSleep = false
     /// The lock screen is up: nothing resumes behind it, even when a display wakes to show it.
     private var screenLocked = false
+    /// The displays asleep, the Mac asleep, the screen locked or another user's session in
+    /// front: the polling timers (dock badges, minimised windows, title bars) skip their work.
+    static private(set) var screensAway = false
     private var moreSleepObservers: [NSObjectProtocol] = []
     private var overlayStartTask: Task<Void, Never>?
     private var permissionPollTimer: Timer?
@@ -2150,6 +2153,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func handleSleep() {
+        Self.screensAway = true
         guard isActive, AppSettings.shared.stopOnSleep else { return }
         print("[RetroMac] Sleep/lock → disableAll")
         wasActiveBeforeSleep = true
@@ -2158,6 +2162,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func handleWake() {
         guard !screenLocked else { return }   // a display woke to show the lock screen: wait for the unlock
+        Self.screensAway = false
         guard wasActiveBeforeSleep, AppSettings.shared.resumeAfterSleep else {
             wasActiveBeforeSleep = false
             return

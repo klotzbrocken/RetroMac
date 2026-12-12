@@ -237,7 +237,10 @@ final class TitleBarOverlayController {
             })
         }
         // A safety net behind the WindowServer and Accessibility events, not the main path.
-        let t = Timer(timeInterval: 1.0, repeats: true) { [weak self] _ in self?.sync() }
+        let t = Timer(timeInterval: 1.0, repeats: true) { [weak self] _ in
+            guard !AppDelegate.screensAway else { return }
+            self?.sync()
+        }
         t.tolerance = 0.3
         RunLoop.main.add(t, forMode: .common)
         syncTimer = t

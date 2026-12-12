@@ -73,7 +73,10 @@ final class MinimizedWindowTracker {
         // Settings ▸ General; until then the taskbar runs in its app-level mode and shows a hint,
         // which is a better answer than a permission dialog at every launch.
         SystemBridge.shared.ensureAccessibility()   // reconcile the cached capability for Health Check
-        let t = Timer(timeInterval: 1.5, repeats: true) { [weak self] _ in self?.poll() }
+        let t = Timer(timeInterval: 1.5, repeats: true) { [weak self] _ in
+            guard !AppDelegate.screensAway else { return }
+            self?.poll()
+        }
         RunLoop.main.add(t, forMode: .common)
         timer = t
         poll()

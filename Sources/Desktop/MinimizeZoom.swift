@@ -17,12 +17,12 @@ final class MinimizeZoom {
     static let shared = MinimizeZoom()
     private init() {}
 
-    /// Under the Platinum themes without a dock, Mac OS 9 (authentic) and Copland, and under a
-    /// Windows taskbar, where a window goes into its button.
+    /// Under the themes with the Control Strip, Mac OS 9 (authentic) and System 7.1, and under a
+    /// Windows taskbar, where a window goes into its button. Copland and Rhapsody minimise the
+    /// Mac's way: nothing shows how those builds took a window away.
     static var wanted: Bool {
         guard let config = ThemeManager.shared.activeTheme?.config else { return false }
-        let platinumWithoutDock = config.chrome?.style == "macos9" && config.dock.dockStyle == "none"
-        return config.isControlStripModules || platinumWithoutDock || config.hasTaskButtons || intoDockIcon
+        return config.isControlStripModules || config.hasTaskButtons || intoDockIcon
             || config.chrome?.style == "kde"   // into the button on kwm's taskbar
             || config.chrome?.style == "gem"   // up into GEM's Desk menu, where the running programs are
     }
@@ -54,22 +54,31 @@ final class MinimizeZoom {
     func begin(wid: CGWindowID, windowBounds: CGRect, bar: NSPanel, barView: NSView, patch: NSPanel?, target button: NSRect? = nil,
                icon: NSRect? = nil) -> Bool {
         end()
+        // Reduce Motion: no flight of our own; macOS fades the window out itself.
+        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return false }
         guard let screen = NSScreen.screens.first(where: { $0.frame.intersects(bar.frame) }) ?? NSScreen.main else { return false }
         let primaryTop = NSScreen.screens.first?.frame.maxY ?? screen.frame.maxY
         let windowFrame = NSRect(x: windowBounds.minX, y: primaryTop - windowBounds.maxY, width: windowBounds.width, height: windowBounds.height)
-        let screenQuartz = CGRect(x: screen.frame.minX, y: primaryTop - screen.frame.maxY, width: screen.frame.width, height: screen.frame.height)
+        let coverRect = Self.coverRect(window: windowFrame.union(bar.frame), screen: screen.frame,
+                                       dockEdge: CFPreferencesCopyAppValue("orientation" as CFString, "com.apple.dock" as CFString) as? String)
+        let coverQuartz = CGRect(x: coverRect.minX, y: primaryTop - coverRect.maxY, width: coverRect.width, height: coverRect.height)
 
         // The still: everything under the window, at the display's own resolution.
-        guard let belowCG = CGWindowListCreateImage(screenQuartz, .optionOnScreenBelowWindow, wid, [.bestResolution]),
-              let shotCG = CGWindowListCreateImage(.null, .optionIncludingWindow, wid, [.boundsIgnoreFraming, .bestResolution]),
-              shotCG.width > 1, shotCG.height > 1 else { return false }
+        guard let belowCG = CGWindowListCreateImage(coverQuartz, .optionOnScreenBelowWindow, wid, [.bestResolution]) else { return false }
+        // Into a taskbar button only the bar flies: no picture of the window is needed.
+        var shotCG: CGImage?
+        if button == nil {
+            guard let shot = CGWindowListCreateImage(.null, .optionIncludingWindow, wid, [.boundsIgnoreFraming, .bestResolution]),
+                  shot.width > 1, shot.height > 1 else { return false }
+            shotCG = shot
+        }
 
         // The picture that zooms: the window with its bar on top, as they stood. Into a
         // taskbar button only the bar goes, as Windows animated the caption alone.
         let union = button == nil ? windowFrame.union(bar.frame) : bar.frame
         let picture = NSImage(size: union.size)
         picture.lockFocus()
-        if button == nil { NSImage(cgImage: shotCG, size: windowFrame.size).draw(in: NSRect(origin: NSPoint(x: windowFrame.minX - union.minX, y: windowFrame.minY - union.minY), size: windowFrame.size)) }
+        if let shotCG { NSImage(cgImage: shotCG, size: windowFrame.size).draw(in: NSRect(origin: NSPoint(x: windowFrame.minX - union.minX, y: windowFrame.minY - union.minY), size: windowFrame.size)) }
         if let barLayer = barView.layer, !(barLayer.sublayers ?? []).isEmpty {
             // Layers of its own (the fireballs) are no part of what the view draws: render them.
             let scale = bar.backingScaleFactor
@@ -98,10 +107,10 @@ final class MinimizeZoom {
         }
         picture.unlockFocus()
 
-        let coverPanel = Self.panel(frame: screen.frame)
-        let coverView = NSImageView(frame: NSRect(origin: .zero, size: screen.frame.size))
+        let coverPanel = Self.panel(frame: coverRect)
+        let coverView = NSImageView(frame: NSRect(origin: .zero, size: coverRect.size))
         coverView.imageScaling = .scaleAxesIndependently
-        coverView.image = NSImage(cgImage: belowCG, size: screen.frame.size)
+        coverView.image = NSImage(cgImage: belowCG, size: coverRect.size)
         coverPanel.contentView = coverView
         coverPanel.order(.above, relativeTo: Int(wid))
         cover = coverPanel
@@ -123,8 +132,8 @@ final class MinimizeZoom {
         coverPanel.display(); zoomPanel.display()
         CATransaction.flush()
 
-        // Away to the top of the desktop, under the menu bar, shrinking to nothing — solid all
-        // the way, as the zoom rectangles of the day were, not a ghost. Under Windows, into the
+        // Away to the top of the desktop, under the menu bar, shrinking to nothing: a solid
+        // picture, not the hollow zoom rectangles Mac OS drew then. Under Windows, into the
         // window's taskbar button, shrinking to its size.
         // Halloween: the whole window, evenly, into its app's dock icon.
         let into = button ?? icon
@@ -151,6 +160,18 @@ final class MinimizeZoom {
             self.end()
         }
         return true
+    }
+
+    /// What the still must hide: the window and the way from it to the hidden Mac Dock, along
+    /// which the WindowServer's own minimise shrinks it, across the screen's full width or height.
+    static func coverRect(window: NSRect, screen: NSRect, dockEdge: String?) -> NSRect {
+        let w = window.intersection(screen)
+        guard !w.isEmpty else { return screen }
+        switch dockEdge {
+        case "left":  return NSRect(x: screen.minX, y: screen.minY, width: w.maxX - screen.minX, height: screen.height)
+        case "right": return NSRect(x: w.minX, y: screen.minY, width: screen.maxX - w.minX, height: screen.height)
+        default:      return NSRect(x: screen.minX, y: screen.minY, width: screen.width, height: w.maxY - screen.minY)
+        }
     }
 
     /// The minimise is done (the app answered): the still goes.

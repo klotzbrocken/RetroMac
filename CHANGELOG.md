@@ -51,6 +51,9 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 - **OS/2 Warp 4 gives 23 Mac apps icons of its time.** Finder, Safari, Mail, Photos, Notes, Calendar, System Settings, Music, Terminal and Codex now take theirs from the OS/2 icon collections and the Warp 4 desktop as well, and Microsoft 365 has one. Each has a second, smaller drawing for the WarpCenter, where Word, PowerPoint, Microsoft 365, Outlook, Pages and Numbers are redrawn to stay readable.
 
 ### Changed
+- **Copland and Rhapsody minimise the way macOS does.** Their windows no longer zoom away to the top of the screen. Nothing shows how those builds took a window away.
+- **Less work in the background.** The dock badges, the list of minimised windows and the title bars pause while the displays sleep or the screen is locked. The dock badges also do less every two seconds.
+- **Lighter minimise.** The still that hides macOS's own minimise covers only the window and its way to the Dock, not the whole screen, and a window flying into its taskbar button is no longer photographed.
 - **The WarpCenter is sharp on modern displays.** The OS/2 Warp word mark, the drive gauge and the clock are drawn at the display's own resolution in place of enlarged pixels, on a medium grey bar, and the programs' icons keep their pixels.
 - **The WarpCenter can stand at the top or the bottom.** Choose it in Settings, Complete the look, Taskbar & Start menu; menus, desktop objects and zoomed windows follow. A new install starts with it at the top, as Warp 4 did; yours stays at the bottom until you move it.
 - **OS/2 Warp 4's Find opens the Finder's search,** and Templates has a picture in the Warp menu.
@@ -66,6 +69,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 - **Quick Launch shows where it takes a program.** While you drag one over the taskbar in Windows 98, Me, 2000, XP, Vista and Windows Gaming PC 99, Quick Launch lights up, makes room even when it is empty, and shows a line where the program will go. Programs come from the Finder, the RetroMac desktop and the classic Start menu; one that is pinned already moves instead of staying put. Let go over the window buttons, nothing is pinned, and a document held over a pinned program opens in it or does nothing.
 
 ### Fixed
+- **Reduce Motion is respected.** With it on, RetroMac no longer plays its own minimise animations; macOS fades the window out.
 - **Maximized windows reach the top edge in the Windows themes** while RetroMac hides the Mac menu bar, where an empty strip could stay. Beside a camera housing the Explorer's title colour fills the strip and its buttons sit below it.
 - **OS/2 Warp 4's widgets and apps have title bars of one size.** Clock, calculator, Notepad, CPU monitor and the Programs folder had a lower bar with smaller buttons and type than the windows of other programs. The Read Me wears the same bar and frame in place of a blue gradient. The marks for hide, restore and maximize follow the original pixel for pixel, and a widget no longer shows a button that does nothing. Notepad's frame no longer runs off its right and bottom edge.
 - **The green button in the Mac OS X themes fills the screen down to the dock.** The window stopped about 100 points above it, at the room the dock keeps for magnified icons, and beside a dock at the left or right it lost much of its height.

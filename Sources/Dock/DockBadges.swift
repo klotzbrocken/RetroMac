@@ -62,7 +62,10 @@ final class DockBadges {
     /// Read the Dock every two seconds while a theme with badges is on. Idempotent.
     func start() {
         guard timer == nil else { return }
-        timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.poll() }
+        timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            guard !AppDelegate.screensAway else { return }
+            self?.poll()
+        }
         poll()
     }
 
@@ -83,6 +86,8 @@ final class DockBadges {
     }
 
     private func withCarried(_ fromDock: [String: String]) -> [String: String] {
+        // Nothing carried, nothing to check against the running apps (every two seconds).
+        guard !carried.isEmpty else { return fromDock }
         var result = fromDock
         let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
         carried = carried.filter { fromDock[$0.key] == nil && running.contains($0.key) }
