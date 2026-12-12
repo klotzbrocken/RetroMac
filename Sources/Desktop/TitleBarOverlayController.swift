@@ -1110,7 +1110,13 @@ final class TitleBarOverlayController {
                 if let corner = o.corner {
                     let cf = Self.cornerFrame(for: g)
                     if cf.size == corner.frame.size { if cf.origin != origin(of: corner) { moves.append((corner, cf.origin)) } }
-                    else { corner.setFrame(cf, display: false) }
+                    else {
+                        // AppKit may take a few hundred ms to place it; meanwhile it would stand
+                        // where the window was. Out of sight until the next sync samples it again.
+                        corner.alphaValue = 0
+                        corner.setFrame(cf, display: false)
+                        o.cornerSampledFront = nil
+                    }
                 }
                 if style == .beos { f.size.width = Self.beosTabWidth(o.view.currentTitle, max: f.width) }
                 if let patch = o.patch {
@@ -1144,6 +1150,9 @@ final class TitleBarOverlayController {
                 if f.origin != origin(of: o.panel) { moves.append((o.panel, f.origin)) }   // a move: no redraw
                 move(moves)
             } else {
+                // A resize (maximise, restore): the bar's place through SkyLight at once, its new
+                // size through AppKit, which can take a moment; it no longer trails the window.
+                if f.origin != origin(of: o.panel) { moves.append((o.panel, f.origin)) }
                 move(moves)
                 if o.panel.frame != f {
                     movedBehindAppKit.removeValue(forKey: ObjectIdentifier(o.panel))
@@ -1240,6 +1249,7 @@ final class TitleBarOverlayController {
         // minimise genie for exactly that long. Alpha is immediate.
         o.panel.alphaValue = 0
         o.patch?.alphaValue = 0
+        o.corner?.alphaValue = 0   // the band behind a square bar, the window's colour: it looked like the bar left standing
         o.panel.orderOut(nil)
         o.patch?.orderOut(nil)
         o.corner?.orderOut(nil)
@@ -1993,7 +2003,8 @@ final class TitleBarOverlayController {
         if attr == kAXMinimizeButtonAttribute, MinimizeZoom.wanted, let o = overlays[wid] {
             // The band behind a square bar's corners lies under the window: the still of what is
             // under it would keep it standing where the bar was until the window is gone (Win 9x).
-            o.corner?.orderOut(nil)
+            // Alpha, as for the bar in drop: an orderOut can take the WindowServer a few hundred ms.
+            o.corner?.alphaValue = 0
             if MinimizeZoom.intoDockIcon {
                 let bundleID = NSRunningApplication(processIdentifier: o.pid)?.bundleIdentifier
                 // AmigaOS: to the icon it becomes on the Workbench (DesktopIconsController).
