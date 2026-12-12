@@ -843,9 +843,11 @@ final class DockView: NSView {
                 if minimized != self.lastMinimizedSig { self.hoverNames.removeAll() }   // a renamed window
                 return
             }
+            let before = self.isWindowsTaskbar ? nil : self.screenFrames()
             self.rebuildItems()
             self.onRunningAppsChanged?()   // resize the dock window to fit the new minimized-tile count
             self.remagnifyInPlace()
+            self.slide(from: before)
         }
         explorerObserver = nc2.addObserver(forName: ExplorerController.windowsChanged, object: nil, queue: .main) { [weak self] _ in
             self?.rebuildItems()
@@ -5148,6 +5150,7 @@ final class DockView: NSView {
     }
 
     override func mouseMoved(with event: NSEvent) {
+        slideEnd?()   // the row at its new places; the magnification follows the pointer from here
         if AppSettings.shared.debugLogging, CACurrentMediaTime() - lastMoveLog > 2 {
             lastMoveLog = CACurrentMediaTime()
             print("[DockMouse] moved onActiveSpace=\(window?.isOnActiveSpace ?? false) visible=\(window?.isVisible ?? false) level=\(window?.level.rawValue ?? -1)")
@@ -5704,9 +5707,53 @@ final class DockView: NSView {
     private func remagnifyInPlace() {
         guard hasMagnification, magPhase > 0, let win = window else { return }
         magnifiedDockBarRect = nil
+        magRestFrames = itemViews.map { $0.frame }   // the new row's rest, for the ease out later
         let local = convert(win.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil)
         if bounds.contains(local) { applyMagnification(at: local) } else { endMagnificationOnExit() }
         needsDisplay = true
+    }
+
+    /// The icons and the bar in screen points, to slide from once the window has resized.
+    private func screenFrames() -> (items: [String: NSRect], bar: NSRect)? {
+        guard let win = window else { return nil }
+        func screen(_ r: NSRect) -> NSRect { win.convertToScreen(convert(r, to: nil)) }
+        return (Dictionary(itemViews.map { ($0.bundleID, screen($0.frame)) }, uniquingKeysWith: { a, _ in a }), screen(currentBarRect))
+    }
+
+    /// A window tile came or went: the other icons slide over from where they stood, a new
+    /// tile grows out of its spot and the bar follows, as Mac OS X's Dock closed and opened
+    /// the gap, instead of the row jumping. A pointer move hands over to the magnification.
+    private var slideTimer: Timer?
+    private var slideEnd: (() -> Void)?
+    private func slide(from before: (items: [String: NSRect], bar: NSRect)?) {
+        slideEnd?()
+        guard let before, magTimer == nil, let win = window else { return }
+        func local(_ r: NSRect) -> NSRect { convert(win.convertFromScreen(r), from: nil) }
+        let views = itemViews, targets = views.map(\.frame)
+        let starts = zip(views, targets).map { v, t in
+            before.items[v.bundleID].map(local) ?? NSRect(x: t.midX, y: t.minY, width: 0, height: 0)
+        }
+        let fromBar = local(before.bar), toBar = currentBarRect, endBar = magnifiedDockBarRect
+        let start = CACurrentMediaTime()
+        func step(at now: CFTimeInterval = CACurrentMediaTime()) -> Bool {
+            guard itemViews == views else { return true }   // rebuilt meanwhile: that layout stands
+            let p = min(1, (now - start) / 0.25), u = 1 - p
+            let e = CGFloat(1 - u * u * u)   // the magnification's ease-out
+            for (i, v) in views.enumerated() { v.frame = Self.lerpRect(starts[i], targets[i], e) }
+            magnifiedDockBarRect = p < 1 ? Self.lerpRect(fromBar, toBar, e) : endBar
+            needsDisplay = true
+            return p >= 1
+        }
+        _ = step()   // the first frame before anything is drawn at the new places
+        let t = Timer(timeInterval: 1.0 / 120, repeats: true) { [weak self] _ in
+            if step() { self?.slideEnd?() }
+        }
+        slideEnd = { [weak self] in
+            _ = step(at: .infinity)
+            self?.slideTimer?.invalidate(); self?.slideTimer = nil; self?.slideEnd = nil
+        }
+        RunLoop.main.add(t, forMode: .common)
+        slideTimer = t
     }
 
     private func resetMagnification() {
