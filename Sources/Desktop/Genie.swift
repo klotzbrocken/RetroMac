@@ -117,9 +117,18 @@ enum Genie {
 
     /// Run the strips from where `layers` put them to the other end, frame by frame.
     /// `tile` is asked every frame: a tile the dock moves meanwhile is followed to where it is.
+    /// Genies in flight. Work that would hold up their frames (the dock laying out its row
+    /// anew when the window's tile goes) waits until the last has landed.
+    private(set) static var flying = 0
+    private static var landed: [() -> Void] = []
+    static func afterLanding(_ work: @escaping () -> Void) {
+        if flying == 0 { work() } else { landed.append(work) }
+    }
+
     static func animate(_ layers: [CALayer], window: CGRect, tile: @escaping () -> CGRect, edge: String, reverse: Bool, completion: @escaping () -> Void) {
         let start = CACurrentMediaTime()
         var frames = 0, last = start, gap = 0.0
+        flying += 1
         let timer = Timer(timeInterval: 1.0 / 120, repeats: true) { timer in
             let now = CACurrentMediaTime()
             frames += 1; gap = max(gap, now - last); last = now
@@ -136,6 +145,8 @@ enum Genie {
                 // A stall shows as a long gap: the main thread held up while the genie ran.
                 print("[Genie] \(reverse ? "out" : "in"): \(frames) frames, longest gap \(Int(gap * 1000)) ms")
                 completion()
+                flying -= 1
+                if flying == 0 { let work = landed; landed = []; work.forEach { $0() } }
             }
         }
         RunLoop.main.add(timer, forMode: .common)

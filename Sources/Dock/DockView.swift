@@ -832,27 +832,13 @@ final class DockView: NSView {
         // window must also resize, otherwise the dock stayed the wrong size until a hover/other
         // event forced a reposition (the "wrong size until mouse-over" bug on custom docks).
         minimizedObserver = nc2.addObserver(forName: .minimizedWindowsChanged, object: nil, queue: .main) { [weak self] _ in
-            guard let self else { return }
-            for wid in MinimizeZoom.shared.takeWantedBack({ Self.windowTileEntry(Self.windowTileID($0)) != nil }) {
-                if let e = Self.windowTileEntry(Self.windowTileID(wid)) { MinimizedWindowTracker.shared.activate(e) }
+            // Not during a genie: a rebuild in its flight stopped its frames for a tenth of a second.
+            guard let self, !self.minimizedChangeWaits else { return }
+            self.minimizedChangeWaits = true
+            Genie.afterLanding { [weak self] in
+                self?.minimizedChangeWaits = false
+                self?.minimizedWindowsChanged()
             }
-            // The tracker also reports focus and title changes, so every switch between apps
-            // came through here, and the rebuild dropped a running magnification for a moment.
-            // An icon dock only changes when a minimized window comes, goes or is renamed; a
-            // taskbar's buttons show titles and the front window, so it keeps rebuilding.
-            let minimized = MinimizedWindowTracker.shared.entries.map { "\($0.bundleID)|\($0.title)" }
-            defer { self.lastMinimizedSig = minimized }
-            // A window tile comes before the tracker sees its window minimised: the tracker's
-            // later report changes nothing on the dock and must not rebuild it a second time.
-            if !self.isWindowsTaskbar, self.currentTileIDs() == self.lastItemBundleIDs {
-                if minimized != self.lastMinimizedSig { self.hoverNames.removeAll() }   // a renamed window
-                return
-            }
-            let before = self.isWindowsTaskbar ? nil : self.screenFrames()
-            self.rebuildItems()
-            self.onRunningAppsChanged?()   // resize the dock window to fit the new minimized-tile count
-            self.remagnifyInPlace()
-            self.slide(from: before)
         }
         explorerObserver = nc2.addObserver(forName: ExplorerController.windowsChanged, object: nil, queue: .main) { [weak self] _ in
             self?.rebuildItems()
@@ -2516,6 +2502,32 @@ final class DockView: NSView {
             var w: CGWindowID = 0
             return axUIElementGetWindow?(e.window, &w) == .success && w == wid
         }
+    }
+
+    private var minimizedChangeWaits = false
+
+    /// A minimised window came, went or was renamed: its tile, and a click waiting for it.
+    private func minimizedWindowsChanged() {
+        for wid in MinimizeZoom.shared.takeWantedBack({ Self.windowTileEntry(Self.windowTileID($0)) != nil }) {
+            if let e = Self.windowTileEntry(Self.windowTileID(wid)) { MinimizedWindowTracker.shared.activate(e) }
+        }
+        // The tracker also reports focus and title changes, so every switch between apps
+        // came through here, and the rebuild dropped a running magnification for a moment.
+        // An icon dock only changes when a minimized window comes, goes or is renamed; a
+        // taskbar's buttons show titles and the front window, so it keeps rebuilding.
+        let minimized = MinimizedWindowTracker.shared.entries.map { "\($0.bundleID)|\($0.title)" }
+        defer { lastMinimizedSig = minimized }
+        // A window tile comes before the tracker sees its window minimised: the tracker's
+        // later report changes nothing on the dock and must not rebuild it a second time.
+        if !isWindowsTaskbar, currentTileIDs() == lastItemBundleIDs {
+            if minimized != lastMinimizedSig { hoverNames.removeAll() }   // a renamed window
+            return
+        }
+        let before = isWindowsTaskbar ? nil : screenFrames()
+        rebuildItems()
+        onRunningAppsChanged?()   // resize the dock window to fit the new minimized-tile count
+        remagnifyInPlace()
+        slide(from: before)
     }
 
     /// The window in small, as it went, with its app's icon in the lower right corner; a
