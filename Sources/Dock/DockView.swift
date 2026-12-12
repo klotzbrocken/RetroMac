@@ -2504,10 +2504,7 @@ final class DockView: NSView {
     /// The minimised window behind a window tile, as the tracker knows it.
     static func windowTileEntry(_ id: String) -> MinimizedWindowTracker.Entry? {
         guard id.hasPrefix("__window_"), let wid = CGWindowID(id.dropFirst(9).dropLast(2)) else { return nil }
-        return MinimizedWindowTracker.shared.entries.first { e in
-            var w: CGWindowID = 0
-            return axUIElementGetWindow?(e.window, &w) == .success && w == wid
-        }
+        return MinimizedWindowTracker.shared.entries.first { $0.wid == wid }
     }
 
     private var minimizedChangeWaits = false

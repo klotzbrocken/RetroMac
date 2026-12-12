@@ -44,6 +44,9 @@ final class MinimizedWindowTracker {
         /// True for the no-permission stand-in: the entry is the application, not one of its
         /// windows, and `window` is only the app element (never queried).
         var isAppLevel: Bool = false
+        /// The window's id, read with the window on the tracker's queue: asking the app on the
+        /// main thread waited while the app was busy bringing a window back (Lastenheft 58).
+        var wid: CGWindowID = 0
     }
 
     /// Whether the tracker is running on the app-level fallback because Accessibility is not
@@ -282,8 +285,10 @@ final class MinimizedWindowTracker {
                     // A minimized window is never "active" (kAXFocusedWindow can still point at
                     // it), otherwise its task button would re-minimize instead of restoring.
                     let isFocused = !isMin && (focused.map { CFEqual($0, w) } ?? false)
+                    var wid: CGWindowID = 0
+                    _ = axUIElementGetWindow?(w, &wid)
                     all.append(Entry(pid: pid, bundleID: bid, title: title, window: w,
-                                     isMinimized: isMin, isFocused: isFocused))
+                                     isMinimized: isMin, isFocused: isFocused, wid: wid))
                 }
             }
             let minimized = all.filter { $0.isMinimized }

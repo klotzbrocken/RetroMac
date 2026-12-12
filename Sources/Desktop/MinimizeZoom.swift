@@ -65,11 +65,7 @@ final class MinimizeZoom {
     /// knows and the ones still on their way.
     func windowTiles() -> [CGWindowID] {
         guard Self.intoWindowTile else { return [] }
-        var known = Set<CGWindowID>()
-        for e in MinimizedWindowTracker.shared.entries where !e.isAppLevel {
-            var wid: CGWindowID = 0
-            if axUIElementGetWindow?(e.window, &wid) == .success, wid != 0 { known.insert(wid) }
-        }
+        let known = Set(MinimizedWindowTracker.shared.entries.filter { !$0.isAppLevel && $0.wid != 0 }.map(\.wid))
         arriving = arriving.filter { !known.contains($0.key) && Date().timeIntervalSince($0.value) < 3 }
         let all = known.union(arriving.keys)
         tileOrder = tileOrder.filter(all.contains) + all.subtracting(tileOrder).sorted()
