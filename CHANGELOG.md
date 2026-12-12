@@ -69,6 +69,8 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 - **Quick Launch shows where it takes a program.** While you drag one over the taskbar in Windows 98, Me, 2000, XP, Vista and Windows Gaming PC 99, Quick Launch lights up, makes room even when it is empty, and shows a line where the program will go. Programs come from the Finder, the RetroMac desktop and the classic Start menu; one that is pinned already moves instead of staying put. Let go over the window buttons, nothing is pinned, and a document held over a pinned program opens in it or does nothing.
 
 ### Fixed
+- **A minimised window comes back out of its icon.** Under the Mac OS X themes it grew out of the hidden Mac Dock, somewhere beside the theme's dock icon.
+- **Rhapsody: a program whose last window was closed opens a new one** when picked from the program list at the right end of the menu bar.
 - **Minimising shows one animation.** Under the Mac OS X themes a window of some apps also flew past, the way macOS minimises, beside the one into its dock icon.
 - **Title bars come back after a change of Space.** A bar made while the Space was still changing stayed on the Space left behind.
 - **Rhapsody: a program that quits leaves the menu bar.** Its icon and name stayed at the right end.

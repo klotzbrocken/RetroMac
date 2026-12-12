@@ -162,7 +162,12 @@ final class ApplicationMenuController: NSObject {
         let ax = AXUIElementCreateApplication(app.processIdentifier)
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(ax, kAXWindowsAttribute as CFString, &value) == .success,
-              let windows = value as? [AXUIElement], !windows.isEmpty else { return }
+              let windows = value as? [AXUIElement], !windows.isEmpty else {
+            // Its last window closed: opened the way the Dock does, and the program answers
+            // with a new one (the reopen event). Activating it alone showed nothing.
+            if let url = app.bundleURL { NSWorkspace.shared.openApplication(at: url, configuration: .init()) }
+            return
+        }
         func minimised(_ w: AXUIElement) -> Bool {
             var v: CFTypeRef?
             return AXUIElementCopyAttributeValue(w, kAXMinimizedAttribute as CFString, &v) == .success && (v as? Bool) == true

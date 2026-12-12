@@ -174,6 +174,111 @@ final class MinimizeZoom {
         }
     }
 
+    // MARK: Back out of the icon
+
+    /// The Mac OS X themes: a minimised window comes back out of its app's icon on the theme's
+    /// dock, not out of the hidden Mac Dock, where macOS plays its own way back. A still of the
+    /// screen hides that, above the windows and under the dock, while the window's picture
+    /// grows from the icon to its place. `perform` un-minimises the window; it always runs,
+    /// at once, with the animation or without.
+    func restore(_ window: AXUIElement, bundleID: String, perform: () -> Void) {
+        guard let started = beginRestore(window, bundleID: bundleID) else { perform(); return }
+        perform()
+        started()
+    }
+
+    private func beginRestore(_ window: AXUIElement, bundleID: String) -> (() -> Void)? {
+        guard Self.intoDockIcon, Self.wanted, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
+              let icon = DockController.shared.itemScreenRect(bundleID: bundleID),
+              let getWindow = axUIElementGetWindow else { return nil }
+        var wid: CGWindowID = 0
+        var pRef: CFTypeRef?, sRef: CFTypeRef?
+        var origin = CGPoint.zero, size = CGSize.zero
+        guard getWindow(window, &wid) == .success,
+              AXUIElementCopyAttributeValue(window, kAXPositionAttribute as CFString, &pRef) == .success, let pRef,
+              AXValueGetValue(pRef as! AXValue, .cgPoint, &origin),
+              AXUIElementCopyAttributeValue(window, kAXSizeAttribute as CFString, &sRef) == .success, let sRef,
+              AXValueGetValue(sRef as! AXValue, .cgSize, &size), size.width > 1, size.height > 1 else { return nil }
+        let primaryTop = NSScreen.screens.first?.frame.maxY ?? 0
+        let windowFrame = NSRect(x: origin.x, y: primaryTop - origin.y - size.height, width: size.width, height: size.height)
+        guard let screen = NSScreen.screens.first(where: { $0.frame.intersects(windowFrame) }) ?? NSScreen.main,
+              let shotCG = CGWindowListCreateImage(.null, .optionIncludingWindow, wid, [.boundsIgnoreFraming, .bestResolution]),
+              shotCG.width > 1, shotCG.height > 1 else { return nil }
+        end()
+        let coverRect = Self.coverRect(window: windowFrame, screen: screen.frame,
+                                       dockEdge: CFPreferencesCopyAppValue("orientation" as CFString, "com.apple.dock" as CFString) as? String)
+        let coverQuartz = CGRect(x: coverRect.minX, y: primaryTop - coverRect.maxY, width: coverRect.width, height: coverRect.height)
+        guard let stillCG = CGWindowListCreateImage(coverQuartz, .optionOnScreenOnly, kCGNullWindowID, [.bestResolution]) else { return nil }
+
+        // Above every window, under the dock (and the menu bar), so both stay live.
+        let coverPanel = Self.panel(frame: coverRect)
+        coverPanel.level = .floating
+        let coverView = NSImageView(frame: NSRect(origin: .zero, size: coverRect.size))
+        coverView.imageScaling = .scaleAxesIndependently
+        coverView.image = NSImage(cgImage: stillCG, size: coverRect.size)
+        coverPanel.contentView = coverView
+        coverPanel.orderFrontRegardless()
+        cover = coverPanel
+
+        let zoomPanel = Self.panel(frame: screen.frame)
+        zoomPanel.level = .floating
+        let host = NSView(frame: NSRect(origin: .zero, size: screen.frame.size))
+        host.wantsLayer = true
+        let layer = CALayer()
+        layer.contents = shotCG
+        layer.contentsGravity = .resize
+        layer.frame = NSRect(x: windowFrame.minX - screen.frame.minX, y: windowFrame.minY - screen.frame.minY,
+                             width: windowFrame.width, height: windowFrame.height)
+        let s = min(icon.width / windowFrame.width, icon.height / windowFrame.height)
+        let from = CGPoint(x: icon.midX - screen.frame.minX, y: icon.midY - screen.frame.minY)
+        layer.position = from
+        layer.transform = CATransform3DMakeScale(s, s, 1)
+        host.layer?.addSublayer(layer)
+        zoomPanel.contentView = host
+        zoomPanel.order(.above, relativeTo: coverPanel.windowNumber)
+        zoom = zoomPanel
+        coverPanel.display(); zoomPanel.display()
+        CATransaction.flush()
+
+        coverGeneration += 1
+        let generation = coverGeneration
+        return { [weak self] in
+            let started = Date()
+            let to = CGPoint(x: windowFrame.midX - screen.frame.minX, y: windowFrame.midY - screen.frame.minY)
+            CATransaction.begin()
+            CATransaction.setAnimationDuration(Self.duration)
+            CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
+            CATransaction.setCompletionBlock { [weak self] in self?.endWhenShown(wid, generation: generation, zoomPanel: zoomPanel, started: started) }
+            let move = CABasicAnimation(keyPath: "position"); move.fromValue = from; move.toValue = to
+            let grow = CABasicAnimation(keyPath: "transform"); grow.fromValue = layer.transform; grow.toValue = CATransform3DIdentity
+            layer.position = to; layer.transform = CATransform3DIdentity
+            layer.add(move, forKey: "position"); layer.add(grow, forKey: "transform")
+            CATransaction.commit()
+            // Never longer than the way back could take: an app that keeps the window minimised
+            // must not leave the screen frozen under a still.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                guard let self, self.coverGeneration == generation else { return }
+                self.end(); self.dropZoom(zoomPanel)
+            }
+        }
+    }
+
+    /// The picture has arrived: the still and the picture go once the real window is up and
+    /// macOS's own way back, which takes about half a second, has run under the still.
+    private func endWhenShown(_ wid: CGWindowID, generation: Int, zoomPanel: NSPanel, started: Date) {
+        guard coverGeneration == generation else { return }
+        let info = CGWindowListCopyWindowInfo(.optionIncludingWindow, wid) as? [[String: Any]]
+        let shown = (info?.first?[kCGWindowIsOnscreen as String] as? Bool) == true
+        let left = 0.65 - Date().timeIntervalSince(started)
+        guard shown, left <= 0 else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + max(0.05, left)) { [weak self] in
+                self?.endWhenShown(wid, generation: generation, zoomPanel: zoomPanel, started: started)
+            }
+            return
+        }
+        end(); dropZoom(zoomPanel)
+    }
+
     /// The app answered the minimise. Some answer at once, before the WindowServer's own
     /// minimise has run, which then showed beside our own: the still stays until the window is
     /// off the screen (or the limit `begin` set is up).

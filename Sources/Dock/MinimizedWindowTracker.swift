@@ -112,7 +112,7 @@ final class MinimizedWindowTracker {
     func restoreForDockClick(bundleID: String) {
         guard let e = Self.windowToRestore(allWindows.filter { $0.bundleID == bundleID }, minimizedAt: minimizedAt) else { return }
         if e.isAppLevel { NSRunningApplication(processIdentifier: e.pid)?.unhide() }
-        else { AXUIElementSetAttributeValue(e.window, kAXMinimizedAttribute as CFString, kCFBooleanFalse) }
+        else { MinimizeZoom.shared.restore(e.window, bundleID: e.bundleID) { AXUIElementSetAttributeValue(e.window, kAXMinimizedAttribute as CFString, kCFBooleanFalse) } }
         refreshSoon()
     }
 
@@ -137,7 +137,7 @@ final class MinimizedWindowTracker {
             // with a new one (the reopen event); activating it alone shows nothing.
             if let url = app?.bundleURL { NSWorkspace.shared.openApplication(at: url, configuration: .init()) }
         } else {
-            AXUIElementSetAttributeValue(e.window, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
+            if e.isMinimized { MinimizeZoom.shared.restore(e.window, bundleID: e.bundleID) { AXUIElementSetAttributeValue(e.window, kAXMinimizedAttribute as CFString, kCFBooleanFalse) } }
             AXUIElementSetAttributeValue(e.window, kAXMainAttribute as CFString, kCFBooleanTrue)
             AXUIElementPerformAction(e.window, kAXRaiseAction as CFString)
             // The app to the front through Accessibility as well: on macOS 27.3 the window
