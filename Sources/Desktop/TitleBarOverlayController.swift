@@ -1960,10 +1960,12 @@ final class TitleBarOverlayController {
         // minimise or close animation is over (half a second for the genie), and a main thread
         // waiting that long would not have committed the panel's disappearance first.
         Self.axQueue(pid).async(qos: .userInteractive) {
-            let done = button.map { AXUIElementPerformAction($0, kAXPressAction as CFString) }
+            _ = button.map { AXUIElementPerformAction($0, kAXPressAction as CFString) }
                 ?? AXUIElementSetAttributeValue(w, kAXMinimizedAttribute as CFString, kCFBooleanTrue)
-            // Refused: the still goes now; otherwise once the window has left the screen.
-            if zoomed { DispatchQueue.main.async { done == .success ? MinimizeZoom.shared.endWhenGone(wid) : MinimizeZoom.shared.refused(wid) } }
+            // The still goes once the window has left the screen, whatever the press answered:
+            // some apps (Claude) report an error and minimise all the same. One that really
+            // stays keeps the still only until begin's limit, and its tile goes after three seconds.
+            if zoomed { DispatchQueue.main.async { MinimizeZoom.shared.endWhenGone(wid) } }
             if attr == kAXMinimizeButtonAttribute { DispatchQueue.main.async { MinimizedWindowTracker.shared.refreshSoon() } }
         }
     }

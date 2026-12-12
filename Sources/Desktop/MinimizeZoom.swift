@@ -93,12 +93,6 @@ final class MinimizeZoom {
         return DockController.shared.itemScreenRect(bundleID: DockView.windowTileID(wid))
     }
 
-    /// The app refused the minimise: no still, and no tile.
-    func refused(_ wid: CGWindowID) {
-        end(wid)
-        guard arriving.removeValue(forKey: wid) != nil else { return }
-        NotificationCenter.default.post(name: .minimizedWindowsChanged, object: nil)
-    }
 
     // MARK: Zoom away
 
