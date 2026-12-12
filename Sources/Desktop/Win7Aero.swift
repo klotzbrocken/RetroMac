@@ -256,6 +256,7 @@ final class AeroSnap {
         default:
             let back = id.flatMap { snapped[$0]?.original }
             if let id { snapped[id] = nil }
+            if back == nil, TitleBarOverlayController.shared.minimizeThroughBar(w) { return }
             TitleBarOverlayController.axQueue(for: w).async {
                 if let back { _ = Self.apply(back, to: w) }
                 else { AXUIElementSetAttributeValue(w, kAXMinimizedAttribute as CFString, kCFBooleanTrue) }

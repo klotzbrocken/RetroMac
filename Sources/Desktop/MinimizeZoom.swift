@@ -43,6 +43,12 @@ final class MinimizeZoom {
         return g == .early || !AppSettings.shared.dockMinimizeIntoAppIcon
     }
 
+    /// Windows XP, Vista and 7 shrank the whole window into its taskbar button; 95 to 2000
+    /// flew the caption alone (IDANI_CAPTION), and only there may the bar go by itself.
+    static var windowIntoButton: Bool {
+        [.luna, .aero].contains(TitleBarOverlayController.style(for: RetroFrameTheme.key()))
+    }
+
     static let duration: TimeInterval = 0.4
     /// Windows' caption flight to the taskbar: quick, as fast as a maximise feels.
     static let captionDuration: TimeInterval = 0.2
@@ -114,9 +120,10 @@ final class MinimizeZoom {
 
         // The still: everything under the window, at the display's own resolution.
         guard let belowCG = CGWindowListCreateImage(coverQuartz, .optionOnScreenBelowWindow, wid, [.bestResolution]) else { return false }
-        // Into a taskbar button only the bar flies: no picture of the window is needed.
+        // Into a taskbar button before XP only the bar flies: no picture of the window is needed.
+        let captionOnly = button != nil && !Self.windowIntoButton
         var shotCG: CGImage?
-        if button == nil {
+        if !captionOnly {
             guard let shot = CGWindowListCreateImage(.null, .optionIncludingWindow, wid, [.boundsIgnoreFraming, .bestResolution]),
                   shot.width > 1, shot.height > 1 else { return false }
             shotCG = shot
@@ -128,8 +135,8 @@ final class MinimizeZoom {
         }
 
         // The picture that zooms: the window with its bar on top, as they stood. Into a
-        // taskbar button only the bar goes, as Windows animated the caption alone.
-        let union = button == nil ? windowFrame.union(bar.frame) : bar.frame
+        // taskbar button only the bar goes up to Windows 2000, which animated the caption alone.
+        let union = captionOnly ? bar.frame : windowFrame.union(bar.frame)
         let picture = NSImage(size: union.size)
         picture.lockFocus()
         if let shotCG { NSImage(cgImage: shotCG, size: windowFrame.size).draw(in: NSRect(origin: NSPoint(x: windowFrame.minX - union.minX, y: windowFrame.minY - union.minY), size: windowFrame.size)) }

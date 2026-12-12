@@ -439,6 +439,7 @@ enum TaskButtonMenu {
                 }
             }
             item("Minimize", enabled: !minimized && buttons.minimize) {
+                guard !TitleBarOverlayController.shared.minimizeThroughBar(window) else { return }
                 TitleBarOverlayController.axQueue(for: window).async {
                     AXUIElementSetAttributeValue(window, kAXMinimizedAttribute as CFString, kCFBooleanTrue)
                 }

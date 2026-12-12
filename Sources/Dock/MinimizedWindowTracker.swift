@@ -234,7 +234,7 @@ final class MinimizedWindowTracker {
     func minimize(_ e: Entry) {
         if e.isAppLevel {
             NSRunningApplication(processIdentifier: e.pid)?.hide()
-        } else {
+        } else if !TitleBarOverlayController.shared.minimizeThroughBar(e.window) {
             AXUIElementSetAttributeValue(e.window, kAXMinimizedAttribute as CFString, kCFBooleanTrue)
         }
         minimizedAt[WindowKey(window: e.window)] = Date()
