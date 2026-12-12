@@ -1918,7 +1918,7 @@ final class TitleBarOverlayController {
             let done = button.map { AXUIElementPerformAction($0, kAXPressAction as CFString) }
                 ?? AXUIElementSetAttributeValue(w, kAXMinimizedAttribute as CFString, kCFBooleanTrue)
             // Refused: the still goes now; otherwise once the window has left the screen.
-            if zoomed { DispatchQueue.main.async { done == .success ? MinimizeZoom.shared.endWhenGone(wid) : MinimizeZoom.shared.end() } }
+            if zoomed { DispatchQueue.main.async { done == .success ? MinimizeZoom.shared.endWhenGone(wid) : MinimizeZoom.shared.end(wid) } }
             if attr == kAXMinimizeButtonAttribute { DispatchQueue.main.async { MinimizedWindowTracker.shared.refreshSoon() } }
         }
     }

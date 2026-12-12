@@ -40,9 +40,10 @@ final class MinimizeZoom {
     /// Windows' caption flight to the taskbar: quick, as fast as a maximise feels.
     static let captionDuration: TimeInterval = 0.2
 
-    private var cover: NSPanel?
-    private var zoom: NSPanel?
-    private var coverGeneration = 0
+    /// The still over each window on its way: one per window, so a second minimise or a late
+    /// answer for the first never takes away the other's. `id` tells this run from a later one.
+    private var covers: [CGWindowID: (panel: NSPanel, id: Int)] = [:]
+    private var nextCoverID = 0
     /// The pictures taken on the way into a dock icon, for the way back: macOS gives none of a
     /// minimised window. The last four only, each at half the display's resolution.
     private var pictures: [(wid: CGWindowID, image: CGImage)] = []
@@ -56,7 +57,7 @@ final class MinimizeZoom {
     /// `icon`: the dock icon the whole window shrinks into, evenly (Halloween).
     func begin(wid: CGWindowID, windowBounds: CGRect, bar: NSPanel, barView: NSView, patch: NSPanel?, target button: NSRect? = nil,
                icon: NSRect? = nil) -> Bool {
-        end()
+        end(wid)
         // Reduce Motion: no flight of our own; macOS fades the window out itself.
         guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return false }
         guard let screen = NSScreen.screens.first(where: { $0.frame.intersects(bar.frame) }) ?? NSScreen.main else { return false }
@@ -121,7 +122,7 @@ final class MinimizeZoom {
         coverView.image = NSImage(cgImage: belowCG, size: coverRect.size)
         coverPanel.contentView = coverView
         coverPanel.order(.above, relativeTo: Int(wid))
-        cover = coverPanel
+        let id = putCover(coverPanel, for: wid)
 
         let zoomPanel = Self.panel(frame: screen.frame)
         let host = NSView(frame: NSRect(origin: .zero, size: screen.frame.size))
@@ -133,7 +134,6 @@ final class MinimizeZoom {
         host.layer?.addSublayer(layer)
         zoomPanel.contentView = host
         zoomPanel.order(.above, relativeTo: coverPanel.windowNumber)
-        zoom = zoomPanel
         // Both on screen now, not at the end of this run-loop turn: the bar goes right after
         // this, and a frame with the bar gone and the still not yet up shows the window's own
         // title bar.
@@ -153,7 +153,7 @@ final class MinimizeZoom {
         CATransaction.begin()
         CATransaction.setAnimationDuration(button == nil ? Self.duration : Self.captionDuration)
         CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: button == nil ? .easeIn : .easeInEaseOut))
-        CATransaction.setCompletionBlock { [weak self] in self?.dropZoom(zoomPanel) }
+        CATransaction.setCompletionBlock { zoomPanel.orderOut(nil) }
         let move = CABasicAnimation(keyPath: "position"); move.fromValue = layer.position; move.toValue = target
         let shrink = CABasicAnimation(keyPath: "transform"); shrink.fromValue = CATransform3DIdentity; shrink.toValue = endScale
         for a in [move, shrink] { a.isRemovedOnCompletion = false; a.fillMode = .forwards; layer.add(a, forKey: a.keyPath) }
@@ -161,12 +161,7 @@ final class MinimizeZoom {
 
         // Never longer than the minimise could take: a window that ignores the request must
         // not leave the desktop frozen under a still.
-        coverGeneration += 1
-        let generation = coverGeneration
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
-            guard let self, self.coverGeneration == generation else { return }
-            self.end()
-        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.end(wid, ifStill: id) }
         return true
     }
 
@@ -216,7 +211,7 @@ final class MinimizeZoom {
         pictures.removeAll { $0.wid == wid }
         guard let screen = NSScreen.screens.first(where: { $0.frame.intersects(windowFrame) }) ?? NSScreen.main else { return fail("no screen") }
         guard let shotCG = kept ?? live else { return fail("no picture of the window") }
-        end()
+        end(wid)
         let coverRect = Self.coverRect(window: windowFrame, screen: screen.frame,
                                        dockEdge: CFPreferencesCopyAppValue("orientation" as CFString, "com.apple.dock" as CFString) as? String)
         let coverQuartz = CGRect(x: coverRect.minX, y: primaryTop - coverRect.maxY, width: coverRect.width, height: coverRect.height)
@@ -230,7 +225,7 @@ final class MinimizeZoom {
         coverView.image = NSImage(cgImage: stillCG, size: coverRect.size)
         coverPanel.contentView = coverView
         coverPanel.orderFrontRegardless()
-        cover = coverPanel
+        let id = putCover(coverPanel, for: wid)
 
         let zoomPanel = Self.panel(frame: screen.frame)
         zoomPanel.level = .floating
@@ -248,19 +243,16 @@ final class MinimizeZoom {
         host.layer?.addSublayer(layer)
         zoomPanel.contentView = host
         zoomPanel.order(.above, relativeTo: coverPanel.windowNumber)
-        zoom = zoomPanel
         coverPanel.display(); zoomPanel.display()
         CATransaction.flush()
 
-        coverGeneration += 1
-        let generation = coverGeneration
         return { [weak self] in
             let started = Date()
             let to = CGPoint(x: windowFrame.midX - screen.frame.minX, y: windowFrame.midY - screen.frame.minY)
             CATransaction.begin()
             CATransaction.setAnimationDuration(Self.duration)
             CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
-            CATransaction.setCompletionBlock { [weak self] in self?.endWhenShown(wid, generation: generation, zoomPanel: zoomPanel, started: started) }
+            CATransaction.setCompletionBlock { [weak self] in self?.endWhenShown(wid, id: id, zoomPanel: zoomPanel, started: started) }
             let move = CABasicAnimation(keyPath: "position"); move.fromValue = from; move.toValue = to
             let grow = CABasicAnimation(keyPath: "transform"); grow.fromValue = layer.transform; grow.toValue = CATransform3DIdentity
             layer.position = to; layer.transform = CATransform3DIdentity
@@ -269,8 +261,8 @@ final class MinimizeZoom {
             // Never longer than the way back could take: an app that keeps the window minimised
             // must not leave the screen frozen under a still.
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
-                guard let self, self.coverGeneration == generation else { return }
-                self.end(); self.dropZoom(zoomPanel)
+                zoomPanel.orderOut(nil)
+                self?.end(wid, ifStill: id)
             }
         }
     }
@@ -288,43 +280,49 @@ final class MinimizeZoom {
 
     /// The picture has arrived: the still and the picture go once the real window is up and
     /// macOS's own way back, which takes about half a second, has run under the still.
-    private func endWhenShown(_ wid: CGWindowID, generation: Int, zoomPanel: NSPanel, started: Date) {
-        guard coverGeneration == generation else { return }
+    private func endWhenShown(_ wid: CGWindowID, id: Int, zoomPanel: NSPanel, started: Date) {
+        guard covers[wid]?.id == id else { zoomPanel.orderOut(nil); return }
         let info = CGWindowListCopyWindowInfo(.optionIncludingWindow, wid) as? [[String: Any]]
         let shown = (info?.first?[kCGWindowIsOnscreen as String] as? Bool) == true
         let left = 0.65 - Date().timeIntervalSince(started)
         guard shown, left <= 0 else {
             DispatchQueue.main.asyncAfter(deadline: .now() + max(0.05, left)) { [weak self] in
-                self?.endWhenShown(wid, generation: generation, zoomPanel: zoomPanel, started: started)
+                self?.endWhenShown(wid, id: id, zoomPanel: zoomPanel, started: started)
             }
             return
         }
-        end(); dropZoom(zoomPanel)
+        end(wid); zoomPanel.orderOut(nil)
     }
 
     /// The app answered the minimise. Some answer at once, before the WindowServer's own
     /// minimise has run, which then showed beside our own: the still stays until the window is
     /// off the screen (or the limit `begin` set is up).
     func endWhenGone(_ wid: CGWindowID) {
-        let generation = coverGeneration
+        guard let id = covers[wid]?.id else { return }
         func check() {
-            guard coverGeneration == generation, cover != nil else { return }
+            guard covers[wid]?.id == id else { return }
             let info = CGWindowListCopyWindowInfo(.optionIncludingWindow, wid) as? [[String: Any]]
-            if (info?.first?[kCGWindowIsOnscreen as String] as? Bool) != true { end(); return }
+            if (info?.first?[kCGWindowIsOnscreen as String] as? Bool) != true { end(wid); return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { check() }
         }
         check()
     }
 
-    /// The minimise is done: the still goes.
-    func end() {
-        coverGeneration += 1
-        if let cover { cover.orderOut(nil); self.cover = nil }
+    /// `wid`'s minimise or way back is done, refused or given up: its still goes.
+    func end(_ wid: CGWindowID) {
+        covers.removeValue(forKey: wid)?.panel.orderOut(nil)
     }
 
-    private func dropZoom(_ panel: NSPanel) {
-        panel.orderOut(nil)
-        if zoom === panel { zoom = nil }
+    /// Only if the still over `wid` is still the one of run `id`, not a later run's.
+    private func end(_ wid: CGWindowID, ifStill id: Int) {
+        if covers[wid]?.id == id { end(wid) }
+    }
+
+    private func putCover(_ panel: NSPanel, for wid: CGWindowID) -> Int {
+        end(wid)
+        nextCoverID += 1
+        covers[wid] = (panel, nextCoverID)
+        return nextCoverID
     }
 
     private static func panel(frame: NSRect) -> NSPanel {
