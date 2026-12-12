@@ -7,11 +7,12 @@ import AppKit
 enum Genie {
     static let duration: TimeInterval = 0.5
 
-    /// What the Mac's own setting says, which the theme sets to the genie; Scale keeps the
-    /// even shrink.
+    /// Reduce Motion first, then the theme, then the effect the user chose on the Mac: Scale
+    /// keeps the even shrink from 10.4 on. Mac OS X 10.0 only ever had the genie.
     static var wanted: Bool {
-        MacDockGeneration.current != nil
-            && (CFPreferencesCopyAppValue("mineffect" as CFString, "com.apple.dock" as CFString) as? String ?? "genie") == "genie"
+        guard MacDockGeneration.current != nil, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return false }
+        return ThemeManager.shared.activeTheme?.config.id == "com.retromac.apple.aqua-cheetah"
+            || DockController.shared.chosenMinimizeEffect != "scale"
     }
 
     /// The edge the theme's dock is on, nil for one at the top, where the Mac never had it.

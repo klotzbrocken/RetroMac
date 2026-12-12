@@ -55,4 +55,14 @@ final class GenieTests: XCTestCase {
             XCTAssertTrue(right.1 > 200 && right.0 < 60 && right.2 < 60, "\(edge): bottom right is not green")
         }
     }
+
+    /// G01: the Scale the hidden Mac Dock carries is RetroMac's, so the user's own choice from
+    /// before decides; a choice made meanwhile, or with the Dock not hidden, counts as it stands.
+    func testTheHiddenDocksScaleIsNotTheUsersChoice() {
+        XCTAssertNil(DockController.chosenEffect(now: "scale", hidden: true, original: nil))
+        XCTAssertEqual(DockController.chosenEffect(now: "scale", hidden: true, original: "scale"), "scale")
+        XCTAssertEqual(DockController.chosenEffect(now: "genie", hidden: true, original: "scale"), "genie")
+        XCTAssertEqual(DockController.chosenEffect(now: "scale", hidden: false, original: nil), "scale")
+        XCTAssertNil(DockController.chosenEffect(now: nil, hidden: false, original: "scale"))
+    }
 }

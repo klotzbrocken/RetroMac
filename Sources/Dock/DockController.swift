@@ -1115,7 +1115,7 @@ final class DockController {
                 originalDockAutoHide = readSystemDockPref("autohide") == "1"
                 originalDockPosition = readSystemDockPref("orientation") ?? "bottom"
                 originalMinimizeToApp = readSystemDockPref("minimize-to-application") == "1"
-                originalMinEffect = readSystemDockPref("mineffect") ?? "genie"
+                originalMinEffect = readSystemDockPref("mineffect")   // nil: the key was not there
                 originalAutohideDelay = readSystemDockPref("autohide-delay")
                 print("[Dock] Saved original dock state: autohide=\(originalDockAutoHide ?? false), position=\(originalDockPosition ?? "bottom")")
             }
@@ -1231,7 +1231,7 @@ final class DockController {
         d.set(originalDockAutoHide ?? false, forKey: "sysDockOrigAutohide")
         d.set(originalDockPosition ?? "bottom", forKey: "sysDockOrigPosition")
         d.set(originalMinimizeToApp ?? false, forKey: "sysDockOrigMinToApp")
-        d.set(originalMinEffect ?? "genie", forKey: "sysDockOrigMinEffect")
+        d.set(originalMinEffect ?? "", forKey: "sysDockOrigMinEffect")   // "": none, deleted on restore
         if let v = originalAutohideDelay { d.set(v, forKey: "sysDockOrigAutohideDelay") }
         else { d.removeObject(forKey: "sysDockOrigAutohideDelay") }
         // Force an immediate flush to disk: UserDefaults batches writes, so a Force Quit
@@ -1307,7 +1307,7 @@ final class DockController {
         let restoreHide = originalDockAutoHide ?? false
         let restorePos = originalDockPosition ?? "bottom"
         let minToApp = originalMinimizeToApp ?? false
-        let minEffect = originalMinEffect ?? "genie"
+        let minEffect = originalMinEffect ?? ""
         let delay = originalAutohideDelay
         let deleteDelay = originalAutohideDelay == nil
 
@@ -1433,6 +1433,17 @@ final class DockController {
         clearPersistedDockState()
     }
 
+    /// The minimise effect chosen on the Mac, nil for none (macOS's genie). The Scale the hide
+    /// writes there is RetroMac's own and never counts (Lastenheft 57, G01).
+    var chosenMinimizeEffect: String? {
+        CFPreferencesAppSynchronize("com.apple.dock" as CFString)
+        let now = CFPreferencesCopyAppValue("mineffect" as CFString, "com.apple.dock" as CFString) as? String
+        return Self.chosenEffect(now: now, hidden: didHideSystemDock && !hidViaCoreDock, original: originalMinEffect)
+    }
+    static func chosenEffect(now: String?, hidden: Bool, original: String?) -> String? {
+        hidden && now == "scale" ? original : now
+    }
+
     private func readSystemDockPref(_ key: String) -> String? {
         SystemBridge.shared.readDefault("com.apple.dock", key)
     }
@@ -1462,7 +1473,14 @@ final class DockController {
             defaultsWrite(["write", "com.apple.dock", "minimize-to-application", "-bool", m ? "true" : "false"])
         }
         if let e = minEffect {
-            defaultsWrite(["write", "com.apple.dock", "mineffect", "-string", e])
+            // Scale is the hide's: macOS's own minimise, under RetroMac's, kept short. Anything
+            // else puts back what the user had ("" for no key at all), but only over that
+            // Scale: an effect the user picked meanwhile stays.
+            if e == "scale" { defaultsWrite(["write", "com.apple.dock", "mineffect", "-string", e]) }
+            else if readSystemDockPref("mineffect") == "scale" {
+                defaultsWrite(e.isEmpty ? ["delete", "com.apple.dock", "mineffect"] : ["write", "com.apple.dock", "mineffect", "-string", e],
+                              ignoreFailure: e.isEmpty)
+            }
         }
         defaultsWrite(["write", "com.apple.dock", "autohide", "-bool", autohide ? "true" : "false"])
         defaultsWrite(["write", "com.apple.dock", "orientation", "-string", position])

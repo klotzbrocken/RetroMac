@@ -49,6 +49,8 @@ final class DockView: NSView {
     private var startSeparatorX: CGFloat?
     private var separatorY: CGFloat?
     private var trashSeparatorX: CGFloat?
+    /// A side dock's divider before its stacks, windows and Trash.
+    private var trashSeparatorY: CGFloat?
     private var startButtonFrame: NSRect = .zero
     private var clockFrame: NSRect = .zero
 
@@ -958,6 +960,7 @@ final class DockView: NSView {
         separatorX = nil
         separatorY = nil
         trashSeparatorX = nil
+        trashSeparatorY = nil
         startSeparatorX = nil
         restTiles = []
         startButtonIcon = nil
@@ -1357,6 +1360,7 @@ final class DockView: NSView {
             }
         }
 
+        placeSeparators()
         lastItemBundleIDs = itemViews.map { $0.bundleID }
         launching.keys.forEach { startBounceIfLaunching($0) }   // a rebuilt tile keeps hopping
         restCentersX = itemViews.map { $0.frame.midX }
@@ -1390,6 +1394,7 @@ final class DockView: NSView {
         separatorX = nil
         separatorY = nil
         trashSeparatorX = nil
+        trashSeparatorY = nil
         startSeparatorX = nil
         restTiles = []
 
@@ -1699,6 +1704,7 @@ final class DockView: NSView {
         }
 
         restCentersX = itemViews.map { $0.frame.midX }
+        placeSeparators()
         needsDisplay = true
     }
 
@@ -3789,7 +3795,7 @@ final class DockView: NSView {
         if let startSepX = startSeparatorX { drawTaskbarSeparator(atX: startSepX) }
         // Separator between pinned (quick launch) and running apps
         if let sepX = separatorX { drawTaskbarSeparator(atX: sepX) }
-        if let sepY = separatorY {
+        for sepY in [separatorY, trashSeparatorY].compactMap({ $0 }) {
             let sepColor = theme.parsedBorderColor.withAlphaComponent(0.4)
             sepColor.setFill()
             NSBezierPath(roundedRect: NSRect(x: rect.width * 0.15, y: sepY - 0.5, width: rect.width * 0.7, height: 1),
@@ -5150,7 +5156,6 @@ final class DockView: NSView {
     }
 
     override func mouseMoved(with event: NSEvent) {
-        slideEnd?()   // the row at its new places; the magnification follows the pointer from here
         if AppSettings.shared.debugLogging, CACurrentMediaTime() - lastMoveLog > 2 {
             lastMoveLog = CACurrentMediaTime()
             print("[DockMouse] moved onActiveSpace=\(window?.isOnActiveSpace ?? false) visible=\(window?.isVisible ?? false) level=\(window?.level.rawValue ?? -1)")
@@ -5197,10 +5202,12 @@ final class DockView: NSView {
                     setMagTarget(1)
                     startMagTimer()                 // ramp the magnification in
                 }
-            } else if magPhase > 0 || magPhaseTarget > 0 {
+            } else if magPhaseTarget > 0 {
                 // Cursor moved into the empty magnification-overflow margin (transparent, no
                 // icons there) — ease back to rest so the dock doesn't "react" far outside its
-                // visible bar and so anything sitting beside the dock stays clickable.
+                // visible bar and so anything sitting beside the dock stays clickable. Taken once
+                // when the direction turns: every further move in the margin used to take the
+                // already shrunken row as a new start while the clock ran on.
                 magExitFrames = itemViews.map { $0.frame }
                 magExitBar = magnifiedDockBarRect ?? dockBarRect
                 setMagTarget(0)
@@ -5288,6 +5295,7 @@ final class DockView: NSView {
     /// the true rest frames, so it lands EXACTLY on the rest layout (no settle jump).
     private func endMagnificationOnExit() {
         belowDockWatch?.invalidate(); belowDockWatch = nil
+        guard magPhaseTarget > 0 else { return }   // already easing out: its start stands
         magExitFrames = itemViews.map { $0.frame }
         magExitBar = magnifiedDockBarRect ?? dockBarRect
         setMagTarget(0)
@@ -5317,7 +5325,14 @@ final class DockView: NSView {
         belowDockWatch = t
     }
 
+    /// The magnified row for `point`, then any slide still running and the dividers on top.
     private func applyMagnification(at point: NSPoint) {
+        layoutMagnification(at: point)
+        blendSlide()
+        placeSeparators()
+    }
+
+    private func layoutMagnification(at point: NSPoint) {
         guard let theme = ThemeManager.shared.activeTheme?.config,
               theme.hasMagnification, !itemViews.isEmpty else { return }
 
@@ -5676,12 +5691,15 @@ final class DockView: NSView {
         // Ramp OUT: interpolate the captured magnified frames → the true rest frames (and the
         // bar with them) so it lands EXACTLY on the rest layout — no settle wobble.
         if magPhaseTarget < 0.5 {
-            magPhase = 1.0 - e
+            // From the phase it turned at, so a quick return starts from the size on screen.
+            magPhase = magRampFromPhase * (1.0 - e)
             if magExitFrames.count == itemViews.count, magRestFrames.count == itemViews.count {
                 for (i, item) in itemViews.enumerated() {
                     item.frame = Self.lerpRect(magExitFrames[i], magRestFrames[i], e)
                 }
                 magnifiedDockBarRect = Self.lerpRect(magExitBar, dockBarRect, e)
+                blendSlide()
+                placeSeparators()
                 needsDisplay = true
             }
             if t >= 1.0 {
@@ -5717,7 +5735,8 @@ final class DockView: NSView {
         magnifiedDockBarRect = nil
         magRestFrames = itemViews.map { $0.frame }   // the new row's rest, for the ease out later
         let local = convert(win.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil)
-        if bounds.contains(local) { applyMagnification(at: local) } else { endMagnificationOnExit() }
+        // The same places that start a magnification hold it, not the window's transparent room.
+        if isWithinMagnificationRegion(local) { magTargetPoint = local; applyMagnification(at: local) } else { endMagnificationOnExit() }
         needsDisplay = true
     }
 
@@ -5729,39 +5748,72 @@ final class DockView: NSView {
     }
 
     /// A window tile came or went: the other icons slide over from where they stood, a new
-    /// tile grows out of its spot and the bar follows, as Mac OS X's Dock closed and opened
-    /// the gap, instead of the row jumping. A pointer move hands over to the magnification.
+    /// tile grows out of the dock's edge at its spot and the bar follows, as Mac OS X's Dock
+    /// closed and opened the gap, instead of the row jumping. The slide sits on top of whatever
+    /// lays the row out meanwhile, so it goes on while the magnification follows the pointer.
+    private var slide: (views: [DockItemView], from: [NSRect], fromBar: NSRect, rest: [NSRect], start: CFTimeInterval)?
     private var slideTimer: Timer?
-    private var slideEnd: (() -> Void)?
     private func slide(from before: (items: [String: NSRect], bar: NSRect)?) {
-        slideEnd?()
-        guard let before, magTimer == nil, let win = window else { return }
+        slide = nil
+        guard let before, let win = window, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
         func local(_ r: NSRect) -> NSRect { convert(win.convertFromScreen(r), from: nil) }
-        let views = itemViews, targets = views.map(\.frame)
-        let starts = zip(views, targets).map { v, t in
-            before.items[v.bundleID].map(local) ?? NSRect(x: t.midX, y: t.minY, width: 0, height: 0)
+        let views = itemViews
+        let from = views.map { v -> NSRect in
+            if let r = before.items[v.bundleID] { return local(r) }
+            let t = v.frame   // new: from the edge the dock stands on
+            switch (isVertical, dockPosition) {
+            case (true, "right"): return NSRect(x: t.maxX, y: t.midY, width: 0, height: 0)
+            case (true, _): return NSRect(x: t.minX, y: t.midY, width: 0, height: 0)
+            default: return NSRect(x: t.midX, y: t.minY, width: 0, height: 0)
+            }
         }
-        let fromBar = local(before.bar), toBar = currentBarRect, endBar = magnifiedDockBarRect
-        let start = CACurrentMediaTime()
-        func step(at now: CFTimeInterval = CACurrentMediaTime()) -> Bool {
-            guard itemViews == views else { return true }   // rebuilt meanwhile: that layout stands
-            let p = min(1, (now - start) / 0.25), u = 1 - p
-            let e = CGFloat(1 - u * u * u)   // the magnification's ease-out
-            for (i, v) in views.enumerated() { v.frame = Self.lerpRect(starts[i], targets[i], e) }
-            magnifiedDockBarRect = p < 1 ? Self.lerpRect(fromBar, toBar, e) : endBar
-            needsDisplay = true
-            return p >= 1
-        }
-        _ = step()   // the first frame before anything is drawn at the new places
-        let t = Timer(timeInterval: 1.0 / 120, repeats: true) { [weak self] _ in
-            if step() { self?.slideEnd?() }
-        }
-        slideEnd = { [weak self] in
-            _ = step(at: .infinity)
-            self?.slideTimer?.invalidate(); self?.slideTimer = nil; self?.slideEnd = nil
+        let rest = magPhase > 0 && magRestFrames.count == views.count ? magRestFrames : views.map(\.frame)
+        slide = (views, from, local(before.bar), rest, CACurrentMediaTime())
+        blendSlide()   // the first frame before anything is drawn at the new places
+        placeSeparators()
+        guard slideTimer == nil else { return }
+        let t = Timer(timeInterval: 1.0 / 120, repeats: true) { [weak self] timer in
+            guard let self, let s = self.slide else { timer.invalidate(); self?.slideTimer = nil; return }
+            // A running magnification ramp lays the row out and blends on its own ticks.
+            guard self.magTimer == nil else { return }
+            if self.magPhase > 0 { self.applyMagnification(at: self.magTargetPoint) } else {
+                if self.itemViews == s.views { for (v, r) in zip(s.views, s.rest) { v.frame = r } }
+                self.magnifiedDockBarRect = nil
+                self.blendSlide()
+                self.placeSeparators()
+            }
         }
         RunLoop.main.add(t, forMode: .common)
         slideTimer = t
+    }
+
+    /// Right after the row was laid out: pulls it back toward where it stood when the row
+    /// changed, the less the further the slide has gone (the magnification's ease-out, 0.25 s).
+    private func blendSlide() {
+        guard let s = slide else { return }
+        let p = min(1, (CACurrentMediaTime() - s.start) / 0.25)
+        guard itemViews == s.views, p < 1 else { slide = nil; return }   // done, or rebuilt meanwhile
+        let u = 1 - p, e = CGFloat(1 - u * u * u)
+        for (i, v) in s.views.enumerated() { v.frame = Self.lerpRect(s.from[i], v.frame, e) }
+        magnifiedDockBarRect = Self.lerpRect(s.fromBar, magnifiedDockBarRect ?? dockBarRect, e)
+        needsDisplay = true
+    }
+
+    /// Each divider halfway between the two icons it stands between, as they stand now: through
+    /// a magnification, its ease back and a slide alike, so none is left behind.
+    private func placeSeparators() {
+        guard !isWindowsTaskbar, !isControlStrip, restTiles.count == itemViews.count, itemViews.count > 1 else { return }
+        for i in 1..<itemViews.count {
+            guard let sep = restTiles[i].separator else { continue }
+            let a = itemViews[i - 1].frame, b = itemViews[i].frame
+            if isVertical {
+                let y = (a.minY + b.maxY) / 2
+                if sep == .transients { separatorY = y } else { trashSeparatorY = y }
+            } else {
+                let x = (a.maxX + b.minX) / 2
+                if sep == .transients { separatorX = x } else { trashSeparatorX = x }
+            }
+        }
     }
 
     private func resetMagnification() {

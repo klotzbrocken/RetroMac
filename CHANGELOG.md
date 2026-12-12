@@ -52,6 +52,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 - **OS/2 Warp 4 gives 23 Mac apps icons of its time.** Finder, Safari, Mail, Photos, Notes, Calendar, System Settings, Music, Terminal and Codex now take theirs from the OS/2 icon collections and the Warp 4 desktop as well, and Microsoft 365 has one. Each has a second, smaller drawing for the WarpCenter, where Word, PowerPoint, Microsoft 365, Outlook, Pages and Numbers are redrawn to stay readable.
 
 ### Changed
+- **The Mac OS X themes leave the Mac's minimise effect alone.** RetroMac plays the genie itself and goes by the effect chosen in System Settings, Scale included from 10.4 on. Writing Genie there fought the Scale RetroMac keeps while the Mac's Dock is hidden and restarted the Dock; an effect that was never set is removed again when the Dock comes back.
 - **3.5 MB smaller.** Pictures, icons and a font that several themes ship identically are kept once and shared, as Tiger already shares Cheetah's.
 - **Mac OS X 10.0 and Tiger: the pill shows and hides the toolbar,** as it did then, through the app's own Show/Hide Toolbar command (⌥⌘T). It no longer rolls the window up; Mac OS X had no such thing.
 - **Copland and Rhapsody minimise the way macOS does.** Their windows no longer zoom away to the top of the screen. Rhapsody's Applications window rolls up to its title strip in place, as DR2's File Viewer did, from its title-bar box, from the new Miniaturize Window in the Window menu or with ⌘M, and comes back the same three ways.
@@ -72,6 +73,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 - **Quick Launch shows where it takes a program.** While you drag one over the taskbar in Windows 98, Me, 2000, XP, Vista and Windows Gaming PC 99, Quick Launch lights up, makes room even when it is empty, and shows a line where the program will go. Programs come from the Finder, the RetroMac desktop and the classic Start menu; one that is pinned already moves instead of staying put. Let go over the window buttons, nothing is pinned, and a document held over a pinned program opens in it or does nothing.
 
 ### Fixed
+- **The dock's magnification eases out evenly.** A slow pointer in the empty margin beside the icons made it shrink faster the more the mouse reported, and turning back started from a size that was not on screen. Side docks also show their divider before the stacks and the Trash, and every divider moves with the icons beside it.
 - **RetroMac's Applications window rolls back down where it was.** Rolled up and opened again, it came back with its top edge higher by the height it had lost.
 - **⌘M reaches the right window.** RetroMac minimises only the window in front that wears its title bar; in a dialog, an app left out of the title bars or right after switching apps the app gets ⌘M itself, and a disabled Minimize stays disabled.
 - **Two windows minimised one right after the other both leave cleanly.** The second no longer took away the still that hides the first one's way out, nor did a late answer for the first take away the second's.
