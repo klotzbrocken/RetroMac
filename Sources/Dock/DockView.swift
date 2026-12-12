@@ -128,6 +128,7 @@ final class DockView: NSView {
     private var badgesObserver: NSObjectProtocol?
     private var occlusionObserver: NSObjectProtocol?
     private var minimizedObserver: NSObjectProtocol?
+    private var regularAppsObserver: NSObjectProtocol?
     private var explorerObserver: NSObjectProtocol?
     private var pelletLayer: CAShapeLayer?
     private var pacLayer: CAShapeLayer?
@@ -795,6 +796,7 @@ final class DockView: NSView {
         if let obs = pacmanObserver { NotificationCenter.default.removeObserver(obs) }
         if let obs = occlusionObserver { NotificationCenter.default.removeObserver(obs) }
         if let obs = minimizedObserver { NotificationCenter.default.removeObserver(obs) }
+        if let obs = regularAppsObserver { NotificationCenter.default.removeObserver(obs) }
         if let obs = explorerObserver { NotificationCenter.default.removeObserver(obs) }
     }
 
@@ -867,6 +869,10 @@ final class DockView: NSView {
         }
         wsActivateObserver = wsNC.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in
             self?.updateRunningIndicators()
+        }
+        // An app that became regular after its launch (or stopped being one) gets or loses its tile.
+        regularAppsObserver = nc2.addObserver(forName: .regularAppsChanged, object: nil, queue: .main) { [weak self] _ in
+            if AppSettings.shared.dockShowRunningApps { self?.onRunningAppsChanged?() }
         }
 
         startTrashMonitor()
@@ -2765,15 +2771,7 @@ final class DockView: NSView {
             return minimizedIDs.sorted()
         }
 
-        var ids = Set(NSWorkspace.shared.runningApplications.filter(ShowcaseFilter.allows)
-            .filter { app in
-                guard let bid = app.bundleIdentifier,
-                      !pinnedIDs.contains(bid),
-                      bid != ownBundleID,
-                      RegularApps.contains(app) else { return false }
-                return true
-            }
-            .compactMap { $0.bundleIdentifier })
+        var ids = Set(RegularApps.all.map(\.bundleID).filter { !pinnedIDs.contains($0) && $0 != ownBundleID })
         ids.formUnion(minimizedIDs)   // a minimized non-pinned app must never be missing
         return ids.sorted()
     }

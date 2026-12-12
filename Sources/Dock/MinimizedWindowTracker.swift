@@ -248,12 +248,9 @@ final class MinimizedWindowTracker {
         // Snapshot running apps + frontmost pid on main; do the AX queries off-main.
         let ownBundleID = Bundle.main.bundleIdentifier ?? ""
         let frontPID = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? -1
-        let apps: [(pid_t, String, String?)] = NSWorkspace.shared.runningApplications
-            .filter { RegularApps.contains($0) && ShowcaseFilter.allows($0) }
-            .compactMap { app in
-                guard let bid = app.bundleIdentifier, bid != ownBundleID else { return nil }
-                return (app.processIdentifier, bid, app.localizedName)
-            }
+        let apps: [(pid_t, String, String?)] = RegularApps.all
+            .filter { $0.bundleID != ownBundleID }
+            .map { ($0.pid, $0.bundleID, $0.name) }
         scanQueue.async { [weak self] in
             guard let self = self else { return }
             var all: [Entry] = []
@@ -329,7 +326,7 @@ final class MinimizedWindowTracker {
         let info = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
         let withWindows = Self.pidsWithWindows(info)
         let all: [Entry] = NSWorkspace.shared.runningApplications
-            .filter { RegularApps.contains($0) && ShowcaseFilter.allows($0) && ($0.isHidden || withWindows.contains($0.processIdentifier)) }
+            .filter { $0.activationPolicy == .regular && ShowcaseFilter.allows($0) && ($0.isHidden || withWindows.contains($0.processIdentifier)) }
             .compactMap { app in
                 guard let bid = app.bundleIdentifier, bid != ownBundleID else { return nil }
                 let hidden = app.isHidden

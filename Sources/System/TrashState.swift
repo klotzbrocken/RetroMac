@@ -42,7 +42,8 @@ enum TrashState {
                 DispatchQueue.main.async { store(direct); completion(direct) }
                 return
             }
-            DispatchQueue.main.async {
+            // Asking the Finder holds up the main thread: not while a genie is in flight.
+            DispatchQueue.main.async { Genie.afterLanding {
                 // The other caller may have filled the cache while this was off-main: a theme
                 // switch refreshes the dock and the desktop icons within the same runloop turn.
                 if let c = cached, CFAbsoluteTimeGetCurrent() - c.at < freshness {
@@ -53,7 +54,7 @@ enum TrashState {
                 let empty = viaFinder() ?? true
                 store(empty)
                 completion(empty)
-            }
+            } }
         }
     }
 
