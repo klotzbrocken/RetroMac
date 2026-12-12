@@ -36,6 +36,14 @@ final class WindowsSoundsTests: XCTestCase {
         XCTAssertNil(WindowsSounds.file("startup", themeID: "com.retromac.apple.macos9-authentic"), "no Mac theme")
     }
 
+    /// Complete the look writes the same six switches as Settings ▸ Sounds, through Apply.
+    func testCompleteTheLookOffersTheSix() {
+        XCTAssertEqual(WindowsSounds.Event.startup.setting, \AppSettings.sounds.windows.startup)
+        for e in WindowsSounds.Event.allCases { XCTAssertTrue(LookOption.all.contains { $0.path == e.setting }, e.rawValue) }
+        XCTAssertTrue(LookOption.all.contains { $0.path == \AppSettings.sounds.enabled })
+        XCTAssertEqual(Set(LookOption.all.map(\.id)).count, LookOption.all.count, "ids stay unique")
+    }
+
     func testChoicesDefaultOnAndOldSettingsStillRead() throws {
         let old = try XCTUnwrap(SoundPrefs.load(Data(#"{"enabled":true,"volume":0.3}"#.utf8)))
         XCTAssertEqual(old.windows, WindowsSoundChoices())

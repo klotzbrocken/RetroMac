@@ -275,6 +275,8 @@ struct WindowsSoundChoices: Codable, Equatable {
 }
 
 extension WindowsSounds.Event {
+    /// Its switch among AppSettings, for Complete the look's draft.
+    var setting: ReferenceWritableKeyPath<AppSettings, Bool> { (\AppSettings.sounds.windows).appending(path: choice) }
     var choice: WritableKeyPath<WindowsSoundChoices, Bool> {
         switch self {
         case .startup: return \.startup

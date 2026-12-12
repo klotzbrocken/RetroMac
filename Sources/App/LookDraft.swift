@@ -81,15 +81,15 @@ struct LookOption {
         .init("exceptions", \.themeTitleBarsExcludedApps), .init("matchFirefox", \.matchFirefox), .init("matchAppearance", \.themeAdaptAppearance, .appearance),
         .init("matchCursor", \.themeAdaptCursor, .cursor), .init("cursorSize", \.xpCursorSize, .cursor),
         .init("terminal", \.themeTerminalProfile, .terminal), .init("classicFinder", \.themeApplySystemTweaks, .tweaks), .init("systemIcons", \.applySystemIcons),
-        // Startup sequence
-        .init("bootDefault", \.bootPhaseMode),
+        // Startup sequence, and the Windows sounds beside it
+        .init("bootDefault", \.bootPhaseMode), .init("sounds", \.sounds.enabled),
         // Theme extras
         .init("snap", \.win7Snap), .init("shake", \.win7Shake), .init("peek", \.win7Peek), .init("messenger", \.trayMessenger, .reapply),
         .init("hardware", \.gamingPCHardware),
         .init("pacman", \.pacmanAnimationEnabled), .init("pacmanClock", \.pacmanClockMode), .init("slayerSize", \.slayerScale),
         .init("slayerSpeed", \.slayerRunSpeed), .init("slayerCombat", \.slayerCombat), .init("slayerWeapon", \.slayerWeapon),
         .init("slayerDirection", \.slayerDirection), .init("doom", \.doomLaunchTarget),
-    ]
+    ] + WindowsSounds.Event.allCases.map { .init("windows-" + $0.rawValue, $0.setting) }
 }
 
 /// A record as it was read, and the same one as the user wants it.

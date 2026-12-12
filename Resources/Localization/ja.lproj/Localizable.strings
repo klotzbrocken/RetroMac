@@ -2167,5 +2167,8 @@
 "When the Trash is emptied. Windows 98 to 7." = "ゴミ箱を空にしたとき。Windows 98 から 7。";
 "The download did not complete. Nothing was kept." = "ダウンロードが完了しませんでした。何も保存されていません。";
 "The recordings of Windows 3.1 to 7, 8.5 MB, fetched once from the all-windows-sounds collection on GitHub. RetroMac does not ship them." = "Windows 3.1 から 7 までの録音（8.5 MB）を GitHub の all-windows-sounds コレクションから一度だけ取得します。RetroMac 本体には含まれていません。";
-"Downloaded. Turn on Sounds above to hear them." = "ダウンロード済みです。聞くには上の「サウンド」をオンにしてください。";
+"Downloaded. Turn on Sounds to hear them." = "ダウンロード済みです。聞くには「サウンド」をオンにしてください。";
+"%@ had no sound for this." = "%@ にはこのサウンドがありませんでした。";
+"Off silences all of RetroMac's sounds, the same switch as in Settings \u25B8 Sounds." = "オフにすると RetroMac のすべてのサウンドが止まります。設定 \u25B8 サウンドと同じスイッチです。";
 "Downloaded. Each Windows theme plays the sounds its version had." = "ダウンロード済みです。各 Windows テーマは、そのバージョンにあったサウンドを鳴らします。";
+"All Windows themes." = "すべての Windows テーマ。";

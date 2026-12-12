@@ -565,6 +565,10 @@ extension LookTab {
                 }
             }
         }
+        if WindowsSounds.folders[cfg.id ?? ""] != nil {
+            WindowsSoundsCard(choice: { option($0.setting) }, master: option(\.sounds.enabled),
+                              themeID: cfg.id, subtitle: "All Windows themes.")
+        }
         if hasPCBIOS {
             RMCard(bodyPadding: 0) {
                 DisclosureGroup(isExpanded: $showsBIOS) {

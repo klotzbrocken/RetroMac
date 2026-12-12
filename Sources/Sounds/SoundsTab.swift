@@ -111,75 +111,15 @@ struct SoundsTab: View {
             }
         }
 
-        windowsSounds
+        WindowsSoundsCard(choice: { e in
+            Binding(get: { settings.sounds.windows[keyPath: e.choice] }, set: { settings.sounds.windows[keyPath: e.choice] = $0 })
+        })
 
         HStack {
             Spacer()
             Button("Reset all sounds") { settings.sounds = SoundPrefs() }
                 .buttonStyle(RMGhostButtonStyle())
         }
-    }
-
-    // MARK: - Windows sounds
-
-    private static let windowsRows: [(WindowsSounds.Event, String, String)] = [
-        (.startup, "Start-up", "When a Windows theme comes on, after its boot screen."),
-        (.shutdown, "Shut down", "When the Windows theme goes off or RetroMac quits."),
-        (.logon, "Log on", "When you unlock the Mac. Windows NT 4.0, 2000, XP, Vista and 7."),
-        (.logoff, "Log off", "When you lock the Mac. Windows NT 4.0, 2000, XP, Vista and 7."),
-        (.device, "Device in and out", "Windows XP, Vista and 7, in place of the device chime."),
-        (.recycle, "Empty Recycle Bin", "When the Trash is emptied. Windows 98 to 7."),
-    ]
-
-    @ViewBuilder private var windowsSounds: some View {
-        RMCard(title: "Windows sounds", bodyPadding: 0) {
-            VStack(spacing: 0) {
-                RMRow(label: "Microsoft's own sounds", hint: windowsStatus) {
-                    if windows.installed {
-                        Button("Remove") { windows.remove() }.buttonStyle(RMGhostButtonStyle())
-                    } else {
-                        Button(L(windows.downloading ? "Downloading\u{2026}" : "Download")) { windows.download() }
-                            .buttonStyle(RMDefaultButtonStyle()).disabled(windows.downloading)
-                    }
-                }
-                ForEach(0..<Self.windowsRows.count, id: \.self) { windowsRow($0) }
-            }
-        }
-    }
-
-    private func windowsRow(_ i: Int) -> some View {
-        let (event, label, hint) = Self.windowsRows[i]
-        let on = Binding(get: { settings.sounds.windows[keyPath: event.choice] },
-                         set: { settings.sounds.windows[keyPath: event.choice] = $0 })
-        return RMRow(label: label, hint: hint, isLast: i == Self.windowsRows.count - 1) {
-            HStack(spacing: 10) {
-                Button("Preview") { previewWindows(event) }
-                    .buttonStyle(RMGhostButtonStyle())
-                    .accessibilityLabel(String(format: L("Preview %@"), L(label).lowercased()))
-                toggle(on)
-            }
-            .disabled(!windows.installed)
-        }
-    }
-
-    @ObservedObject private var windows = WindowsSounds.shared
-
-    private var windowsStatus: String {
-        if windows.failed { return "The download did not complete. Nothing was kept." }
-        guard windows.installed else {
-            return "The recordings of Windows 3.1 to 7, 8.5 MB, fetched once from the all-windows-sounds collection on GitHub. RetroMac does not ship them."
-        }
-        if !settings.sounds.enabled { return "Downloaded. Turn on Sounds above to hear them." }
-        return DeviceSounds.uiSoundsOn ? "Downloaded. Each Windows theme plays the sounds its version had."
-            : "Quiet while macOS's \u{201C}Play user interface sound effects\u{201D} is off (System Settings ▸ Sound)."
-    }
-
-    /// The active Windows theme's sound, or XP's while none is on.
-    private func previewWindows(_ e: WindowsSounds.Event) {
-        let id = ThemeManager.shared.activeTheme?.config.id
-        let theme = id.flatMap { WindowsSounds.folders[$0] } != nil ? id : "com.retromac.microsoft.windowsxp"
-        let key = e == .device ? "deviceIn" : e.rawValue
-        if !WindowsSounds.shared.play(key, event: e, themeID: theme, force: true) { NSSound.beep() }
     }
 
     /// Everything that is on, together.
