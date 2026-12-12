@@ -583,8 +583,8 @@ final class GEMDesktopView: GEMView {
                 list.append(Item(id: "vol:" + v.path, name: v.lastPathComponent, kind: .volume(v), letter: n < letters.count ? letters[n] : nil))
             }
             list.append(Item(id: "trash", name: "TRASH", kind: .trash, letter: nil))
-            // The Retro-Printer of Complete the look, once, on the main screen's desktop (document 60).
-            if custom.printer == true { list.append(Item(id: "printer", name: "PRINTER", kind: .printer, letter: nil)) }
+            // The Printer of Complete the look, once, on the main screen's desktop (document 60).
+            if DesktopIconsController.printerOn(custom, config: ThemeManager.shared.activeTheme?.config) { list.append(Item(id: "printer", name: "PRINTER", kind: .printer, letter: nil)) }
         }
         list += Self.pins(custom.added, display: displayID)
         let placed = Self.layout(list.map(\.id), saved: Self.positions(custom.positions, display: displayID), columns: columns, rows: rows)

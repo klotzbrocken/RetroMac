@@ -69,7 +69,8 @@ final class ProgramGroupView: NSView {
     }
 
     static func entries(of group: DockThemeConfig.ProgramGroup, custom: ProgramManagerStore.GroupCustom,
-                        printer: [DockThemeConfig.DesktopIconEntry] = DesktopStore.load(theme: ThemeManager.shared.activeTheme?.config.settingsKey ?? "?").printer == true
+                        printer: [DockThemeConfig.DesktopIconEntry] = DesktopIconsController.printerOn(
+                            DesktopStore.load(theme: ThemeManager.shared.activeTheme?.config.settingsKey ?? "?"), config: ThemeManager.shared.activeTheme?.config)
                             ? [DesktopIconsController.printerEntry] : [],
                         appURL: (String) -> URL? = { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) },
                         installed: () -> [KDEApps.App] = { KDEApps.apps() })
@@ -259,7 +260,7 @@ final class ProgramGroupView: NSView {
     }
 
     private func deleteItem(_ entry: DockThemeConfig.DesktopIconEntry) {
-        // The Retro-Printer is only switched off, the way Complete the look would (document 60).
+        // The Printer is only switched off, the way Complete the look would (document 60).
         if entry.type == "retroprinter" {
             let key = ThemeManager.shared.activeTheme?.config.settingsKey ?? "?"
             var saved = DesktopStore.load(theme: key); saved.printer = false; DesktopStore.save(saved, theme: key)

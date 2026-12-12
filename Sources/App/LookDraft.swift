@@ -153,7 +153,7 @@ struct LookTheme: Equatable {
     var dockPosition: String? = nil
     /// Pictures of the user's own for apps in the dock: bundle id → file.
     var icons: [String: String] = [:]
-    /// The Retro-Printer on this theme's desktop (document 60); off until chosen.
+    /// The Printer on this theme's desktop (document 60).
     var printer = false
 
     static let fields: [LookField<LookTheme>] = [
@@ -431,7 +431,7 @@ struct LiveLookStore: LookStore {
             scales: settings.iconScales(forTheme: cfg.settingsKey, sizeSteps: cfg.dock.taskbarProfile == "classic"),
             boot: settings.themeBootPhase[id], position: settings.themeWallpaperPosition[id],
             mode: AquaDark.Theme(rawValue: id).map(AquaDark.mode), dockPosition: settings.themeDockPositionOverride[id],
-            icons: ThemeManager.shared.customIcons(themeID: id), printer: saved.printer == true)
+            icons: ThemeManager.shared.customIcons(themeID: id), printer: DesktopIconsController.printerOn(saved, config: cfg))
     }
 
     func readGlobal() -> LookGlobal {

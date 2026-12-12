@@ -204,7 +204,7 @@ final class LookDraftTests: XCTestCase {
     func testTheSharedLayoutKeepsPlacesAndHidesOneIcon() throws {
         let xp = try theme("WindowsXP"), entries = DesktopIconsController.entries(for: xp)
         let grid = DesktopIconsController.Grid(xp.config, scale: 1), area = NSRect(x: 0, y: 30, width: 1470, height: 900)
-        var custom = DesktopStore.ThemeCustom()
+        var custom = DesktopStore.ThemeCustom(); custom.printer = false   // the theme's own icons only
         custom.positions[entries[0].name] = [700, 400]
         let all = DesktopIconsController.layout(entries, custom: custom, config: xp.config, grid: grid, area: area)
         XCTAssertEqual(all.count, entries.count)

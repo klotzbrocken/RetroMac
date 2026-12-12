@@ -170,13 +170,18 @@ final class DesktopIconsController {
         !entries.isEmpty || saved.added.contains { !saved.removed.contains($0.name) } || !printer(saved, config: config).isEmpty
     }
 
-    /// The Retro-Printer, where it was chosen and this layer shows it: GEM draws its own, and
-    /// Windows 3.1 keeps it in Program Manager's RetroMac group (document 60).
+    /// The Printer, where this layer shows it: GEM draws its own, and Windows 3.1 keeps it in
+    /// Program Manager's RetroMac group (document 60).
     static func printer(_ saved: DesktopStore.ThemeCustom, config: DockThemeConfig?) -> [DockThemeConfig.DesktopIconEntry] {
-        guard saved.printer == true, config?.chrome?.style != "gem", config?.programManager == nil else { return [] }
+        guard printerOn(saved, config: config), config?.chrome?.style != "gem", config?.programManager == nil else { return [] }
         return [printerEntry]
     }
-    static let printerEntry = DockThemeConfig.DesktopIconEntry(name: "Retro-Printer", icon: "retro-printer.png", type: "retroprinter")
+    /// On until switched off, wherever the theme has a desktop of its own; a theme with an empty
+    /// one (NeXT, CDE, IRIX) does not get the icon layer switched on by it unasked.
+    static func printerOn(_ saved: DesktopStore.ThemeCustom, config: DockThemeConfig?) -> Bool {
+        saved.printer ?? (config?.chrome?.style == "gem" || config?.programManager != nil || !(config?.desktopIcons ?? []).isEmpty)
+    }
+    static let printerEntry = DockThemeConfig.DesktopIconEntry(name: "Printer", icon: "retro-printer.png", type: "retroprinter")
 
     /// The volumes on the desktop beside the startup disk: what the Finder showed — mounted,
     /// browsable, not the boot volume itself.
@@ -849,7 +854,7 @@ final class DesktopIconsController {
     @objc private func menuRemove(_ sender: NSMenuItem) {
         guard let v = sender.representedObject as? DesktopIconView else { return }
         custom.added.removeAll { $0.name == v.entry.name }
-        // The Retro-Printer is only switched off: Complete the look offers it again.
+        // The Printer is only switched off: Complete the look offers it again.
         if v.entry.type == "retroprinter" { custom.printer = false } else { custom.removed.append(v.entry.name) }
         custom.positions[v.entry.name] = nil
         persist(); update()

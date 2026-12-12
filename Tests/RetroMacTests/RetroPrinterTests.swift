@@ -2,7 +2,7 @@ import XCTest
 import AppKit
 @testable import RetroMac
 
-/// The Retro-Printer on the desktop (document 60): a picture in every theme, off until chosen,
+/// The Printer on the desktop (document 60): a picture in every theme, on where the theme has a desktop,
 /// a cell of its own beside the theme's icons, and GEM and Program Manager keeping it themselves.
 @MainActor
 final class RetroPrinterTests: XCTestCase {
@@ -25,18 +25,26 @@ final class RetroPrinterTests: XCTestCase {
         }
     }
 
-    func testOffUntilChosenAndOldRecordsStillRead() throws {
+    /// On by default where the theme has a desktop, GEM and Program Manager included; not on empty desktops (D08).
+    func testOnByDefaultWhereThereIsADesktop() throws {
         let old = try JSONDecoder().decode(DesktopStore.ThemeCustom.self, from: Data(#"{"added":[],"iconOverrides":{},"positions":{},"removed":[]}"#.utf8))
         XCTAssertNil(old.printer)
-        let xp = try theme("WindowsXP")
-        XCTAssertTrue(DesktopIconsController.printer(old, config: xp.config).isEmpty)
+        for dir in ["WindowsXP", "MacOS9-Authentic", "AtariTOS404", "Windows31"] {
+            XCTAssertTrue(DesktopIconsController.printerOn(old, config: try theme(dir).config), dir)
+        }
+        for dir in ["NeXTSTEP", "Solaris8-CDE", "SGI-IRIX", "QNX621-Photon", "MacOSX-Mavericks"] {
+            XCTAssertFalse(DesktopIconsController.printerOn(old, config: try theme(dir).config), dir)
+        }
+        var off = old; off.printer = false
+        XCTAssertTrue(DesktopIconsController.printer(off, config: try theme("WindowsXP").config).isEmpty)
+        XCTAssertEqual(DesktopIconsController.printerEntry.name, "Printer")
     }
 
     /// A free cell, its place kept by name, and the theme's own icons where they were.
     func testItTakesAFreeCellBesideTheThemesIcons() throws {
         let xp = try theme("WindowsXP"), entries = DesktopIconsController.entries(for: xp)
         let grid = DesktopIconsController.Grid(xp.config, scale: 1), area = NSRect(x: 0, y: 30, width: 1470, height: 900)
-        var custom = DesktopStore.ThemeCustom()
+        var custom = DesktopStore.ThemeCustom(); custom.printer = false
         let without = DesktopIconsController.layout(entries, custom: custom, config: xp.config, grid: grid, area: area)
         custom.printer = true
         let with = DesktopIconsController.layout(entries, custom: custom, config: xp.config, grid: grid, area: area)
