@@ -78,7 +78,7 @@ struct LookOption {
         // Windows and appearance
         .init("scheme98", \.win98Scheme, .reapply), .init("gemResolution", \.gemResolution),
         .init("borders", \.themeWindowBorders), .init("titleBars", \.themeTitleBars), .init("moving", \.titleBarDragMode),
-        .init("exceptions", \.themeTitleBarsExcludedApps), .init("matchAppearance", \.themeAdaptAppearance, .appearance),
+        .init("exceptions", \.themeTitleBarsExcludedApps), .init("matchFirefox", \.matchFirefox), .init("matchAppearance", \.themeAdaptAppearance, .appearance),
         .init("matchCursor", \.themeAdaptCursor, .cursor), .init("cursorSize", \.xpCursorSize, .cursor),
         .init("terminal", \.themeTerminalProfile, .terminal), .init("classicFinder", \.themeApplySystemTweaks, .tweaks), .init("systemIcons", \.applySystemIcons),
         // Startup sequence

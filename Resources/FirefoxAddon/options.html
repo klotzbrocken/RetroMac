@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { font: message-box; margin: 12px; max-width: 34em; }
+  p { margin: 0 0 10px; line-height: 1.4; }
+  #status { font-weight: 600; }
+  button { margin-right: 6px; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<p id="status">Not connected.</p>
+<p>RetroMac Match gives Firefox the colours of the RetroMac theme that is on. It receives only which theme that is, from RetroMac on this Mac, and sends nothing back.</p>
+<p>When RetroMac's theme goes off or you disconnect, Firefox returns to its default theme, not to one you had chosen before. To get yours back: Add-ons and themes, Themes, then Enable on your theme.</p>
+<p>Choosing another theme yourself pauses the matching until you resume it here.</p>
+<button id="connect">Connect to RetroMac</button>
+<button id="resume" hidden>Resume</button>
+<button id="disconnect" hidden>Disconnect</button>
+<script src="options.js"></script>
+</body>
+</html>

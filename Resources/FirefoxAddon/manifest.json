@@ -1,0 +1,11 @@
+{
+  "manifest_version": 2,
+  "name": "RetroMac Match",
+  "description": "Gives Firefox the colours of the RetroMac theme that is on: Snow Leopard, Windows XP or Windows 7.",
+  "version": "1.0.0",
+  "browser_specific_settings": {"gecko": {"id": "firefox@retromac.app", "strict_min_version": "128.0"}},
+  "permissions": ["theme", "storage"],
+  "optional_permissions": ["nativeMessaging"],
+  "background": {"scripts": ["background.js"]},
+  "options_ui": {"page": "options.html", "open_in_tab": false}
+}

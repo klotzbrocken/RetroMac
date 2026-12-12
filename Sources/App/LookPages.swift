@@ -426,6 +426,9 @@ extension LookTab {
             }
         }
         decorationCard
+        if FirefoxMatch.profile(forTheme: cfg.name) != nil {
+            FirefoxMatchCard(on: option(\.matchFirefox), hint: hint("matchFirefox"), themeName: themeName)
+        }
         integrationCard
         changesCard
         LookIconPack(theme: theme, themeName: themeName)
@@ -729,6 +732,36 @@ extension LookTab {
 
 /// Apps whose windows keep their native title bar. Running apps are one click away; any other
 /// app through the open panel.
+/// Match Firefox (Lastenheft 59): the switch, the way to the add-on, whether Firefox is there.
+private struct FirefoxMatchCard: View {
+    @Binding var on: Bool
+    let hint: String?
+    let themeName: String
+    @ObservedObject private var match = FirefoxMatch.shared
+
+    var body: some View {
+        RMCard(title: "Firefox", subtitle: String(format: L("Firefox in the colours of %@."), themeName), bodyPadding: 0) {
+            VStack(spacing: 0) {
+                RMRow(label: "Match Firefox",
+                      hint: hint ?? "Through RetroMac's own Firefox add-on. Firefox learns only which theme is on, and gets no RetroMac title bar: turn off Firefox's own title bar in Customize Toolbar so its tabs sit beside the lights. When the theme goes off, Firefox returns to its default theme, not to one you chose before.",
+                      isLast: !on) {
+                    Toggle("", isOn: $on).toggleStyle(.switch).tint(.rmAccent)
+                }
+                if on {
+                    RMRow(label: match.connected ? "Firefox is connected" : "Firefox is not connected",
+                          hint: match.connected ? nil : "In Firefox, open about:debugging, This Firefox, Load Temporary Add-on, and choose manifest.json from the folder Show Add-on opens. Then Connect to RetroMac in the add-on's settings. Firefox forgets the add-on when it quits.",
+                          isLast: true, stacked: true) {
+                        HStack(spacing: 6) {
+                            Button("Show Add-on") { FirefoxMatch.shared.revealAddon() }.buttonStyle(RMDefaultButtonStyle())
+                            Button("Disconnect") { AppSettings.shared.matchFirefox = false }.buttonStyle(RMGhostButtonStyle())
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 private struct LookExceptions: View {
     @Binding var apps: [String]
     /// Where VoiceOver goes when the row it was on is removed: the next one, else "Add app…".

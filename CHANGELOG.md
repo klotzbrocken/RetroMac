@@ -6,6 +6,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 ## Unreleased
 
 ### New
+- **Firefox in the theme's colours.** Under Snow Leopard, Windows XP and Windows 7, the new Match Firefox option in Complete the look gives Firefox the theme's frame, tabs and toolbar through RetroMac's own add-on, follows when the theme changes, pauses when you pick another Firefox theme yourself, and leaves Firefox without a second RetroMac title bar; Firefox learns only which theme is on.
 - **Two more broken screens.** Pixel Errors lays short, offset bright lines over the midtones in one corner of an LCD, strongest on blue and cyan and next to nothing on black and white; LCD Image Retention leaves the faint ghost of a taskbar, or of a menu bar and a dock, that fades by half every 25 seconds and is gone after two minutes, without recording the screen.
 - **Six more themes bring their pointers.** Windows 98 in its standard scheme and the Gaming PC 99 take Windows 95's, which 98 kept; Longhorn 4051 takes XP's; KDE 1 and Solaris 8 the core X11 pointers from X.Org's cursor font; BeOS the hand and its kin from Haiku.
 - **Fifteen everyday apps look the part in every theme.** Firefox, Webex, Zoom, Cyberduck, VLC, JDownloader, 1Password, WhatsApp, Spotify, Gemini, Things 3, Obsidian, Notion, AppCleaner and CleanMyMac get an icon of each theme's time in all 35 themes: the app's own icon of that era where one existed, otherwise drawn in the theme's style.

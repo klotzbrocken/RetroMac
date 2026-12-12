@@ -139,6 +139,12 @@ final class TitleBarOverlayController {
 
     // MARK: - Lifecycle
 
+    /// The user's own exceptions, and Firefox while it matches the theme itself: its tab strip is
+    /// its title bar then, and a second one with its own buttons would sit above it.
+    static func excluded(_ apps: [String], matchFirefox: Bool) -> Set<String> {
+        Set(apps).union(matchFirefox ? [FirefoxMatch.bundleID] : [])
+    }
+
     static func style(for key: String) -> Style? {
         switch key {
         case "macos6":      return .system6
@@ -169,6 +175,7 @@ final class TitleBarOverlayController {
     static var accessibilityGranted: Bool { AXIsProcessTrusted() }
 
     func update() {
+        FirefoxMatch.shared.publish()   // the same triggers: theme, theme on or off
         let want = AppSettings.shared.themeTitleBars
             && AppSettings.shared.dockEnabled
             && !AppSettings.shared.dockOnly
@@ -183,7 +190,7 @@ final class TitleBarOverlayController {
 
     private func start() {
         let newStyle = Self.style(for: RetroFrameTheme.key())
-        excluded = Set(AppSettings.shared.themeTitleBarsExcludedApps)
+        excluded = Self.excluded(AppSettings.shared.themeTitleBarsExcludedApps, matchFirefox: AppSettings.shared.matchFirefox)
         if running {
             if newStyle != style {
                 if newStyle?.isBar != true { undoAutoGeometry() }   // no bar, no room needed above

@@ -630,6 +630,11 @@ final class AppSettings: ObservableObject {
             if gemResolution != oldValue { GEMDesktopController.shared.resolutionChanged() }
         }
     }
+    /// Match Firefox (Lastenheft 59): Firefox takes the theme's colours through RetroMac's add-on
+    /// and gets no RetroMac title bar. Works without Accessibility.
+    @Published var matchFirefox: Bool {
+        didSet { defaults.set(matchFirefox, forKey: "matchFirefox"); if matchFirefox != oldValue { FirefoxMatch.shared.settingChanged() } }
+    }
     /// Bundle identifiers whose windows keep their native title bar.
     @Published var themeTitleBarsExcludedApps: [String] {
         didSet {
@@ -1474,6 +1479,7 @@ final class AppSettings: ObservableObject {
         themeTitleBars = defaults.bool(forKey: "themeTitleBars")
         titleBarDragMode = defaults.string(forKey: "titleBarDragMode") ?? "era"
         gemResolution = defaults.string(forKey: "gemResolution") ?? "original"
+        matchFirefox = defaults.bool(forKey: "matchFirefox")
         themeTitleBarsExcludedApps = Self.withOwnChromeExcluded(defaults.stringArray(forKey: "themeTitleBarsExcludedApps") ?? [], defaults: defaults)
         win98Scheme = defaults.string(forKey: "win98Scheme") ?? ""
         trayMessenger = defaults.string(forKey: "trayMessenger") ?? "msn"

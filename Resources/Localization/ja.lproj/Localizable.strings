@@ -2061,6 +2061,14 @@
 "Size the desktop icons separately" = "デスクトップアイコンのサイズを別に設定";
 "RetroMac’s own look of %@. The Mac’s appearance is under macOS integration." = "RetroMacが描く%@の外観です。Mac自体の外観は「macOSとの連携」にあります。";
 "Window decoration" = "ウインドウの装飾";
+"Firefox in the colours of %@." = "Firefox を %@ の配色にします。";
+"Match Firefox" = "Firefox を合わせる";
+"Through RetroMac's own Firefox add-on. Firefox learns only which theme is on, and gets no RetroMac title bar: turn off Firefox's own title bar in Customize Toolbar so its tabs sit beside the lights. When the theme goes off, Firefox returns to its default theme, not to one you chose before." = "RetroMac 独自の Firefox アドオンを使います。Firefox に伝わるのはどのテーマが有効かだけで、RetroMac のタイトルバーは付きません。タブを信号ボタンの横に並べるには、「ツールバーをカスタマイズ」で Firefox 自身のタイトルバーをオフにしてください。テーマがオフになると、Firefox は以前に選んだテーマではなく標準のテーマに戻ります。";
+"Firefox is connected" = "Firefox は接続されています";
+"Firefox is not connected" = "Firefox は接続されていません";
+"In Firefox, open about:debugging, This Firefox, Load Temporary Add-on, and choose manifest.json from the folder Show Add-on opens. Then Connect to RetroMac in the add-on's settings. Firefox forgets the add-on when it quits." = "Firefox で about:debugging を開き、「この Firefox」から「一時的なアドオンを読み込む」を選び、「アドオンを表示」で開くフォルダの manifest.json を選んでください。続いてアドオンの設定で「Connect to RetroMac」を押します。Firefox を終了するとアドオンは消えます。";
+"Show Add-on" = "アドオンを表示";
+"Disconnect" = "接続を解除";
 "macOS integration" = "macOSとの連携";
 "All compatible themes. Changes to macOS itself while the theme is on; all of them are undone when it goes off." = "対応する全テーマ共通。テーマの使用中にmacOS自体を変更し、オフにするとすべて元に戻ります。";
 "Match macOS appearance" = "macOSの外観を合わせる";

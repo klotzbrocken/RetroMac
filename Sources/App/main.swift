@@ -3,6 +3,8 @@ import Foundation
 
 // The watchdog copy (see SystemWatchdog) skips everything below: it must not rotate the log or start the app.
 if let pid = SystemWatchdog.watchedPID { SystemWatchdog.run(watching: pid) }
+// Firefox's native messaging host (Match Firefox): stdout is its pipe, so before the log takes it.
+if FirefoxHost.isLaunchedByFirefox { FirefoxHost.run() }
 
 // Route stdout/stderr to a log in the standard macOS location, owner-only, with a
 // simple one-file rotation — instead of the world-readable /tmp/retromac.log, which

@@ -152,6 +152,11 @@ if [ -d "Resources/Widgets" ]; then
     rsync -a --delete Resources/Widgets/ "$CONTENTS/Resources/Widgets/"
 fi
 
+# The Firefox add-on for Match Firefox (Lastenheft 59); copied out for Firefox on first use.
+if [ -d "Resources/FirefoxAddon" ]; then
+    rsync -a --delete Resources/FirefoxAddon/ "$CONTENTS/Resources/FirefoxAddon/"
+fi
+
 if [ -d "Resources/Cursors" ]; then
     mkdir -p "$CONTENTS/Resources/Cursors"
     rsync -a --delete Resources/Cursors/ "$CONTENTS/Resources/Cursors/"
