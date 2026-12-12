@@ -1592,23 +1592,38 @@ final class TitleBarOverlayController {
     // MARK: - The toolbar pill
 
     /// The pill of Mac OS X 10.0 to 10.4: the window comes to the front and its app's own
-    /// Show/Hide Toolbar command runs, found by its key, ⌥⌘T, as the menu's title is in the
-    /// user's language. An app without that command leaves the pill without effect.
+    /// Show/Hide Toolbar command runs, found by its title in any of the languages AppKit names
+    /// it in (the key differs: ⌥⌘T in the Finder, a new tab in Safari). An app without the
+    /// command leaves the pill without effect.
     private func toggleToolbar(_ w: AXUIElement, pid: pid_t) {
         Self.axQueue(pid).async(qos: .userInteractive) {
             AXUIElementSetAttributeValue(w, kAXMainAttribute as CFString, kCFBooleanTrue)
             AXUIElementPerformAction(w, kAXRaiseAction as CFString)
             let app = AXUIElementCreateApplication(pid)
             AXUIElementSetAttributeValue(app, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
-            if let item = Self.menuItem(of: app, key: "T", modifiers: 2) {   // 2: Option, with Command
+            if let item = Self.menuItem(of: app, titled: Self.toolbarTitles) {
                 AXUIElementPerformAction(item, kAXPressAction as CFString)
+            } else {
+                print("[TitleBar] pill: no Show/Hide Toolbar in \(NSRunningApplication(processIdentifier: pid)?.bundleIdentifier ?? "?")")
             }
         }
     }
 
-    /// The first menu item of `app` with the key `key` and `modifiers` (kAXMenuItemModifier
-    /// bits; 0 is Command alone). Menu bar, its titles, their menus, their items: three levels.
-    static func menuItem(of app: AXUIElement, key: String, modifiers: Int) -> AXUIElement? {
+    /// "Show Toolbar" and "Hide Toolbar" in every language of AppKit's own table.
+    static let toolbarTitles: Set<String> = {
+        let url = Bundle(for: NSToolbar.self).url(forResource: "Toolbar", withExtension: "loctable")
+        let table = url.flatMap { try? Data(contentsOf: $0) }
+            .flatMap { try? PropertyListSerialization.propertyList(from: $0, format: nil) as? [String: [String: Any]] } ?? [:]
+        var titles: Set<String> = ["Show Toolbar", "Hide Toolbar"]
+        for strings in table.values {
+            for key in ["Show Toolbar", "Hide Toolbar"] { if let t = strings[key] as? String { titles.insert(t) } }
+        }
+        return titles
+    }()
+
+    /// The first menu item of `app` with one of `titles`. Menu bar, its titles, their menus,
+    /// their items: three levels.
+    static func menuItem(of app: AXUIElement, titled titles: Set<String>) -> AXUIElement? {
         func children(_ e: AXUIElement) -> [AXUIElement] {
             var ref: CFTypeRef?
             return AXUIElementCopyAttributeValue(e, kAXChildrenAttribute as CFString, &ref) == .success ? (ref as? [AXUIElement]) ?? [] : []
@@ -1619,12 +1634,9 @@ final class TitleBarOverlayController {
         for title in children(bar as! AXUIElement) {
             for menu in children(title) {
                 for item in children(menu) {
-                    var c: CFTypeRef?, m: CFTypeRef?
-                    guard AXUIElementCopyAttributeValue(item, kAXMenuItemCmdCharAttribute as CFString, &c) == .success,
-                          (c as? String)?.uppercased() == key,
-                          AXUIElementCopyAttributeValue(item, kAXMenuItemCmdModifiersAttribute as CFString, &m) == .success,
-                          (m as? Int) == modifiers else { continue }
-                    return item
+                    var t: CFTypeRef?
+                    if AXUIElementCopyAttributeValue(item, kAXTitleAttribute as CFString, &t) == .success,
+                       let t = t as? String, titles.contains(t) { return item }
                 }
             }
         }

@@ -837,9 +837,15 @@ final class DockView: NSView {
             // taskbar's buttons show titles and the front window, so it keeps rebuilding.
             let minimized = MinimizedWindowTracker.shared.entries.map { "\($0.bundleID)|\($0.title)" }
             defer { self.lastMinimizedSig = minimized }
-            if !self.isWindowsTaskbar, minimized == self.lastMinimizedSig, self.currentTileIDs() == self.lastItemBundleIDs { return }
+            // A window tile comes before the tracker sees its window minimised: the tracker's
+            // later report changes nothing on the dock and must not rebuild it a second time.
+            if !self.isWindowsTaskbar, self.currentTileIDs() == self.lastItemBundleIDs {
+                if minimized != self.lastMinimizedSig { self.hoverNames.removeAll() }   // a renamed window
+                return
+            }
             self.rebuildItems()
             self.onRunningAppsChanged?()   // resize the dock window to fit the new minimized-tile count
+            self.remagnifyInPlace()
         }
         explorerObserver = nc2.addObserver(forName: ExplorerController.windowsChanged, object: nil, queue: .main) { [weak self] _ in
             self?.rebuildItems()
@@ -5690,6 +5696,17 @@ final class DockView: NSView {
                y: a.minY + (b.minY - a.minY) * f,
                width: a.width + (b.width - a.width) * f,
                height: a.height + (b.height - a.height) * f)
+    }
+
+    /// The row changed under a pointer resting on the dock (a window tile clicked away): the
+    /// magnification is laid out for the row as it is now, not left at the old width until
+    /// the pointer moves off.
+    private func remagnifyInPlace() {
+        guard hasMagnification, magPhase > 0, let win = window else { return }
+        magnifiedDockBarRect = nil
+        let local = convert(win.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil)
+        if bounds.contains(local) { applyMagnification(at: local) } else { endMagnificationOnExit() }
+        needsDisplay = true
     }
 
     private func resetMagnification() {
