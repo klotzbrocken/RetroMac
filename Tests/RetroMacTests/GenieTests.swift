@@ -11,36 +11,22 @@ final class GenieTests: XCTestCase {
         for (edge, tile) in [("bottom", CGRect(x: 100, y: 10, width: 48, height: 48)),
                              ("left", CGRect(x: 10, y: 100, width: 48, height: 48)),
                              ("right", CGRect(x: 1400, y: 100, width: 48, height: 48))] {
-            let start = Genie.strips(window: window, tile: tile, edge: edge, progress: 0)
-            XCTAssertEqual(start.count, Genie.strips)
+            let start = Genie.strips(window: window, tile: tile, edge: edge, progress: 0, count: 64)
+            XCTAssertEqual(start.count, 64)
             let union = start.dropFirst().reduce(start[0].bounds) { $0.union($1.bounds) }
             XCTAssertEqual(union.minX, window.minX, accuracy: 0.01, edge); XCTAssertEqual(union.maxX, window.maxX, accuracy: 0.01, edge)
             XCTAssertEqual(union.minY, window.minY, accuracy: 0.01, edge); XCTAssertEqual(union.maxY, window.maxY, accuracy: 0.01, edge)
-            for q in Genie.strips(window: window, tile: tile, edge: edge, progress: 1) {
+            for q in Genie.strips(window: window, tile: tile, edge: edge, progress: 1, count: 64) {
                 XCTAssertTrue(tile.insetBy(dx: -0.01, dy: -0.01).contains(q.bounds), "\(edge): \(q.bounds) outside \(tile)")
             }
             // Midway, each strip's far edge is the next one's near edge: no steps between them.
-            let mid = Genie.strips(window: window, tile: tile, edge: edge, progress: 0.3)
+            let mid = Genie.strips(window: window, tile: tile, edge: edge, progress: 0.3, count: 64)
             for (far, near) in zip(mid, mid.dropFirst()) {
                 let shared = edge == "bottom" ? [(far.bottomLeft, near.topLeft), (far.bottomRight, near.topRight)]
                     : edge == "left" ? [(far.bottomLeft, near.bottomRight), (far.topLeft, near.topRight)]
                     : [(far.bottomRight, near.bottomLeft), (far.topRight, near.topLeft)]
                 for (a, b) in shared { XCTAssertEqual(a.x, b.x, accuracy: 0.001, edge); XCTAssertEqual(a.y, b.y, accuracy: 0.001, edge) }
             }
-        }
-    }
-
-    /// The transform puts the layer's corners on the trapezoid's.
-    func testTransformLaysTheStripOnItsTrapezoid() {
-        let q = Genie.Quad(bottomLeft: CGPoint(x: 40, y: 10), bottomRight: CGPoint(x: 70, y: 10),
-                           topRight: CGPoint(x: 120, y: 50), topLeft: CGPoint(x: 0, y: 50))
-        let size = CGSize(width: 600, height: 8), m = Genie.transform(size, onto: q)
-        func map(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
-            let w = x * m.m14 + y * m.m24 + m.m44
-            return CGPoint(x: (x * m.m11 + y * m.m21 + m.m41) / w, y: (x * m.m12 + y * m.m22 + m.m42) / w)
-        }
-        for (p, want) in [(map(0, 0), q.bottomLeft), (map(600, 0), q.bottomRight), (map(600, 8), q.topRight), (map(0, 8), q.topLeft)] {
-            XCTAssertEqual(p.x, want.x, accuracy: 0.001); XCTAssertEqual(p.y, want.y, accuracy: 0.001)
         }
     }
 

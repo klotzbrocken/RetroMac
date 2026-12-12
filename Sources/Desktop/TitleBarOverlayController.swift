@@ -1595,7 +1595,7 @@ final class TitleBarOverlayController {
     /// Show/Hide Toolbar command runs, found by its title in any of the languages AppKit names
     /// it in (the key differs: ⌥⌘T in the Finder, a new tab in Safari). An app without the
     /// command leaves the pill without effect.
-    private func toggleToolbar(_ w: AXUIElement, pid: pid_t) {
+    private func toggleToolbar(_ w: AXUIElement, wid: CGWindowID, pid: pid_t) {
         Self.axQueue(pid).async(qos: .userInteractive) {
             AXUIElementSetAttributeValue(w, kAXMainAttribute as CFString, kCFBooleanTrue)
             AXUIElementPerformAction(w, kAXRaiseAction as CFString)
@@ -1603,6 +1603,14 @@ final class TitleBarOverlayController {
             AXUIElementSetAttributeValue(app, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
             if let item = Self.menuItem(of: app, titled: Self.toolbarTitles) {
                 AXUIElementPerformAction(item, kAXPressAction as CFString)
+                // The real lights move with the toolbar (a unified bar is taller): measured and
+                // photographed again once the window has settled, so the patch covers them.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+                    guard let self else { return }
+                    self.lightOffsets.removeValue(forKey: wid)
+                    self.overlays[wid]?.patchSampledFront = nil
+                    self.sync()
+                }
             } else {
                 print("[TitleBar] pill: no Show/Hide Toolbar in \(NSRunningApplication(processIdentifier: pid)?.bundleIdentifier ?? "?")")
             }
@@ -1911,7 +1919,7 @@ final class TitleBarOverlayController {
                                attr: String?, button: AXUIElement?) {
         switch kind {
         // Mac OS X 10.0 to 10.4: the pill showed and hid the toolbar; nothing was rolled up.
-        case .collapse where style == .aqua: toggleToolbar(w, pid: pid); return
+        case .collapse where style == .aqua: toggleToolbar(w, wid: wid, pid: pid); return
         case .collapse: toggleShade(w, wid: wid, pid: pid); return
         case .maximize, .zoom, .restore: zoom(w, wid: wid, pid: pid); return
         default: break
