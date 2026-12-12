@@ -43,6 +43,9 @@ final class MinimizeZoom {
     private var cover: NSPanel?
     private var zoom: NSPanel?
     private var coverGeneration = 0
+    /// The pictures taken on the way into a dock icon, for the way back: macOS gives none of a
+    /// minimised window. The last few only, as each is a whole window at the display's resolution.
+    private var pictures: [(wid: CGWindowID, image: CGImage)] = []
 
     // MARK: Zoom away
 
@@ -71,6 +74,11 @@ final class MinimizeZoom {
             guard let shot = CGWindowListCreateImage(.null, .optionIncludingWindow, wid, [.boundsIgnoreFraming, .bestResolution]),
                   shot.width > 1, shot.height > 1 else { return false }
             shotCG = shot
+            if icon != nil {
+                pictures.removeAll { $0.wid == wid }
+                pictures.append((wid, shot))
+                if pictures.count > 4 { pictures.removeFirst() }
+            }
         }
 
         // The picture that zooms: the window with its bar on top, as they stood. Into a
@@ -182,18 +190,16 @@ final class MinimizeZoom {
     /// grows from the icon to its place. `perform` un-minimises the window; it always runs,
     /// at once, with the animation or without.
     func restore(_ window: AXUIElement, bundleID: String, perform: () -> Void) {
-        guard let started = beginRestore(window, bundleID: bundleID) else {
-            if Self.intoDockIcon { print("[Minimize] \(bundleID) back the Mac's way (no icon, window or picture)") }
-            perform(); return
-        }
+        guard let started = beginRestore(window, bundleID: bundleID) else { perform(); return }
         perform()
         started()
     }
 
     private func beginRestore(_ window: AXUIElement, bundleID: String) -> (() -> Void)? {
-        guard Self.intoDockIcon, Self.wanted, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
-              let icon = DockController.shared.itemScreenRect(bundleID: bundleID),
-              let getWindow = axUIElementGetWindow else { return nil }
+        guard Self.intoDockIcon, Self.wanted, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return nil }
+        func fail(_ why: String) -> (() -> Void)? { print("[Minimize] \(bundleID) back the Mac's way: \(why)"); return nil }
+        guard let icon = DockController.shared.itemScreenRect(bundleID: bundleID) else { return fail("no dock icon") }
+        guard let getWindow = axUIElementGetWindow else { return fail("no window id") }
         var wid: CGWindowID = 0
         var pRef: CFTypeRef?, sRef: CFTypeRef?
         var origin = CGPoint.zero, size = CGSize.zero
@@ -201,17 +207,20 @@ final class MinimizeZoom {
               AXUIElementCopyAttributeValue(window, kAXPositionAttribute as CFString, &pRef) == .success, let pRef,
               AXValueGetValue(pRef as! AXValue, .cgPoint, &origin),
               AXUIElementCopyAttributeValue(window, kAXSizeAttribute as CFString, &sRef) == .success, let sRef,
-              AXValueGetValue(sRef as! AXValue, .cgSize, &size), size.width > 1, size.height > 1 else { return nil }
+              AXValueGetValue(sRef as! AXValue, .cgSize, &size), size.width > 1, size.height > 1 else { return fail("no window frame") }
         let primaryTop = NSScreen.screens.first?.frame.maxY ?? 0
         let windowFrame = NSRect(x: origin.x, y: primaryTop - origin.y - size.height, width: size.width, height: size.height)
-        guard let screen = NSScreen.screens.first(where: { $0.frame.intersects(windowFrame) }) ?? NSScreen.main,
-              let shotCG = CGWindowListCreateImage(.null, .optionIncludingWindow, wid, [.boundsIgnoreFraming, .bestResolution]),
-              shotCG.width > 1, shotCG.height > 1 else { return nil }
+        let live = CGWindowListCreateImage(.null, .optionIncludingWindow, wid, [.boundsIgnoreFraming, .bestResolution])
+            .flatMap { $0.width > 1 && $0.height > 1 ? $0 : nil }
+        let kept = pictures.first { $0.wid == wid }?.image
+        pictures.removeAll { $0.wid == wid }
+        guard let screen = NSScreen.screens.first(where: { $0.frame.intersects(windowFrame) }) ?? NSScreen.main else { return fail("no screen") }
+        guard let shotCG = kept ?? live else { return fail("no picture of the window") }
         end()
         let coverRect = Self.coverRect(window: windowFrame, screen: screen.frame,
                                        dockEdge: CFPreferencesCopyAppValue("orientation" as CFString, "com.apple.dock" as CFString) as? String)
         let coverQuartz = CGRect(x: coverRect.minX, y: primaryTop - coverRect.maxY, width: coverRect.width, height: coverRect.height)
-        guard let stillCG = CGWindowListCreateImage(coverQuartz, .optionOnScreenOnly, kCGNullWindowID, [.bestResolution]) else { return nil }
+        guard let stillCG = CGWindowListCreateImage(coverQuartz, .optionOnScreenOnly, kCGNullWindowID, [.bestResolution]) else { return fail("no still") }
 
         // Above every window, under the dock (and the menu bar), so both stay live.
         let coverPanel = Self.panel(frame: coverRect)
