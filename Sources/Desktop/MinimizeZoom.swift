@@ -186,7 +186,13 @@ final class MinimizeZoom {
         layer.contents = picture.cgImage(forProposedRect: nil, context: nil, hints: nil)
         layer.contentsGravity = .resize
         layer.frame = NSRect(x: union.minX - screen.frame.minX, y: union.minY - screen.frame.minY, width: union.width, height: union.height)
-        host.layer?.addSublayer(layer)
+        // Mac OS X: the genie, unless the Mac is set to Scale.
+        let local = { (r: NSRect) in r.offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY) }
+        let edge = Genie.edge
+        let strips = button == nil && Genie.wanted && edge != nil ? icon.flatMap { tile in
+            (layer.contents as! CGImage?).map { Genie.layers($0, window: local(union), tile: local(tile), edge: edge!, reverse: false) }
+        } ?? [] : []
+        if strips.isEmpty { host.layer?.addSublayer(layer) } else { strips.forEach { host.layer?.addSublayer($0) } }
         zoomPanel.contentView = host
         zoomPanel.order(.above, relativeTo: coverPanel.windowNumber)
         // Both on screen now, not at the end of this run-loop turn: the bar goes right after
@@ -199,6 +205,11 @@ final class MinimizeZoom {
         // picture, not the hollow zoom rectangles Mac OS drew then. Under Windows, into the
         // window's taskbar button, shrinking to its size.
         // Halloween: the whole window, evenly, into its app's dock icon.
+        if let tile = icon, let edge, !strips.isEmpty {
+            Genie.animate(strips, window: local(union), tile: local(tile), edge: edge, reverse: false) { zoomPanel.orderOut(nil) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.end(wid, ifStill: id) }
+            return true
+        }
         let into = button ?? icon
         let target = into.map { CGPoint(x: $0.midX - screen.frame.minX, y: $0.midY - screen.frame.minY) }
             ?? CGPoint(x: screen.frame.midX - screen.frame.minX, y: screen.visibleFrame.maxY - screen.frame.minY - 12)
@@ -297,7 +308,10 @@ final class MinimizeZoom {
         let from = CGPoint(x: icon.midX - screen.frame.minX, y: icon.midY - screen.frame.minY)
         layer.position = from
         layer.transform = CATransform3DMakeScale(s, s, 1)
-        host.layer?.addSublayer(layer)
+        let local = { (r: NSRect) in r.offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY) }
+        let edge = Genie.edge
+        let strips = Genie.wanted && edge != nil ? Genie.layers(shotCG, window: local(windowFrame), tile: local(icon), edge: edge!, reverse: true) : []
+        if strips.isEmpty { host.layer?.addSublayer(layer) } else { strips.forEach { host.layer?.addSublayer($0) } }
         zoomPanel.contentView = host
         zoomPanel.order(.above, relativeTo: coverPanel.windowNumber)
         coverPanel.display(); zoomPanel.display()
@@ -305,6 +319,16 @@ final class MinimizeZoom {
 
         return { [weak self] in
             let started = Date()
+            if let edge, !strips.isEmpty {
+                Genie.animate(strips, window: local(windowFrame), tile: local(icon), edge: edge, reverse: true) { [weak self] in
+                    self?.endWhenShown(wid, id: id, zoomPanel: zoomPanel, started: started)
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                    zoomPanel.orderOut(nil)
+                    self?.end(wid, ifStill: id)
+                }
+                return
+            }
             let to = CGPoint(x: windowFrame.midX - screen.frame.minX, y: windowFrame.midY - screen.frame.minY)
             CATransaction.begin()
             CATransaction.setAnimationDuration(Self.duration)
