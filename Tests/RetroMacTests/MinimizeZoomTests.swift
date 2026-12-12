@@ -18,4 +18,14 @@ final class MinimizeZoomTests: XCTestCase {
         XCTAssertEqual(MinimizeZoom.coverRect(window: NSRect(x: 2000, y: 0, width: 10, height: 10), screen: screen, dockEdge: "bottom"),
                        screen)
     }
+
+    /// The kept picture is half as wide and high.
+    func testPictureIsHalved() throws {
+        let ctx = try XCTUnwrap(CGContext(data: nil, width: 400, height: 300, bitsPerComponent: 8, bytesPerRow: 0,
+                                          space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        let half = try XCTUnwrap(MinimizeZoom.halved(try XCTUnwrap(ctx.makeImage())))
+        XCTAssertEqual(half.width, 200)
+        XCTAssertEqual(half.height, 150)
+    }
 }

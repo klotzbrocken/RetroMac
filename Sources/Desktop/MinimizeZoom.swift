@@ -44,7 +44,7 @@ final class MinimizeZoom {
     private var zoom: NSPanel?
     private var coverGeneration = 0
     /// The pictures taken on the way into a dock icon, for the way back: macOS gives none of a
-    /// minimised window. The last few only, as each is a whole window at the display's resolution.
+    /// minimised window. The last four only, each at half the display's resolution.
     private var pictures: [(wid: CGWindowID, image: CGImage)] = []
 
     // MARK: Zoom away
@@ -76,7 +76,7 @@ final class MinimizeZoom {
             shotCG = shot
             if icon != nil {
                 pictures.removeAll { $0.wid == wid }
-                pictures.append((wid, shot))
+                pictures.append((wid, Self.halved(shot) ?? shot))
                 if pictures.count > 4 { pictures.removeFirst() }
             }
         }
@@ -273,6 +273,17 @@ final class MinimizeZoom {
                 self.end(); self.dropZoom(zoomPanel)
             }
         }
+    }
+
+    /// `image` at half its width and height: a quarter of the memory.
+    static func halved(_ image: CGImage) -> CGImage? {
+        let w = max(1, image.width / 2), h = max(1, image.height / 2)
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .high
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        return ctx.makeImage()
     }
 
     /// The picture has arrived: the still and the picture go once the real window is up and
