@@ -51,6 +51,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 - **OS/2 Warp 4 gives 23 Mac apps icons of its time.** Finder, Safari, Mail, Photos, Notes, Calendar, System Settings, Music, Terminal and Codex now take theirs from the OS/2 icon collections and the Warp 4 desktop as well, and Microsoft 365 has one. Each has a second, smaller drawing for the WarpCenter, where Word, PowerPoint, Microsoft 365, Outlook, Pages and Numbers are redrawn to stay readable.
 
 ### Changed
+- **3.5 MB smaller.** Pictures, icons and a font that several themes ship identically are kept once and shared, as Tiger already shares Cheetah's.
 - **Mac OS X 10.0 and Tiger: the pill shows and hides the toolbar,** as it did then, through the app's own Show/Hide Toolbar command (⌥⌘T). It no longer rolls the window up; Mac OS X had no such thing.
 - **Copland and Rhapsody minimise the way macOS does.** Their windows no longer zoom away to the top of the screen. Nothing shows how those builds took a window away.
 - **Less work in the background.** The dock badges, the list of minimised windows and the title bars pause while the displays sleep or the screen is locked. The dock badges also do less every two seconds. The list of windows behind the taskbars and docks follows the windows' own events and checks every five seconds only for one it missed, not every one and a half.
