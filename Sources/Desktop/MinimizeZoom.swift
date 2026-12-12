@@ -105,7 +105,7 @@ final class MinimizeZoom {
     /// `target`: the taskbar button to fly into (screen coordinates); nil zooms to the top.
     /// `icon`: the dock icon the whole window shrinks into, evenly (Halloween).
     /// `tileOf`: the window's app, for a tile of its own (Mac OS X), which then is the target.
-    func begin(wid: CGWindowID, windowBounds: CGRect, bar: NSPanel, barView: NSView, patch: NSPanel?, target button: NSRect? = nil,
+    func begin(wid: CGWindowID, windowBounds: CGRect, bar: NSPanel, barView: NSView, patch: NSPanel?, corner: NSPanel? = nil, target button: NSRect? = nil,
                icon: NSRect? = nil, tileOf bundleID: String? = nil) -> Bool {
         var icon = icon
         end(wid)
@@ -119,7 +119,15 @@ final class MinimizeZoom {
         let coverQuartz = CGRect(x: coverRect.minX, y: primaryTop - coverRect.maxY, width: coverRect.width, height: coverRect.height)
 
         // The still: everything under the window, at the display's own resolution.
-        guard let belowCG = CGWindowListCreateImage(coverQuartz, .optionOnScreenBelowWindow, wid, [.bestResolution]) else { return false }
+        // Not our own panels on the window (its bar, the patch, the band, the frame): the band
+        // behind a square bar's corners lies under the window, and hiding it just before is not
+        // seen in time; on the still it stood where the bar was until the window was gone.
+        let ours = Set([bar, patch, corner].compactMap { $0.map { CGWindowID($0.windowNumber) } } + [WindowBorderController.shared.borderWindowID(for: wid) ?? 0])
+        var under = ((CGWindowListCopyWindowInfo(.optionOnScreenBelowWindow, wid) as? [[String: Any]]) ?? [])
+            .compactMap { $0[kCGWindowNumber as String] as? CGWindowID }.filter { !ours.contains($0) }
+            .map { UnsafeRawPointer(bitPattern: UInt($0)) }
+        guard let list = CFArrayCreate(nil, &under, under.count, nil),
+              let belowCG = CGImage(windowListFromArrayScreenBounds: coverQuartz, windowArray: list, imageOption: [.bestResolution]) else { return false }
         // Into a taskbar button before XP only the bar flies: no picture of the window is needed.
         let captionOnly = button != nil && !Self.windowIntoButton
         var shotCG: CGImage?

@@ -2001,10 +2001,6 @@ final class TitleBarOverlayController {
         // Mac Dock would have taken it; a window without a button yet minimises the Mac's way.
         var zoomed = false
         if attr == kAXMinimizeButtonAttribute, MinimizeZoom.wanted, let o = overlays[wid] {
-            // The band behind a square bar's corners lies under the window: the still of what is
-            // under it would keep it standing where the bar was until the window is gone (Win 9x).
-            // Alpha, as for the bar in drop: an orderOut can take the WindowServer a few hundred ms.
-            o.corner?.alphaValue = 0
             if MinimizeZoom.intoDockIcon {
                 let bundleID = NSRunningApplication(processIdentifier: o.pid)?.bundleIdentifier
                 // AmigaOS: to the icon it becomes on the Workbench (DesktopIconsController).
@@ -2012,7 +2008,7 @@ final class TitleBarOverlayController {
                     ?? bundleID.flatMap { DockController.shared.itemScreenRect(bundleID: $0) }
                     ?? DockController.shared.barScreenFrame.map { NSRect(x: $0.midX - 24, y: $0.minY, width: 48, height: 48) }
                 zoomed = MinimizeZoom.shared.begin(wid: wid, windowBounds: o.bounds, bar: o.panel, barView: o.view,
-                                                   patch: o.patch, icon: icon, tileOf: bundleID)
+                                                   patch: o.patch, corner: o.corner, icon: icon, tileOf: bundleID)
             } else {
                 // KDE: into kwm's taskbar at the top, which is not the dock's.
                 // TOS: up into the Desk title, where the running programs are listed.
@@ -2021,7 +2017,7 @@ final class TitleBarOverlayController {
                     ?? (GEMDesktopController.isActiveTheme ? GEMDesktopController.shared.deskTitleScreenRect : nil)
                 if button != nil || ThemeManager.shared.activeTheme?.config.hasTaskButtons != true {
                     zoomed = MinimizeZoom.shared.begin(wid: wid, windowBounds: o.bounds, bar: o.panel, barView: o.view,
-                                                       patch: o.patch, target: button)
+                                                       patch: o.patch, corner: o.corner, target: button)
                 }
             }
         }
