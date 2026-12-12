@@ -14,6 +14,9 @@ struct ShaderUniforms {
     var frameDirection: Int32
     var intensity: Float
     var vignetteIntensity: Float = 0
+    /// What a preset draws its picture after, where it needs to know (Image Retention: 0 a
+    /// Windows taskbar, 2 the same with an orb, 1 a Mac menu bar and dock).
+    var layout: Float = 0
 }
 
 final class RetroRenderer {
@@ -34,6 +37,7 @@ final class RetroRenderer {
     private var frameCount: UInt32 = 0
     var intensity: Float = 1.0 { didSet { revision &+= 1 } }
     var vignetteIntensity: Float = 0 { didSet { revision &+= 1 } }
+    var layout: Float = 0 { didSet { revision &+= 1 } }
 
     // Overlay pipelines
     private var scanlinePipeline: MTLRenderPipelineState?
@@ -215,7 +219,8 @@ final class RetroRenderer {
             frameCount: outputState.frameCount,
             frameDirection: 1,
             intensity: intensity,
-            vignetteIntensity: vignetteIntensity
+            vignetteIntensity: vignetteIntensity,
+            layout: layout
         )
 
         // Phosphor afterglow acts on the SIGNAL, ahead of the mask: the shader then draws a

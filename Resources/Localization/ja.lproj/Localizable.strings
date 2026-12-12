@@ -1684,6 +1684,8 @@
 "Blur Busters’ rolling CRT scan with phosphor fade — sharper motion on 100 Hz and faster displays, flickers like a tube" = "Blur BustersによるCRTの走査と蛍光体の残光を再現。100 Hz以上のディスプレイで動きがくっきりし、ブラウン管のようにちらつきます";
 "Broken Screens" = "壊れた画面";
 "Failing tube without the colour cast — misconvergence with a ghost image, a line across the glass" = "色かぶりのない故障したブラウン管。色ずれとゴースト、ガラスを横切る線";
+"Fine alternating lines and cyan pixel clusters in midtones, strongest near one edge." = "中間調に細かく交互に並ぶ線とシアンの画素の塊。片側の縁の近くで最も強く出ます。";
+"A faint ghost of a desktop bar lingers on flat backgrounds, then slowly fades." = "デスクトップのバーのかすかな残像が平らな背景に残り、ゆっくり消えていきます。";
 
 /* Floppy drive and disk box */
 "3.5\" Floppy Emulator" = "3.5インチ フロッピーエミュレータ";

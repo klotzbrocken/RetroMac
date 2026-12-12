@@ -71,7 +71,7 @@ final class DrawGateTests: XCTestCase {
 
     func testStillAndMovingPresets() throws {
         let moves = { PresetRegistry.moves(try PresetRegistry.source(named: $0)) }
-        for id in ["zfast-crt", "crt-readable", "lcd-tft", "crt-lottes", "lcd-lite", "water-damage"] { XCTAssertFalse(try moves(id), id) }
+        for id in ["zfast-crt", "crt-readable", "lcd-tft", "crt-lottes", "lcd-lite", "water-damage", "lcd-pixel-errors", "lcd-image-retention"] { XCTAssertFalse(try moves(id), id) }
         for id in ["vhs", "crt-lite", "bw-film", "amber-monitor", "crt-damage"] { XCTAssertTrue(try moves(id), id) }
         XCTAssertTrue(PresetRegistry.moves("struct U { uint tick; };"), "a custom shader with names of its own")
     }

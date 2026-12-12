@@ -36,6 +36,7 @@ enum BuiltinShaders {
         int frameDirection;
         float intensity;
         float vignetteIntensity;
+        float layout;
     };
 
     float3 applyVignette(float3 color, float2 uv, float vignetteIntensity) {
@@ -170,6 +171,8 @@ enum BuiltinShaders {
         "lcd-broken": lcdBrokenShader,
         "crt-damage": crtDamageShader,
         "crt-damage-broken": crtBrokenShader,
+        "lcd-pixel-errors": lcdPixelErrorsShader,
+        "lcd-image-retention": lcdImageRetentionShader,
     ]
 
     // MARK: - CRT Mattias — RetroMac's own take on Mattias' Shadertoy CRT look
@@ -355,6 +358,119 @@ enum BuiltinShaders {
         if (outA <= 0.0) return float4(0.0);
         float3 outPremul = P + src.rgb * src.a * (1.0 - A);
         return float4(outPremul / outA, outA);
+    }
+    """
+
+    // MARK: - Pixel Errors — an inversion pattern in one corner (reads the screen, Lastenheft 58a S01)
+    //
+    // Short bright segments one physical pixel high, every other row shifted, in a zone in the
+    // upper left third with a soft, uneven edge. Strongest on blue and cyan midtones, faint on
+    // grey, next to nothing on black and white. Fixed: no time, so it is drawn only when the
+    // screen changes.
+
+    private static let lcdPixelErrorsShader = """
+    float pe_hash(float2 p) {
+        uint2 q = uint2(int2(p));
+        uint h = q.x * 1597334677u ^ q.y * 3812015801u;
+        h = (h ^ (h >> 16)) * 0x7feb352du;
+        h ^= h >> 15;
+        return float(h) * (1.0 / 4294967295.0);
+    }
+    float pe_noise(float2 p) {
+        float2 c = floor(p), t = smoothstep(0.0, 1.0, fract(p));
+        return mix(mix(pe_hash(c), pe_hash(c + float2(1, 0)), t.x), mix(pe_hash(c + float2(0, 1)), pe_hash(c + 1), t.x), t.y);
+    }
+
+    fragment float4 fragment_main(VertexOut in [[stage_in]], constant Uniforms& u [[buffer(0)]],
+                                  texture2d<float> source [[texture(0)]], sampler s [[sampler(0)]]) {
+        float4 src = source.sample(s, in.texCoord);
+        float strength = saturate(u.intensity);
+        if (strength == 0) return src;
+        // The zone: an ellipse quarter from the top left corner, its edge frayed and soft.
+        float2 uv = in.position.xy / u.outputSize.xy;
+        float edge = 0.18 * (pe_noise(uv * 7.0) - 0.5) + 0.08 * (pe_noise(uv * 23.0 + 5.0) - 0.5);
+        // Stronger spreads it: at full strength the zone reaches 42 % across and 48 % down.
+        float reach = 0.6 + 0.4 * saturate(strength);
+        float zone = smoothstep(1.0, 0.62, length(uv / (float2(0.42, 0.48) * reach)) + edge);
+        if (zone <= 0) return src;
+        // Segments in physical pixels: rows two apart, every other one shifted by one or two.
+        float2 px = floor(in.position.xy);
+        float row = px.y;
+        if (fmod(row, 2.0) != 0.0) return src;
+        float shift = fmod(row, 4.0) == 0.0 ? 0.0 : 1.0 + step(0.5, pe_hash(float2(floor(row / 64.0), 3.0)));
+        float x = px.x + shift;
+        float cell = floor(x / 8.0);
+        float h = pe_hash(float2(cell, row));
+        float length_ = 2.0 + floor(4.0 * pe_hash(float2(cell, row + 1.0)));   // two to five pixels
+        float lit = step(0.28, h) * step(fmod(x, 8.0), length_ - 1.0);
+        if (lit == 0) return src;
+        // Midtones carry it, blue and cyan most.
+        float l = dot(src.rgb, float3(0.299, 0.587, 0.114));
+        float mid = 4.0 * l * (1.0 - l);
+        float cyan = saturate(src.b - 0.5 * src.r);
+        float amount = 0.08 * saturate(strength) * zone * mid * (0.35 + 0.65 * cyan);
+        return float4(saturate(src.rgb + amount), src.a);
+    }
+    """
+
+    // MARK: - LCD Image Retention — the ghost of a bar that stood too long (overlay, Lastenheft 58a S02)
+    //
+    // A drawn silhouette, never the screen: `layout` 0 is a Windows taskbar along the bottom,
+    // twice its height, with a start button and a few buttons (2: Vista's and 7's round orb);
+    // 1 a Mac menu bar along the top and the outline of a dock. Darker inside, lighter along
+    // the edges, 2.5 % at full strength. The overlay fades its window, so the shader stands still.
+
+    private static let lcdImageRetentionShader = """
+    float ir_box(float2 p, float2 lo, float2 hi, float soft) {
+        float2 d = max(lo - p, p - hi);
+        return 1.0 - smoothstep(0.0, soft, max(d.x, d.y));
+    }
+
+    fragment float4 fragment_main(VertexOut in [[stage_in]], constant Uniforms& u [[buffer(0)]],
+                                  texture2d<float> source [[texture(0)]], sampler s [[sampler(0)]]) {
+        float4 src = source.sample(s, in.texCoord);
+        float strength = saturate(u.intensity);   // 2.5 % at full strength (Lastenheft: 6 % at most)
+        if (strength == 0) return src;
+        float2 size = u.outputSize.xy, p = in.position.xy;   // physical pixels, top left
+        float unit = size.y / 768.0;                          // a point of a 1366 x 768 desktop
+        float soft = 2.0;
+        float dark = 0.0, light = 0.0;
+        if (u.layout < 0.5 || u.layout > 1.5) {
+            // The taskbar, two rows high, and its buttons.
+            float2 lo = float2(0.0, size.y - 60.0 * unit), hi = size;
+            float bar = ir_box(p, lo, hi, soft);
+            dark += bar;
+            light += bar * (1.0 - ir_box(p, lo + soft, hi - soft, soft));
+            if (u.layout > 1.5) {
+                float r = length(p - float2(24.0 * unit, size.y - 45.0 * unit));
+                light += 1.0 - smoothstep(0.0, soft, abs(r - 18.0 * unit));
+            } else {
+                light += ir_box(p, float2(4.0 * unit, size.y - 56.0 * unit), float2(70.0 * unit, size.y - 34.0 * unit), soft);
+            }
+            for (int i = 0; i < 3; i++) {
+                float x0 = (80.0 + 165.0 * float(i)) * unit;
+                float b = ir_box(p, float2(x0, size.y - 56.0 * unit), float2(x0 + 158.0 * unit, size.y - 34.0 * unit), soft);
+                light += 0.7 * (b - ir_box(p, float2(x0, size.y - 56.0 * unit) + soft, float2(x0 + 158.0 * unit, size.y - 34.0 * unit) - soft, soft));
+            }
+        } else {
+            // The menu bar, and the dock's outline.
+            float menu = ir_box(p, float2(0.0), float2(size.x, 22.0 * unit), soft);
+            dark += menu;
+            light += menu - ir_box(p, float2(0.0), float2(size.x, 22.0 * unit - soft), soft);
+            float2 lo = float2(size.x * 0.25, size.y - 62.0 * unit), hi = float2(size.x * 0.75, size.y - 4.0 * unit);
+            float dock = ir_box(p, lo, hi, soft);
+            light += dock - ir_box(p, lo + 2.0 * soft, hi - 2.0 * soft, soft);
+            dark += 0.5 * ir_box(p, lo + 2.0 * soft, hi - 2.0 * soft, soft);
+        }
+        // Black and white laid over at a few per cent: a mid grey moves by half of it.
+        float a = 0.05 * strength;
+        float darkA = saturate(dark) * a, lightA = saturate(light) * a;
+        float3 P = float3(1.0) * lightA;
+        float A = lightA;
+        P = P * (1.0 - darkA); A = darkA + A * (1.0 - darkA);
+        float outA = A + src.a * (1.0 - A);
+        if (outA <= 0.0) return float4(0.0);
+        return float4((P + src.rgb * src.a * (1.0 - A)) / outA, outA);
     }
     """
 

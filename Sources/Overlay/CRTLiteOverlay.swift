@@ -76,6 +76,47 @@ final class CRTLiteOverlay: NSObject, MTKViewDelegate {
     private var trackedWindowID: CGWindowID = 0
     private var trackingTimer: Timer?
 
+    // MARK: Image Retention (Lastenheft 58a, S02)
+
+    /// The ghost fades with a half-life of 25 s and is gone after two minutes, by its windows'
+    /// opacity four times a second; nothing is drawn again meanwhile. A new theme or display
+    /// drops it; picking the preset again brings it back.
+    static let retentionID = "lcd-image-retention"
+    private var fadeTimer: Timer?
+    private var fadeStart = Date()
+    private var retentionGone = false
+    private var themeObserver: NSObjectProtocol?
+
+    static func retentionOpacity(after t: TimeInterval) -> CGFloat {
+        t >= 120 ? 0 : CGFloat(pow(0.5, t / 25))
+    }
+
+    private func startRetention() {
+        guard shaderName == Self.retentionID else { return }
+        // 0 a Windows taskbar, 2 the same with Vista's and 7's orb, 1 a Mac menu bar and dock.
+        let theme = ThemeManager.shared.activeTheme?.config
+        renderer?.layout = theme.map { !$0.hasTaskButtons ? 1 : ["Windows Vista", "Windows 7"].contains($0.name) ? 2 : 0 } ?? 1
+        fadeStart = Date(); retentionGone = false
+        fadeTimer?.invalidate()
+        fadeTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in self?.fade() }
+        themeObserver = themeObserver ?? NotificationCenter.default.addObserver(forName: .dockThemeChanged, object: nil, queue: .main) { [weak self] _ in
+            self?.dropRetention()
+        }
+        fade()
+    }
+
+    private func fade() {
+        let opacity = retentionGone ? 0 : Self.retentionOpacity(after: Date().timeIntervalSince(fadeStart))
+        windows.forEach { $0.alphaValue = opacity }
+        if opacity == 0 { fadeTimer?.invalidate(); fadeTimer = nil }
+    }
+
+    private func dropRetention() {
+        guard shaderName == Self.retentionID else { return }
+        retentionGone = true
+        fade()
+    }
+
     // MARK: - Public API
 
     /// Start full-screen Lite overlay on all screens
@@ -103,6 +144,7 @@ final class CRTLiteOverlay: NSObject, MTKViewDelegate {
 
         isActive = true
         showWindows()
+        startRetention()
 
         // Rebuild on display reconfiguration: a monitor plugged in or out, a resolution change,
         // the main display moving. The frames were right for the screens that existed when the
@@ -115,6 +157,7 @@ final class CRTLiteOverlay: NSObject, MTKViewDelegate {
                 guard let self, self.isActive, self.trackedBundleID == nil else { return }
                 self.rebuildScreenWindows()
                 self.showWindows()
+                self.dropRetention()
                 print("[CRTLite] Screens changed — rebuilt on \(self.windows.count) screen(s)")
             }
         }
@@ -148,6 +191,7 @@ final class CRTLiteOverlay: NSObject, MTKViewDelegate {
             isActive = true
             showWindows()
             startTracking(bundleID: bundleID)
+            startRetention()
             print("[CRTLite] App overlay started for \(bundleID)")
         } else {
             // App window not found — start tracking anyway; the timer will
@@ -158,6 +202,7 @@ final class CRTLiteOverlay: NSObject, MTKViewDelegate {
             isActive = true
             metalViews.forEach(run)
             startTracking(bundleID: bundleID)
+            startRetention()
         }
     }
 
@@ -177,6 +222,9 @@ final class CRTLiteOverlay: NSObject, MTKViewDelegate {
         // Stop timers first
         trackingTimer?.invalidate()
         trackingTimer = nil
+        fadeTimer?.invalidate()
+        fadeTimer = nil
+        if let obs = themeObserver { NotificationCenter.default.removeObserver(obs); themeObserver = nil }
         trackedBundleID = nil
         trackedWindowID = 0
 
