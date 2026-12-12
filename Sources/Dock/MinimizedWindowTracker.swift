@@ -52,7 +52,7 @@ final class MinimizedWindowTracker {
 
     private(set) var entries: [Entry] = []      // minimized windows only (back-compat)
     /// When each minimized window was first seen minimized, for the dock click that brings back
-    /// only the last one. shortcut: a poll sees two windows minimized within its 1.5 s as one
+    /// only the last one. shortcut: a scan sees two windows minimized between two scans as one
     /// moment (the later one in the app's window list wins); `minimize` stamps its own at once.
     private var minimizedAt: [WindowKey: Date] = [:]
     struct WindowKey: Hashable {
@@ -66,6 +66,13 @@ final class MinimizedWindowTracker {
     private var scanGeneration = 0       // stop()/new scans invalidate stale in-flight results
     /// Serial queue for the (potentially slow) Accessibility scan so the main thread never blocks.
     private let scanQueue = DispatchQueue(label: "com.retromac.minimized-tracker")
+    /// The windows' own events, per app: a scan follows them, and the timer only checks every
+    /// few seconds for one that was missed. Without Accessibility there are none; the timer scans.
+    private var axObservers: [pid_t: AXObserver] = [:]
+    private var workspaceTokens: [NSObjectProtocol] = []
+    private var lastScan = Date.distantPast
+    private var scanQueued = false
+    static let safetyScan: TimeInterval = 5
 
     func start() {
         guard timer == nil else { return }
@@ -74,16 +81,56 @@ final class MinimizedWindowTracker {
         // which is a better answer than a permission dialog at every launch.
         SystemBridge.shared.ensureAccessibility()   // reconcile the cached capability for Health Check
         let t = Timer(timeInterval: 1.5, repeats: true) { [weak self] _ in
-            guard !AppDelegate.screensAway else { return }
-            self?.poll()
+            guard let self, !AppDelegate.screensAway else { return }
+            if !AXIsProcessTrusted() || Date().timeIntervalSince(self.lastScan) >= Self.safetyScan { self.poll() }
         }
         RunLoop.main.add(t, forMode: .common)
         timer = t
+        let nc = NSWorkspace.shared.notificationCenter
+        workspaceTokens = [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didActivateApplicationNotification,
+                           NSWorkspace.didTerminateApplicationNotification, NSWorkspace.didHideApplicationNotification,
+                           NSWorkspace.didUnhideApplicationNotification, NSWorkspace.activeSpaceDidChangeNotification].map { name in
+            nc.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                guard let self else { return }
+                if let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication {
+                    if name == NSWorkspace.didTerminateApplicationNotification { self.unobserve(app.processIdentifier) }
+                    else { self.observe(app) }
+                }
+                self.refreshSoon()
+            }
+        }
+        NSWorkspace.shared.runningApplications.forEach(observe)
         poll()
+    }
+
+    /// The events that change what the taskbars and docks show: a window opened, closed,
+    /// minimised, restored, renamed or given the keyboard.
+    private func observe(_ app: NSRunningApplication) {
+        let pid = app.processIdentifier
+        guard app.activationPolicy == .regular, pid != getpid(), axObservers[pid] == nil, AXIsProcessTrusted() else { return }
+        var observer: AXObserver?
+        guard AXObserverCreate(pid, { _, _, _, _ in MinimizedWindowTracker.shared.refreshSoon() }, &observer) == .success,
+              let observer else { return }
+        let element = AXUIElementCreateApplication(pid)
+        // An app still starting refuses (.cannotComplete): not kept, so its activation tries again.
+        guard AXObserverAddNotification(observer, element, kAXWindowCreatedNotification as CFString, nil) == .success else { return }
+        for name in [kAXUIElementDestroyedNotification, kAXWindowMiniaturizedNotification, kAXWindowDeminiaturizedNotification,
+                     kAXTitleChangedNotification, kAXFocusedWindowChangedNotification] {
+            AXObserverAddNotification(observer, element, name as CFString, nil)
+        }
+        CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .defaultMode)
+        axObservers[pid] = observer
+    }
+
+    private func unobserve(_ pid: pid_t) {
+        guard let observer = axObservers.removeValue(forKey: pid) else { return }
+        CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .defaultMode)
     }
 
     func stop() {
         timer?.invalidate(); timer = nil
+        workspaceTokens.forEach(NSWorkspace.shared.notificationCenter.removeObserver); workspaceTokens = []
+        for pid in Array(axObservers.keys) { unobserve(pid) }
         scanGeneration += 1          // invalidate any in-flight scan so it can't republish entries
         scanInProgress = false
         let had = !entries.isEmpty || !allWindows.isEmpty
@@ -184,6 +231,7 @@ final class MinimizedWindowTracker {
         guard AXIsProcessTrusted() else { pollAppLevel(); return }
         guard !scanInProgress else { return }   // a scan is still running — don't queue another
         scanInProgress = true
+        lastScan = Date()
         scanGeneration += 1
         let gen = scanGeneration
         // Snapshot running apps + frontmost pid on main; do the AX queries off-main.
@@ -293,8 +341,18 @@ final class MinimizedWindowTracker {
 
     /// A window was just minimised or restored somewhere: look again shortly rather than at the
     /// next poll (the NeXT miniwindows show up with it).
+    /// Events come in bursts (a title that keeps changing, a window opening several): one scan
+    /// for all of them, and never more than one a second.
     func refreshSoon() {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.poll() }
+        guard !scanQueued else { return }
+        scanQueued = true
+        let wait = max(0.3, 1 - Date().timeIntervalSince(lastScan))
+        DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
+            guard let self else { return }
+            self.scanQueued = false
+            guard self.timer != nil, !AppDelegate.screensAway else { return }
+            self.poll()
+        }
     }
 
     /// Notes when a window was first seen minimized and forgets the ones that came back.

@@ -53,7 +53,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 ### Changed
 - **Mac OS X 10.0 and Tiger: the pill shows and hides the toolbar,** as it did then, through the app's own Show/Hide Toolbar command (⌥⌘T). It no longer rolls the window up; Mac OS X had no such thing.
 - **Copland and Rhapsody minimise the way macOS does.** Their windows no longer zoom away to the top of the screen. Nothing shows how those builds took a window away.
-- **Less work in the background.** The dock badges, the list of minimised windows and the title bars pause while the displays sleep or the screen is locked. The dock badges also do less every two seconds.
+- **Less work in the background.** The dock badges, the list of minimised windows and the title bars pause while the displays sleep or the screen is locked. The dock badges also do less every two seconds. The list of windows behind the taskbars and docks follows the windows' own events and checks every five seconds only for one it missed, not every one and a half.
 - **Lighter minimise.** The still that hides macOS's own minimise covers only the window and its way to the Dock, not the whole screen, and a window flying into its taskbar button is no longer photographed.
 - **The WarpCenter is sharp on modern displays.** The OS/2 Warp word mark, the drive gauge and the clock are drawn at the display's own resolution in place of enlarged pixels, on a medium grey bar, and the programs' icons keep their pixels.
 - **The WarpCenter can stand at the top or the bottom.** Choose it in Settings, Complete the look, Taskbar & Start menu; menus, desktop objects and zoomed windows follow. A new install starts with it at the top, as Warp 4 did; yours stays at the bottom until you move it.
