@@ -18,7 +18,11 @@ enum AppLauncher {
             // No window on this Space, not even a minimised one (Accessibility leaves out those on
             // other Spaces): the Mac's own Dock goes to the app's Space. Made frontmost as below,
             // the app got the focus on macOS 27.2.1 and the Space stayed (GitHub #19).
+            // A window the tracker saw here (a minimised one coming back right now is not on
+            // screen yet, and Accessibility may not list it that moment) keeps the Mac's Dock out:
+            // pressed, it played its own way back out of its hidden tile.
             if frontWindowID(pid: running.processIdentifier) == nil, axWindows(pid: running.processIdentifier).isEmpty,
+               !MinimizedWindowTracker.shared.allWindows.contains(where: { $0.pid == running.processIdentifier && !$0.isAppLevel }),
                pressMacDockTile(bundleID: bundleID) {
                 print("[Dock] Activated \(bundleID) (the Mac's Dock)")
                 return

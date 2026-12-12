@@ -182,7 +182,10 @@ final class MinimizeZoom {
     /// grows from the icon to its place. `perform` un-minimises the window; it always runs,
     /// at once, with the animation or without.
     func restore(_ window: AXUIElement, bundleID: String, perform: () -> Void) {
-        guard let started = beginRestore(window, bundleID: bundleID) else { perform(); return }
+        guard let started = beginRestore(window, bundleID: bundleID) else {
+            if Self.intoDockIcon { print("[Minimize] \(bundleID) back the Mac's way (no icon, window or picture)") }
+            perform(); return
+        }
         perform()
         started()
     }
