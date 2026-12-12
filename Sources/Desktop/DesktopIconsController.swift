@@ -92,7 +92,7 @@ final class DesktopIconsController {
             }
         }
         // A theme without icons of its own (NeXT) still shows the shortcuts the user put there.
-        guard Self.hasIcons(entries: entries, saved: DesktopStore.load(theme: themeName)) else {
+        guard Self.hasIcons(entries: entries, saved: DesktopStore.load(theme: themeName), config: ThemeManager.shared.activeTheme?.config) else {
             hide()
             return
         }
@@ -166,9 +166,17 @@ final class DesktopIconsController {
         return entries
     }
 
-    static func hasIcons(entries: [DockThemeConfig.DesktopIconEntry], saved: DesktopStore.ThemeCustom) -> Bool {
-        !entries.isEmpty || saved.added.contains { !saved.removed.contains($0.name) }
+    static func hasIcons(entries: [DockThemeConfig.DesktopIconEntry], saved: DesktopStore.ThemeCustom, config: DockThemeConfig? = nil) -> Bool {
+        !entries.isEmpty || saved.added.contains { !saved.removed.contains($0.name) } || !printer(saved, config: config).isEmpty
     }
+
+    /// The Retro-Printer, where it was chosen and this layer shows it: GEM draws its own, and
+    /// Windows 3.1 keeps it in Program Manager's RetroMac group (document 60).
+    static func printer(_ saved: DesktopStore.ThemeCustom, config: DockThemeConfig?) -> [DockThemeConfig.DesktopIconEntry] {
+        guard saved.printer == true, config?.chrome?.style != "gem", config?.programManager == nil else { return [] }
+        return [printerEntry]
+    }
+    static let printerEntry = DockThemeConfig.DesktopIconEntry(name: "Retro-Printer", icon: "retro-printer.png", type: "retroprinter")
 
     /// The volumes on the desktop beside the startup disk: what the Finder showed — mounted,
     /// browsable, not the boot volume itself.
@@ -390,7 +398,8 @@ final class DesktopIconsController {
         for (entry, frame) in Self.layout(entries, custom: custom, config: theme?.config, grid: grid, area: area) {
             var iconImage = Self.loadIconImage(for: entry, theme: theme, size: iSize)
             if let ov = custom.iconOverrides[entry.name], let o = NSImage(contentsOfFile: ov) { iconImage = o }
-            if Self.isShortcut(entry) { iconImage = ShortcutArrow.on(iconImage) }
+            // Windows marked a printer on the desktop as a shortcut too; the other systems did not.
+            if Self.isShortcut(entry) || (entry.type == "retroprinter" && windowsDesktop) { iconImage = ShortcutArrow.on(iconImage) }
             let fullImage: NSImage? = (entry.type == "trash" && entry.iconFull != nil)
                 ? loadIconImageByName(entry.iconFull!, theme: theme, size: iSize) : nil
 
@@ -474,6 +483,7 @@ final class DesktopIconsController {
     static func layout(_ entries: [DockThemeConfig.DesktopIconEntry], custom: DesktopStore.ThemeCustom, config: DockThemeConfig?,
                        grid: Grid, area: NSRect) -> [(entry: DockThemeConfig.DesktopIconEntry, frame: NSRect)] {
         var effective = entries.filter { !custom.removed.contains($0.name) } + custom.added.filter { !custom.removed.contains($0.name) }
+            + printer(custom, config: config)
         let rowsPerColumn = max(4, Int((area.height - marginY * 2) / grid.cellHeight))
         var cw = grid.cellWidth
         let ch = grid.cellHeight
@@ -839,7 +849,8 @@ final class DesktopIconsController {
     @objc private func menuRemove(_ sender: NSMenuItem) {
         guard let v = sender.representedObject as? DesktopIconView else { return }
         custom.added.removeAll { $0.name == v.entry.name }
-        custom.removed.append(v.entry.name)
+        // The Retro-Printer is only switched off: Complete the look offers it again.
+        if v.entry.type == "retroprinter" { custom.printer = false } else { custom.removed.append(v.entry.name) }
         custom.positions[v.entry.name] = nil
         persist(); update()
     }

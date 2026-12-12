@@ -69,6 +69,8 @@ final class ProgramGroupView: NSView {
     }
 
     static func entries(of group: DockThemeConfig.ProgramGroup, custom: ProgramManagerStore.GroupCustom,
+                        printer: [DockThemeConfig.DesktopIconEntry] = DesktopStore.load(theme: ThemeManager.shared.activeTheme?.config.settingsKey ?? "?").printer == true
+                            ? [DesktopIconsController.printerEntry] : [],
                         appURL: (String) -> URL? = { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) },
                         installed: () -> [KDEApps.App] = { KDEApps.apps() })
         -> [DockThemeConfig.DesktopIconEntry] {
@@ -89,7 +91,7 @@ final class ProgramGroupView: NSView {
         let added = custom.added.filter { !custom.deleted.contains($0.name) && !(group.installedOnly == true && $0.bundleID.map(listed.contains) == true) }
         // RetroMac's own additions (Johnny Castaway with them) keep apart from Windows' groups.
         let castaway = group.name == "RetroMac"
-            ? JohnnyCastaway.desktopEntry(themeID: ThemeManager.shared.activeTheme?.config.id).map { [$0] } ?? [] : []
+            ? (JohnnyCastaway.desktopEntry(themeID: ThemeManager.shared.activeTheme?.config.id).map { [$0] } ?? []) + printer : []
         // Every other installed program after them, so all of them can be reached from here.
         var rest: [DockThemeConfig.DesktopIconEntry] = []
         if group.installedOnly == true {
@@ -257,6 +259,13 @@ final class ProgramGroupView: NSView {
     }
 
     private func deleteItem(_ entry: DockThemeConfig.DesktopIconEntry) {
+        // The Retro-Printer is only switched off, the way Complete the look would (document 60).
+        if entry.type == "retroprinter" {
+            let key = ThemeManager.shared.activeTheme?.config.settingsKey ?? "?"
+            var saved = DesktopStore.load(theme: key); saved.printer = false; DesktopStore.save(saved, theme: key)
+            rebuildItems(); needsDisplay = true
+            return
+        }
         let wasAdded = custom.added.contains { $0.name == entry.name }
         custom.added.removeAll { $0.name == entry.name }
         // A configured or listed starter stays deleted (by the name it showed).

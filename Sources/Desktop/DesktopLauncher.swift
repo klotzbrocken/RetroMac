@@ -150,6 +150,8 @@ enum DesktopLauncher {
         case "readme":
             ThemeReadmeController.shared.showForActiveTheme()
 
+        case "retroprinter":   // RetroMac's own printer window, not the Mac's queue (document 60)
+            DotMatrixWindow.show()
         case "printqueue":
             openPrintQueue()
 

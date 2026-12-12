@@ -404,7 +404,7 @@ enum GEMMenus {
                     .separator(),
                     .action("Set Color & Style...") { GEMDialog.colorAndStyle() }]
         default:
-            let pinned = sel.desk.contains { if case .app = $0.kind { return true }; return false }
+            let pinned = sel.desk.contains { if case .app = $0.kind { return true }; return $0.kind == .printer }
             return [.action("Install Application...") { c.installApplication() },
                     .action("Remove Desktop Icon", dimmed: !pinned) { c.selectedDesk?.unpinSelected() },
                     .separator(),
@@ -526,7 +526,7 @@ final class GEMMenuBarView: GEMView {
 // MARK: - Desktop (D1, D2)
 
 final class GEMDesktopView: GEMView {
-    enum Kind: Equatable { case floppy, boot(URL), apps, trash, volume(URL), app(URL), more }
+    enum Kind: Equatable { case floppy, boot(URL), apps, trash, volume(URL), app(URL), printer, more }
     struct Item {
         let id: String; let name: String; let kind: Kind; let letter: Character?
         /// A pin whose disk is away: drawn dimmed, not startable (P2b).
@@ -583,6 +583,8 @@ final class GEMDesktopView: GEMView {
                 list.append(Item(id: "vol:" + v.path, name: v.lastPathComponent, kind: .volume(v), letter: n < letters.count ? letters[n] : nil))
             }
             list.append(Item(id: "trash", name: "TRASH", kind: .trash, letter: nil))
+            // The Retro-Printer of Complete the look, once, on the main screen's desktop (document 60).
+            if custom.printer == true { list.append(Item(id: "printer", name: "PRINTER", kind: .printer, letter: nil)) }
         }
         list += Self.pins(custom.added, display: displayID)
         let placed = Self.layout(list.map(\.id), saved: Self.positions(custom.positions, display: displayID), columns: columns, rows: rows)
@@ -714,9 +716,11 @@ final class GEMDesktopView: GEMView {
     /// Remove Desktop Icon: only the icon goes; the app stays where it is (D2).
     func unpinSelected() {
         let paths = Set(selectedItems.compactMap { $0.appURL?.path })
-        guard !paths.isEmpty else { return }
+        let printer = selectedItems.contains { $0.kind == .printer }
+        guard !paths.isEmpty || printer else { return }
         custom = DesktopStore.load(theme: themeKey)
         Self.unpinning(paths, display: displayID, in: &custom)
+        if printer { custom.printer = false }   // only the icon goes; Complete the look offers it again
         DesktopStore.save(custom, theme: themeKey)
         reload()
         save()
@@ -728,6 +732,7 @@ final class GEMDesktopView: GEMView {
         case .floppy: GEMFloppy.open(on: window?.screen)
         case .apps: GEMAppsWindowController.shared.show(on: window?.screen)
         case .trash: NSWorkspace.shared.open(CDEActions.trash)
+        case .printer: DotMatrixWindow.show()
         case .app(let u): GEMApps.open(GEMApp(url: u, name: item.name, bundleID: Bundle(url: u)?.bundleIdentifier, category: "", missing: item.missing))
         case .more: showOverflow()
         }
@@ -777,6 +782,7 @@ final class GEMDesktopView: GEMView {
         switch item.kind {
         case .boot, .volume, .apps: return image("drive\(s).png")
         case .floppy: return image("floppy\(s).png")
+        case .printer: return image("printer\(s).png")
         case .trash: return image((GEMDesktopController.shared.trashFull ? "trash-full" : "trash-empty") + "\(s).png")
         case .app(let u): return GEMApps.icon(bundleID: Bundle(url: u)?.bundleIdentifier, selected: selected)
         case .more: return image("folder\(s).png")

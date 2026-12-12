@@ -85,6 +85,7 @@ final class GEMDialog {
         case .app(let u):
             lines.append(.text("in \(u.deletingLastPathComponent().path)"))
             if item.missing { lines.append(.text("Not reachable: its disk is not connected.")) }
+        case .printer: lines.append(.text("RetroMac's dot matrix printer"))
         case .more: lines.append(.text("Applications without room"))
         }
         show(lines, buttons: ["OK"])

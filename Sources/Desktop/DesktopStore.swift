@@ -9,6 +9,7 @@ enum DesktopStore {
         var positions: [String: [CGFloat]] = [:]     // item name → [x, y] (panel coords)
         var removed: [String] = []                    // item names hidden
         var layoutHash: String? = nil                 // default-layout fingerprint (reset positions on change)
+        var printer: Bool? = nil                      // the Retro-Printer shown (document 60); nil: never chosen, off
     }
 
     private static func key(_ theme: String) -> String { "desktopCustom.\(theme)" }

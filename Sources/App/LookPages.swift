@@ -170,6 +170,10 @@ extension LookTab {
                 if on { session.draft.removed.remove(e.name) } else { session.draft.removed.insert(e.name) }
             }
         }
+        // Document 60: RetroMac's own printer, offered on every desktop, off until chosen.
+        let printer = DesktopIconsController.printerEntry
+        out.append(Object(name: printer.name, icon: { DesktopIconsController.loadIconImage(for: printer, theme: theme, size: 32) },
+                          on: session.draft.printer) { session.draft.printer = $0 })
         if cfg.sidebar != nil {
             out.append(Object(name: L("Sidebar"), icon: { NSImage(systemSymbolName: "sidebar.right", accessibilityDescription: nil) },
                               on: session.draft.sidebar) { session.draft.sidebar = $0 })

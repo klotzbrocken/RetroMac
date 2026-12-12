@@ -153,11 +153,14 @@ struct LookTheme: Equatable {
     var dockPosition: String? = nil
     /// Pictures of the user's own for apps in the dock: bundle id → file.
     var icons: [String: String] = [:]
+    /// The Retro-Printer on this theme's desktop (document 60); off until chosen.
+    var printer = false
 
     static let fields: [LookField<LookTheme>] = [
         .init("source", \.source), .init(selection: "widgets", \.removed), .init("sidebar", \.sidebar), .init("wallpaper", \.wallpaper),
         .init("style", \.style), .init("size", \.scales), .init("boot", \.boot),
         .init("position", \.position), .init("mode", \.mode), .init("dockPosition", \.dockPosition), .init("icons", \.icons),
+        .init("printer", \.printer),
     ]
 }
 
@@ -416,7 +419,7 @@ struct LiveLookStore: LookStore {
         let saved = DesktopStore.load(theme: cfg.settingsKey)
         let stored = settings.themeDesktopSource[id].flatMap(AppSettings.DesktopSource.init(rawValue:))
         // GEM draws its drives and the Trash itself.
-        let icons = cfg.chrome?.style == "gem" || DesktopIconsController.hasIcons(entries: DesktopIconsController.entries(for: theme).filter { !saved.removed.contains($0.name) }, saved: saved)
+        let icons = cfg.chrome?.style == "gem" || DesktopIconsController.hasIcons(entries: DesktopIconsController.entries(for: theme).filter { !saved.removed.contains($0.name) }, saved: saved, config: cfg)
         let wallpaper = LookWallpaper(override: settings.themeWallpaperOverrides[id], custom: settings.themeCustomWallpaper[id])
         // Another theme's source does not count for this one: the Finder as the user had it.
         let finder = !settings.hideDesktopIcons && SystemUIHelper.userShowsDesktopIcons
@@ -428,7 +431,7 @@ struct LiveLookStore: LookStore {
             scales: settings.iconScales(forTheme: cfg.settingsKey, sizeSteps: cfg.dock.taskbarProfile == "classic"),
             boot: settings.themeBootPhase[id], position: settings.themeWallpaperPosition[id],
             mode: AquaDark.Theme(rawValue: id).map(AquaDark.mode), dockPosition: settings.themeDockPositionOverride[id],
-            icons: ThemeManager.shared.customIcons(themeID: id))
+            icons: ThemeManager.shared.customIcons(themeID: id), printer: saved.printer == true)
     }
 
     func readGlobal() -> LookGlobal {
@@ -445,6 +448,11 @@ struct LiveLookStore: LookStore {
             var saved = DesktopStore.load(theme: key)
             let touched = base.removed.symmetricDifference(draft.removed)
             saved.removed = saved.removed.filter { !touched.contains($0) } + touched.intersection(draft.removed).sorted()
+            DesktopStore.save(saved, theme: key)
+        }
+        if fields.contains("printer") {
+            var saved = DesktopStore.load(theme: key)
+            saved.printer = draft.printer
             DesktopStore.save(saved, theme: key)
         }
         if fields.contains("sidebar") { SidebarController.setClosed(!draft.sidebar, themeID: theme.config.id) }
@@ -469,7 +477,8 @@ struct LiveLookStore: LookStore {
             ThemeManager.shared.applyWallpaper()
         }
         if fields.contains("style") { WindowsAppearance.refresh() }
-        guard !fields.isDisjoint(with: ["source", "widgets", "sidebar"]) else { return nil }
+        if fields.contains("printer"), theme.config.programManager != nil { ProgramManagerController.shared.update() }
+        guard !fields.isDisjoint(with: ["source", "widgets", "sidebar", "printer"]) else { return nil }
         return Self.dressDesktop(themeID: id, newSource: fields.contains("source"), before: sourceBefore)
     }
 

@@ -158,10 +158,14 @@ enum LookMiniature {
                 let y = i == 2 ? area.minY + 20 : area.maxY - 120 - CGFloat(i) * 130
                 s.theme.iconResource(file).flatMap { NSImage(contentsOf: $0) }?.draw(in: NSRect(x: 30, y: y, width: 100, height: 100))
             }
+            if s.look.printer {   // GEM's own printer, beside its drives, as the desktop places it
+                s.theme.iconResource("printer.png").flatMap { NSImage(contentsOf: $0) }?.draw(in: NSRect(x: 160, y: area.maxY - 120, width: 100, height: 100))
+            }
             return
         }
         var saved = DesktopStore.load(theme: cfg.settingsKey)
         saved.removed = Array(s.look.removed)
+        saved.printer = s.look.printer
         let grid = DesktopIconsController.Grid(cfg, scale: CGFloat(s.look.scales.linked ? s.look.scales.dock : s.look.scales.desktop))
         let side = grid.iconSize * iconBoost
         for (entry, f) in DesktopIconsController.layout(DesktopIconsController.entries(for: s.theme), custom: saved, config: cfg, grid: grid, area: area) {
