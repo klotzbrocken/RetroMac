@@ -50,6 +50,14 @@ enum TrashState {
                     completion(c.empty)
                     return
                 }
+                // Not while a button is held: the Finder answers no Apple event while it tracks a
+                // drag, and the main thread would wait out the 3 s timeout (as CopyCat found). The
+                // last answer stands meanwhile; without one, asked again in a second.
+                if NSEvent.pressedMouseButtons != 0 {
+                    if let c = cached { completion(c.empty) }
+                    else { DispatchQueue.main.asyncAfter(deadline: .now() + 1) { isEmpty(completion) } }
+                    return
+                }
                 // Unknown counts as empty: a wrong "full" icon is the more visible mistake.
                 let empty = viaFinder() ?? true
                 store(empty)
