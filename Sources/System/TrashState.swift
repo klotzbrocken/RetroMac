@@ -75,7 +75,15 @@ enum TrashState {
                                                      appropriateFor: nil, create: false),
               let names = try? FileManager.default.contentsOfDirectory(atPath: url.path)
         else { return nil }
-        return !names.contains { !$0.hasPrefix(".") }
+        if names.contains(where: { !$0.hasPrefix(".") }) { return false }
+        // The Trash also holds what was trashed on other volumes, in each one's .Trashes/<uid>
+        // (found missing beside CopyCat). Read only now that the home Trash could be: with Full
+        // Disk Access, so no removable-volume prompt comes up.
+        let volumes = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: [.skipHiddenVolumes]) ?? []
+        return !volumes.contains { volume in
+            volume.path != "/" && ((try? FileManager.default.contentsOfDirectory(atPath: volume.appendingPathComponent(".Trashes/\(getuid())").path)) ?? [])
+                .contains { !$0.hasPrefix(".") }
+        }
     }
 
     /// Whether macOS's "control Finder" prompt has been put up this launch.
