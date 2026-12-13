@@ -42,6 +42,11 @@ struct SwitcherCapability: Equatable {
                            summary: String(format: L("%@ comes once its reference screenshots are in."), L(what)))
     }
 
+    /// Windows 95 to XP's panel (64a W02); 4051 keeps XP's until its own is checked on the build.
+    private static let altTab = SwitcherCapability(
+        mode: .altTab, reference: .documented, source: "Lastenheft 64a, W02",
+        summary: "Hold the keys: a panel with an icon for each window, the next one framed; each press moves on, letting go brings it forward and a minimized one back. A quick press switches at once. Esc cancels.")
+
     /// The release matrix of Lastenheft 3.0, 8.2.
     static let matrix: [String: SwitcherCapability] = [
         "com.retromac.sun.solaris8-cde": SwitcherCapability(
@@ -59,14 +64,14 @@ struct SwitcherCapability: Equatable {
         "com.retromac.apple.mavericks": SwitcherCapability(
             mode: .missionControl, reference: .documented, source: "Mission Control since Mac OS X 10.7",
             summary: "Opens Mission Control."),
-        "com.retromac.microsoft.windows95": pending(.altTab, "The Windows 95 Alt+Tab panel"),
-        "com.retromac.microsoft.windows-nt4-workstation": pending(.altTab, "The Windows NT 4.0 Alt+Tab panel"),
-        "com.retromac.microsoft.windows98": pending(.altTab, "The Windows 98 Alt+Tab panel"),
-        "com.retromac.microsoft.gaming-pc-1999": pending(.altTab, "The Windows 98 Alt+Tab panel"),
-        "com.retromac.microsoft.windowsme": pending(.altTab, "The Windows Me Alt+Tab panel"),
-        "com.retromac.microsoft.windows2000": pending(.altTab, "The Windows 2000 Alt+Tab panel"),
-        "com.retromac.microsoft.windowsxp": pending(.altTab, "The Windows XP Alt+Tab panel"),
-        "com.retromac.microsoft.longhorn4051": pending(.altTab, "Longhorn 4051's Alt+Tab panel, still XP's"),
+        "com.retromac.microsoft.windows95": altTab,
+        "com.retromac.microsoft.windows-nt4-workstation": altTab,
+        "com.retromac.microsoft.windows98": altTab,
+        "com.retromac.microsoft.gaming-pc-1999": altTab,
+        "com.retromac.microsoft.windowsme": altTab,
+        "com.retromac.microsoft.windows2000": altTab,
+        "com.retromac.microsoft.windowsxp": altTab,
+        "com.retromac.microsoft.longhorn4051": altTab,
         "com.retromac.microsoft.windowsvista": pending(.flip, "Windows Flip and Flip 3D"),
         "com.retromac.microsoft.windows7": pending(.flip, "Windows 7's Flip and Flip 3D"),
         "com.retromac.kde.kde1": pending(.focusCycle, "kwm's Alt+Tab through the current desktop's windows (Lastenheft KDE K13)"),
@@ -134,6 +139,19 @@ final class WindowSwitcher {
         hotKeys.forEach { UnregisterEventHotKey($0) }
         hotKeys = []
         endCycle()
+        if CoolSwitch.shared.isRunning { CoolSwitch.shared.cancel() }
+    }
+
+    private var escapeKey: EventHotKeyRef?
+    /// Esc with the switcher's keys held cancels the panel; taken only while it runs.
+    func setEscape(_ on: Bool) {
+        if on, escapeKey == nil {
+            var ref: EventHotKeyRef?
+            if RegisterEventHotKey(UInt32(kVK_Escape), AppSettings.shared.switcherHotkeyModifiers, EventHotKeyID(signature: Self.signature, id: 3),
+                                   GetApplicationEventTarget(), 0, &ref) == noErr { escapeKey = ref }
+        } else if !on, let k = escapeKey {
+            UnregisterEventHotKey(k); escapeKey = nil
+        }
     }
 
     private func installHandler() {
@@ -144,7 +162,9 @@ final class WindowSwitcher {
             GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil,
                               MemoryLayout<EventHotKeyID>.size, nil, &id)
             guard id.signature == WindowSwitcher.signature else { return OSStatus(eventNotHandledErr) }
-            DispatchQueue.main.async { WindowSwitcher.shared.fire(backward: id.id == 2) }
+            DispatchQueue.main.async {
+                if id.id == 3 { CoolSwitch.shared.cancel() } else { WindowSwitcher.shared.fire(backward: id.id == 2) }
+            }
             return noErr
         }, 1, &spec, nil, &handler)
     }
@@ -155,7 +175,8 @@ final class WindowSwitcher {
         case .focusCycle: step(backward: backward)
         case .expose: ExposeController.shared.toggle(.allWindows)
         case .missionControl: CDEActions.missionControl()
-        case .none, .altTab, .flip: break
+        case .altTab: CoolSwitch.shared.press(backward: backward)
+        case .none, .flip: break
         }
     }
 

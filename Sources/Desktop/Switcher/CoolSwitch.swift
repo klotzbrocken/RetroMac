@@ -1,0 +1,229 @@
+import AppKit
+
+/// Windows' Alt+Tab panel from 95 to XP (Lastenheft 64a, W02): the switcher's keys held, each
+/// press selects the next window in front-to-back order (Shift the one before), letting go brings
+/// it forward, a minimized one restored, never minimized. A short tap switches at once without
+/// the panel showing; held, the panel comes after 150 ms. Esc cancels. No mouse, no live picture.
+final class CoolSwitch {
+    static let shared = CoolSwitch()
+
+    private var targets: [MinimizedWindowTracker.Entry] = []
+    private var index = 0
+    private var panel: NSPanel?
+    private var view: CoolSwitchView?
+    private var watch: Timer?
+    private var showTimer: Timer?
+    var isRunning: Bool { watch != nil }
+
+    func press(backward: Bool) {
+        if !isRunning {
+            targets = Self.ordered(MinimizedWindowTracker.shared.allWindows, zOrder: Self.zOrder())
+            guard !targets.isEmpty else { return }
+            index = 0
+            WindowSwitcher.shared.setEscape(true)
+            let w = Timer(timeInterval: 0.02, repeats: true) { [weak self] _ in
+                if NSEvent.modifierFlags.intersection([.control, .option, .command]).isEmpty { self?.finish(commit: true) }
+            }
+            RunLoop.main.add(w, forMode: .common)
+            watch = w
+            let s = Timer(timeInterval: 0.15, repeats: false) { [weak self] _ in self?.show() }
+            RunLoop.main.add(s, forMode: .common)
+            showTimer = s
+        }
+        index = WindowSwitcher.nextIndex(index, count: targets.count, backward: backward)
+        view?.select(index)
+    }
+
+    func cancel() { finish(commit: false) }
+
+    #if DEBUG
+    /// QA: the panel with `count` made-up windows of the Mac's own programs, the second selected,
+    /// gone after eight seconds; nothing is switched and no real title shows.
+    func showForQA(count: Int) {
+        let apps = ["com.apple.finder", "com.apple.TextEdit", "com.apple.Safari", "com.apple.calculator", "com.apple.Notes", "com.apple.Preview"]
+        let names = ["Documents", "Untitled", "Welcome", "Calculator", "Notes", "Picture.png"]
+        targets = (0..<count).map { i in
+            MinimizedWindowTracker.Entry(pid: 0, bundleID: apps[i % apps.count], title: names[i % names.count], window: AXUIElementCreateApplication(0))
+        }
+        index = min(1, count - 1)
+        let w = Timer(timeInterval: 3600, repeats: false) { _ in }   // marks it running without a key watch
+        watch = w
+        show()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in self?.finish(commit: false) }
+    }
+    #endif
+
+    private func finish(commit: Bool) {
+        watch?.invalidate(); watch = nil
+        showTimer?.invalidate(); showTimer = nil
+        WindowSwitcher.shared.setEscape(false)
+        panel?.orderOut(nil); panel = nil; view = nil
+        if commit, targets.indices.contains(index) { MinimizedWindowTracker.shared.activate(targets[index]) }
+        targets = []
+    }
+
+    private func show() {
+        guard isRunning, panel == nil, let screen = NSScreen.main else { return }
+        let look: CoolSwitchLayout.Look = ThemeManager.shared.activeTheme?.config.isXPStartMenu == true ? .luna : .classic
+        let v = CoolSwitchView(targets: targets, look: look)
+        v.select(index)
+        let size = v.layout.size
+        let p = NSPanel(contentRect: NSRect(x: (screen.frame.midX - size.width / 2).rounded(), y: (screen.frame.midY - size.height / 2).rounded(),
+                                            width: size.width, height: size.height),
+                        styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        p.level = .popUpMenu
+        p.isOpaque = true
+        p.hasShadow = false
+        p.ignoresMouseEvents = true   // no hover focus (W02)
+        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
+        p.contentView = v
+        p.orderFrontRegardless()
+        panel = p; view = v
+    }
+
+    /// Front to back as the window server stacks them, then windows it does not show, then the
+    /// minimized ones: those stay reachable (W02).
+    static func ordered(_ entries: [MinimizedWindowTracker.Entry], zOrder: [CGWindowID]) -> [MinimizedWindowTracker.Entry] {
+        let rank = Dictionary(zOrder.enumerated().map { ($1, $0) }, uniquingKeysWith: { a, _ in a })
+        return entries.enumerated().sorted { a, b in
+            func key(_ e: (offset: Int, element: MinimizedWindowTracker.Entry)) -> (Int, Int, Int) {
+                if e.element.isMinimized { return (2, 0, e.offset) }
+                if let r = rank[e.element.wid] { return (0, r, e.offset) }
+                return (1, 0, e.offset)
+            }
+            return key(a) < key(b)
+        }.map(\.element)
+    }
+
+    private static func zOrder() -> [CGWindowID] {
+        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        return list.compactMap { ($0[kCGWindowLayer as String] as? Int) == 0 ? $0[kCGWindowNumber as String] as? CGWindowID : nil }
+    }
+}
+
+/// The panel's geometry in Windows pixels, measured off Lastenheft 64a's references: XP Classic
+/// with 21 windows is 330 × 193 (7 × 3, 43-pixel cells, the title box from y 158), Luna with 12 is
+/// 322 × 160 (6 × 2). Up to 7 columns and 3 rows; more windows scroll by rows.
+struct CoolSwitchLayout {
+    enum Look { case classic, luna }
+    static let cell: CGFloat = 43
+    /// shortcut: the narrowest panel is 5 cells wide so a title has room; Windows' own minimum is not
+    /// measured yet (64a, "Noch zu belegen"), change it once a reference with 2 to 4 windows is in.
+    static let minColumns = 5
+    let look: Look
+    let count: Int
+
+    var rows: Int { min(3, max(1, Int((Double(count) / 7).rounded(.up)))) }
+    var columns: Int { count > 21 ? 7 : max(1, Int((Double(count) / Double(rows)).rounded(.up))) }
+    var size: NSSize {
+        let w = CGFloat(max(columns, Self.minColumns)) * Self.cell, h = CGFloat(rows) * Self.cell
+        return look == .classic ? NSSize(width: w + 29, height: h + 64) : NSSize(width: w + 64, height: h + 74)
+    }
+    /// The first visible row, moved only as far as the selection needs.
+    func firstRow(for index: Int, current: Int) -> Int {
+        let row = index / columns
+        return row < current ? row : row >= current + rows ? row - rows + 1 : current
+    }
+    /// Cell `i` from the top left, or nil when it is scrolled out.
+    func cell(_ i: Int, firstRow: Int) -> NSRect? {
+        let row = i / columns - firstRow
+        guard (0..<rows).contains(row) else { return nil }
+        let grid = CGFloat(columns) * Self.cell
+        let left = ((size.width - grid) / 2).rounded(.up) + (look == .luna ? 3 : 0)
+        return NSRect(x: left + CGFloat(i % columns) * Self.cell, y: (look == .classic ? 19 : 18) + CGFloat(row) * Self.cell,
+                      width: Self.cell, height: Self.cell)
+    }
+    var titleBox: NSRect {
+        look == .classic ? NSRect(x: 14, y: size.height - 35, width: size.width - 29, height: 25)
+                         : NSRect(x: 16, y: size.height - 47, width: size.width - 32, height: 35)
+    }
+}
+
+final class CoolSwitchView: NSView {
+    let layout: CoolSwitchLayout
+    private let targets: [MinimizedWindowTracker.Entry]
+    private let icons: [NSImage]
+    private var selected = 0
+    private var firstRow = 0
+
+    init(targets: [MinimizedWindowTracker.Entry], look: CoolSwitchLayout.Look) {
+        self.targets = targets
+        layout = CoolSwitchLayout(look: look, count: targets.count)
+        icons = targets.map { ThemeManager.shared.icon(for: $0.bundleID, size: 32) }
+        super.init(frame: NSRect(origin: .zero, size: layout.size))
+        setAccessibilityElement(true)
+        setAccessibilityRole(.list)
+    }
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+    override var isFlipped: Bool { true }
+
+    func select(_ i: Int) {
+        selected = i
+        firstRow = layout.firstRow(for: i, current: firstRow)
+        needsDisplay = true
+        if targets.indices.contains(i) { NSAccessibility.post(element: self, notification: .announcementRequested,
+                                                              userInfo: [.announcement: title(i), .priority: NSAccessibilityPriorityLevel.high.rawValue]) }
+    }
+
+    private func title(_ i: Int) -> String {
+        let t = targets[i]
+        return t.title.isEmpty ? (NSRunningApplication(processIdentifier: t.pid)?.localizedName ?? t.bundleID) : t.title
+    }
+
+    private struct Colors { let face, light, hilight, shadow, dark, selection: NSColor }
+    private var colors: Colors {
+        if layout.look == .luna {
+            return Colors(face: .fromHex("#ECE9D8"), light: .fromHex("#F1EFE2"), hilight: .white, shadow: .fromHex("#ACA899"),
+                          dark: .fromHex("#716F64"), selection: .fromHex("#316AC5"))
+        }
+        let cc = ThemeManager.shared.activeTheme?.config.chromeColors
+        func c(_ hex: String?, _ fb: String) -> NSColor { .fromHex(hex?.isEmpty == false ? hex! : fb) }
+        return Colors(face: c(cc?.face, "#C0C0C0"), light: c(cc?.light, "#C0C0C0"), hilight: c(cc?.hilight, "#FFFFFF"),
+                      shadow: c(cc?.shadow, "#808080"), dark: c(cc?.dkShadow, "#000000"), selection: c(cc?.selection, "#000080"))
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let k = colors
+        k.face.setFill(); bounds.fill()
+        // Raised edge: light and highlight top left, dark shadow and shadow bottom right.
+        bevel(bounds, outerTL: k.light, innerTL: k.hilight, outerBR: k.dark, innerBR: k.shadow)
+        for i in targets.indices {
+            guard let r = layout.cell(i, firstRow: firstRow) else { continue }
+            icons[i].draw(in: NSRect(x: r.minX + 5, y: r.minY + 5, width: 32, height: 32), from: .zero, operation: .sourceOver,
+                          fraction: 1, respectFlipped: true, hints: [.interpolation: NSImageInterpolation.high])
+            if i == selected {
+                k.selection.setStroke()
+                let w: CGFloat = layout.look == .classic ? 2 : 1
+                let f = layout.look == .classic ? r : r.insetBy(dx: 1, dy: 1)
+                let p = NSBezierPath(rect: f.insetBy(dx: w / 2, dy: w / 2)); p.lineWidth = w; p.stroke()
+            }
+        }
+        let box = layout.titleBox
+        if layout.look == .classic {
+            bevel(box, outerTL: k.shadow, innerTL: k.dark, outerBR: k.hilight, innerBR: k.light)
+        } else {
+            k.shadow.setFill(); NSRect(x: box.minX, y: box.minY, width: box.width, height: 1).fill(); NSRect(x: box.minX, y: box.minY, width: 1, height: box.height).fill()
+            NSColor.white.setFill(); NSRect(x: box.minX, y: box.maxY - 1, width: box.width, height: 1).fill(); NSRect(x: box.maxX - 1, y: box.minY, width: 1, height: box.height).fill()
+        }
+        guard targets.indices.contains(selected) else { return }
+        let font = layout.look == .classic && Win9xText.isActive ? Win9xText.font() : (NSFont(name: "Tahoma", size: 11) ?? .systemFont(ofSize: 11))
+        let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.black]
+        let inset: CGFloat = layout.look == .classic ? 3 : 4
+        let maxW = box.width - inset * 2
+        var text = title(selected)
+        if (text as NSString).size(withAttributes: attrs).width > maxW {
+            while !text.isEmpty, ((text + "...") as NSString).size(withAttributes: attrs).width > maxW { text.removeLast() }
+            text += "..."
+        }
+        let h = (text as NSString).size(withAttributes: attrs).height
+        (text as NSString).draw(at: NSPoint(x: box.minX + inset, y: (box.midY - h / 2).rounded()), withAttributes: attrs)
+    }
+
+    private func bevel(_ r: NSRect, outerTL: NSColor, innerTL: NSColor, outerBR: NSColor, innerBR: NSColor) {
+        func line(_ c: NSColor, _ rect: NSRect) { c.setFill(); rect.fill() }
+        line(outerTL, NSRect(x: r.minX, y: r.minY, width: r.width, height: 1)); line(outerTL, NSRect(x: r.minX, y: r.minY, width: 1, height: r.height))
+        line(innerTL, NSRect(x: r.minX + 1, y: r.minY + 1, width: r.width - 2, height: 1)); line(innerTL, NSRect(x: r.minX + 1, y: r.minY + 1, width: 1, height: r.height - 2))
+        line(outerBR, NSRect(x: r.minX, y: r.maxY - 1, width: r.width, height: 1)); line(outerBR, NSRect(x: r.maxX - 1, y: r.minY, width: 1, height: r.height))
+        line(innerBR, NSRect(x: r.minX + 1, y: r.maxY - 2, width: r.width - 2, height: 1)); line(innerBR, NSRect(x: r.maxX - 2, y: r.minY + 1, width: 1, height: r.height - 2))
+    }
+}

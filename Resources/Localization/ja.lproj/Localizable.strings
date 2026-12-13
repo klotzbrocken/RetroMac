@@ -2256,3 +2256,4 @@
 "16 colors" = "16 色";
 "256 colors" = "256 色";
 "RetroMac Taskbar" = "RetroMac タスクバー";
+"Hold the keys: a panel with an icon for each window, the next one framed; each press moves on, letting go brings it forward and a minimized one back. A quick press switches at once. Esc cancels." = "キーを押したままにすると、ウインドウごとのアイコンが並ぶパネルが開き、次のウインドウが枠で示されます。押すたびに次へ進み、離すとそのウインドウが前面に出ます（しまわれていれば元に戻ります）。素早く押すとすぐに切り替わります。Esc で取り消します。";
