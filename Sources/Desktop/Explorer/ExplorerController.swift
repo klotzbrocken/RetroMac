@@ -95,6 +95,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     private let dialog: Dialog?
     private let fileManager: Bool
     private var panel: NSPanel?
+    private var busy: BusyPointer?
     private var webView: WKWebView?
     private var overlay: DragOverlayView?
     /// One number per listing asked for: only the newest one's answer is shown (Lastenheft 63, H04).
@@ -311,7 +312,11 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
                     if let wait { P120.shared.shown(wait) }
                     return
                 }
+                self.busy?.end()
+                let busy = BusyPointer(window: self.panel, wait: wait)
+                self.busy = busy
                 DispatchQueue.main.asyncAfter(deadline: .now() + wait.remaining()) { [weak self] in
+                    busy.end()
                     guard let self, self.renderSerial == serial, self.current == at else { return }
                     self.send("window.render", page)
                     P120.shared.shown(wait)

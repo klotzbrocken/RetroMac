@@ -34,6 +34,25 @@ final class P120Tests: XCTestCase {
         wait(for: [lit, out], timeout: 1)
     }
 
+    /// H06/H09: the Settings preview's disk lights its own case and leaves the session's tray alone;
+    /// stopping it puts out both lights and the progress.
+    func testPreviewDiskIsItsOwn() {
+        let demo = P120Demo.shared
+        var tray = 0
+        let o = NotificationCenter.default.addObserver(forName: P120.changed, object: nil, queue: nil) { _ in tray += 1 }
+        defer { NotificationCenter.default.removeObserver(o); demo.stop() }
+        demo.start()
+        XCTAssertTrue(demo.running)
+        demo.disk.access(seeks: 1, over: 0)
+        let lit = expectation(description: "lit")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.02) { XCTAssertTrue(demo.hdd); lit.fulfill() }
+        wait(for: [lit], timeout: 1)
+        demo.stop()
+        XCTAssertFalse(demo.running); XCTAssertFalse(demo.hdd); XCTAssertFalse(demo.disk.lit)
+        XCTAssertEqual(demo.progress, 0)
+        XCTAssertEqual(tray, 0, "the tray's disk heard nothing")
+    }
+
     /// M01: the degauss is a short sound that dies away, not a five-second loop.
     func testDegaussDiesAway() {
         let b = P120.degauss, n = Int(b.frameLength), out = b.floatChannelData![0]

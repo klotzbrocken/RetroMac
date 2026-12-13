@@ -6,7 +6,8 @@ import WebKit
 /// setup alone. The same page, film and pictures the real start uses (`SplashController`), with
 /// the draft's values, and no window of its own.
 struct LookBootView: NSViewRepresentable {
-    enum What { case phases(BootPhaseMode), setup }
+    /// `p120Demo`: the power button's cold start of Windows 95's Pentium 120 (Lastenheft 63, H06).
+    enum What { case phases(BootPhaseMode), setup, p120Demo }
     let theme: ThemeBundle
     let what: What
     let bios: BIOSPrefs
@@ -15,14 +16,16 @@ struct LookBootView: NSViewRepresentable {
     let onSetup: () -> Void
     let onEnd: () -> Void
 
-    func makeNSView(context: Context) -> LookBootPlayer {
+    func makeNSView(context: Context) -> NSView {
+        // The power button's run is one player, carried into the larger preview and back (H06).
+        if case .p120Demo = what { return P120Demo.shared.host(theme, bios) }
         let v = LookBootPlayer(frame: .zero)
         (v.onSave, v.onSetup, v.onEnd) = (onSave, onSetup, onEnd)
         DispatchQueue.main.async { v.start(theme, what, bios) }
         return v
     }
-    func updateNSView(_ v: LookBootPlayer, context: Context) {}
-    static func dismantleNSView(_ v: LookBootPlayer, coordinator: ()) { v.stop() }
+    func updateNSView(_ v: NSView, context: Context) {}
+    static func dismantleNSView(_ v: NSView, coordinator: ()) { (v as? LookBootPlayer)?.stop() }
 }
 
 final class LookBootPlayer: NSView {
@@ -31,12 +34,14 @@ final class LookBootPlayer: NSView {
     private var web: WKWebView?
     private var player: AVPlayer?
     private var handler: BootPageHandler?
+    private var loop: NSObjectProtocol?
     /// Goes up with every step, so a late message or timer of the last one does nothing.
     private var turn = 0
 
     override var isFlipped: Bool { true }
 
     private var themeID: String?
+    private var demo = false
     func start(_ theme: ThemeBundle, _ what: LookBootView.What, _ bios: BIOSPrefs) {
         themeID = theme.config.id
         wantsLayer = true
@@ -48,11 +53,19 @@ final class LookBootPlayer: NSView {
             steps = [{ [weak self] in self?.page(["firmware": firmware], bios, setup: true) }]
         case .phases(let mode):
             steps = Self.phases(cfg, mode).map { phase in { [weak self] in self?.play(phase, theme, bios) } }
+        case .p120Demo:
+            // The long POST whatever the draft says, the logo for 19 s, then the desktop at work.
+            demo = true
+            var long = bios; long.quickPOST = false
+            if P120Demo.still { steps = [{ [weak self] in self?.play(.demo, theme, long) }]; break }
+            steps = ([.firmware("award451"), .video(cfg.splashVideo ?? "boot.mp4"), .demo] as [Phase]).map { phase in
+                { [weak self] in self?.play(phase, theme, long) }
+            }
         }
         next()
     }
 
-    enum Phase: Equatable { case chime, firmware(String), text(String), video(String), welcome, picture(String) }
+    enum Phase: Equatable { case chime, firmware(String), text(String), video(String), welcome, picture(String), demo }
 
     /// What `SplashController` would show, in its order.
     static func phases(_ cfg: DockThemeConfig, _ mode: BootPhaseMode) -> [Phase] {
@@ -90,11 +103,22 @@ final class LookBootPlayer: NSView {
 
     func stop() { turn += 1; steps = []; clear(); SoundEngine.shared.stopPreview() }
 
+    /// The film keeps its 4:3 when the player moves into the larger preview.
+    override func layout() {
+        super.layout()
+        guard demo, let l = layer?.sublayers?.first(where: { $0 is AVPlayerLayer }) else { return }
+        let w = min(bounds.width, bounds.height * 4 / 3)
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        l.frame = NSRect(x: (bounds.width - w) / 2, y: (bounds.height - w * 3 / 4) / 2, width: w, height: w * 3 / 4)
+        CATransaction.commit()
+    }
+
     private func clear() {
         web?.configuration.userContentController.removeAllScriptMessageHandlers()
         web?.stopLoading()
         web = nil; handler = nil
         player?.pause(); player = nil
+        if let o = loop { NotificationCenter.default.removeObserver(o); loop = nil }
         subviews.forEach { $0.removeFromSuperview() }
         layer?.sublayers?.forEach { $0.removeFromSuperlayer() }
     }
@@ -102,22 +126,38 @@ final class LookBootPlayer: NSView {
     private func play(_ phase: Phase, _ theme: ThemeBundle, _ bios: BIOSPrefs) {
         switch phase {
         case .chime: SoundEngine.shared.playPreview(MacChime.buffer); next()   // over the picture that follows
-        case .firmware(let f): page(["firmware": f], bios, setup: false)
+        case .firmware(let f):
+            if demo { P120Demo.shared.enter(L("Power-on self-test")); SoundEngine.shared.playEvent(P120.degauss) }
+            page(["firmware": f], bios, setup: false)
         case .text(let os): page(["os": os], bios, setup: false)
         case .video(let file):
             guard let url = theme.rootResource(file) else { return next() }
             let p = AVPlayer(url: url), l = AVPlayerLayer(player: p)
             l.videoGravity = .resizeAspectFill
             l.frame = bounds
+            if demo {
+                // As on the real screen: 4:3 with black sides, the strip looping on, dark at the end (B02, M02).
+                P120Demo.shared.enter(L("Starting Windows 95"))
+                l.videoGravity = .resize
+                needsLayout = true
+                loop = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: p.currentItem, queue: .main) { [weak p] _ in
+                    p?.seek(to: CMTime(value: 4, timescale: 1), toleranceBefore: .zero, toleranceAfter: .zero); p?.play()
+                }
+                let now = turn
+                DispatchQueue.main.asyncAfter(deadline: .now() + 18.3) { [weak self, weak l] in
+                    if let self, self.turn == now { self.player?.pause(); l?.isHidden = true }
+                }
+            }
             layer?.addSublayer(l)
             player = p
             p.play()
-            hold()
+            hold(demo ? 19 : SplashController.duration)
         case .welcome:
             let v = WelcomeSplashView(frame: bounds)
             v.setBoundsSize(NSScreen.main?.frame.size ?? NSSize(width: 1470, height: 956))
             addSubview(v)
             hold()
+        case .demo: desktopDemo(theme)
         case .picture(let file):
             guard let img = theme.rootResource(file).flatMap({ NSImage(contentsOf: $0) }) else { return next() }
             let full = theme.config.splashFullscreen == true
@@ -128,18 +168,51 @@ final class LookBootPlayer: NSView {
         }
     }
 
-    private func hold() {
+    private func hold(_ seconds: TimeInterval = SplashController.duration) {
         let now = turn
-        DispatchQueue.main.asyncAfter(deadline: .now() + SplashController.duration) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
             if let self, self.turn == now { self.next() }
         }
+    }
+
+    /// The desktop at work after the start (Lastenheft 63, section 1.1): My Computer finds its
+    /// drives, C: and Programs show their contents after 300 ms, Notepad opens from the Start
+    /// menu. The page plans it and asks for the disk's accesses; nothing real is opened.
+    private func desktopDemo(_ theme: ThemeBundle) {
+        guard let resources = Bundle.main.resourceURL else { return next() }
+        let url = resources.appendingPathComponent("Widgets/P120/Demo.html"), now = turn
+        let cfg = WKWebViewConfiguration()
+        cfg.websiteDataStore = .nonPersistent()
+        let wallpaper = theme.rootResource(theme.config.wallpaper).map { $0.absoluteString } ?? ""
+        let setup: [String: Any] = ["still": P120Demo.still, "wallpaper": wallpaper]
+        if let json = try? JSONSerialization.data(withJSONObject: setup) {
+            cfg.userContentController.addUserScript(WKUserScript(source: "window.DEMO = \(String(decoding: json, as: UTF8.self));",
+                                                                 injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        let h = BootPageHandler { [weak self] msg in
+            guard let self, self.turn == now else { return }
+            switch msg["type"] as? String {
+            case "seek": P120Demo.shared.disk.access(seeks: msg["n"] as? Int ?? 1, over: msg["over"] as? Double ?? 0)
+            case "phase": P120Demo.shared.enter(L(msg["text"] as? String ?? ""))
+            case "done": self.next()
+            default: break
+            }
+        }
+        cfg.userContentController.add(h, name: "boot")
+        let w = WKWebView(frame: bounds, configuration: cfg)
+        w.autoresizingMask = [.width, .height]
+        handler = h
+        web = w
+        addSubview(w)
+        w.loadFileURL(url, allowingReadAccessTo: resources.absoluteURL)   // the theme's wallpaper and the Explorer's icons are in there too
     }
 
     private func page(_ query: [String: String], _ bios: BIOSPrefs, setup: Bool) {
         guard let resources = Bundle.main.resourceURL, let url = SplashController.bootPageURL(resources: resources, query: query) else { return next() }
         let cfg = WKWebViewConfiguration(), now = turn
         cfg.websiteDataStore = .nonPersistent()
-        var data = BootHostData.current(p120: themeID == P120.themeID && AppSettings.shared.win95HardwareSim)
+        var data = BootHostData.current(p120: demo || (themeID == P120.themeID && AppSettings.shared.win95HardwareSim))
+        if demo, var pc = data["pc"] as? [String: Any] { pc["warm"] = false; data["pc"] = pc }   // the preview's PC starts cold
         data["bios"] = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(bios))
         if let json = try? JSONSerialization.data(withJSONObject: data), let text = String(data: json, encoding: .utf8) {
             cfg.userContentController.addUserScript(WKUserScript(source: "window.BOOT = \(text);", injectionTime: .atDocumentStart, forMainFrameOnly: true))

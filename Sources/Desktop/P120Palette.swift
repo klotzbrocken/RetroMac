@@ -106,6 +106,21 @@ final class P120Pictures: NSObject, WKScriptMessageHandler {
     }
     static let maxSize = NSSize(width: 400, height: 300)
 
+    /// Where the copies of the test pictures go, so the Explorer can reach them (Maik, 13 December 2026).
+    static var testFolder: URL {
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Pictures/RetroMac", isDirectory: true)
+    }
+
+    /// Copies Sunset and Lagoon there when the profile comes on; a file already there is never replaced.
+    static func copyTestPictures() {
+        let fm = FileManager.default
+        try? fm.createDirectory(at: testFolder, withIntermediateDirectories: true)
+        for src in testPictures {
+            let dst = testFolder.appendingPathComponent(src.lastPathComponent)
+            if !fm.fileExists(atPath: dst.path) { try? fm.copyItem(at: src, to: dst) }
+        }
+    }
+
     private override init() {
         super.init()
         NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { [weak self] n in

@@ -17,6 +17,7 @@ final class NotepadController: NSObject, WKScriptMessageHandler, WKNavigationDel
     static let shared = NotepadController()
 
     private var panel: NotepadPanel?
+    private var busy: BusyPointer?
     private var webView: WKWebView?
     /// The key-window observers that blur the Mac OS 9 widget; removed with the panel.
     private var blurTokens: [NSObjectProtocol] = []
@@ -45,11 +46,11 @@ final class NotepadController: NSObject, WKScriptMessageHandler, WKNavigationDel
     func toggle() { if panel?.isVisible == true { close() } else { show() } }
 
     /// Warm hide — keeps the WebView alive for instant reopen.
-    func close() { reveal = nil; saveOrigin(); panel?.orderOut(nil); taskbar.closed() }
+    func close() { reveal = nil; busy?.end(); busy = nil; saveOrigin(); panel?.orderOut(nil); taskbar.closed() }
 
     /// Cold teardown — removes the script-message handler and releases the WebView.
     func destroy() {
-        reveal = nil
+        reveal = nil; busy?.end(); busy = nil
         saveOrigin()
         if let mo = moveObserver { NotificationCenter.default.removeObserver(mo); moveObserver = nil }
         if let wv = webView {
@@ -164,7 +165,9 @@ final class NotepadController: NSObject, WKScriptMessageHandler, WKNavigationDel
         revealSerial += 1
         let serial = revealSerial
         reveal = (serial, !fresh, wait.map { $0.remaining() <= 0 } ?? true, wait)
+        busy?.end(); busy = nil
         if let wait, wait.remaining() > 0 {
+            busy = BusyPointer(window: nil, wait: wait)
             DispatchQueue.main.asyncAfter(deadline: .now() + wait.remaining()) { [weak self] in
                 guard let self, self.reveal?.serial == serial else { return }
                 self.reveal?.due = true
@@ -177,6 +180,7 @@ final class NotepadController: NSObject, WKScriptMessageHandler, WKNavigationDel
     private func revealIfReady() {
         guard let r = reveal, r.loaded, r.due else { return }
         reveal = nil
+        busy?.end(); busy = nil
         NSApp.activate(ignoringOtherApps: true)
         panel?.makeKeyAndOrderFront(nil)
         if let p = panel { taskbar.opened(p) }

@@ -2240,3 +2240,16 @@
 "Hardware simulation" = "ハードウェアシミュレーション";
 "16 MB RAM, 1.08 GB IDE, S3 Trio64, 256 colors, 15″ Trinitron" = "16 MB RAM、1.08 GB IDE、S3 Trio64、256 色、15 インチ トリニトロン";
 "Only RetroMac's own Windows 95 windows wait for it; your Mac and its apps do not." = "待ち時間が生じるのは RetroMac 独自の Windows 95 ウインドウだけです。Mac とそのアプリには影響しません。";
+
+/* Lastenheft 63: the power button's preview */
+"Desktop with Notepad open, shown still" = "Notepad を開いたデスクトップ（静止表示）";
+"Power-on self-test" = "電源投入時セルフテスト";
+"Starting Windows 95" = "Windows 95 を起動中";
+"Stop hardware preview" = "ハードウェアプレビューを停止";
+"Start hardware preview" = "ハードウェアプレビューを開始";
+"Stop preview" = "プレビューを停止";
+"Press Esc or the power button to return." = "Esc キーか電源ボタンで戻ります。";
+"Press the power button to preview" = "電源ボタンを押してプレビュー";
+"Runs a full start here without applying changes." = "変更を適用せずに、ここで起動全体を再生します。";
+"Preview progress" = "プレビューの進行状況";
+"Hardware preview" = "ハードウェアプレビュー";

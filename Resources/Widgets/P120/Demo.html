@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Windows 95 at work</title>
+<style>
+  /* Lastenheft 63, section 1.1: the desktop of the Settings preview after its start. A desktop
+     of 800 points across, scaled into the preview; everything on it is drawn here, nothing real
+     opens. The times follow the film: My Computer at 2.2 s finds its drives at 4.2 s, C: and
+     Program Files show their contents 300 ms after they open, Notepad has its caret at 14.5 s. */
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{width:100%;height:100%;overflow:hidden;background:#000;}
+  #screen{position:absolute;left:0;top:0;width:800px;transform-origin:0 0;overflow:hidden;
+          background:#008080 center/cover no-repeat;font:11px/13px "Microsoft Sans Serif",Tahoma,sans-serif;color:#000;
+          -webkit-user-select:none;cursor:none;}
+  .dicon{position:absolute;left:10px;width:64px;text-align:center;color:#fff;}
+  .dicon img{width:32px;height:32px;display:block;margin:0 auto 3px;image-rendering:pixelated;}
+  .dicon span{padding:0 2px;}
+  .dicon.sel img{filter:brightness(0.55) sepia(1) hue-rotate(190deg) saturate(4);} .dicon.sel span{background:#000080;outline:1px dotted #ff0;}
+  .win{position:absolute;background:#c0c0c0;padding:3px;display:none;
+       box-shadow:inset -1px -1px #000,inset 1px 1px #dfdfdf,inset -2px -2px #808080,inset 2px 2px #fff;}
+  .title{height:18px;background:#808080;color:#c0c0c0;font-weight:bold;display:flex;align-items:center;padding:0 2px;gap:3px;}
+  .win.act .title{background:#000080;color:#fff;}
+  .title img{width:16px;height:16px;image-rendering:pixelated;}
+  .title b{flex:1;white-space:nowrap;overflow:hidden;}
+  .ctl{width:16px;height:14px;background:#c0c0c0;box-shadow:inset -1px -1px #000,inset 1px 1px #fff,inset -2px -2px #808080;
+       color:#000;font-size:9px;line-height:14px;text-align:center;}
+  .menu{display:flex;gap:12px;padding:3px 6px;}
+  .pane{background:#fff;height:calc(100% - 62px);margin:0 1px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:10px 4px;padding:8px;
+        box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;}
+  .it{width:72px;text-align:center;}
+  .it img{width:32px;height:32px;display:block;margin:0 auto 3px;image-rendering:pixelated;}
+  .it.sel span{background:#000080;color:#fff;}
+  .status{height:18px;margin:3px 1px 0;padding:2px 4px;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff;}
+  .note{width:100%;height:calc(100% - 44px);background:#fff;margin:0 1px;padding:2px 3px;font:12px/14px "Fixedsys","Courier New",monospace;
+        box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;white-space:pre;}
+  .caret{display:inline-block;width:1px;height:13px;background:#000;vertical-align:-2px;animation:blink 1.06s steps(1) infinite;}
+  @keyframes blink{50%{opacity:0;}}
+  #task{position:absolute;left:0;right:0;bottom:0;height:28px;background:#c0c0c0;box-shadow:inset 0 1px #dfdfdf,inset 0 2px #fff;
+        display:flex;align-items:center;gap:3px;padding:2px 2px 0;}
+  .tb{height:22px;display:flex;align-items:center;gap:3px;padding:0 4px;min-width:0;width:140px;white-space:nowrap;overflow:hidden;
+      box-shadow:inset -1px -1px #000,inset 1px 1px #fff,inset -2px -2px #808080,inset 2px 2px #dfdfdf;}
+  .tb.down{box-shadow:inset 1px 1px #000,inset -1px -1px #fff,inset 2px 2px #808080;background:#e0e0e0;font-weight:bold;}
+  .tb img{width:16px;height:16px;image-rendering:pixelated;}
+  #start{width:54px;font-weight:bold;}
+  #tray{margin-left:auto;height:22px;padding:0 8px;display:flex;align-items:center;box-shadow:inset 1px 1px #808080,inset -1px -1px #fff;}
+  .smenu{position:absolute;background:#c0c0c0;display:none;padding:2px;
+         box-shadow:inset -1px -1px #000,inset 1px 1px #dfdfdf,inset -2px -2px #808080,inset 2px 2px #fff;}
+  .smenu .row{height:22px;display:flex;align-items:center;gap:6px;padding:0 14px 0 4px;white-space:nowrap;}
+  .smenu.big .row{height:32px;font-size:12px;}
+  .smenu .row img{width:16px;height:16px;image-rendering:pixelated;}
+  .smenu.big .row img{width:24px;height:24px;}
+  .smenu .row.hi{background:#000080;color:#fff;}
+  .smenu .row i{margin-left:auto;padding-left:16px;font-style:normal;}
+  #band{position:absolute;left:2px;top:2px;bottom:2px;width:21px;background:#808080;}
+  #band b{position:absolute;left:3px;bottom:6px;color:#c0c0c0;font:bold 16px Arial;transform:rotate(-90deg);transform-origin:left bottom;
+          white-space:nowrap;width:0;} #band b span{color:#fff;}
+  #ptr{position:absolute;left:0;top:0;width:12px;height:19px;z-index:9;transition:transform 0.9s cubic-bezier(.3,.1,.3,1);pointer-events:none;}
+</style></head>
+<body>
+<div id="screen" aria-hidden="true">
+  <div class="dicon" id="dMy" style="top:8px"><img src="../Explorer/icons/95/computer.svg"><span>My Computer</span></div>
+  <div class="dicon" style="top:74px"><img src="../Explorer/icons/network-32.png"><span>Network Neighborhood</span></div>
+  <div class="dicon" style="top:154px"><img src="../Explorer/icons/recycle-32.png"><span>Recycle Bin</span></div>
+  <div id="windows"></div>
+  <div class="smenu big" id="sm" style="left:2px;bottom:27px;padding-left:25px"><div id="band"><b>Windows<span>95</span></b></div></div>
+  <div class="smenu" id="sm2"></div><div class="smenu" id="sm3"></div>
+  <div id="task"><div class="tb" id="start"><img src="../../windows_logo.png">Start</div><div id="tasks" style="display:flex;gap:3px;min-width:0"></div><div id="tray">4:12 PM</div></div>
+  <svg id="ptr" viewBox="0 0 12 19"><path d="M0.5 0.5v16l4-4 3 6 2-1-3-6h5.5z" fill="#fff" stroke="#000" stroke-width="1"/></svg>
+</div>
+<script>
+'use strict';
+const D = window.DEMO || {};
+const post = m => { if (!D.still) try { webkit.messageHandlers.boot.postMessage(m); } catch (e) {} };
+const $ = id => document.getElementById(id);
+const S = $('screen');
+if (D.wallpaper) S.style.backgroundImage = 'url("' + D.wallpaper + '")';
+function fit() { const k = innerWidth / 800; S.style.transform = 'scale(' + k + ')'; S.style.height = innerHeight / k + 'px'; }
+addEventListener('resize', fit); fit();
+const I = n => '../Explorer/icons/' + n;
+
+// ---- what the desktop holds
+const ROWS = {
+  my: [['floppy-32.png', '3½ Floppy (A:)'], ['drive-32.png', '(C:)', 'c'], ['cd-32.png', '(D:)'], ['control-32.png', 'Control Panel'], ['folder-32.png', 'Printers']],
+  c: [['folder-32.png', 'My Documents'], ['folder-32.png', 'Program Files', 'pf'], ['folder-32.png', 'Windows'], ['text-32.png', 'Autoexec.bat'], ['text-32.png', 'Config.sys']],
+  pf: [['folder-32.png', 'Accessories'], ['folder-32.png', 'Common Files'], ['folder-32.png', 'Internet Explorer'], ['folder-32.png', 'Microsoft Exchange'],
+       ['folder-32.png', 'Plus!'], ['folder-32.png', 'The Microsoft Network']],
+};
+const wins = {};
+function win(key, title, icon, x, y, w, h, cls) {
+  const el = document.createElement('div');
+  el.className = 'win'; el.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px;display:block`;
+  el.innerHTML = `<div class="title"><img src="${I(icon)}"><b>${title}</b><span class="ctl">_</span><span class="ctl">□</span><span class="ctl" style="margin-left:2px">×</span></div>`
+    + (cls === 'note' ? `<div class="menu"><span>File</span><span>Edit</span><span>Search</span><span>Help</span></div><div class="note" id="txt"></div>`
+                      : `<div class="menu"><span>File</span><span>Edit</span><span>View</span><span>Help</span></div><div class="pane"></div><div class="status"></div>`);
+  $('windows').appendChild(el);
+  const tb = document.createElement('div'); tb.className = 'tb'; tb.innerHTML = `<img src="${I(icon.replace('32', '16'))}">${title}`;
+  $('tasks').appendChild(tb);
+  wins[key] = { el, tb };
+  activate(key);
+  return el;
+}
+function activate(key) {
+  for (const [k, w] of Object.entries(wins)) { w.el.classList.toggle('act', k === key); w.tb.classList.toggle('down', k === key); }
+}
+function fill(key, rows) {
+  const p = wins[key].el.querySelector('.pane');
+  p.innerHTML = rows.map(r => `<div class="it" data-k="${r[2] || ''}"><img src="${I(r[0])}"><span>${r[1]}</span></div>`).join('');
+  wins[key].el.querySelector('.status').textContent = rows.length + ' object(s)';
+}
+function itemAt(key, k) { return wins[key].el.querySelector(`.it[data-k="${k}"]`); }
+
+// ---- the pointer, with the hourglass while a wait passes 150 ms (R03)
+let px = 400, py = 300;
+function moveTo(el, dx = 0.5, dy = 0.4) {
+  const r = el.getBoundingClientRect(), k = innerWidth / 800;
+  px = (r.left + r.width * dx) / k; py = (r.top + r.height * dy) / k;
+  $('ptr').style.transform = `translate(${px}px,${py}px)`;
+}
+function busy(on) {
+  $('ptr').innerHTML = on ? '<path d="M1 0.5h10v2l-3.5 7 3.5 7v2H1v-2l3.5-7L1 2.5z" fill="#fff" stroke="#000"/><path d="M3 4h6l-3 5zM3 16l3-4 3 4z" fill="#000"/>'
+                          : '<path d="M0.5 0.5v16l4-4 3 6 2-1-3-6h5.5z" fill="#fff" stroke="#000" stroke-width="1"/>';
+}
+function wait(seconds, seeks, over) {
+  post({ type: 'seek', n: seeks, over });
+  if (seconds > 0.15) { at(0.15, () => busy(true)); at(seconds, () => busy(false)); }
+}
+
+// ---- the timeline: steps at fixed seconds from the first desktop picture
+let t0 = 0;
+const plan = [];
+function at(s, f) { plan.push([base + s, f]); }
+let base = 0;
+function step(s, f) { base = s; f(); base = 0; }
+
+function startMenu() {
+  const rows = [['menu-programs.png', 'Programs', 1], ['menu-documents.png', 'Documents', 1], ['menu-settings.png', 'Settings', 1], ['menu-find.png', 'Find', 1],
+                ['menu-help.png', 'Help'], ['menu-run.png', 'Run...'], ['menu-shutdown.png', 'Shut Down...']];
+  const icon = n => '../../Themes/Windows95.retromactheme/icons/' + n;
+  $('sm').innerHTML = $('sm').innerHTML.split('</div>')[0] + '</div>' + rows.map((r, i) => `<div class="row" id="s${i}"><img src="${icon(r[0])}">${r[1]}${r[2] ? '<i>▸</i>' : ''}</div>`).join('');
+}
+function sub(el, id, rows, x, y) {
+  const m = $(id); m.innerHTML = rows.map((r, i) => `<div class="row" id="${id}r${i}"><img src="${I(r[0])}">${r[1]}${r[2] ? '<i>▸</i>' : ''}</div>`).join('');
+  m.style.left = x + 'px'; m.style.top = y + 'px'; m.style.display = 'block';
+}
+
+step(0, () => {
+  at(0, () => { post({ type: 'phase', text: 'Desktop' }); post({ type: 'seek', n: 4, over: 0.6 }); });
+  at(0.8, () => moveTo($('dMy'), 0.5, 0.3));
+  at(2.0, () => $('dMy').classList.add('sel'));
+  at(2.2, () => { post({ type: 'phase', text: 'My Computer' }); win('my', 'My Computer', 'computer-32.png', 150, 40, 380, 250); wait(2.0, 3, 1.8); });
+  at(4.2, () => fill('my', ROWS.my));
+  at(4.8, () => moveTo(itemAt('my', 'c')));
+  at(6.0, () => itemAt('my', 'c').classList.add('sel'));
+  at(6.2, () => { post({ type: 'phase', text: '(C:)' }); win('c', '(C:)', 'drive-32.png', 185, 72, 380, 250); wait(0.3, 8, 0.221); });
+  at(6.5, () => fill('c', ROWS.c));
+  at(7.3, () => moveTo(itemAt('c', 'pf')));
+  at(8.3, () => itemAt('c', 'pf').classList.add('sel'));
+  at(8.5, () => { post({ type: 'phase', text: 'Program Files' }); win('pf', 'Program Files', 'folder-32.png', 220, 104, 400, 260); wait(0.3, 8, 0.221); });
+  at(8.8, () => fill('pf', ROWS.pf));
+  at(10.3, () => moveTo($('start')));
+  at(11.0, () => { post({ type: 'phase', text: 'Start menu' }); startMenu(); $('sm').style.display = 'block'; $('start').classList.add('down'); });
+  at(11.4, () => moveTo($('s0')));
+  at(11.9, () => { $('s0').classList.add('hi'); const r = $('sm').getBoundingClientRect(), k = innerWidth / 800;
+    sub($('s0'), 'sm2', [['folder-16.png', 'Accessories', 1], ['folder-16.png', 'StartUp', 1], ['web-16.png', 'Internet Explorer'], ['exe-16.png', 'MS-DOS Prompt'], ['computer-16.png', 'Windows Explorer']],
+        r.right / k - 3, $('s0').getBoundingClientRect().top / k - 2); });
+  at(12.3, () => moveTo($('sm2r0')));
+  at(12.9, () => { $('sm2r0').classList.add('hi'); const k = innerWidth / 800;
+    sub($('sm2r0'), 'sm3', [['exe-16.png', 'Calculator'], ['text-16.png', 'Notepad'], ['image-16.png', 'Paint'], ['doc-16.png', 'WordPad']],
+        $('sm2').getBoundingClientRect().right / k - 3, $('sm2r0').getBoundingClientRect().top / k - 2); });
+  at(13.4, () => moveTo($('sm3r1')));
+  at(13.9, () => $('sm3r1').classList.add('hi'));
+  at(14.0, () => { ['sm', 'sm2', 'sm3'].forEach(id => $(id).style.display = 'none'); $('start').classList.remove('down');
+    post({ type: 'phase', text: 'Notepad' }); wait(0.5, 6, 0.36); });
+  at(14.5, () => { win('note', 'Untitled - Notepad', 'text-32.png', 260, 150, 400, 220, 'note'); $('txt').innerHTML = '<span class="caret"></span>'; moveTo($('txt'), 0.6, 0.6); });
+  const line = 'Hello from a Pentium 120.';
+  for (let i = 1; i <= line.length; i++) at(15.4 + i * 0.12, () => { $('txt').innerHTML = line.slice(0, i) + '<span class="caret"></span>'; });
+  at(20.0, () => post({ type: 'done' }));
+});
+plan.sort((a, b) => a[0] - b[0]);
+
+function run() {
+  const t = (performance.now() - t0) / 1000;
+  while (plan.length && plan[0][0] <= t) plan.shift()[1]();
+  if (plan.length) requestAnimationFrame(run);
+}
+addEventListener('load', () => {
+  if (D.still) {   // VoiceOver or Reduce Motion: the end, still, at once (H07)
+    $('ptr').style.transition = 'none';
+    for (const [s, f] of plan) if (s < 20) f();
+    plan.length = 0;
+    return;
+  }
+  t0 = performance.now(); run();
+});
+</script>
+</body>
+</html>

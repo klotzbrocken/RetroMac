@@ -8,6 +8,7 @@ struct LookTab: View {
     @ObservedObject var settings = AppSettings.shared
     @ObservedObject var games = GameLibraryModel.shared
     @ObservedObject var apps = AppLibraryModel.shared
+    @ObservedObject var p120Demo = P120Demo.shared
     /// What is open in place of the page.
     @State var open: Chooser?
     /// The theme's start plays in the small desktop.
@@ -60,15 +61,15 @@ struct LookTab: View {
         }
         .background {
             // Escape: first what plays, then what is open, then the overview. The BIOS setup has its own.
-            if booting || (open != .setup && (open != nil || session.page != .overview)) {
-                Button("") { if booting { quiet() } else { back() } }
+            if booting || p120Demo.running || (open != .setup && (open != nil || session.page != .overview)) {
+                Button("") { if booting || p120Demo.running { quiet() } else { back() } }
                     .keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true)
             }
         }
     }
 
     func refresh() { session.refresh(); tick += 1 }
-    func quiet() { booting = false }
+    func quiet() { booting = false; P120Demo.shared.stop() }
     func back() {
         if open == .library { open = .theme; return }
         if open != nil { open = nil; return }
@@ -95,7 +96,12 @@ struct LookTab: View {
         return ZStack {
             if let theme {
                 Group {
-                    if booting {
+                    if p120Demo.running {
+                        // The power button's start of the Pentium 120 (Lastenheft 63, H06).
+                        LookBootView(theme: theme, what: .p120Demo, bios: session.all.bios, onSave: { _ in },
+                                     onSetup: {}, onEnd: { P120Demo.shared.stop() })
+                            .accessibilityLabel(L("Hardware preview"))
+                    } else if booting {
                         LookBootView(theme: theme, what: .phases(bootMode), bios: session.all.bios, onSave: { _ in },
                                      onSetup: { booting = false; open = .setup }, onEnd: { booting = false })
                             .accessibilityLabel(L("Start preview"))
@@ -114,7 +120,7 @@ struct LookTab: View {
 
     /// Beside the picture: on it, it would cover the taskbar's clock or the menu bar.
     private var zoomButton: some View {
-        Button { quiet(); open = .zoom } label: {
+        Button { booting = false; open = .zoom } label: {   // a hardware preview goes on in the larger one (H06)
             Image(systemName: "plus.magnifyingglass")
                 .font(.system(size: 14))
                 .foregroundColor(.rmTextSecondary)
@@ -304,7 +310,7 @@ struct LookTab: View {
                         .font(.rmSecondary).foregroundColor(.rmTextSecondary)
                 }
                 Spacer(minLength: 0)
-                Button(L("Discard")) { session.discard() }
+                Button(L("Discard")) { quiet(); session.discard() }
                     .buttonStyle(RMDefaultButtonStyle()).disabled(!session.hasOpenDrafts).opacity(session.hasOpenDrafts ? 1 : 0.5)
                 let ready = n > 0 && conflicts.isEmpty
                 Button(L("Apply")) {

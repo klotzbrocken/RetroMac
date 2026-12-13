@@ -89,6 +89,19 @@ final class DockView: NSView {
     private var trayDiskTip: NSView.ToolTipTag?
     /// addToolTip keeps its owner unretained, so the text lives here (a temporary crashed the app).
     private let trayDiskTipText: NSString = "IDE Hard Disk \u{00B7} 1.08 GB"
+    /// A click put the keyboard on the disk cell: Shift+F10 or the menu key opens its menu (H10).
+    private var trayDiskFocused = false { didSet { if oldValue != trayDiskFocused { setNeedsDisplay(trayDiskFrame.insetBy(dx: -3, dy: -3)) } } }
+    private var diskKeyObserver: NSObjectProtocol?
+    override var acceptsFirstResponder: Bool { trayDiskFocused }
+    override func resignFirstResponder() -> Bool { trayDiskFocused = false; return true }
+    override func keyDown(with event: NSEvent) {
+        guard trayDiskFocused, !trayDiskFrame.isEmpty else { return super.keyDown(with: event) }
+        switch Int(event.keyCode) {
+        case 109 where event.modifierFlags.contains(.shift), 110: showDiskMenu()   // Shift+F10, the menu key
+        case 53: trayDiskFocused = false; window?.makeFirstResponder(nil)          // Esc
+        default: super.keyDown(with: event)
+        }
+    }
     private var trayNetworkFrame = NSRect.zero
     private var trayBatteryFrame = NSRect.zero
 
@@ -4398,6 +4411,7 @@ final class DockView: NSView {
             img.draw(in: trayIconFrame, from: .zero, operation: .sourceOver, fraction: 1.0)
         }
         if !trayDiskFrame.isEmpty { drawTrayPixels(StripArt.ideDisk(lit: P120.shared.disk.lit), in: trayDiskFrame) }
+        if trayDiskFocused, !trayDiskFrame.isEmpty { drawFocusDots(in: trayDiskFrame.insetBy(dx: -4, dy: -4), unit: 1) }
 
     }
 
@@ -4776,8 +4790,18 @@ final class DockView: NSView {
         if !trayDiskFrame.isEmpty, trayDiskFrame.insetBy(dx: -3, dy: -4).contains(local) {
             if event.modifierFlags.contains(.control) { showDiskMenu() }
             else if event.clickCount >= 2 { P120Windows.openSettings() }
+            else {
+                trayDiskFocused = true; window?.makeFirstResponder(self)
+                // Another window taking the keyboard takes the focus frame with it.
+                if diskKeyObserver == nil, let window {
+                    diskKeyObserver = NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: window, queue: .main) { [weak self] _ in
+                        self?.trayDiskFocused = false
+                    }
+                }
+            }
             return
         }
+        trayDiskFocused = false
 
         if !peekFrame.isEmpty, peekFrame.contains(local) {
             AeroPeek.shared.click()

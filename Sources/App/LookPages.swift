@@ -623,11 +623,12 @@ extension LookTab {
                         RMLinkRow(icon: "cpu", label: "PC hardware", hint: hint("hardware", "\(own["cpu"] ?? ""), \(own["speed"] ?? "") MHz"), isLast: true) { open = .hardware }
                     }
                     if cfg.id == P120.themeID {
-                        // Lastenheft 63, H01: one choice, read-only parts.
-                        RMRow(label: "Hardware simulation", hint: hint("p120", L("Pentium 120 MHz") + ": " + L(P120.summary) + ". " + L("Only RetroMac's own Windows 95 windows wait for it; your Mac and its apps do not."))) {
-                            Picker("", selection: option(\.win95HardwareSim)) { Text(L("Off")).tag(false); Text("Pentium 120 MHz \u{00B7} 1995").tag(true) }
-                                .pickerStyle(.menu).labelsHidden().frame(width: 200)
+                        // Lastenheft 63, H01 and H05–H07: one switch, the case with its power button, read-only parts.
+                        RMRow(label: "Hardware simulation", hint: hint("p120", "Pentium 120 MHz \u{00B7} 1995"), isLast: true) {
+                            Toggle("", isOn: Binding(get: { session[\.win95HardwareSim] },
+                                                     set: { P120Demo.shared.stop(); session[\.win95HardwareSim] = $0 })).toggleStyle(.switch).tint(.rmAccent)
                         }
+                        P120Card()
                     }
                     if hasMessenger {
                         RMRow(label: "Messenger in the tray", hint: hint("messenger", "ICQ arrived in 1996 and MSN Messenger in 1999."), isLast: !hasFerramp) {

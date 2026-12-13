@@ -87,6 +87,8 @@ final class P120 {
                 else if what == "menu" { DockController.shared.p120QAMenu() }
                 else if what == "restart" { P120Windows.shared.askRestart() }
                 else if what == "confirm" { closeAllForQA(); P120Windows.shared.restart() }
+                else if what == "demostop" { P120Demo.shared.stop() }
+                else if what == "demo" { P120Windows.openSettings(); DispatchQueue.main.asyncAfter(deadline: .now() + 2) { P120Demo.shared.start() } }
                 else if what == "pictures" { P120Pictures.testPictures.forEach { P120Pictures.shared.show($0) } }
                 else if what.hasPrefix("front"), let i = Int(what.dropFirst(5)), i < P120Pictures.shared.open.count {
                     WebAppController.panel(url: P120Pictures.shared.open[i].url)?.makeKeyAndOrderFront(nil)
@@ -103,6 +105,7 @@ final class P120 {
     func refresh() {
         let now = active
         if now || wasActive { restart() }
+        if now && !wasActive { P120Pictures.copyTestPictures() }
         wasActive = now
         SoundEngine.shared.update()
     }
@@ -192,6 +195,9 @@ struct VirtualRAM {
 /// has (when it is on) and seen on the disk light, each at least 45 ms, close ones run together
 /// (R06, R07). One planner, one pending switch-off; nothing runs while the disk is idle.
 final class VirtualIDE {
+    /// Posted when the light changes: the session's disk tells the tray, the Settings preview's its case.
+    let notify: Notification.Name
+    init(notify: Notification.Name = P120.changed) { self.notify = notify }
     private(set) var lit = false
     private(set) var writing = false
     private var planned: [DispatchWorkItem] = []
@@ -227,8 +233,38 @@ final class VirtualIDE {
     private func set(_ on: Bool, writing w: Bool) {
         guard on != lit || w != writing else { return }
         lit = on; writing = w
-        NotificationCenter.default.post(name: P120.changed, object: nil)
+        NotificationCenter.default.post(name: notify, object: nil)
     }
+}
+
+/// R03: a wait still running after 150 ms shows the hourglass in the window it is for (any of
+/// RetroMac's windows when there is none yet, as for a Notepad not yet on screen), until `end()`.
+/// The timer runs only for the wait; the pointer is set each frame because a web view under the
+/// mouse puts its own back.
+final class BusyPointer {
+    private var timer: Timer?
+    private var shown = false
+
+    init(window: NSWindow?, wait: P120.Wait) {
+        let from = wait.start + 0.15
+        let t = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self, weak window] _ in
+            guard let self, ProcessInfo.processInfo.systemUptime >= from else { return }
+            let at = NSEvent.mouseLocation
+            let inside = window.map { $0.isVisible && $0.frame.contains(at) }
+                ?? NSApp.windows.contains { $0.isVisible && $0.frame.contains(at) }
+            guard inside, !FloppySound.hourglass.isEmpty else { return }
+            FloppySound.hourglass[Int(ProcessInfo.processInfo.systemUptime * 2) % FloppySound.hourglass.count].set()
+            self.shown = true
+        }
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
+    }
+
+    func end() {
+        timer?.invalidate(); timer = nil
+        if shown { NSCursor.arrow.set(); shown = false }
+    }
+    deinit { timer?.invalidate() }
 }
 
 /// The disk's menu in the tray and what it opens: the hardware information (H11–H13), the
@@ -288,7 +324,7 @@ final class P120Windows: NSObject, WKScriptMessageHandler {
     }
 
     func askRestart() {
-        guard P120.shared.active, !restarting, let question = Self.question else { return }
+        guard P120.shared.active, !restarting, !P120Demo.shared.running, let question = Self.question else { return }
         WebAppController.open(name: "RetroMac - Windows 95", url: question, width: 340, height: 120, titleOnly: true,
                               messageHandler: ("p120", self), startScript: Self.script(["icon": Self.icon("computer.png") ?? ""]))
     }
