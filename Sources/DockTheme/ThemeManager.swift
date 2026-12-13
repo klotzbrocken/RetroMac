@@ -779,6 +779,10 @@ final class ThemeManager {
                 tintNotes.append("\(screen.localizedName): the menu bar is hidden")
             } else if Self.menuBarStyle(for: theme.config) == nil {
                 tintNotes.append("\(screen.localizedName): \(theme.name) has no Mac menu bar")
+            } else if SecondaryMenuBarCover.wanted(theme.config, isBuiltIn: theme.isBuiltIn),
+                      screen != (NSScreen.primaryDisplay ?? NSScreen.screens.first) {
+                // Its bar is solid under Reduce Transparency: covered with the picture's own top.
+                tintNotes.append("\(screen.localizedName): covered, as a second display had no bar")
             } else if menuBarHeight(of: screen) <= 0 {
                 tintNotes.append("\(screen.localizedName): macOS reports no menu bar there")
             } else if let style = Self.menuBarStyle(for: theme.config),
@@ -841,6 +845,7 @@ final class ThemeManager {
         print("[Theme] Wallpaper set on \(changed) of \(NSScreen.screens.count) screen(s): \(wpURL.lastPathComponent) — menu-bar tint — \(tintNotes.joined(separator: "; "))")
         Self.lastMenuBarTintNote = tintNotes.joined(separator: ", ")
         applyLook()
+        SecondaryMenuBarCover.shared.sync()
     }
 
     /// `themeWallpaperOverrides` value for "keep my own wallpaper".
@@ -1148,6 +1153,7 @@ final class ThemeManager {
         TerminalThemer.restore()      // and so does the user's Terminal profile
         SystemTweaksAdapter.restore() // and the real Finder/system look reverts too
         NotchHider.restore()          // and the display its own resolution
+        SecondaryMenuBarCover.shared.hide()
         guard !savedWallpapers.isEmpty || anyScreenShowsOwnWallpaper() else { return }
         applyOriginalWallpapers()
         print("[Theme] Wallpaper restore pass complete — \(pendingWallpaperSpaces) other Space(s) get theirs back when next shown")

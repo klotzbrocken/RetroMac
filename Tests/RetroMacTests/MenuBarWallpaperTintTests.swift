@@ -39,4 +39,21 @@ final class MenuBarWallpaperTintTests: XCTestCase {
         // Snow Leopard's bottom row over Aurora: 199, 163, 193 in the shot.
         XCTAssertEqual(Double(p[0]), 199, accuracy: 4); XCTAssertEqual(Double(p[1]), 163, accuracy: 4); XCTAssertEqual(Double(p[2]), 193, accuracy: 4)
     }
+
+    /// The cover of a second display's bar is the picture's own top, cropped as macOS fills the screen.
+    func testCoverIsThePicturesTop() throws {
+        let ctx = CGContext(data: nil, width: 400, height: 100, bitsPerComponent: 8, bytesPerRow: 1600,
+                            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        ctx.setFillColor(red: 0, green: 0, blue: 1, alpha: 1); ctx.fill(CGRect(x: 0, y: 0, width: 400, height: 100))
+        ctx.setFillColor(red: 1, green: 0, blue: 0, alpha: 1); ctx.fill(CGRect(x: 0, y: 90, width: 400, height: 10))
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("cover-\(UUID().uuidString).png")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try XCTUnwrap(NSBitmapImageRep(cgImage: ctx.makeImage()!).representation(using: .png, properties: [:])).write(to: url)
+
+        // A 400 × 100 picture on a 200 × 100 screen: the middle half, its top 10 rows.
+        let band = try XCTUnwrap(SecondaryMenuBarCover.topBand(of: url, screen: CGSize(width: 200, height: 100), height: 10))
+        XCTAssertEqual(band.width, 200); XCTAssertEqual(band.height, 10)
+        let p = pixels(band)
+        XCTAssertTrue(stride(from: 0, to: p.count, by: 4).allSatisfy { p[$0] == 255 && p[$0 + 2] == 0 }, "all red")
+    }
 }
