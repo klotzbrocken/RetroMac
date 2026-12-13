@@ -114,7 +114,7 @@ final class DockView: NSView {
     private var magPhase: CGFloat = 0
     private var magPhaseTarget: CGFloat = 0
     private var magTargetPoint: NSPoint = .zero
-    private var magTimer: DispatchSourceTimer?
+    private var magTimer: FrameTicker?
     private var magRampStart: CFTimeInterval = 0
     private var magRampFromPhase: CGFloat = 0
     private var magRestFrames: [NSRect] = []   // icon frames at rest (captured when magnify engages)
@@ -497,7 +497,7 @@ final class DockView: NSView {
     private var bandTear: CGFloat = 0
     private var bandTearVelocity: CGFloat = 0
     private var bandTorn = false
-    private var bandTimer: Timer?
+    private var bandTimer: FrameTicker?
 
     /// Past three quarters of its full magnification an icon tears out of the band, which springs
     /// back down with a shower of sparks; once it has shrunk below a third the band takes hold of
@@ -558,33 +558,32 @@ final class DockView: NSView {
 
     private func startBandSpring() {
         guard bandTimer == nil else { return }
-        let t = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] timer in
-            guard let self else { timer.invalidate(); return }
+        bandTimer = FrameTicker(view: self) { [weak self] timer in
+            guard let self else { timer.stop(); return }
+            let dt = timer.dt
             let target: CGFloat = self.bandTorn ? 0 : 1
             // A damped spring: stiff enough to snap, loose enough to wobble once.
             let force = -260 * (self.bandAmount - target) - 15 * self.bandVelocity
-            self.bandVelocity += force / 60
-            self.bandAmount += self.bandVelocity / 60
+            self.bandVelocity += force * dt
+            self.bandAmount += self.bandVelocity * dt
             // The rip: it bursts open, and closes slowly once the band holds the icon again.
             let ripTarget: CGFloat = self.bandTorn ? 1 : 0
             // Torn: the ends fall from up to down with one small bounce. Healing: slowly, no bounce.
             let stiffness: CGFloat = self.bandTorn ? 110 : 60
             let damping = (self.bandTorn ? 1.4 : 2) * sqrt(stiffness)
             let ripForce = -stiffness * (self.bandTear - ripTarget) - damping * self.bandTearVelocity
-            self.bandTearVelocity += ripForce / 60
-            self.bandTear += self.bandTearVelocity / 60
+            self.bandTearVelocity += ripForce * dt
+            self.bandTear += self.bandTearVelocity * dt
             if !self.bandTorn { self.bandTear = max(0, self.bandTear) }
             if abs(self.bandAmount - target) < 0.002, abs(self.bandVelocity) < 0.01,
                abs(self.bandTear - ripTarget) < 0.002, abs(self.bandTearVelocity) < 0.01 {
                 self.bandAmount = target; self.bandVelocity = 0
                 self.bandTear = ripTarget; self.bandTearVelocity = 0
                 if !self.bandTorn { self.ripX = nil; self.tornIndex = nil }   // healed
-                timer.invalidate(); self.bandTimer = nil
+                timer.stop(); self.bandTimer = nil
             }
             self.needsDisplay = true
         }
-        RunLoop.main.add(t, forMode: .common)
-        bandTimer = t
     }
 
     // MARK: - Mountain Lion shelf
@@ -780,7 +779,9 @@ final class DockView: NSView {
         if let o = stackObserver { NotificationCenter.default.removeObserver(o) }
         passThroughPoll?.invalidate()
         belowDockWatch?.invalidate()
-        magTimer?.cancel()
+        magTimer?.stop()
+        bandTimer?.stop()
+        slideTimer?.stop()
         clockTimer?.invalidate()
         pacmanTimer?.invalidate()
         doomSlayer.teardown()
@@ -5678,15 +5679,11 @@ final class DockView: NSView {
 
     private func startMagTimer() {
         guard magTimer == nil else { return }
-        let t = DispatchSource.makeTimerSource(queue: .main)
-        t.schedule(deadline: .now(), repeating: 1.0 / 120.0)
-        t.setEventHandler { [weak self] in self?.magTick() }
-        magTimer = t
-        t.resume()
+        magTimer = FrameTicker(view: self) { [weak self] in self == nil ? $0.stop() : self?.magTick() }
     }
 
     private func stopMagTimer() {
-        magTimer?.cancel()
+        magTimer?.stop()
         magTimer = nil
     }
 
@@ -5772,7 +5769,7 @@ final class DockView: NSView {
     /// closed and opened the gap, instead of the row jumping. The slide sits on top of whatever
     /// lays the row out meanwhile, so it goes on while the magnification follows the pointer.
     private var slide: (views: [DockItemView], from: [NSRect], fromBar: NSRect, rest: [NSRect], start: CFTimeInterval)?
-    private var slideTimer: Timer?
+    private var slideTimer: FrameTicker?
     /// Where the row's layout puts each sliding icon, before the slide pulls it back.
     private var slideLayout: [ObjectIdentifier: NSRect] = [:]
     private func slide(from before: (items: [String: NSRect], bar: NSRect)?) {
@@ -5794,8 +5791,8 @@ final class DockView: NSView {
         blendSlide()   // the first frame before anything is drawn at the new places
         placeSeparators()
         guard slideTimer == nil else { return }
-        let t = Timer(timeInterval: 1.0 / 120, repeats: true) { [weak self] timer in
-            guard let self, let s = self.slide else { timer.invalidate(); self?.slideTimer = nil; return }
+        slideTimer = FrameTicker(view: self) { [weak self] timer in
+            guard let self, let s = self.slide else { timer.stop(); self?.slideTimer = nil; return }
             // A running magnification ramp lays the row out and blends on its own ticks.
             guard self.magTimer == nil else { return }
             if self.magPhase > 0 { self.applyMagnification(at: self.magTargetPoint) } else {
@@ -5805,8 +5802,6 @@ final class DockView: NSView {
                 self.placeSeparators()
             }
         }
-        RunLoop.main.add(t, forMode: .common)
-        slideTimer = t
     }
 
     /// Right after the row was laid out: pulls it back toward where it stood when the row

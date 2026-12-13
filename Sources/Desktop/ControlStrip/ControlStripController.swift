@@ -221,21 +221,19 @@ final class ControlStripController {
             view.frame.origin.x = right ? w - full : 0   // right edge: the tab end stays at the edge
         }
         step(from)
-        let t = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] timer in
+        rollTimer = FrameTicker(screen: screen) { [weak self] timer in
             let p = min(1, (CACurrentMediaTime() - start) / duration)
             let e = p < 0.5 ? 2 * p * p : 1 - pow(-2 * p + 2, 2) / 2   // ease in, ease out
             step(from + (to - from) * CGFloat(e))
             if p >= 1 {
-                timer.invalidate()
+                timer.stop()
                 self?.rollTimer = nil
                 if collapsing { AppSettings.shared.controlStripCollapsed = true }
                 self?.layout()
             }
         }
-        RunLoop.main.add(t, forMode: .common)
-        rollTimer = t
     }
-    private var rollTimer: Timer?
+    private var rollTimer: FrameTicker?
 
     func dragged(by dy: CGFloat) {
         guard let screen else { return }

@@ -335,6 +335,10 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(themeApplySystemTweaks, forKey: "themeApplySystemTweaks") }
     }
     /// Install + select a Terminal profile matching the active theme (DOS, BeOS, …).
+    /// "Hide the notch" (NotchHider): off unless chosen, as it changes the display's resolution.
+    @Published var hideNotch: Bool {
+        didSet { defaults.set(hideNotch, forKey: "hideNotch") }
+    }
     @Published var themeTerminalProfile: Bool {
         didSet { defaults.set(themeTerminalProfile, forKey: "themeTerminalProfile") }
     }
@@ -1330,6 +1334,7 @@ final class AppSettings: ObservableObject {
         themeAdaptAppearance = defaults.object(forKey: "themeAdaptAppearance") as? Bool ?? true
         themeApplySystemTweaks = defaults.bool(forKey: "themeApplySystemTweaks")   // default false (opt-in)
         themeTerminalProfile = defaults.object(forKey: "themeTerminalProfile") as? Bool ?? true
+        hideNotch = defaults.bool(forKey: "hideNotch")
         themeAdaptCursor = defaults.object(forKey: "themeAdaptCursor") as? Bool ?? true
         xpCursorSize = defaults.object(forKey: "xpCursorSize") as? Int ?? 0
         macos6UseDock = defaults.object(forKey: "macos6UseDock") as? Bool ?? false

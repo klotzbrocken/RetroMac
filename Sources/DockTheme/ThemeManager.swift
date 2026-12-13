@@ -710,6 +710,7 @@ final class ThemeManager {
             if here { CursorThemeManager.shared.apply(for: theme.config) }
             TerminalThemer.apply(forThemeNamed: theme.config.name)
             SystemTweaksAdapter.apply(for: theme.config, isBuiltIn: theme.isBuiltIn)   // "Classic Finder" defaults tweaks (opt-in, built-in themes only)
+            NotchHider.sync()
         }
         // "Keep my wallpaper": the theme leaves the desktop picture alone — a live-wallpaper app
         // or macOS's own dynamic one stays — and one of ours still showing goes. Every other
@@ -1142,6 +1143,7 @@ final class ThemeManager {
         CursorThemeManager.shared.restore()   // and so does the user's cursor
         TerminalThemer.restore()      // and so does the user's Terminal profile
         SystemTweaksAdapter.restore() // and the real Finder/system look reverts too
+        NotchHider.restore()          // and the display its own resolution
         guard !savedWallpapers.isEmpty || anyScreenShowsOwnWallpaper() else { return }
         applyOriginalWallpapers()
         print("[Theme] Wallpaper restore pass complete — \(pendingWallpaperSpaces) other Space(s) get theirs back when next shown")

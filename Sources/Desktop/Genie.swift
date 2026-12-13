@@ -126,11 +126,11 @@ enum Genie {
         if flying == 0 { work() } else { landed.append(work) }
     }
 
-    static func animate(_ layers: [CALayer], window: CGRect, tile: @escaping () -> CGRect, edge: String, reverse: Bool, completion: @escaping () -> Void) {
+    static func animate(_ layers: [CALayer], on screen: NSScreen?, window: CGRect, tile: @escaping () -> CGRect, edge: String, reverse: Bool, completion: @escaping () -> Void) {
         let start = CACurrentMediaTime()
         var frames = 0, last = start, gap = 0.0, gapAt = 0.0
         flying += 1
-        let timer = Timer(timeInterval: 1.0 / 120, repeats: true) { timer in
+        _ = FrameTicker(screen: screen) { timer in
             let now = CACurrentMediaTime()
             frames += 1
             if now - last > gap { gap = now - last; gapAt = last - start }
@@ -144,7 +144,7 @@ enum Genie {
             for (layer, q) in zip(layers, quads) { layer.frame = q.rect }
             CATransaction.commit()
             if t >= 1 {
-                timer.invalidate()
+                timer.stop()
                 // A stall shows as a long gap: the main thread held up while the genie ran.
                 print("[Genie] \(reverse ? "out" : "in"): \(frames) frames, longest gap \(Int(gap * 1000)) ms from \(Int(gapAt * 1000)) ms on")
                 completion()
@@ -152,6 +152,5 @@ enum Genie {
                 if flying == 0 { let work = landed; landed = []; work.forEach { $0() } }
             }
         }
-        RunLoop.main.add(timer, forMode: .common)
     }
 }

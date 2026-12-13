@@ -1336,6 +1336,8 @@
 "A matching Terminal profile: DOS green, BeOS, classic Mac, DOOM." = "テーマに合ったターミナルのプロファイル：DOSの緑、BeOS、クラシックMac、DOOM。";
 "Classic Finder" = "クラシックなFinder";
 "Opaque windows, classic scrollbars, list view, fewer animations." = "不透明なウインドウ、従来のスクロールバー、リスト表示、少なめのアニメーション。";
+"Hide the notch" = "ノッチを隠す";
+"The resolution that stops below the camera, so the top of the screen runs straight across." = "カメラの下から始まる解像度にして、画面の上端をまっすぐにします。";
 "Theme icons for system apps" = "システムアプリケーションにテーマのアイコン";
 "Swap the icons of Safari, Mail and friends in the Finder too." = "Finderでも、SafariやMailなどのアイコンを置き換えます。";
 "Apply the icons now" = "今すぐアイコンを適用";

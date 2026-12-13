@@ -69,6 +69,7 @@ enum SystemWatchdog {
             SystemUIHelper.restoreIfNeeded()
             SystemUIHelper.restoreDesktopIconsIfNeeded()
             SystemTweaksAdapter.restoreIfNeeded(sync: true)
+            NotchHider.restore()
             // The theme's hidden menu bar: no launch recovery has it (the next start hides it again
             // anyway), so it is put back here as it was before RetroMac first changed it.
             if UserDefaults.standard.bool(forKey: "hideMenuBar") {

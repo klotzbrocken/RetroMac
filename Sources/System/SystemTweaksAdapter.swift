@@ -95,6 +95,26 @@ enum SystemTweaksAdapter {
     /// Finder switch, as the corners are not: the drawn bar needs it. Same snapshot and restore.
     static let menuBarBackground = DockThemeConfig.SystemTweak(domain: "-g", key: "SLSMenuBarUseBlurredAppearance", type: "bool", value: "true")
 
+    private static let reduceTransparencyKey = "reduceTransparency"
+
+    /// Reduce Transparency lives in two keys: `com.apple.universalaccess reduceTransparency`, which
+    /// System Settings shows, and `com.apple.Accessibility EnhancedBackgroundContrastEnabled`,
+    /// which the running apps read once they are told. Writing only the first left a running
+    /// Finder's sidebar as glass (measured 13 December 2026: sidebar 239,242,242 over Bliss either
+    /// way; with both keys and both announcements it turns 242,245,243 and back, live). So the
+    /// second follows the first, announced the way System Settings does it (as CopyCat found).
+    static func announceReduceTransparency() {
+        let on = holds(SystemBridge.shared.readDefault("com.apple.universalaccess", reduceTransparencyKey), type: "bool", value: "true")
+        let domain = "com.apple.Accessibility" as CFString
+        CFPreferencesSetValue("EnhancedBackgroundContrastEnabled" as CFString, NSNumber(value: on ? 1 : 0), domain,
+                              kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
+        CFPreferencesSynchronize(domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+            CFNotificationName("com.apple.accessibility.cache.enhance.background.contrast" as CFString), nil, nil, true)
+        DistributedNotificationCenter.default().postNotificationName(
+            Notification.Name("AXInterfaceReduceTransparencyStatusDidChange"), object: nil, userInfo: nil, deliverImmediately: true)
+    }
+
     /// WindowServer reads the key only when System Settings tells it to: tell it ourselves.
     private static func showMenuBarBackgroundNow() {
         guard let sky = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/SkyLight", RTLD_NOW),
@@ -274,6 +294,7 @@ enum SystemTweaksAdapter {
         let targetIDs = Set(target.map { id($0.domain, $0.key) })
         var kill = Set<String>()
         var menuBarChanged = false
+        var transparencyChanged = false
 
         // 1. Revert any tracked key that the new target no longer includes. CRITICAL: only stop
         //    tracking a key once the restore actually reached the user's original state. If a
@@ -298,6 +319,7 @@ enum SystemTweaksAdapter {
             }
             if !restored { remaining.append(e); continue }   // retry later — do NOT drop the original
             if isCorner(domain, key) { shared?.removeObject(forKey: cornerOwnerKey) }
+            if key == reduceTransparencyKey { transparencyChanged = true }
             if key == menuBarBackground.key { menuBarChanged = true; continue }   // no app to restart
             kill.formUnion(refreshTargets(domain: domain, refresh: e["refresh"], key: key))
         }
@@ -331,6 +353,7 @@ enum SystemTweaksAdapter {
         for t in target where !Self.holds(sb.readDefault(t.domain, t.key), type: t.type, value: t.value) {
             if isCorner(t.domain, t.key) { shared?.set(t.value, forKey: cornerOwnerKey); shared?.synchronize() }   // before the write: a crash in between still knows
             sb.runDefaults(["write", t.domain, t.key, flag(t.type), literal(t.type, t.value)])
+            if t.key == reduceTransparencyKey { transparencyChanged = true }
             if t.key == menuBarBackground.key { menuBarChanged = true; continue }
             kill.formUnion(refreshTargets(domain: t.domain, refresh: t.refresh, key: t.key))
         }
@@ -339,6 +362,7 @@ enum SystemTweaksAdapter {
         // 4. One refresh per affected app + a color/appearance nudge for freshly-launched apps.
         for app in kill.sorted() { sb.killall(app) }
         if menuBarChanged { showMenuBarBackgroundNow() }
+        if transparencyChanged { announceReduceTransparency() }
         notifyChanged()
         print("[SystemTweaks] target=\(target.count) tracked=\(stored.count) refreshed=\(kill.sorted())")
     }

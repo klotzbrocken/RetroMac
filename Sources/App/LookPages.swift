@@ -489,6 +489,9 @@ extension LookTab {
                 if cfg.systemTweaks != nil {
                     RMRow(label: "Classic Finder", hint: hint("classicFinder", "Opaque windows, classic scrollbars, list view, fewer animations.")) { sw(\.themeApplySystemTweaks) }
                 }
+                if NotchHider.isAvailable {
+                    RMRow(label: "Hide the notch", hint: hint("hideNotch", "The resolution that stops below the camera, so the top of the screen runs straight across.")) { sw(\.hideNotch) }
+                }
                 RMRow(label: "Theme icons for system apps", hint: hint("systemIcons", "Swap the icons of Safari, Mail and friends in the Finder too.")) { sw(\.applySystemIcons) }
                 RMRow(label: "Apply the icons now", hint: "At once, with the icons of the theme that is on.", isLast: true) {
                     HStack(spacing: 6) {

@@ -52,7 +52,7 @@ struct LookField<Root> {
 /// A setting that stands for itself: kept in the draft as it is, written as it is.
 struct LookOption {
     /// What has to happen once it is written, where the theme it belongs to is on.
-    enum After { case none, reapply, wallpaper, widgets, strip, dockOnly, appearance, cursor, terminal, tweaks }
+    enum After { case none, reapply, wallpaper, widgets, strip, dockOnly, appearance, cursor, terminal, tweaks, notch }
     let id: String
     let path: PartialKeyPath<AppSettings>
     let after: After
@@ -81,6 +81,7 @@ struct LookOption {
         .init("exceptions", \.themeTitleBarsExcludedApps), .init("matchFirefox", \.matchFirefox), .init("matchAppearance", \.themeAdaptAppearance, .appearance),
         .init("matchCursor", \.themeAdaptCursor, .cursor), .init("cursorSize", \.xpCursorSize, .cursor),
         .init("terminal", \.themeTerminalProfile, .terminal), .init("classicFinder", \.themeApplySystemTweaks, .tweaks), .init("systemIcons", \.applySystemIcons),
+        .init("hideNotch", \.hideNotch, .notch),
         // Startup sequence, and the Windows sounds beside it
         .init("bootDefault", \.bootPhaseMode), .init("sounds", \.sounds.enabled),
         // Theme extras
@@ -541,6 +542,7 @@ struct LiveLookStore: LookStore {
                 SystemTweaksAdapter.apply(for: cfg, isBuiltIn: theme.isBuiltIn)
                 SystemTweaksAdapter.offerAppRestartIfNeeded(for: cfg)
             }
+        case .notch: if !settings.hideNotch || cfg != nil { NotchHider.sync() }
         }
     }
 

@@ -219,7 +219,7 @@ final class MinimizeZoom {
         // window's taskbar button, shrinking to its size.
         // Halloween: the whole window, evenly, into its app's dock icon.
         if let tile = icon, let edge, !strips.isEmpty {
-            Genie.animate(strips, window: local(union), tile: { local(aim() ?? tile) }, edge: edge, reverse: false) { zoomPanel.orderOut(nil) }
+            Genie.animate(strips, on: zoomPanel.screen, window: local(union), tile: { local(aim() ?? tile) }, edge: edge, reverse: false) { zoomPanel.orderOut(nil) }
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.gaveUp(wid, id) }
             return true
         }
@@ -339,7 +339,7 @@ final class MinimizeZoom {
         let frame = CGRect(origin: origin, size: size)
         return { [weak self] in
             if let edge, !strips.isEmpty {
-                Genie.animate(strips, window: local(windowFrame), tile: { local(icon) }, edge: edge, reverse: true) { [weak self] in
+                Genie.animate(strips, on: zoomPanel.screen, window: local(windowFrame), tile: { local(icon) }, edge: edge, reverse: true) { [weak self] in
                     self?.endWhenShown(wid, id: id, zoomPanel: zoomPanel, at: frame)
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in

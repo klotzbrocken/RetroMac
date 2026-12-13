@@ -134,6 +134,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         CursorThemeManager.shared.restoreIfNeeded()    // ditto for the themed system cursor
         TerminalThemer.restoreIfNeeded()               // ditto for the matched Terminal profile
         SystemTweaksAdapter.restoreIfNeeded()          // ditto for the "Classic Finder" defaults tweaks
+        NotchHider.restore()                           // ditto for "Hide the notch"
         ThemeManager.shared.restoreWallpapersIfNeeded() // ditto for the wallpaper (else it stuck on the theme's after a Mac restart)
         Self.restoreRetroModeSystemUI()
         DockController.shared.restoreSystemDockIfNeeded()
@@ -3385,6 +3386,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if retroModeActive { toggleRetroMode() }
         DockController.shared.stop(synchronous: true)
         SystemTweaksAdapter.restore(sync: true)
+        NotchHider.restore()
         SystemUIHelper.restoreIfNeeded()
         SystemUIHelper.restoreDesktopIconsIfNeeded()
         DockController.shared.restoreSystemDockIfNeeded()
@@ -4618,6 +4620,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         WindowBorderController.shared.update()
         DockController.shared.stop(synchronous: true)   // must finish before the process exits
         SystemTweaksAdapter.restore(sync: true)         // ditto — revert Classic Finder tweaks before exit
+        NotchHider.restore()
         Self.restoreRetroModeSystemUI()
         // The rest of the system look, each from the backup RetroMac took when it changed it.
         _ = rescueShowMenuBar()

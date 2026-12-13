@@ -47,6 +47,7 @@ enum SystemDefaultsRestorer {
         //    first the snapshot's originals, then the keys themselves, so nothing of ours
         //    can be left behind. Deleting a key means macOS uses its own default.
         SystemTweaksAdapter.restore(sync: true)
+        NotchHider.restore()
         var refresh = Set<String>()
         for (domain, key) in SystemTweaksAdapter.allTweakKeys {
             if sb.readDefault(domain, key) != nil {
@@ -54,6 +55,7 @@ enum SystemDefaultsRestorer {
                 refresh.formUnion(SystemTweaksAdapter.refreshTargets(domain: domain, refresh: domain == "-g" ? "Finder" : nil))
             }
         }
+        SystemTweaksAdapter.announceReduceTransparency()   // the system's own key follows the deleted one
         UserDefaults.standard.removeObject(forKey: "systemTweaksOriginals")
         UserDefaults.standard.removeObject(forKey: "systemTweaksSnapshotTaken")
         report.lines.append("Window corners, Finder and animation defaults: back to macOS.")
