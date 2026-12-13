@@ -60,7 +60,7 @@ final class DockView: NSView {
         guard !clockFrame.isEmpty else { return .zero }
         let icons = RetroFrameTheme.key() == "win7"
             ? [win7NetFrame, win7VolFrame, trayBatteryFrame]
-            : [trayNetworkFrame, trayBatteryFrame, trayIconFrame, traySpeakerFrame]
+            : [trayNetworkFrame, trayBatteryFrame, trayIconFrame, trayDiskFrame, traySpeakerFrame]
         let rightmost = icons.filter { !$0.isEmpty && $0.intersects(clockFrame) }.map(\.maxX).max()
         let left = min(clockFrame.maxX, rightmost.map { $0 + 4 } ?? clockFrame.minX)
         return NSRect(x: left, y: clockFrame.minY, width: clockFrame.maxX - left, height: clockFrame.height)
@@ -84,6 +84,9 @@ final class DockView: NSView {
     private var trayIconFrame: NSRect = .zero  // ICQ tray icon (right of clock)
     /// The tray speaker for the classic Windows themes. Win7 has its own pair of glyphs.
     private var traySpeakerFrame: NSRect = .zero
+    /// Windows 95's Pentium 120 profile: its IDE disk beside the speaker (Lastenheft 63, H09).
+    private(set) var trayDiskFrame: NSRect = .zero
+    private var trayDiskTip: NSView.ToolTipTag?
     private var trayNetworkFrame = NSRect.zero
     private var trayBatteryFrame = NSRect.zero
 
@@ -801,7 +804,12 @@ final class DockView: NSView {
         if let obs = explorerObserver { NotificationCenter.default.removeObserver(obs) }
     }
 
+    @objc private func p120Changed() {
+        if trayDiskFrame.isEmpty == P120.shared.active { relayoutItems() } else { setNeedsDisplay(trayDiskFrame) }
+    }
+
     private func setupObservers() {
+        NotificationCenter.default.addObserver(self, selector: #selector(p120Changed), name: P120.changed, object: nil)
         let nc = NSWorkspace.shared.notificationCenter
         wsObserver = nc.addObserver(
             forName: NSWorkspace.didLaunchApplicationNotification,
@@ -1180,6 +1188,7 @@ final class DockView: NSView {
                                                    hasSpeaker: SystemVolume.isAvailable && !volumeOnly,
                                                    clockTextWidth: clockTextWidth).width
                     if volumeOnly, !SystemVolume.isAvailable { clockWidth -= traySize + ClassicTrayLayout.gap }
+                    if !volumeOnly, P120.shared.active { clockWidth += traySize + ClassicTrayLayout.gap }
                 } else if hasTrayIcon {
                     clockWidth += traySize + trayPad * 2 + 2
                     if RetroFrameTheme.key() != "win7" && SystemVolume.isAvailable {
@@ -1242,17 +1251,21 @@ final class DockView: NSView {
                     width: traySize,
                     height: traySize
                 )
+                trayDiskFrame = isClassicTray && P120.shared.active
+                    ? trayIconFrame.offsetBy(dx: traySize + ClassicTrayLayout.gap, dy: 0) : .zero
                 // The speaker sat beside the other tray icons on every Windows of this era.
                 // Skipped when the machine has no output whose volume we can actually move.
                 traySpeakerFrame = (RetroFrameTheme.key() != "win7" && SystemVolume.isAvailable)
-                    ? NSRect(x: trayIconFrame.maxX + speakerGap,
+                    ? NSRect(x: (trayDiskFrame.isEmpty ? trayIconFrame : trayDiskFrame).maxX + speakerGap,
                              y: clockFrame.midY - speakerSize / 2,
                              width: speakerSize, height: speakerSize)
                     : .zero
             } else {
                 trayIconFrame = .zero
                 traySpeakerFrame = .zero
+                trayDiskFrame = .zero
             }
+            updateTrayDiskTip()
 
             if hasDiskFree {
                 updateDiskFreeString()
@@ -1586,6 +1599,7 @@ final class DockView: NSView {
                                                    hasSpeaker: SystemVolume.isAvailable && !volumeOnly,
                                                    clockTextWidth: clockTextWidth).width
                     if volumeOnly, !SystemVolume.isAvailable { clockWidth -= traySize + ClassicTrayLayout.gap }
+                    if !volumeOnly, P120.shared.active { clockWidth += traySize + ClassicTrayLayout.gap }
                 } else if hasTrayIcon {
                     clockWidth += traySize + trayPad * 2 + 2
                     if RetroFrameTheme.key() != "win7" && SystemVolume.isAvailable {
@@ -1648,17 +1662,21 @@ final class DockView: NSView {
                     width: traySize,
                     height: traySize
                 )
+                trayDiskFrame = isClassicTray && P120.shared.active
+                    ? trayIconFrame.offsetBy(dx: traySize + ClassicTrayLayout.gap, dy: 0) : .zero
                 // The speaker sat beside the other tray icons on every Windows of this era.
                 // Skipped when the machine has no output whose volume we can actually move.
                 traySpeakerFrame = (RetroFrameTheme.key() != "win7" && SystemVolume.isAvailable)
-                    ? NSRect(x: trayIconFrame.maxX + speakerGap,
+                    ? NSRect(x: (trayDiskFrame.isEmpty ? trayIconFrame : trayDiskFrame).maxX + speakerGap,
                              y: clockFrame.midY - speakerSize / 2,
                              width: speakerSize, height: speakerSize)
                     : .zero
             } else {
                 trayIconFrame = .zero
                 traySpeakerFrame = .zero
+                trayDiskFrame = .zero
             }
+            updateTrayDiskTip()
 
             if hasDiskFree {
                 updateDiskFreeString()
@@ -4377,6 +4395,7 @@ final class DockView: NSView {
             img.size = trayIconFrame.size
             img.draw(in: trayIconFrame, from: .zero, operation: .sourceOver, fraction: 1.0)
         }
+        if !trayDiskFrame.isEmpty { drawTrayPixels(StripArt.ideDisk(lit: P120.shared.disk.lit), in: trayDiskFrame) }
 
     }
 
@@ -4673,6 +4692,7 @@ final class DockView: NSView {
 
     override func rightMouseDown(with event: NSEvent) {
         let local = convert(event.locationInWindow, from: nil)
+        if !trayDiskFrame.isEmpty, trayDiskFrame.insetBy(dx: -3, dy: -4).contains(local) { showDiskMenu(); return }
         // If the right-click is on a dock item, let the item's own menu handle it.
         // Use the VISUAL (magnified/presentation) frame so a right-click on an
         // enlarged icon still hits it, matching hitTest(_:).
@@ -4721,6 +4741,9 @@ final class DockView: NSView {
                 VolumePopup.shared.toggle(anchor: self.window?.convertToScreen(self.convert(self.traySpeakerFrame, to: nil)) ?? self.traySpeakerFrame)
             })
         }
+        if !trayDiskFrame.isEmpty {
+            parts.append(AccessibleHotspot.make(in: self, label: "IDE Hard Disk, 1.08 GB", rect: trayDiskFrame) { [weak self] in self?.showDiskMenu() })
+        }
         if RetroFrameTheme.key() != "win7", !trayIconFrame.isEmpty {
             parts.append(AccessibleHotspot.make(in: self, label: "Messages", rect: trayIconFrame) { AppLauncher.launchOrActivate(bundleID: "com.apple.MobileSMS") })
         }
@@ -4748,6 +4771,11 @@ final class DockView: NSView {
 
     override func mouseDown(with event: NSEvent) {
         let local = convert(event.locationInWindow, from: nil)
+        if !trayDiskFrame.isEmpty, trayDiskFrame.insetBy(dx: -3, dy: -4).contains(local) {
+            if event.modifierFlags.contains(.control) { showDiskMenu() }
+            else if event.clickCount >= 2 { P120Windows.openSettings() }
+            return
+        }
 
         if !peekFrame.isEmpty, peekFrame.contains(local) {
             AeroPeek.shared.click()
@@ -6004,6 +6032,21 @@ final class DockView: NSView {
         glass?.draw(in: NSRect(x: r.minX + 2, y: r.minY + 1, width: r.width - 3, height: r.height - 2), angle: 90)
         NSColor(white: 1, alpha: peekHovered ? 0.7 : 0.3).setStroke()
         NSBezierPath(rect: NSRect(x: r.minX + 2.5, y: r.minY + 1.5, width: r.width - 4, height: r.height - 3)).stroke()
+    }
+
+    /// The disk's menu above its cell, in the classic menu (H10).
+    private func showDiskMenu() {
+        let panel = StartMenuPanel()
+        panel.title = "IDE Hard Disk"
+        overflowPanel = panel
+        var anchor = trayDiskFrame
+        anchor.size.height = max(anchor.height, dockBarRect.maxY - anchor.minY)
+        panel.showTaskOverflow(items: P120Windows.shared.menu, anchor: anchor, in: self)
+    }
+
+    private func updateTrayDiskTip() {
+        if let tag = trayDiskTip { removeToolTip(tag); trayDiskTip = nil }
+        if !trayDiskFrame.isEmpty { trayDiskTip = addToolTip(trayDiskFrame, owner: "IDE Hard Disk \u{00B7} 1.08 GB" as NSString, userData: nil) }
     }
 
     private func drawTrayPixels(_ rows: [String], in rect: NSRect) {

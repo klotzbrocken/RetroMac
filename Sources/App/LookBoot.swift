@@ -36,7 +36,9 @@ final class LookBootPlayer: NSView {
 
     override var isFlipped: Bool { true }
 
+    private var themeID: String?
     func start(_ theme: ThemeBundle, _ what: LookBootView.What, _ bios: BIOSPrefs) {
+        themeID = theme.config.id
         wantsLayer = true
         layer?.backgroundColor = NSColor.black.cgColor
         let cfg = theme.config
@@ -137,7 +139,7 @@ final class LookBootPlayer: NSView {
         guard let resources = Bundle.main.resourceURL, let url = SplashController.bootPageURL(resources: resources, query: query) else { return next() }
         let cfg = WKWebViewConfiguration(), now = turn
         cfg.websiteDataStore = .nonPersistent()
-        var data = BootHostData.current()
+        var data = BootHostData.current(p120: themeID == P120.themeID && AppSettings.shared.win95HardwareSim)
         data["bios"] = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(bios))
         if let json = try? JSONSerialization.data(withJSONObject: data), let text = String(data: json, encoding: .utf8) {
             cfg.userContentController.addUserScript(WKUserScript(source: "window.BOOT = \(text);", injectionTime: .atDocumentStart, forMainFrameOnly: true))

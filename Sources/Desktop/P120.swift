@@ -1,0 +1,248 @@
+import AppKit
+import WebKit
+
+/// Lastenheft 63: Windows 95 on a Pentium 120 with 16 MB, a 1.08 GB IDE disk, an S3 Trio64 at
+/// 256 colours and a 15″ Trinitron. Nothing of x86 runs: the profile only gives RetroMac's own
+/// Windows 95 windows the waits and the disk of that machine (a folder read cold, then from its
+/// cache), and leaves the Mac, its apps and its files as they are (H03).
+final class P120 {
+    static let shared = P120()
+    static let themeID = "com.retromac.microsoft.windows95"
+    /// The session or the disk light changed: the tray cell and the information window follow.
+    static let changed = Notification.Name("P120Changed")
+
+    /// What the profile line, the tray and the information window name (H01, H12).
+    static let summary = "16 MB RAM, 1.08 GB IDE, S3 Trio64, 256 colors, 15\u{2033} Trinitron"
+
+    var active: Bool { AppSettings.shared.win95HardwareSim && ThemeManager.shared.activeTheme?.config.id == Self.themeID }
+
+    /// A new session on every theme change, profile change and virtual restart (H04): work that
+    /// was planned for an older one is dropped when it comes due.
+    private(set) var session = 0
+    let disk = VirtualIDE()
+    private var cache = VirtualRAM()
+    private var deviceListWarm = false
+    private var wasActive = false
+
+    private init() {
+        NotificationCenter.default.addObserver(forName: .dockThemeChanged, object: nil, queue: .main) { [weak self] _ in self?.refresh() }
+    }
+
+    /// The theme or the setting changed: a new session, nothing carried over.
+    func refresh() {
+        let now = active
+        if now || wasActive { restart() }
+        wasActive = now
+        SoundEngine.shared.update()
+    }
+
+    /// A new, cold session: caches empty, disk light out, planned accesses dropped. The disk keeps
+    /// spinning and the windows stay as they are (H04, B05 step 1).
+    func restart() {
+        session += 1
+        cache = VirtualRAM()
+        deviceListWarm = false
+        disk.cancel()
+        NotificationCenter.default.post(name: Self.changed, object: nil)
+    }
+
+    // MARK: - Waits (R01–R03)
+
+    /// A wait the profile adds to one action: the content shows at `due` after the action was
+    /// confirmed, or when its data is ready if that is later (R03: no second wait).
+    struct Wait {
+        let session: Int
+        let start: TimeInterval
+        let due: TimeInterval
+        let key: String?
+        var cold: Bool
+
+        func remaining(at now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> TimeInterval { max(0, start + due - now) }
+    }
+
+    /// A local folder in RetroMac's own Explorer: 300 ms cold with eight 12 ms seeks, 40 ms warm (R01, R02).
+    func folder(_ path: String) -> Wait? { begin(key: "dir:" + path, cold: 0.3, warm: 0.04, seeks: 8, over: 0.221) }
+
+    /// My Computer: the first look at the drives takes 2.0 s, then it stays warm until a restart (R03).
+    func myComputer() -> Wait? {
+        guard active else { return nil }
+        if deviceListWarm { return Wait(session: session, start: now, due: 0.04, key: nil, cold: false) }
+        disk.access(seeks: 3, over: 0.6)
+        return Wait(session: session, start: now, due: 2.0, key: nil, cold: true)
+    }
+
+    /// The empty Notepad: 500 ms to the caret the first time, 70 ms warm (R01).
+    func notepad() -> Wait? { begin(key: "notepad", cold: 0.5, warm: 0.07, seeks: 6, over: 0.36) }
+
+    /// The action's content is on screen: it is in the cache from now on. An action given up
+    /// before warms nothing (A24).
+    func shown(_ wait: Wait) {
+        guard wait.session == session else { return }
+        if let key = wait.key { cache.insert(key, kib: key == "notepad" ? 1024 : 256) }
+        else { deviceListWarm = true }
+    }
+
+    func isCurrent(_ wait: Wait) -> Bool { wait.session == session && active }
+
+    private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
+
+    private func begin(key: String, cold: TimeInterval, warm: TimeInterval, seeks: Int, over: TimeInterval) -> Wait? {
+        guard active else { return nil }
+        if cache.touch(key) { return Wait(session: session, start: now, due: warm, key: key, cold: false) }
+        disk.access(seeks: seeks, over: over)
+        return Wait(session: session, start: now, due: cold, key: key, cold: true)
+    }
+}
+
+/// The 16 MB, as R05 weighs them: 8 MB for Windows itself, 8 MB for what was opened, the
+/// longest unused going first. Virtual weights only; no file or document is ever dropped.
+struct VirtualRAM {
+    static let budget = 8 * 1024   // KiB
+    private(set) var entries: [(key: String, kib: Int)] = []   // oldest first
+
+    /// Whether `key` is held; if it is, it is the most recently used now.
+    mutating func touch(_ key: String) -> Bool {
+        guard let i = entries.firstIndex(where: { $0.key == key }) else { return false }
+        entries.append(entries.remove(at: i))
+        return true
+    }
+
+    mutating func insert(_ key: String, kib: Int) {
+        entries.removeAll { $0.key == key }
+        entries.append((key, kib))
+        while entries.map(\.kib).reduce(0, +) > Self.budget, entries.count > 1 { entries.removeFirst() }
+    }
+}
+
+/// The IDE disk of the profile: planned seeks, heard through the drive sound RetroMac already
+/// has (when it is on) and seen on the disk light, each at least 45 ms, close ones run together
+/// (R06, R07). One planner, one pending switch-off; nothing runs while the disk is idle.
+final class VirtualIDE {
+    private(set) var lit = false
+    private(set) var writing = false
+    private var planned: [DispatchWorkItem] = []
+    private var off: DispatchWorkItem?
+    static let minimumLight: TimeInterval = 0.045
+
+    /// `seeks` accesses spread over `over` seconds from now.
+    func access(seeks: Int, over: TimeInterval, write: Bool = false) {
+        let step = seeks > 1 ? over / Double(seeks - 1) : 0
+        for i in 0..<max(1, seeks) {
+            let item = DispatchWorkItem { [weak self] in self?.pulse(write: write) }
+            planned.append(item)
+            DispatchQueue.main.asyncAfter(deadline: .now() + step * Double(i), execute: item)
+        }
+        if planned.count > 64 { planned.removeFirst(planned.count - 64) }   // long since run
+    }
+
+    func cancel() {
+        planned.forEach { $0.cancel() }; planned = []
+        off?.cancel(); off = nil
+        set(false, writing: false)
+    }
+
+    private func pulse(write: Bool) {
+        SoundEngine.shared.drive.seek(write: write)
+        set(true, writing: write)
+        off?.cancel()
+        let item = DispatchWorkItem { [weak self] in self?.set(false, writing: false) }
+        off = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.minimumLight, execute: item)
+    }
+
+    private func set(_ on: Bool, writing w: Bool) {
+        guard on != lit || w != writing else { return }
+        lit = on; writing = w
+        NotificationCenter.default.post(name: P120.changed, object: nil)
+    }
+}
+
+/// The disk's menu in the tray and what it opens: the hardware information (H11–H13), the
+/// question before a virtual restart (B04) and the card in Settings (H10).
+final class P120Windows: NSObject, WKScriptMessageHandler {
+    static let shared = P120Windows()
+    private static let infoTask = PanelTask()
+    private static var folder: URL? { Bundle.main.resourceURL?.appendingPathComponent("Widgets/P120") }
+    private static var info: String? { folder?.appendingPathComponent("Info.html").path }
+    private static var question: String? { folder?.appendingPathComponent("Restart.html").path }
+    private var restarting = false
+
+    private override init() {
+        super.init()
+        NotificationCenter.default.addObserver(forName: P120.changed, object: nil, queue: .main) { _ in
+            guard let info = Self.info, WebAppController.isOpen(url: info) else { return }
+            if !P120.shared.active { Self.closeAll(); return }
+            let disk = P120.shared.disk
+            WebAppController.run(url: info, js: "window.disk(\(disk.lit), \(disk.writing))")
+        }
+    }
+
+    /// The four rows, the default one bold (H10).
+    var menu: [StartMenuPanel.MenuItem] {
+        [.init(title: "Hardware information\u{2026}", action: { [weak self] in self?.showInfo() }),
+         .init(title: "Restart computer\u{2026}", action: { [weak self] in self?.askRestart() }),
+         .init(separator: true),
+         .init(title: "Hardware settings\u{2026}", action: { Self.openSettings() }, isBold: true)]
+    }
+
+    static func openSettings() {
+        LookSession.shared.open(themeID: P120.themeID, page: .extras)   // the draft stays as it is
+        AppDelegate.shared?.showSettings(tab: .look)
+    }
+
+    private static func icon(_ name: String) -> String? {
+        guard let dir = ThemeManager.shared.activeTheme?.iconsDirectory else { return nil }
+        return ExplorerListing.pngDataURL(NSImage(contentsOf: dir.appendingPathComponent(name)))
+    }
+
+    private static func script(_ values: [String: Any]) -> String? {
+        guard let data = try? JSONSerialization.data(withJSONObject: values) else { return nil }
+        return "window.P120 = \(String(decoding: data, as: UTF8.self));"
+    }
+
+    func showInfo() {
+        guard P120.shared.active, let info = Self.info else { return }
+        let floppy = FloppyDrive.shared.inserted.map { $0.label.isEmpty ? "Disk inserted" : $0.label } ?? "No disk inserted"
+        let disk = P120.shared.disk
+        let values: [String: Any] = [
+            "computerIcon": Self.icon("computer.png") ?? "", "displayIcon": Self.icon("screensaver.png") ?? "",
+            "diskIcon": ExplorerListing.pngDataURL(StripArt.image(StripArt.ideDisk(lit: false))) ?? "",
+            "floppy": floppy, "mode": "800 \u{00D7} 600, 256 colors, 75 Hz", "lit": disk.lit, "writing": disk.writing,
+        ]
+        WebAppController.open(name: "Hardware information", url: info, width: 440, height: 390, icon: "computer.png", titleOnly: true,
+                              messageHandler: ("p120", self), startScript: Self.script(values), taskbar: Self.infoTask)
+    }
+
+    func askRestart() {
+        guard P120.shared.active, !restarting, let question = Self.question else { return }
+        WebAppController.open(name: "RetroMac - Windows 95", url: question, width: 340, height: 120, titleOnly: true,
+                              messageHandler: ("p120", self), startScript: Self.script(["icon": Self.icon("computer.png") ?? ""]))
+    }
+
+    static func closeAll() {
+        for page in [info, question].compactMap({ $0 }) where WebAppController.isOpen(url: page) { WebAppController.close(url: page) }
+    }
+
+    func userContentController(_ uc: WKUserContentController, didReceive message: WKScriptMessage) {
+        switch message.body as? String {
+        case "close": if let info = Self.info { WebAppController.close(url: info) }
+        case "cancel": if let q = Self.question { WebAppController.close(url: q) }
+        case "restart":
+            if let q = Self.question { WebAppController.close(url: q) }
+            restart()
+        default: break
+        }
+    }
+
+    /// B05: the PC starts again, the Mac does not. Caches empty, light out, the disk keeps
+    /// spinning; the POST and Windows' start play once over the desktop, whatever the start-up
+    /// setting is, and the windows, their text and the clipboard stay as they were.
+    private func restart() {
+        guard P120.shared.active, !restarting, let theme = ThemeManager.shared.activeTheme else { return }
+        restarting = true
+        P120.shared.restart()
+        let direct = NSWorkspace.shared.isVoiceOverEnabled || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        if direct { restarting = false; return }
+        SplashController.shared.playForced(for: theme, firmware: true) { [weak self] in self?.restarting = false }
+    }
+}

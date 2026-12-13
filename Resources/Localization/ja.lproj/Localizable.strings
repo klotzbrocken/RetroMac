@@ -2235,3 +2235,8 @@
 "macOS kept Reduce Transparency off" = "macOS が「透明度を下げる」をオフのままにしました";
 "The classic themes turn on Reduce Transparency so windows are solid, as they were then, but this Mac did not accept the change, perhaps because it is managed. Turn it on yourself under Accessibility ▸ Display." = "クラシックテーマは当時のようにウインドウを不透明にするため「透明度を下げる」をオンにしますが、この Mac は変更を受け付けませんでした。管理されている Mac かもしれません。「アクセシビリティ」▸「ディスプレイ」でご自身でオンにしてください。";
 "Open Accessibility Settings" = "アクセシビリティ設定を開く";
+
+/* Lastenheft 63: Windows 95 on a Pentium 120 */
+"Hardware simulation" = "ハードウェアシミュレーション";
+"16 MB RAM, 1.08 GB IDE, S3 Trio64, 256 colors, 15″ Trinitron" = "16 MB RAM、1.08 GB IDE、S3 Trio64、256 色、15 インチ トリニトロン";
+"Only RetroMac's own Windows 95 windows wait for it; your Mac and its apps do not." = "待ち時間が生じるのは RetroMac 独自の Windows 95 ウインドウだけです。Mac とそのアプリには影響しません。";

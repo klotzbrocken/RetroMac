@@ -31,6 +31,13 @@ enum BootHostData {
         ]
     }
 
+    /// The same, with Windows 95's Pentium 120 in place of the Mac when its profile is on (B01).
+    static func current(p120: Bool) -> [String: Any] {
+        var data = current()
+        if p120 { data["pc"] = ["cpu": "Pentium 120 MHz", "memoryKiB": 16384] }
+        return data
+    }
+
     static func sysctlString(_ name: String) -> String? {
         var size = 0
         guard sysctlbyname(name, nil, &size, nil, 0) == 0, size > 0 else { return nil }

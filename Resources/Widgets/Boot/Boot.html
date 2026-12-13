@@ -30,6 +30,9 @@ const B = window.BOOT || { model: 'Mac', cpu: 'Apple M1', cores: 8, memoryKiB: 8
                            date: '01/01/2026', time: '00:00:00', bios: {} };
 B.bios = Object.assign({ quickPOST: true, floppySeek: true, values: {} }, B.bios || {});
 B.bios.values = B.bios.values || {};
+// Windows 95's Pentium 120 profile (Lastenheft 63, B01): the simulated PC instead of the Mac.
+const PC = B.pc || null;
+if (PC) B.memoryKiB = PC.memoryKiB;
 const Q = new URLSearchParams(location.search);
 const FW = Q.get('firmware'), OS = Q.get('os');
 
@@ -113,11 +116,11 @@ const P = {
   },
   award451: {
     name: 'Award', fg: 7, epa: true, delKey: 'Press ' + KEYNAME + ' to enter SETUP',
-    head: ['Award Modular BIOS v4.51PG, An Energy Star Ally', 'Copyright (C) 1984-98, Award Software, Inc.'],
-    lines: [[3, 'Host board/model : ' + B.model], [5, B.cpu + ' Processor / ' + B.cores + ' cores']],
+    head: ['Award Modular BIOS v4.51PG, An Energy Star Ally', 'Copyright (C) 1984-' + (PC ? '95' : '98') + ', Award Software, Inc.'],
+    lines: PC ? [[4, PC.cpu]] : [[3, 'Host board/model : ' + B.model], [5, B.cpu + ' Processor / ' + B.cores + ' cores']],
     count: (n, done) => 'Memory Test : ' + lpad(n, 9) + 'K' + (done ? ' OK' : ''), countRow: 6,
     more: [[8, 'Award Plug and Play BIOS Extension v1.0A'], [9, 'Initialize Plug and Play Cards...'], [10, 'PNP Init Completed']],
-    id: B.date + '-HOST-<<' + B.model + '>>', configTitle: ['Award Software, Inc.', 'System Configurations'],
+    id: PC ? '' : B.date + '-HOST-<<' + B.model + '>>', configTitle: ['Award Software, Inc.', 'System Configurations'],
   },
   award600: {
     name: 'Award', fg: 7, epa: true, delKey: 'Press ' + KEYNAME + ' to enter SETUP',
@@ -158,13 +161,15 @@ function drawConfig() {
   box(1, 3, 78, 9, 7, null);
   put(40, 3, '╤'); for (let r = 4; r < 11; r++) put(40, r, '│'); put(40, 11, '╧');
   const ext = Math.max(0, B.memoryKiB - 1024);
-  const L = [['CPU Type', B.cpu.toUpperCase()], ['CPU Cores', String(B.cores)], ['Host Model', B.model],
-             ['Diskette Drive A', 'None'], ['Diskette Drive B', 'None'], ['Pri. Master Disk', 'None'], ['Pri. Slave  Disk', 'None']];
-  const R = [['Display Type', 'EGA/VGA'], ['Base Memory', '640K'], ['Extended Memory', ext + 'K'],
+  const L = PC ? [['CPU Type', 'PENTIUM'], ['Co-Processor', 'Installed'], ['CPU Clock', '120MHz'],
+                  ['Diskette Drive A', '1.44M, 3.5 in.'], ['Diskette Drive B', 'None'], ['Pri. Master Disk', 'IDE 1080MB'], ['Pri. Slave  Disk', 'None']]
+    : [['CPU Type', B.cpu.toUpperCase()], ['CPU Cores', String(B.cores)], ['Host Model', B.model],
+       ['Diskette Drive A', 'None'], ['Diskette Drive B', 'None'], ['Pri. Master Disk', 'None'], ['Pri. Slave  Disk', 'None']];
+  const R = [['Display Type', PC ? 'VGA' : 'EGA/VGA'], ['Base Memory', '640K'], ['Extended Memory', ext + 'K'],
              ['Serial Port(s)', 'None'], ['Parallel Port(s)', 'None'], ['Sec. Master Disk', 'None'], ['Sec. Slave  Disk', 'None']];
   L.forEach(([k, v], i) => put(3, 4 + i, pad(k, 17) + ': ' + v.slice(0, 18)));
   R.forEach(([k, v], i) => put(42, 4 + i, pad(k, 17) + ': ' + v.slice(0, 17)));
-  put(0, 14, 'Historical POST reconstruction, actual host values');
+  put(0, 14, PC ? 'RetroMac: simulated Pentium 120 profile' : 'Historical POST reconstruction, actual host values');
   put(0, 16, 'Booting Operating System' + (Math.floor(performance.now() / 500) % 2 ? '_' : ' '));
 }
 
@@ -174,7 +179,7 @@ const MIN = ['Disable', '1 Min', '2 Min', '4 Min', '8 Min', '12 Min', '20 Min', 
 const extKB = Math.max(0, B.memoryKiB - 1024);
 const SETUP = {
   award451: {
-    style: 451, title: ['ROM PCI/ISA BIOS (HOST-' + B.model.toUpperCase() + ')', 'CMOS SETUP UTILITY', 'AWARD SOFTWARE, INC.'],
+    style: 451, title: [PC ? 'ROM PCI/ISA BIOS' : 'ROM PCI/ISA BIOS (HOST-' + B.model.toUpperCase() + ')', 'CMOS SETUP UTILITY', 'AWARD SOFTWARE, INC.'],
     menu: [
       ['STANDARD CMOS SETUP', 'std', 'Time, Date, Hard Disk Type...'], ['BIOS FEATURES SETUP', 'bios', 'Virus Warning, Boot Sequence, Quick POST...'],
       ['CHIPSET FEATURES SETUP', 'chip', 'Cache, DRAM timing...'], ['POWER MANAGEMENT SETUP', 'pm', 'Doze, Standby, Suspend...'],
@@ -192,7 +197,7 @@ const SETUP = {
         { l: 'Drive B', o: ['None', '360K, 5.25 in.', '1.2M, 5.25 in.', '720K, 3.5 in.', '1.44M, 3.5 in.'] },
         { l: 'Video', o: ['EGA/VGA', 'CGA 40', 'CGA 80', 'MONO'] },
         { l: 'Halt On', o: ['All Errors', 'No Errors', 'All,But Keyboard', 'All,But Diskette', 'All,But Disk/Key'] },
-        { l: 'Hard Disks', show: () => 'None (no drives are simulated)' },
+        { l: 'Hard Disks', show: () => PC ? 'Primary Master IDE 1080 MB' : 'None (no drives are simulated)' },
         { l: 'Base Memory', show: () => '640K' }, { l: 'Extended Memory', show: () => extKB + 'K' },
         { l: 'Total Memory', show: () => B.memoryKiB + 'K' } ] },
       bios: { title: 'BIOS FEATURES SETUP', items: [
@@ -305,7 +310,7 @@ const key = it => FW + '/' + it.l;
 function value(it) {
   if (it.show) return it.show();
   if (it.real) { const on = !!B.bios[it.real] !== !!it.invert; return on ? 'Enabled' : 'Disabled'; }
-  return B.bios.values[key(it)] || it.o[0];
+  return B.bios.values[key(it)] || (PC && it.l === 'Drive A' && FW === 'award451' ? '1.44M, 3.5 in.' : it.o[0]);
 }
 function step(it, d) {
   if (!it.o) return;
@@ -403,8 +408,8 @@ function choose() {
     if (act === 'quit') return ask(SETUP.style === 92 ? 'Quit without saving' : 'Quit Without Saving', false, y => y && leaveSetup(false));
     if (act === 'defaults') return ask(label, false, y => y && loadDefaults());
     if (act === 'pw') return message(['PASSWORD DISABLED !!!', 'Press any key to continue...']);
-    if (act === 'ide') return message(['Primary Master   : None', 'Primary Slave    : None', 'Secondary Master : None',
-                                       'Secondary Slave  : None', '', 'No drives are simulated.', 'Press any key to continue...']);
+    if (act === 'ide') return message(['Primary Master   : ' + (PC ? 'IDE 1080 MB' : 'None'), 'Primary Slave    : None', 'Secondary Master : None',
+                                       'Secondary Slave  : None', '', PC ? 'Simulated Pentium 120 profile.' : 'No drives are simulated.', 'Press any key to continue...']);
   } else {
     const it = SETUP.pages[S.page].items[S.sel]; step(it, 1); say(it.l + ' ' + value(it));
   }

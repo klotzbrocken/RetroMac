@@ -98,6 +98,8 @@ final class WebAppController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDo
     private var ownFrame: OwnFrame?
 
     static func close(url: String) { openWindows[url]?.close() }
+    /// Runs `js` in the open window of `url`, if there is one.
+    static func run(url: String, js: String) { openWindows[rehomed(url)]?.webView?.evaluateJavaScript(js) }
     static func isOpen(url: String) -> Bool { openWindows[url] != nil }
 
     private init(name: String, url: String, size: NSSize, icon: String? = nil, titleOnly: Bool = false) {

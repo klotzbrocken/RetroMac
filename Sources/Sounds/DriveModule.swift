@@ -38,15 +38,17 @@ final class DriveModule {
 
     /// `powered` spins it up or parks it; `listening` is whether real activity reaches it now.
     func apply(_ p: SoundPrefs.Drive, master: Double, powered on: Bool, listening: Bool) {
-        ds_set_profile(synth, p.profile)
+        // Windows 95's Pentium 120 profile: its IDE disk, heard only for the profile's own seeks (R06).
+        let simulated = P120.shared.active
+        ds_set_profile(synth, simulated ? DS_PROFILE_IDE : p.profile)
         ds_set_volume(synth, Float(p.volume))
         ds_set_hum(synth, Float(p.hum))
-        ds_set_mode(synth, p.ambient || !countersFound ? DS_MODE_AMBIENT : DS_MODE_LIVE)
+        ds_set_mode(synth, !simulated && (p.ambient || !countersFound) ? DS_MODE_AMBIENT : DS_MODE_LIVE)
         node.volume = Float(master)
         gate.threshold = p.threshold
         gate.minDuration = p.minDuration
         if on != powered { powered = on; ds_set_power(synth, on ? 1 : 0) }
-        let poll = on && listening && !p.ambient && countersFound
+        let poll = on && listening && !p.ambient && countersFound && !simulated
         if poll, timer == nil {
             last = nil
             let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in self?.tick() }
@@ -57,6 +59,13 @@ final class DriveModule {
             t.invalidate()
             timer = nil
         }
+    }
+
+    /// One seek of the Pentium 120 profile's disk (256 KiB), the only producer while it runs.
+    func seek(write: Bool) {
+        guard powered else { return }
+        let bytes: UInt64 = 256 * 1024
+        ds_post_activity(synth, write ? 0 : 1, write ? 1 : 0, write ? 0 : bytes, write ? bytes : 0)
     }
 
     /// Spinning, or still spinning down after it was turned off.

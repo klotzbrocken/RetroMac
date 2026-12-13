@@ -45,8 +45,8 @@ final class SplashController {
     /// Play the boot screen whatever the settings say, and call back exactly once when it is
     /// over — whether it timed out or the user clicked through it. Used by the simulated restart
     /// in Retro Crashes, where the boot screen is part of the act rather than a preference.
-    func playForced(for theme: ThemeBundle, completion: @escaping () -> Void) {
-        if !present(theme: theme, completion: completion) { completion() }
+    func playForced(for theme: ThemeBundle, firmware: Bool = false, completion: @escaping () -> Void) {
+        if !present(theme: theme, completion: completion, firmware: firmware && theme.config.boot?.firmware != nil) { completion() }
     }
 
     /// Put the boot screen up FIRST, then run `work` behind it.
@@ -415,7 +415,7 @@ final class SplashController {
         let isFirmware = query["firmware"] != nil
         let cfg = WKWebViewConfiguration()
         cfg.websiteDataStore = .nonPersistent()   // an edited page is never served from a cache
-        var data = BootHostData.current()
+        var data = BootHostData.current(p120: P120.shared.active)
         data["bios"] = (try? JSONSerialization.jsonObject(with: JSONEncoder().encode(AppSettings.shared.bios)))
         if let json = try? JSONSerialization.data(withJSONObject: data), let text = String(data: json, encoding: .utf8) {
             cfg.userContentController.addUserScript(WKUserScript(source: "window.BOOT = \(text);",

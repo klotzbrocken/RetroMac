@@ -23,6 +23,9 @@ final class NotepadController: NSObject, WKScriptMessageHandler, WKNavigationDel
     private var dragOverlay: DragOverlayView?
     private var moveObserver: NSObjectProtocol?
     private let posKey = "notepadWidgetOrigin"
+    /// A show still waiting for its page or the Pentium 120 profile's wait; closing gives it up (A25).
+    private var reveal: (serial: Int, loaded: Bool, due: Bool, wait: P120.Wait?)?
+    private var revealSerial = 0
     private let textKey = "notepadText"
     private var currentFileURL: URL? { didSet { PanelTask.changed() } }   // the taskbar button shows its name
     /// The opened file's line ending, byte-order mark and encoding, so Save writes the same kind back.
@@ -42,10 +45,11 @@ final class NotepadController: NSObject, WKScriptMessageHandler, WKNavigationDel
     func toggle() { if panel?.isVisible == true { close() } else { show() } }
 
     /// Warm hide — keeps the WebView alive for instant reopen.
-    func close() { saveOrigin(); panel?.orderOut(nil); taskbar.closed() }
+    func close() { reveal = nil; saveOrigin(); panel?.orderOut(nil); taskbar.closed() }
 
     /// Cold teardown — removes the script-message handler and releases the WebView.
     func destroy() {
+        reveal = nil
         saveOrigin()
         if let mo = moveObserver { NotificationCenter.default.removeObserver(mo); moveObserver = nil }
         if let wv = webView {
@@ -85,6 +89,12 @@ final class NotepadController: NSObject, WKScriptMessageHandler, WKNavigationDel
         guard let html = Bundle.main.resourceURL?.appendingPathComponent("Widgets/Notepad/Notepad.html"),
               FileManager.default.fileExists(atPath: html.path) else { NSSound.beep(); return }
         if taskbar.minimized { taskbar.restore(); return }   // back out of its taskbar button, text and all
+        // Open already: brought forward, never loaded again over what is being typed (Lastenheft 63, R02).
+        if let p = panel, p.isVisible {
+            NSApp.activate(ignoringOtherApps: true); p.makeKeyAndOrderFront(nil); return
+        }
+        guard reveal == nil else { return }   // on its way already
+        let fresh = panel == nil
 
         if panel == nil {
             let sz = restoredSize()
@@ -145,11 +155,32 @@ final class NotepadController: NSObject, WKScriptMessageHandler, WKNavigationDel
                 forName: NSWindow.didMoveNotification, object: p, queue: .main) { [weak self] _ in self?.saveOrigin() }
         }
 
-        webView?.loadFileURL(html, allowingReadAccessTo: html.deletingLastPathComponent())
+        // A kept panel shows as it was: text, selection and scroll position (warm).
+        if fresh { webView?.loadFileURL(html, allowingReadAccessTo: html.deletingLastPathComponent()) }
         restorePosition()
+        // Windows 95 on the Pentium 120: the caret after 500 ms the first time, 70 ms warm; the
+        // page has to be ready too, whichever comes later (R01–R03).
+        let wait = P120.shared.notepad()
+        revealSerial += 1
+        let serial = revealSerial
+        reveal = (serial, !fresh, wait.map { $0.remaining() <= 0 } ?? true, wait)
+        if let wait, wait.remaining() > 0 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait.remaining()) { [weak self] in
+                guard let self, self.reveal?.serial == serial else { return }
+                self.reveal?.due = true
+                self.revealIfReady()
+            }
+        }
+        revealIfReady()
+    }
+
+    private func revealIfReady() {
+        guard let r = reveal, r.loaded, r.due else { return }
+        reveal = nil
         NSApp.activate(ignoringOtherApps: true)
         panel?.makeKeyAndOrderFront(nil)
         if let p = panel { taskbar.opened(p) }
+        if let wait = r.wait { P120.shared.shown(wait) }
     }
 
     func userContentController(_ uc: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -267,6 +298,7 @@ final class NotepadController: NSObject, WKScriptMessageHandler, WKNavigationDel
         // The editor is fluid (fills the panel) and user-resizable — keep the current
         // panel size; just (re)place the drag/close overlay over the title bar.
         captureRegions()
+        if reveal != nil { reveal?.loaded = true; revealIfReady() }
     }
 
     private let sizeKey = "notepadWidgetSize"

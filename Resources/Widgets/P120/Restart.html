@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>RetroMac - Windows 95</title>
+<style>
+  /* Lastenheft 63, B04: one question, Cancel chosen. */
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;overflow:hidden;}
+  body{background:#c0c0c0;color:#000;font:11px/14px "Microsoft Sans Serif",Tahoma,sans-serif;-webkit-user-select:none;cursor:default;
+       display:flex;flex-direction:column;padding:14px 11px 11px;}
+  .top{display:flex;gap:14px;align-items:flex-start;}
+  .ico{width:32px;height:32px;flex:none;background:center/contain no-repeat;image-rendering:pixelated;}
+  .msg p+p{margin-top:8px;}
+  .btns{margin-top:auto;display:flex;justify-content:center;gap:6px;}
+  button{font:inherit;min-width:75px;height:23px;background:#c0c0c0;border:0;color:#000;
+    box-shadow:inset -1px -1px 0 #000,inset 1px 1px 0 #fff,inset -2px -2px 0 #808080,inset 2px 2px 0 #dfdfdf;}
+  button:focus{outline:1px solid #000;outline-offset:-1px;}
+  button:focus span{outline:1px dotted #000;outline-offset:2px;}
+  button:active{box-shadow:inset 1px 1px 0 #000,inset -1px -1px 0 #fff,inset 2px 2px 0 #808080;}
+</style></head>
+<body>
+<div class="top"><i class="ico" id="ico"></i>
+  <div class="msg"><p>Restart the virtual Windows 95 PC?</p><p>Your Mac and all open programs keep running.</p></div></div>
+<div class="btns"><button id="yes"><span>Restart</span></button><button id="no"><span>Cancel</span></button></div>
+<script>
+  const P = window.P120 || {};
+  const post = m => { try { window.webkit.messageHandlers.p120.postMessage(m); } catch (e) {} };
+  if (P.icon) document.getElementById('ico').style.backgroundImage = 'url(' + P.icon + ')';
+  const yes = document.getElementById('yes'), no = document.getElementById('no');
+  yes.addEventListener('click', () => post('restart'));
+  no.addEventListener('click', () => post('cancel'));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); post('cancel'); }
+    else if (e.key === 'Enter') { e.preventDefault(); post(document.activeElement === yes ? 'restart' : 'cancel'); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); (document.activeElement === yes ? no : yes).focus(); }
+  });
+  no.focus();
+</script>
+</body></html>

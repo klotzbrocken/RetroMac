@@ -63,6 +63,8 @@ enum StripArt {
                 case "y": c = NSColor(red: 1.0, green: 0.85, blue: 0.1, alpha: 1)
                 case "b": c = NSColor(red: 0.2, green: 0.4, blue: 0.9, alpha: 1)
                 case "n": c = NSColor(red: 0.15, green: 0.65, blue: 0.2, alpha: 1)
+                case "Y": c = NSColor(red: 0.72, green: 0.94, blue: 0.11, alpha: 1)   // the IDE disk's yellow-green light, lit
+                case "o": c = NSColor(red: 0.23, green: 0.26, blue: 0.08, alpha: 1)   // and out
                 default: c = nil
                 }
                 guard let c else { continue }
@@ -129,6 +131,29 @@ enum StripArt {
         ".##########.....",
         "................",
     ]
+    /// Windows 95's Pentium 120 profile: the grey IDE disk with its front light (Lastenheft 63, H09).
+    static func ideDisk(lit: Bool) -> [String] {
+        let led = lit ? "YY" : "oo"
+        return [
+            "................",
+            "................",
+            "................",
+            "................",
+            "################",
+            "#wwwwwwwwwwwwwm#",
+            "#wllllllllllllm#",
+            "#wlddddddlllllm#",
+            "#wlllllllll\(led)lm#",
+            "#wlllllllll\(led)lm#",
+            "#wllllllllllllm#",
+            "#mmmmmmmmmmmmmm#",
+            "################",
+            "................",
+            "................",
+            "................",
+        ]
+    }
+
     static let network = [
         "................",
         "....########....",

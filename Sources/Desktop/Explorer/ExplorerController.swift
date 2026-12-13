@@ -97,6 +97,8 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     private var panel: NSPanel?
     private var webView: WKWebView?
     private var overlay: DragOverlayView?
+    /// One number per listing asked for: only the newest one's answer is shown (Lastenheft 63, H04).
+    private var renderSerial = 0
     private var current: URL?                     // nil: My Computer; explorer://libraries and the like: 7's places
     /// The folder shown, nil in My Computer and in 7's places, which hold no files of their own.
     private var folder: URL? { current?.isFileURL == true ? current : nil }
@@ -240,8 +242,19 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         if let d = dialog { send("window.setDialog", ["save": d.save, "name": d.name, "types": d.extensions]) }
         let mode = UserDefaults.standard.string(forKey: "explorerView") ?? "icons"
         webView.evaluateJavaScript("window.setView('\(mode)')")
-        render()
+        render(navigation: true)
         layoutOverlay()
+    }
+
+    /// Windows 95's Pentium 120 profile: what reading this place costs, for a navigation in a
+    /// browsing window only. A local folder or My Computer; never a dialog, the floppy (it has
+    /// its own drive), a network volume or another app's files (R04, H03).
+    private func p120Wait(_ at: URL?) -> P120.Wait? {
+        guard dialog == nil, Self.is95 else { return nil }
+        guard let at else { return P120.shared.myComputer() }
+        guard at.isFileURL, !FloppyLibrary.isOnFloppy(at),
+              (try? at.resourceValues(forKeys: [.volumeIsLocalKey]).volumeIsLocal) == true else { return nil }
+        return P120.shared.folder(at.standardizedFileURL.path)
     }
 
     private func send(_ fn: String, _ value: Any) {
@@ -250,7 +263,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     }
 
     /// The listing, built off the main thread (a big folder takes a moment), then shown.
-    private func render() {
+    private func render(navigation: Bool = false) {
         // The disk was ejected under the window: back to My Computer, as Windows did on a refresh.
         if let c = folder, FloppyLibrary.isOnFloppy(c), FloppyDrive.shared.inserted?.path(of: c) == nil {
             current = fileManager ? URL(fileURLWithPath: "/") : nil
@@ -259,6 +272,8 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         let tree = Self.is95 && dialog == nil, opened = treeOpened, closed = treeClosed
         let seven = Self.isAero && dialog == nil && !fileManager, libraries = Self.isSeven, found = found
         let searchIn = searchBase.map(ExplorerListing.placeTitle) ?? "Computer"
+        renderSerial += 1
+        let serial = renderSerial, wait = navigation ? p120Wait(at) : nil
         DispatchQueue.global(qos: .userInitiated).async {
             var listing = ExplorerListing.placeName(at).map { ExplorerListing.placePage($0, found: found, searchIn: searchIn) }
                 ?? ExplorerListing.build(at, onlyExtensions: own)
@@ -268,7 +283,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
                 listing["title"] = "Exploring - " + (at.map(ExplorerListing.toWindows) ?? "My Computer")
             }
             DispatchQueue.main.async { [weak self] in
-                guard let self, self.current == at else { return }
+                guard let self, self.current == at, self.renderSerial == serial else { return }
                 let ops = FileOps.shared
                 var page = listing
                 // The apps wear the theme's icons; its icon cache lives on the main thread.
@@ -289,7 +304,17 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
                 if self.fileManager, let at { page.merge(ExplorerListing.fileManagerPage(at)) { _, new in new } }
                 if let t = listing["title"] as? String, t != self.title { self.title = t; Self.changed() }
                 self.pendingSelect = []
-                self.send("window.render", page)
+                // The profile's wait, counted from the navigation, not on top of the listing (R03).
+                guard let wait, P120.shared.isCurrent(wait), wait.remaining() > 0 else {
+                    self.send("window.render", page)
+                    if let wait { P120.shared.shown(wait) }
+                    return
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + wait.remaining()) { [weak self] in
+                    guard let self, self.renderSerial == serial, self.current == at else { return }
+                    self.send("window.render", page)
+                    P120.shared.shown(wait)
+                }
             }
         }
     }
@@ -306,7 +331,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         }
         current = url
         if Self.isAero, let u = url, u.isFileURL { ExplorerListing.noteRecent(u) }
-        render()
+        render(navigation: true)
     }
 
     /// 7's search box: the file names in the folder shown (all four libraries from Libraries) through

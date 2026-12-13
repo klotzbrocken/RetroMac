@@ -679,6 +679,10 @@ final class AppSettings: ObservableObject {
     @Published var trayMessenger: String {
         didSet { defaults.set(trayMessenger, forKey: "trayMessenger") }
     }
+    /// Windows 95 as a Pentium 120 with 16 MB, IDE disk, S3 Trio64 and a 15″ Trinitron (Lastenheft 63). Off by default.
+    @Published var win95HardwareSim: Bool {
+        didSet { defaults.set(win95HardwareSim, forKey: "win95HardwareSim"); if win95HardwareSim != oldValue { P120.shared.refresh() } }
+    }
     /// The Windows Gaming PC 99's hardware where it is not the theme's own, by the names of `PC` in
     /// Widgets/Sandra/hardware.js. SiSoft Sandra, Norton Utilities and Regedit report it.
     @Published var gamingPCHardware: [String: String] {
@@ -1488,6 +1492,7 @@ final class AppSettings: ObservableObject {
         themeTitleBarsExcludedApps = Self.withOwnChromeExcluded(defaults.stringArray(forKey: "themeTitleBarsExcludedApps") ?? [], defaults: defaults)
         win98Scheme = defaults.string(forKey: "win98Scheme") ?? ""
         trayMessenger = defaults.string(forKey: "trayMessenger") ?? "msn"
+        win95HardwareSim = defaults.bool(forKey: "win95HardwareSim")
         gamingPCHardware = defaults.dictionary(forKey: "gamingPCHardware") as? [String: String] ?? [:]
         hideMenuBar = defaults.bool(forKey: "hideMenuBar")
         // On unless the user turned it off. The tint only ever reaches an Apple theme with a

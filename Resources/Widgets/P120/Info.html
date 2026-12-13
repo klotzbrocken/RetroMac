@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Hardware information</title>
+<style>
+  /* Lastenheft 63, H11: a RetroMac addition in the style of Windows 95. */
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;overflow:hidden;}
+  body{background:#c0c0c0;color:#000;font:11px/14px "Microsoft Sans Serif",Tahoma,sans-serif;-webkit-user-select:none;cursor:default;
+       display:flex;flex-direction:column;padding:10px 10px 10px;}
+  .note{margin-bottom:8px;}
+  fieldset{border:0;position:relative;margin:0 0 9px;padding:12px 8px 8px;display:flex;gap:12px;
+           box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #fff,inset -2px -2px #808080;}
+  legend{position:absolute;top:-7px;left:7px;padding:0 3px;background:#c0c0c0;}
+  .ico{width:32px;height:32px;flex:none;background:center/contain no-repeat;image-rendering:pixelated;}
+  dl{display:grid;grid-template-columns:auto 1fr;column-gap:10px;row-gap:2px;flex:1;min-width:0;}
+  dt{white-space:nowrap;} dd{overflow-wrap:anywhere;}
+  .led{display:inline-block;width:7px;height:5px;margin-right:5px;vertical-align:1px;background:#3a4214;
+       box-shadow:inset 1px 1px #1d2108,inset -1px -1px #6b7a2a;}
+  .led.on{background:#b8f01c;box-shadow:0 0 3px #b8f01c;}
+  .foot{margin-top:auto;display:flex;justify-content:flex-end;}
+  button{font:inherit;min-width:75px;height:23px;background:#c0c0c0;border:0;color:#000;
+    box-shadow:inset -1px -1px 0 #000,inset 1px 1px 0 #fff,inset -2px -2px 0 #808080,inset 2px 2px 0 #dfdfdf;
+    outline:1px solid #000;outline-offset:-1px;}
+  button:focus span{outline:1px dotted #000;outline-offset:2px;}
+  button:active{box-shadow:inset 1px 1px 0 #000,inset -1px -1px 0 #fff,inset 2px 2px 0 #808080;}
+</style></head>
+<body>
+<div class="note" id="note"></div>
+<fieldset><legend>Computer</legend><i class="ico" id="icoPC"></i><dl id="pc"></dl></fieldset>
+<fieldset><legend>Drives</legend><i class="ico" id="icoDisk"></i><dl id="drives"></dl></fieldset>
+<fieldset><legend>Display</legend><i class="ico" id="icoDisplay"></i><dl id="display"></dl></fieldset>
+<div class="foot"><button id="ok" autofocus><span>OK</span></button></div>
+<script>
+  const P = window.P120 || {};
+  const post = m => { try { window.webkit.messageHandlers.p120.postMessage(m); } catch (e) {} };
+  function fill(id, rows) {
+    const dl = document.getElementById(id);
+    for (const [k, v] of rows) {
+      const dt = document.createElement('dt'); dt.textContent = k;
+      const dd = document.createElement('dd');
+      if (typeof v === 'string') dd.textContent = v; else dd.appendChild(v);
+      dl.append(dt, dd);
+    }
+  }
+  document.getElementById('note').textContent = 'RetroMac – Simulated hardware';
+  for (const [id, url] of [['icoPC', P.computerIcon], ['icoDisk', P.diskIcon], ['icoDisplay', P.displayIcon]])
+    if (url) document.getElementById(id).style.backgroundImage = 'url(' + url + ')';
+  fill('pc', [['Operating system:', 'Windows 95'], ['Processor:', 'Intel Pentium 120 MHz'],
+              ['Memory:', '16 MB (16,384 KB)'], ['BIOS:', 'Award Modular BIOS, 4.51 family']]);
+  const status = document.createElement('span');
+  const led = document.createElement('i'); led.className = 'led';
+  const word = document.createElement('span');
+  status.append(led, word);
+  fill('drives', [['A:', '3½ inch, 1.44 MB – ' + (P.floppy || 'Status unknown')],
+                  ['C:', 'IDE, 1,080 MB nominal, 5,400 rpm'], ['Status:', status]]);
+  fill('display', [['Adapter:', 'S3 Trio64, PCI, 1 MB video memory'],
+                   ['Monitor:', 'Sony Multiscan 15sfII (CPD-15SF2), 15 inch Trinitron'],
+                   ['Mode:', P.mode || '800 × 600, 256 colors, 75 Hz']]);
+  // H13: the light and its word follow the disk together; no polling of its own.
+  window.disk = (lit, writing) => {
+    led.classList.toggle('on', !!lit);
+    word.textContent = !lit ? 'Ready' : writing === true ? 'Writing' : writing === false ? 'Reading' : 'Access';
+  };
+  window.disk(P.lit, P.writing);
+  const ok = document.getElementById('ok');
+  ok.addEventListener('click', () => post('close'));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); post('close'); } });
+  ok.focus();
+</script>
+</body></html>
