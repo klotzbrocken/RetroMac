@@ -34,7 +34,8 @@ enum BootHostData {
     /// The same, with Windows 95's Pentium 120 in place of the Mac when its profile is on (B01).
     static func current(p120: Bool) -> [String: Any] {
         var data = current()
-        if p120 { data["pc"] = ["cpu": "Pentium 120 MHz", "memoryKiB": 16384] }
+        // warm: the virtual restart (B05), whose monitor only changes signal; cold: it is switched on (M01).
+        if p120 { data["pc"] = ["cpu": "Pentium 120 MHz", "memoryKiB": 16384, "warm": P120Windows.shared.restarting] }
         return data
     }
 

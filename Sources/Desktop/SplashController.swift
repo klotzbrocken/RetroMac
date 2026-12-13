@@ -127,6 +127,8 @@ final class SplashController {
         // the desktop back while the boot video was still playing.
         dismiss()
         onFinish = completion
+        p120 = P120.applies(to: theme)
+        firmwareRan = false
 
         // A Mac's firmware phase is its chime over the grey screen the OS boot starts on.
         if firmware, theme.config.boot?.firmware == "chime" {
@@ -281,6 +283,26 @@ final class SplashController {
         videoLayer.videoGravity = .resizeAspect   // until the clip's size is known; see `aspectFillRect`
         videoLayer.frame = NSRect(origin: .zero, size: frame.size)
         videoLayer.autoresizingMask = [.layerWidthSizable, .layerHeightSizable]
+        // The Pentium 120 (Lastenheft 63, A16): the logo as the VGA monitor showed it, 4:3 in the
+        // middle with black at the sides (the clip is the 4:3 screen widened), and the long boot
+        // of B02 after a full POST: 19 s from the logo to the desktop, the strip moving on.
+        let p120 = self.p120
+        let duration = p120 && firmwareRan && !AppSettings.shared.bios.quickPOST ? 19.0 : Self.duration
+        if p120 {
+            let w = min(frame.width, frame.height * 4 / 3), h = w * 3 / 4
+            videoLayer.videoGravity = .resize
+            videoLayer.frame = NSRect(x: (frame.width - w) / 2, y: (frame.height - h) / 2, width: w, height: h)
+            videoLayer.autoresizingMask = []
+        }
+        if duration > 6 {
+            // The logo stands still after half a second and the strip repeats every 2 s, so the
+            // last two seconds loop without a seam (no restart of the clip, no frozen frame).
+            loopObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime,
+                                                                  object: player.currentItem, queue: .main) { [weak player] _ in
+                player?.seek(to: CMTime(value: 4, timescale: 1), toleranceBefore: .zero, toleranceAfter: .zero)
+                player?.play()
+            }
+        }
         let host = NSView(frame: NSRect(origin: .zero, size: frame.size))
         host.wantsLayer = true
         host.layer?.backgroundColor = NSColor.black.cgColor
@@ -314,8 +336,19 @@ final class SplashController {
             //
             // No dismiss-on-end observer: a clip shorter than `duration` holds its last frame so
             // every boot screen lasts the same time, and a longer one is cut. Both are deliberate.
-            self.dismissTimer = Timer.scheduledTimer(withTimeInterval: Self.duration, repeats: false) { [weak self] _ in
+            self.dismissTimer = Timer.scheduledTimer(withTimeInterval: duration, repeats: false) { [weak self] _ in
                 self?.dismiss()
+            }
+            #if DEBUG
+            P120.qa("boot video shown for \(duration) s")
+            #endif
+            // M02: from the logo's graphics to the desktop's 800 × 600 the monitor loses the
+            // picture for 700 ms, within the phase rather than on top of it.
+            if p120 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + duration - 0.7) { [weak self] in
+                    guard let self, gen == self.generation else { return }
+                    self.player?.pause(); videoLayer.isHidden = true
+                }
             }
             self.runPendingWork()
         }
@@ -333,7 +366,7 @@ final class SplashController {
         readyObservation = videoLayer.observe(\.isReadyForDisplay, options: [.initial, .new]) { layer, _ in
             guard layer.isReadyForDisplay else { return }
             DispatchQueue.main.async {
-                if let size = player.currentItem?.presentationSize,
+                if !p120, let size = player.currentItem?.presentationSize,
                    Self.aspectFillRect(content: size, in: frame.size) != nil {
                     layer.videoGravity = .resizeAspectFill
                 }
@@ -399,8 +432,14 @@ final class SplashController {
     /// The theme whose next boot step follows the page on screen.
     private var bootTheme: ThemeBundle?
 
+    /// Windows 95's Pentium 120 profile for this boot (Lastenheft 63), and whether its POST ran.
+    private var p120 = false
+    private var firmwareRan = false
+    private var loopObserver: NSObjectProtocol?
+
     private func showFirmware(_ profile: String, theme: ThemeBundle, on screen: NSScreen) {
         bootTheme = theme
+        firmwareRan = true
         showPage(["firmware": profile], on: screen)
     }
 
@@ -415,7 +454,7 @@ final class SplashController {
         let isFirmware = query["firmware"] != nil
         let cfg = WKWebViewConfiguration()
         cfg.websiteDataStore = .nonPersistent()   // an edited page is never served from a cache
-        var data = BootHostData.current(p120: P120.shared.active)
+        var data = BootHostData.current(p120: p120)
         data["bios"] = (try? JSONSerialization.jsonObject(with: JSONEncoder().encode(AppSettings.shared.bios)))
         if let json = try? JSONSerialization.data(withJSONObject: data), let text = String(data: json, encoding: .utf8) {
             cfg.userContentController.addUserScript(WKUserScript(source: "window.BOOT = \(text);",
@@ -430,10 +469,18 @@ final class SplashController {
                 shown = true
                 self.addCoverScreens(except: screen)   // the firmware's covers go once these are up
                 self.present(win, dismissView: self.page ?? win.contentView!)
+                #if DEBUG
+                P120.qa("boot page ready firmware=\(isFirmware)")
+                #endif
+                // M01: a cold Trinitron degausses as the POST comes up; a virtual restart's is warm.
+                if isFirmware, self.p120, !P120Windows.shared.restarting { SoundEngine.shared.playEvent(P120.degauss) }
                 self.runPendingWork()
             case "done":
                 if let theme = self.bootTheme { self.nextPhase(theme, on: screen, afterText: !isFirmware) } else { self.dismiss() }
             case "skip":
+                #if DEBUG
+                P120.qa("boot page skipped by \(msg["why"] ?? "?")")
+                #endif
                 self.dismiss()
             case "save":
                 if let raw = msg["bios"], let json = try? JSONSerialization.data(withJSONObject: raw),
@@ -517,6 +564,9 @@ final class SplashController {
     }
 
     func dismiss() {
+        #if DEBUG
+        if isPresenting { P120.qa("boot cover down") }
+        #endif
         generation += 1
         readyObservation = nil
         watchdogGeneration += 1
@@ -530,6 +580,7 @@ final class SplashController {
         // cover up — and a switch that blocked left the Mac looking dead.
         dismissTimer?.invalidate(); dismissTimer = nil
         player?.pause(); player = nil
+        if let o = loopObserver { NotificationCenter.default.removeObserver(o); loopObserver = nil }
         windows.forEach { $0.orderOut(nil) }
         windows.removeAll()
         // The app that was in front gets the keyboard back. Left with RetroMac in front and no

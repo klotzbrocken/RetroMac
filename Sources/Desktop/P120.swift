@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import WebKit
 
 /// Lastenheft 63: Windows 95 on a Pentium 120 with 16 MB, a 1.08 GB IDE disk, an S3 Trio64 at
@@ -14,7 +15,37 @@ final class P120 {
     /// What the profile line, the tray and the information window name (H01, H12).
     static let summary = "16 MB RAM, 1.08 GB IDE, S3 Trio64, 256 colors, 15\u{2033} Trinitron"
 
-    var active: Bool { AppSettings.shared.win95HardwareSim && ThemeManager.shared.activeTheme?.config.id == Self.themeID }
+    var active: Bool { Self.applies(to: ThemeManager.shared.activeTheme) }
+    /// For a boot screen: the theme it is for, not yet the active one during a switch.
+    static func applies(to theme: ThemeBundle?) -> Bool { AppSettings.shared.win95HardwareSim && theme?.config.id == themeID }
+
+    /// M01: the Trinitron's switch-on, a relay's click and the degaussing coil's hum dying away
+    /// within about a second and a half (no five-second loop), drawn here rather than recorded.
+    static let degauss: AVAudioPCMBuffer = {
+        let sr = SoundEngine.sampleRate, frames = AVAudioFrameCount(sr * 1.8)
+        let buffer = AVAudioPCMBuffer(pcmFormat: SoundEngine.mono, frameCapacity: frames)!
+        buffer.frameLength = frames
+        let out = buffer.floatChannelData![0]
+        var noise: UInt32 = 0x2545F491, lp = 0.0
+        for i in 0..<Int(frames) {
+            let t = Double(i) / sr
+            noise ^= noise << 13; noise ^= noise >> 17; noise ^= noise << 5
+            let n = Double(noise) / Double(UInt32.max) * 2 - 1
+            lp += (n - lp) * 0.35
+            let click = t < 0.012 ? lp * (1 - t / 0.012) * 0.9 : 0                 // the relay
+            let h = t - 0.015
+            var hum = 0.0
+            if h > 0 {
+                let env = min(1, h / 0.02) * exp(-h / 0.42)
+                let base = sin(2 * .pi * 50 * h)                                   // mains through the coil
+                hum = (0.55 * base + 0.35 * sin(2 * .pi * 100 * h) + 0.22 * sin(2 * .pi * 150 * h)
+                       + 0.12 * sin(2 * .pi * 250 * h) + 0.05 * lp) * env
+                hum = tanh(hum * 1.6) / 1.6                                        // the buzz of a coil at full current
+            }
+            out[i] = Float((click + hum) * 0.45)
+        }
+        return buffer
+    }()
 
     /// A new session on every theme change, profile change and virtual restart (H04): work that
     /// was planned for an older one is dropped when it comes due.
@@ -56,6 +87,9 @@ final class P120 {
                 else if what == "menu" { DockController.shared.p120QAMenu() }
                 else if what == "restart" { P120Windows.shared.askRestart() }
                 else if what == "confirm" { closeAllForQA(); P120Windows.shared.restart() }
+                else if what == "cold", let theme = ThemeManager.shared.activeTheme {   // a theme switch's full boot
+                    SplashController.shared.playForced(for: theme, firmware: true) {}
+                }
             }
         }
     }
@@ -201,7 +235,7 @@ final class P120Windows: NSObject, WKScriptMessageHandler {
     private static var folder: URL? { Bundle.main.resourceURL?.appendingPathComponent("Widgets/P120") }
     private static var info: String? { folder?.appendingPathComponent("Info.html").path }
     private static var question: String? { folder?.appendingPathComponent("Restart.html").path }
-    private var restarting = false
+    private(set) var restarting = false
 
     private override init() {
         super.init()

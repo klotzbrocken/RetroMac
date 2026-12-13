@@ -33,4 +33,14 @@ final class P120Tests: XCTestCase {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { XCTAssertFalse(disk.lit); out.fulfill() }
         wait(for: [lit, out], timeout: 1)
     }
+
+    /// M01: the degauss is a short sound that dies away, not a five-second loop.
+    func testDegaussDiesAway() {
+        let b = P120.degauss, n = Int(b.frameLength), out = b.floatChannelData![0]
+        XCTAssertLessThan(Double(n) / SoundEngine.sampleRate, 2)
+        let head = (0..<n / 4).map { abs(out[$0]) }.max()!, tail = (n * 9 / 10..<n).map { abs(out[$0]) }.max()!
+        XCTAssertGreaterThan(head, 0.1)
+        XCTAssertLessThanOrEqual(head, 1)
+        XCTAssertLessThan(tail, head / 20)
+    }
 }

@@ -135,7 +135,16 @@ const P = {
 // ---------------------------------------------------------------- POST
 let phase = 'post', t0 = 0, setupFrom = null;
 // Long enough to read the screen and reach DEL; Quick POST still skips most of the memory count.
-const T = () => B.bios.quickPOST ? { count: 1.6, more: 2.4, end: 3.6, config: 2.4 } : { count: 4.0, more: 4.8, end: 6.2, config: 3.0 };
+const T = () => B.bios.quickPOST ? { count: 1.6, more: 2.4, end: 3.6, config: 2.4 }
+  // The Pentium 120's long POST (Lastenheft 63, B02): the logo 11 s after the first readable
+  // screen, the last 0.7 s of it the monitor finding the new signal (M02); a cold monitor needs
+  // 0.9 s before the POST can be read (M01).
+  : PC ? { count: 4.0, more: 4.8, end: 6.8, config: 4.2 + (PC.warm ? 0 : 0.9) }
+  : { count: 4.0, more: 4.8, end: 6.2, config: 3.0 };
+// M02: a virtual restart takes the desktop's signal away for 700 ms before the text mode shows.
+const LEAD = PC && PC.warm ? 0.7 : 0;
+// M01: switched on cold, the tube's picture comes up with its brightness, readable at 0.9 s.
+if (PC && !PC.warm) { C.style.transition = 'filter 0.9s ease-in'; C.style.filter = 'brightness(0)'; }
 function drawPOST(t) {
   const tm = T(); clear();
   if (!P) return;
@@ -450,13 +459,14 @@ function setupKey(e) {
 let ready = false, raf = 0, sought = false;
 function loop() {
   cancelAnimationFrame(raf);
-  const t = (performance.now() - t0) / 1000, tm = T();
-  if (phase === 'post') {
+  const t = (performance.now() - t0) / 1000 - (phase === 'post' ? LEAD : 0), tm = T();
+  if (phase === 'post' && t < 0) clear();
+  else if (phase === 'post') {
     drawPOST(t);
     if (!sought && t > 0.2 && B.bios.floppySeek) { sought = true; send({ type: 'floppy' }); }
     if (t >= tm.end) { phase = FW === 'ami92' ? 'end' : 'config'; t0 = performance.now(); }
   } else if (phase === 'config') {
-    drawConfig();
+    if (PC && t >= tm.config - 0.7) clear(); else drawConfig();
     if (t >= tm.config) { phase = 'end'; }
   }
   if (phase === 'end') { send({ type: 'done' }); return; }
@@ -585,11 +595,11 @@ addEventListener('keydown', e => {
   if (FW === 'uboot') return ubKey(e);
   if (phase === 'setup') return setupKey(e);
   if (phase === 'post' && isSetupKey(e)) { cancelAnimationFrame(raf); return enterSetup(); }
-  if (e.key === 'Escape') send({ type: 'skip' });
+  if (e.key === 'Escape') send({ type: 'skip', why: 'Escape' });
 });
 addEventListener('mousedown', () => {
-  if (OS) return send({ type: 'skip' });
-  if (phase !== 'setup') send({ type: 'skip' });
+  if (OS) return send({ type: 'skip', why: 'click' });
+  if (phase !== 'setup') send({ type: 'skip', why: 'click' });
 });
 setInterval(() => {                                    // the setup's clock keeps going
   if (phase !== 'setup') return;
@@ -602,6 +612,10 @@ document.fonts.load('16px VGA').then(() => {
   if (FW === 'uboot') return ubStart();
   t0 = performance.now();
   if (!P) { send({ type: 'error', message: 'unknown firmware ' + FW }); send({ type: 'done' }); return; }
+  if (PC && !PC.warm) requestAnimationFrame(() => requestAnimationFrame(() => {
+    C.style.filter = 'brightness(0.75)';
+    setTimeout(() => { C.style.transition = 'filter 0.6s linear'; C.style.filter = 'none'; }, 900);
+  }));
   say(P.name + ' BIOS starting. ' + (P.delKey));
   loop();
 });
