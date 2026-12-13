@@ -149,15 +149,9 @@ final class FlipPeek {
         }
         let mine = CoolSwitch.isDesktop(target) ? nil : WorkAreaKeeper.frame(of: target.window)
         Task { [weak self] in
-            guard let content = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true),
-                  let display = content.displays.first(where: { $0.displayID == (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID) }) else { return }
-            // Only what lies under the windows (the desktop picture, the desktop icons): never a window,
-            // whether the switcher knows it or not.
-            let ground = content.windows.filter { $0.windowLayer < 0 }
-            let cfg = SCStreamConfiguration()
-            cfg.width = Int(screen.frame.width * screen.backingScaleFactor); cfg.height = Int(screen.frame.height * screen.backingScaleFactor)
-            cfg.showsCursor = false
-            guard let bare = try? await SCScreenshotManager.captureImage(contentFilter: SCContentFilter(display: display, including: ground), configuration: cfg) else { return }
+            // Only what lies under the windows: never a window, whether the switcher knows it or not.
+            guard let bare = await Flip3D.ground(screen),
+                  let content = try? await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true) else { return }
             var still: CGImage?
             if let w = content.windows.first(where: { $0.windowID == target.wid }), mine != nil {
                 let c = SCStreamConfiguration()

@@ -1,11 +1,13 @@
 import AppKit
+import Carbon.HIToolbox
 
 /// Windows' Alt+Tab panel from 95 to XP (Lastenheft 64a, W02): the switcher's keys held, each
 /// press selects the next window in front-to-back order (Shift the one before), letting go brings
 /// it forward, a minimized one restored, never minimized. A short tap switches at once without
 /// the panel showing; held, the panel comes after 150 ms. Esc cancels. No mouse, no live picture.
 /// Vista and 7 show Windows Flip (`FlipView`) with the desktop as the last target, and 7 peeks
-/// at the selected window after 500 ms (`FlipPeek`).
+/// at the selected window after 500 ms (`FlipPeek`); with ⌘ added to the keys (Win+Tab) they show
+/// Flip 3D (`Flip3DView`), whose stack starts with the current window in front.
 final class CoolSwitch {
     static let shared = CoolSwitch()
 
@@ -16,24 +18,29 @@ final class CoolSwitch {
     private var watch: Timer?
     private var showTimer: Timer?
     private var peekTimer: Timer?
-    private var flip = false
+    enum Style { case classic, flip, flip3D }
+    private var style = Style.classic
     var isRunning: Bool { watch != nil }
 
     /// The desktop as Flip's last target.
     static let desktopID = "rm.flip.desktop"
     static func isDesktop(_ e: MinimizedWindowTracker.Entry) -> Bool { e.bundleID == desktopID }
+    private static var desktop: MinimizedWindowTracker.Entry {
+        MinimizedWindowTracker.Entry(pid: 0, bundleID: desktopID, title: "Desktop", window: AXUIElementCreateSystemWide())
+    }
     static func title(_ t: MinimizedWindowTracker.Entry) -> String {
         t.title.isEmpty ? (NSRunningApplication(processIdentifier: t.pid)?.localizedName ?? t.bundleID) : t.title
     }
 
-    func press(backward: Bool, flip: Bool = false) {
+    func press(backward: Bool, style: Style = .classic) {
         if !isRunning {
-            self.flip = flip
+            self.style = style == .flip3D && !Flip3D.available ? .flip : style
             targets = Self.ordered(MinimizedWindowTracker.shared.allWindows, zOrder: Self.zOrder())
-            if flip { targets.append(MinimizedWindowTracker.Entry(pid: 0, bundleID: Self.desktopID, title: "Desktop", window: AXUIElementCreateSystemWide())) }
+            if self.style == .flip3D { targets.removeAll { $0.isMinimized || $0.wid == 0 } }   // only windows with a picture
+            if self.style != .classic { targets.append(Self.desktop) }
             guard !targets.isEmpty else { return }
             index = 0
-            WindowSwitcher.shared.setEscape(true)
+            WindowSwitcher.shared.setEscape(true, extra: style == .flip3D ? UInt32(cmdKey) : 0)
             let w = Timer(timeInterval: 0.02, repeats: true) { [weak self] _ in
                 if NSEvent.modifierFlags.intersection([.control, .option, .command]).isEmpty { self?.finish(commit: true) }
             }
@@ -42,6 +49,7 @@ final class CoolSwitch {
             let s = Timer(timeInterval: 0.15, repeats: false) { [weak self] _ in self?.show() }
             RunLoop.main.add(s, forMode: .common)
             showTimer = s
+            if self.style == .flip3D { return }   // Win+Tab shows the stack as it is; each further press turns it
         }
         index = WindowSwitcher.nextIndex(index, count: targets.count, backward: backward)
         selected()
@@ -50,7 +58,7 @@ final class CoolSwitch {
     /// The panel follows; on 7 the peek waits 500 ms on the new target and the old one goes at once.
     private func selected() {
         select?(index)
-        guard flip, panel != nil, ThemeManager.shared.activeTheme?.config.id == WindowsAppearance.Era.seven.rawValue else { return }
+        guard style == .flip, panel != nil, ThemeManager.shared.activeTheme?.config.id == WindowsAppearance.Era.seven.rawValue else { return }
         FlipPeek.shared.hide()
         peekTimer?.invalidate()
         let t = Timer(timeInterval: 0.5, repeats: false) { [weak self] _ in
@@ -66,18 +74,30 @@ final class CoolSwitch {
     #if DEBUG
     /// QA: the panel with `count` made-up windows of the Mac's own programs, the second selected,
     /// gone after eight seconds; nothing is switched and no real title shows.
-    func showForQA(count: Int, flip: Bool = false) {
-        self.flip = flip
+    func showForQA(count: Int, style: Style = .classic) {
+        self.style = style
+        if style == .flip3D {   // only real TextEdit windows (empty documents) and the desktop
+            targets = MinimizedWindowTracker.shared.allWindows.filter { $0.bundleID == "com.apple.TextEdit" && !$0.isMinimized && $0.wid != 0 } + [Self.desktop]
+            index = 0
+            watch = Timer(timeInterval: 3600, repeats: false) { _ in }
+            show()
+            for k in 1...3 { DispatchQueue.main.asyncAfter(deadline: .now() + 2.5 * Double(k)) { [weak self] in
+                guard let self, self.isRunning else { return }
+                self.index = WindowSwitcher.nextIndex(self.index, count: self.targets.count, backward: false); self.selected()
+            } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 9) { [weak self] in self?.finish(commit: false) }
+            return
+        }
         let apps = ["com.apple.finder", "com.apple.TextEdit", "com.apple.Safari", "com.apple.calculator", "com.apple.Notes", "com.apple.Preview"]
         let names = ["Documents", "Untitled", "Welcome", "Calculator", "Notes", "Picture.png"]
         targets = (0..<count).map { i in
             MinimizedWindowTracker.Entry(pid: 0, bundleID: apps[i % apps.count], title: names[i % names.count], window: AXUIElementCreateApplication(0))
         }
-        if flip {   // a real TextEdit window, if one is open, second: its picture and Peek are real, nothing private shows
+        if style == .flip {   // a real TextEdit window, if one is open, second: its picture and Peek are real, nothing private shows
             if let te = MinimizedWindowTracker.shared.allWindows.first(where: { $0.bundleID == "com.apple.TextEdit" && !$0.isMinimized }) {
                 targets.insert(te, at: min(1, targets.count))
             }
-            targets.append(MinimizedWindowTracker.Entry(pid: 0, bundleID: Self.desktopID, title: "Desktop", window: AXUIElementCreateSystemWide()))
+            targets.append(Self.desktop)
         }
         index = min(1, targets.count - 1)
         let w = Timer(timeInterval: 3600, repeats: false) { _ in }   // marks it running without a key watch
@@ -92,7 +112,7 @@ final class CoolSwitch {
         showTimer?.invalidate(); showTimer = nil
         peekTimer?.invalidate(); peekTimer = nil
         FlipPeek.shared.hide()
-        WindowSwitcher.shared.setEscape(false)
+        WindowSwitcher.shared.setEscape(false, extra: 0)
         panel?.orderOut(nil); panel = nil; select = nil
         if commit, targets.indices.contains(index) {
             if Self.isDesktop(targets[index]) { if !DockView.desktopShown { DockView.toggleShowDesktop() } }
@@ -104,7 +124,12 @@ final class CoolSwitch {
     private func show() {
         guard isRunning, panel == nil, let screen = NSScreen.main else { return }
         let v: NSView, size: NSSize
-        if flip {
+        var origin: NSPoint?
+        if style == .flip3D {
+            let f = Flip3DView(targets: targets, screen: screen)
+            select = { [weak f] in f?.select($0) }
+            v = f; size = screen.frame.size; origin = screen.frame.origin
+        } else if style == .flip {
             let era: WindowsAppearance.Era = ThemeManager.shared.activeTheme?.config.id == WindowsAppearance.Era.seven.rawValue ? .seven : .vista
             let f = FlipView(targets: targets, look: AeroLook.current ?? AeroLook(WindowsAppearance(era)), screenWidth: screen.frame.width)
             select = { [weak f] in f?.select($0) }
@@ -115,16 +140,16 @@ final class CoolSwitch {
             select = { [weak c] in c?.select($0) }
             v = c; size = c.layout.size
         }
-        let p = NSPanel(contentRect: NSRect(x: (screen.frame.midX - size.width / 2).rounded(), y: (screen.frame.midY - size.height / 2).rounded(),
-                                            width: size.width, height: size.height),
+        let o = origin ?? NSPoint(x: (screen.frame.midX - size.width / 2).rounded(), y: (screen.frame.midY - size.height / 2).rounded())
+        let p = NSPanel(contentRect: NSRect(origin: o, size: size),
                         styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         p.level = .popUpMenu
-        p.isOpaque = !flip
-        p.backgroundColor = flip ? .clear : .windowBackgroundColor
+        p.isOpaque = style != .flip
+        p.backgroundColor = style == .flip ? .clear : .windowBackgroundColor
         p.hasShadow = false
         p.ignoresMouseEvents = true   // no hover focus (W02)
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
-        if flip, AeroLook.current?.glass ?? true {   // the blurred desktop behind Aero's glass, in the panel's round shape
+        if style == .flip, AeroLook.current?.glass ?? true {   // the blurred desktop behind Aero's glass, in the panel's round shape
             let host = NSView(frame: NSRect(origin: .zero, size: size))
             let glass = AeroGlassView(frame: host.bounds)
             glass.wantsLayer = true; glass.layer?.cornerRadius = 8; glass.layer?.masksToBounds = true

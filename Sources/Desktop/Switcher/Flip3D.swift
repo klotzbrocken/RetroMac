@@ -1,0 +1,129 @@
+import AppKit
+import ScreenCaptureKit
+
+/// Flip 3D, Vista's and 7's Win+Tab (Lastenheft 64a, W02): the windows as a perspective stack over
+/// the desktop, the front one at the lower right and each further one up and to the left, every
+/// window at its own size and shape. Each press turns the stack by one, letting go takes the front
+/// one. Real pictures only: without glass or Screen Recording the switcher shows Flip instead,
+/// never a made-up 3D of icons.
+struct Flip3DLayout {
+    let screen: NSSize
+    let count: Int
+    /// One common scale, so the largest window fills about half the screen and sizes stay relative.
+    static func scale(for sizes: [NSSize], screen: NSSize) -> CGFloat {
+        let w = sizes.map(\.width).max() ?? 1, h = sizes.map(\.height).max() ?? 1
+        return min(1, screen.width * 0.5 / max(w, 1), screen.height * 0.6 / max(h, 1))
+    }
+    /// The centre (from the bottom left) and depth of the window `depth` places behind the front
+    /// one, off Vista-17-589: the front at about 73 % across and 40 % up, the others 7 % left and
+    /// 6 % up each.
+    func place(depth d: Int) -> (x: CGFloat, y: CGFloat, z: CGFloat) {
+        let step = min(1, 6 / CGFloat(max(count - 1, 1)))   // many windows close up so the last stays on screen
+        let k = CGFloat(d) * step
+        return (screen.width * (0.66 - 0.07 * k), screen.height * (0.40 + 0.06 * k), -screen.width * 0.12 * k)
+    }
+    static let angle: CGFloat = 0.62   // radians about the vertical axis, the right edge further away
+}
+
+enum Flip3D {
+    /// Flip 3D needs Aero's glass and pictures it may take.
+    static var available: Bool { (AeroLook.current?.glass ?? false) && CGPreflightScreenCaptureAccess() }
+
+    /// What lies under every window on `screen`: the desktop picture and the desktop icons.
+    static func ground(_ screen: NSScreen) async -> CGImage? {
+        guard let content = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true),
+              let display = content.displays.first(where: { $0.displayID == (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID) })
+        else { return nil }
+        let cfg = SCStreamConfiguration()
+        cfg.width = Int(screen.frame.width * screen.backingScaleFactor); cfg.height = Int(screen.frame.height * screen.backingScaleFactor)
+        cfg.showsCursor = false
+        return try? await SCScreenshotManager.captureImage(contentFilter: SCContentFilter(display: display, including: content.windows.filter { $0.windowLayer < 0 }),
+                                                           configuration: cfg)
+    }
+}
+
+/// The full-screen scene: the desktop behind, a layer per target in perspective.
+final class Flip3DView: NSView {
+    private let targets: [MinimizedWindowTracker.Entry]
+    private var cards: [CALayer] = []
+    private var sizes: [NSSize]
+    private let stage = CALayer()
+    private var front = 0
+
+    init(targets: [MinimizedWindowTracker.Entry], screen: NSScreen) {
+        self.targets = targets
+        sizes = targets.map { t in
+            CoolSwitch.isDesktop(t) ? screen.frame.size : (WorkAreaKeeper.frame(of: t.window)?.size ?? NSSize(width: 800, height: 600))
+        }
+        super.init(frame: NSRect(origin: .zero, size: screen.frame.size))
+        wantsLayer = true
+        layer?.backgroundColor = NSColor.black.cgColor
+        stage.frame = bounds
+        var p = CATransform3DIdentity; p.m34 = -1 / (bounds.width * 0.85)
+        stage.sublayerTransform = p
+        layer?.addSublayer(stage)
+        cards = targets.map { _ in
+            let c = CALayer()
+            c.contentsGravity = .resize
+            c.borderColor = NSColor.black.withAlphaComponent(0.35).cgColor
+            c.borderWidth = 1
+            c.isDoubleSided = false
+            stage.addSublayer(c)
+            return c
+        }
+        setAccessibilityElement(true)
+        setAccessibilityRole(.list)
+        arrange(animated: false)
+        load(screen)
+    }
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    func select(_ i: Int) {
+        front = i
+        arrange(animated: true)
+        if targets.indices.contains(i) { NSAccessibility.post(element: self, notification: .announcementRequested,
+                                                              userInfo: [.announcement: CoolSwitch.title(targets[i]), .priority: NSAccessibilityPriorityLevel.high.rawValue]) }
+    }
+
+    private func arrange(animated: Bool) {
+        let n = targets.count
+        let layout = Flip3DLayout(screen: bounds.size, count: n)
+        let s = Flip3DLayout.scale(for: sizes, screen: bounds.size)
+        CATransaction.begin()
+        CATransaction.setAnimationDuration(animated ? 0.25 : 0)
+        CATransaction.setDisableActions(!animated)
+        for (i, c) in cards.enumerated() {
+            let d = (i - front + n) % n
+            let at = layout.place(depth: d)
+            c.bounds = CGRect(x: 0, y: 0, width: sizes[i].width * s, height: sizes[i].height * s)
+            c.position = CGPoint(x: at.x, y: at.y)
+            c.zPosition = at.z
+            c.transform = CATransform3DMakeRotation(Flip3DLayout.angle, 0, 1, 0)
+        }
+        CATransaction.commit()
+    }
+
+    /// The desktop behind and in its own card, each window's still as it comes in.
+    private func load(_ screen: NSScreen) {
+        let wanted = Dictionary(targets.enumerated().compactMap { i, t in t.wid == 0 ? nil : (t.wid, i) }, uniquingKeysWith: { a, _ in a })
+        let desk = targets.firstIndex(where: CoolSwitch.isDesktop)
+        let scale = screen.backingScaleFactor
+        let maxSide = max(screen.frame.width, screen.frame.height) * 0.6
+        Task { [weak self] in
+            if let g = await Flip3D.ground(screen) {
+                await MainActor.run {
+                    self?.layer?.contents = g
+                    if let desk { self?.cards[desk].contents = g }
+                }
+            }
+            guard let content = try? await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true) else { return }
+            for w in content.windows {
+                guard let i = wanted[w.windowID] else { continue }
+                let f = min(1, maxSide / max(w.frame.width, w.frame.height))
+                guard let img = await ScreenCaptureManager.captureThumbnail(w, points: NSSize(width: w.frame.width * f, height: w.frame.height * f), scale: scale)
+                else { continue }
+                await MainActor.run { self?.cards[i].contents = img.cgImage(forProposedRect: nil, context: nil, hints: nil) }
+            }
+        }
+    }
+}

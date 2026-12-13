@@ -86,7 +86,8 @@ final class P120 {
                 else if what == "info" { P120Windows.shared.showInfo() }
                 else if what == "menu" { DockController.shared.p120QAMenu() }
                 else if what.hasPrefix("alttab"), let n = Int(what.dropFirst(6)) { CoolSwitch.shared.showForQA(count: n) }
-                else if what.hasPrefix("flip"), let n = Int(what.dropFirst(4)) { CoolSwitch.shared.showForQA(count: n, flip: true) }
+                else if what.hasPrefix("flip"), let n = Int(what.dropFirst(4)) { CoolSwitch.shared.showForQA(count: n, style: .flip) }
+                else if what == "flip3d" { CoolSwitch.shared.showForQA(count: 0, style: .flip3D) }
                 else if what == "barmenu" || what == "clockmenu" { DockController.shared.taskbarQAMenu(clock: what == "clockmenu") }
                 else if what == "restart" { P120Windows.shared.askRestart() }
                 else if what == "confirm" { closeAllForQA(); P120Windows.shared.restart() }

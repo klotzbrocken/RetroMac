@@ -74,10 +74,10 @@ struct SwitcherCapability: Equatable {
         "com.retromac.microsoft.longhorn4051": altTab,
         "com.retromac.microsoft.windowsvista": SwitcherCapability(
             mode: .flip, reference: .documented, source: "Lastenheft 64a, W02",
-            summary: "Windows Flip: hold the keys for a glass panel with a picture of each window and the desktop last; letting go brings the framed one forward. Pictures need Screen Recording, without it the programs' icons stand in. Esc cancels."),
+            summary: "Windows Flip: hold the keys for a glass panel with a picture of each window and the desktop last; letting go brings the framed one forward. Pictures need Screen Recording, without it the programs' icons stand in. Esc cancels. With ⌘ added the keys show Flip 3D, the windows as a stack in perspective."),
         "com.retromac.microsoft.windows7": SwitcherCapability(
             mode: .flip, reference: .documented, source: "Lastenheft 64a, W02",
-            summary: "Windows Flip: hold the keys for a glass panel with a picture of each window and the desktop last; resting on one shows it alone on the desktop (Aero Peek). Pictures and Peek need Screen Recording. Esc cancels."),
+            summary: "Windows Flip: hold the keys for a glass panel with a picture of each window and the desktop last; resting on one shows it alone on the desktop (Aero Peek). Pictures and Peek need Screen Recording. Esc cancels. With ⌘ added the keys show Flip 3D, the windows as a stack in perspective."),
         "com.retromac.kde.kde1": pending(.focusCycle, "kwm's Alt+Tab through the current desktop's windows (Lastenheft KDE K13)"),
         "com.retromac.qnx.neutrino621-photon": pending(.focusCycle, "Photon's Alt+Tab cycle (documented for later versions, not yet for 6.2.1)"),
         "com.retromac.apple.aqua-cheetah": none("Mac OS X 10.0 had neither Exposé nor a Command-Tab panel."),
@@ -131,7 +131,12 @@ final class WindowSwitcher {
         let s = AppSettings.shared
         guard capability.isAvailable, Self.isOnForActiveTheme, s.switcherHotkeyModifiers != 0 else { return }
         installHandler()
-        for (id, mods) in [(UInt32(1), s.switcherHotkeyModifiers), (2, s.switcherHotkeyModifiers | UInt32(shiftKey))] {
+        var keys = [(UInt32(1), s.switcherHotkeyModifiers), (2, s.switcherHotkeyModifiers | UInt32(shiftKey))]
+        // Flip 3D's Win+Tab: the same keys with ⌘ added, unless ⌘ is already one of them.
+        if capability.mode == .flip, s.switcherHotkeyModifiers & UInt32(cmdKey) == 0 {
+            keys += [(4, s.switcherHotkeyModifiers | UInt32(cmdKey)), (5, s.switcherHotkeyModifiers | UInt32(cmdKey | shiftKey))]
+        }
+        for (id, mods) in keys {
             var ref: EventHotKeyRef?
             if RegisterEventHotKey(s.switcherHotkeyCode, mods, EventHotKeyID(signature: Self.signature, id: id),
                                    GetApplicationEventTarget(), 0, &ref) == noErr, let ref { hotKeys.append(ref) }
@@ -148,10 +153,10 @@ final class WindowSwitcher {
 
     private var escapeKey: EventHotKeyRef?
     /// Esc with the switcher's keys held cancels the panel; taken only while it runs.
-    func setEscape(_ on: Bool) {
+    func setEscape(_ on: Bool, extra: UInt32) {
         if on, escapeKey == nil {
             var ref: EventHotKeyRef?
-            if RegisterEventHotKey(UInt32(kVK_Escape), AppSettings.shared.switcherHotkeyModifiers, EventHotKeyID(signature: Self.signature, id: 3),
+            if RegisterEventHotKey(UInt32(kVK_Escape), AppSettings.shared.switcherHotkeyModifiers | extra, EventHotKeyID(signature: Self.signature, id: 3),
                                    GetApplicationEventTarget(), 0, &ref) == noErr { escapeKey = ref }
         } else if !on, let k = escapeKey {
             UnregisterEventHotKey(k); escapeKey = nil
@@ -167,7 +172,9 @@ final class WindowSwitcher {
                               MemoryLayout<EventHotKeyID>.size, nil, &id)
             guard id.signature == WindowSwitcher.signature else { return OSStatus(eventNotHandledErr) }
             DispatchQueue.main.async {
-                if id.id == 3 { CoolSwitch.shared.cancel() } else { WindowSwitcher.shared.fire(backward: id.id == 2) }
+                if id.id == 3 { CoolSwitch.shared.cancel() }
+                else if id.id >= 4 { CoolSwitch.shared.press(backward: id.id == 5, style: .flip3D) }
+                else { WindowSwitcher.shared.fire(backward: id.id == 2) }
             }
             return noErr
         }, 1, &spec, nil, &handler)
@@ -180,7 +187,7 @@ final class WindowSwitcher {
         case .expose: ExposeController.shared.toggle(.allWindows)
         case .missionControl: CDEActions.missionControl()
         case .altTab: CoolSwitch.shared.press(backward: backward)
-        case .flip: CoolSwitch.shared.press(backward: backward, flip: true)
+        case .flip: CoolSwitch.shared.press(backward: backward, style: .flip)
         case .none: break
         }
     }

@@ -34,6 +34,18 @@ final class CoolSwitchTests: XCTestCase {
         XCTAssertLessThanOrEqual(many.size.width, 1024)
     }
 
+    /// Flip 3D (Vista-17-589): the front window lower right, the others up and to the left and
+    /// further back, the last one still on screen with many windows; sizes keep their ratio.
+    func testFlip3DStack() {
+        let screen = NSSize(width: 1440, height: 900)
+        let l = Flip3DLayout(screen: screen, count: 20)
+        let a = l.place(depth: 0), b = l.place(depth: 1), z = l.place(depth: 19)
+        XCTAssertGreaterThan(a.x, b.x); XCTAssertLessThan(a.y, b.y); XCTAssertGreaterThan(a.z, b.z)
+        XCTAssertGreaterThan(z.x, 0); XCTAssertLessThan(z.y, screen.height)
+        let s = Flip3DLayout.scale(for: [NSSize(width: 2000, height: 1000), NSSize(width: 500, height: 400)], screen: screen)
+        XCTAssertEqual(s, 0.36, accuracy: 0.001)
+    }
+
     func testOrderFrontToBackThenMinimized() {
         func e(_ wid: CGWindowID, _ min: Bool = false) -> MinimizedWindowTracker.Entry {
             var x = MinimizedWindowTracker.Entry(pid: 1, bundleID: "b", title: "\(wid)", window: AXUIElementCreateApplication(1))
