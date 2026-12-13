@@ -1181,7 +1181,7 @@ final class DockView: NSView {
             // and its speaker artwork is smaller in the frame than the ICQ badge next to it.
             // At Win98's 3pt gap and equal size the two read as one smudge.
             let isXPTray = theme.isXPStartMenu
-            let speakerSize = isXPTray ? traySize * 1.2 : traySize
+            let speakerSize = isXPTray && TrayArt.current == nil ? traySize * 1.2 : traySize   // originals at their 16 px
             // Windows 95, 98 and Me share one tray and get one rhythm — see ClassicTrayLayout.
             // XP keeps its own spacing (chevron, larger speaker) and Windows 7 draws its own
             // glyphs in drawWin7Systray, so neither goes through it.
@@ -1222,7 +1222,7 @@ final class DockView: NSView {
                 if hasTrayIcon, !volumeOnly {
                     let hasBattery = MenuHardwareStatus.current.battery != nil
                     if RetroFrameTheme.key() == "win7" {
-                        clockWidth += 34 + (hasBattery ? 24 : 0)
+                        clockWidth += 42 + (hasBattery ? 22 : 0)   // the original chevron and 16 px glyphs
                     } else {
                         clockWidth += (traySize + ClassicTrayLayout.gap) * Self.statusSlots(hasBattery: hasBattery)
                     }
@@ -1592,7 +1592,7 @@ final class DockView: NSView {
             // and its speaker artwork is smaller in the frame than the ICQ badge next to it.
             // At Win98's 3pt gap and equal size the two read as one smudge.
             let isXPTray = theme.isXPStartMenu
-            let speakerSize = isXPTray ? traySize * 1.2 : traySize
+            let speakerSize = isXPTray && TrayArt.current == nil ? traySize * 1.2 : traySize   // originals at their 16 px
             // Windows 95, 98 and Me share one tray and get one rhythm — see ClassicTrayLayout.
             // XP keeps its own spacing (chevron, larger speaker) and Windows 7 draws its own
             // glyphs in drawWin7Systray, so neither goes through it.
@@ -1633,7 +1633,7 @@ final class DockView: NSView {
                 if hasTrayIcon, !volumeOnly {
                     let hasBattery = MenuHardwareStatus.current.battery != nil
                     if RetroFrameTheme.key() == "win7" {
-                        clockWidth += 34 + (hasBattery ? 24 : 0)
+                        clockWidth += 42 + (hasBattery ? 22 : 0)   // the original chevron and 16 px glyphs
                     } else {
                         clockWidth += (traySize + ClassicTrayLayout.gap) * Self.statusSlots(hasBattery: hasBattery)
                     }
@@ -4193,7 +4193,10 @@ final class DockView: NSView {
                     let aw = ah * aspect
                     let arrowRect = NSRect(x: clockFrame.minX - aw / 2,
                                            y: clockFrame.midY - ah / 2, width: aw, height: ah)
-                    if let luna { luna.drawChevron(in: NSRect(x: clockFrame.minX - ah / 2, y: arrowRect.minY, width: ah, height: ah)) }
+                    if let more = TrayArt.current.flatMap(TrayArt.more) {   // luna.mst's own button, 19 × 20
+                        drawTrayArt(more, in: NSRect(x: (clockFrame.minX - more.size.width / 2).rounded(), y: (clockFrame.midY - more.size.height / 2).rounded(),
+                                                     width: more.size.width, height: more.size.height))
+                    } else if let luna { luna.drawChevron(in: NSRect(x: clockFrame.minX - ah / 2, y: arrowRect.minY, width: ah, height: ah)) }
                     else { arrow.draw(in: arrowRect, from: .zero, operation: .sourceOver, fraction: 1.0) }
                 }
             } else {
@@ -4370,7 +4373,7 @@ final class DockView: NSView {
         if !clockFrame.isEmpty, RetroFrameTheme.key() != "win7" {
             let status = MenuHardwareStatus.current
             if !trayNetworkFrame.isEmpty {
-                if let trayArt, let art = TrayArt.network(trayArt, connected: status.route != nil) {
+                if let trayArt, let art = TrayArt.network(trayArt, status) {
                     drawTrayArt(art, in: trayNetworkFrame)
                 } else {
                     let image = theme.isXPStartMenu && status.usesWiFi
@@ -4394,7 +4397,7 @@ final class DockView: NSView {
 
         // Tray speaker, for the Windows themes that are not Win7 (which draws its own pair).
         if !traySpeakerFrame.isEmpty {
-            if let trayArt, let art = TrayArt.speaker(trayArt, muted: SystemVolume.isMuted) {
+            if let trayArt, let art = TrayArt.speaker(trayArt, level: SystemVolume.level, muted: SystemVolume.isMuted) {
                 drawTrayArt(art, in: traySpeakerFrame)   // the mute picture carries its own red sign
             } else if let img = startMenuIcon("volume.png") {
                 // Nearest-neighbour only where the theme asks for it. The speaker used to be
@@ -6096,6 +6099,22 @@ final class DockView: NSView {
         if !trayDiskFrame.isEmpty { trayDiskTip = addToolTip(trayDiskFrame, owner: trayDiskTipText, userData: nil) }
     }
 
+    /// Vista's and 7's notification area from their own pictures: aero.msstyles' chevron, then the
+    /// network, the speaker and the battery at 16 px, on whole pixels.
+    private func drawAeroTray(_ profile: String, more: NSImage, clockFrame: NSRect) {
+        let status = MenuHardwareStatus.current
+        func place(_ img: NSImage, at x: CGFloat) -> NSRect {
+            let r = NSRect(x: x.rounded(), y: (clockFrame.midY - img.size.height / 2).rounded(), width: img.size.width, height: img.size.height)
+            drawTrayArt(img, in: r)
+            return r
+        }
+        var x = place(more, at: clockFrame.minX + 4).maxX + 6
+        win7NetFrame = .zero; win7VolFrame = .zero; trayBatteryFrame = .zero
+        if let net = TrayArt.network(profile, status) { win7NetFrame = place(net, at: x); x = win7NetFrame.maxX + 6 }
+        if let vol = TrayArt.speaker(profile, level: status.volume, muted: status.muted) { win7VolFrame = place(vol, at: x); x = win7VolFrame.maxX + 6 }
+        if let f = status.battery, let bat = TrayArt.battery(profile, fraction: f, charging: status.charging) { trayBatteryFrame = place(bat, at: x) }
+    }
+
     private func drawTrayArt(_ image: NSImage, in rect: NSRect) {
         image.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true,
                    hints: [.interpolation: NSImageInterpolation.none])
@@ -6116,6 +6135,9 @@ final class DockView: NSView {
         sep.lineWidth = 1; sep.stroke()
 
         let cy = clockFrame.midY
+        if let profile = TrayArt.current, let more = TrayArt.more(profile) {   // 64a W08a: the originals
+            drawAeroTray(profile, more: more, clockFrame: clockFrame)
+        } else {
         var x = clockFrame.minX + 9
         // "Show hidden icons" up-chevron
         let chev = NSBezierPath()
@@ -6141,6 +6163,7 @@ final class DockView: NSView {
                 }
                 x += g.size.width + 6
             }
+        }
         }
         if vista {
             let f = NSFont.systemFont(ofSize: max(10, theme.dock.iconSize * scale * 0.36))
