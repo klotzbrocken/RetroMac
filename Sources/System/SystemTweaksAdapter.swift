@@ -113,6 +113,50 @@ enum SystemTweaksAdapter {
             CFNotificationName("com.apple.accessibility.cache.enhance.background.contrast" as CFString), nil, nil, true)
         DistributedNotificationCenter.default().postNotificationName(
             Notification.Name("AXInterfaceReduceTransparencyStatusDidChange"), object: nil, userInfo: nil, deliverImmediately: true)
+        if on { verifyReduceTransparency() }
+    }
+
+    /// Whether the switch is wanted on, and the system's key as `defaults` reads it from another
+    /// process: this one keeps its own write even when the preferences daemon refused it.
+    static func readReduceTransparency() -> (wanted: Bool, stored: String?) {
+        (holds(SystemBridge.shared.readDefault("com.apple.universalaccess", reduceTransparencyKey), type: "bool", value: "true"),
+         SystemBridge.shared.readDefault("com.apple.Accessibility", "EnhancedBackgroundContrastEnabled"))
+    }
+
+    /// Checks, as CopyCat does, that the system took the switch: up to `tries` more times 0.15 s
+    /// apart. Still refused (a managed Mac) while still wanted → `refused`, by default the offer
+    /// of the switch in System Settings, so "Classic Finder" never stands on over glass unsaid.
+    static func verifyReduceTransparency(tries: Int = 10,
+                                         read: @escaping () -> (wanted: Bool, stored: String?) = readReduceTransparency,
+                                         refused: @escaping () -> Void = offerReduceTransparencySwitch) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            let now = read()
+            DispatchQueue.main.async {
+                guard now.wanted, now.stored != "1" else { return }
+                guard tries > 0 else { refused(); return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                    verifyReduceTransparency(tries: tries - 1, read: read, refused: refused)
+                }
+            }
+        }
+    }
+
+    private static var transparencyOffered = false
+
+    /// Once a session, and never in a screenshot run (its modal alert would block the run's quit).
+    private static func offerReduceTransparencySwitch() {
+        guard !transparencyOffered, ProcessInfo.processInfo.environment["RETROMAC_ONLY_APPS"] == nil else { return }
+        transparencyOffered = true
+        let alert = NSAlert()
+        alert.messageText = L("macOS kept Reduce Transparency off")
+        alert.informativeText = L("The classic themes turn on Reduce Transparency so windows are solid, as they were then, but this Mac did not accept the change, perhaps because it is managed. Turn it on yourself under Accessibility ▸ Display.")
+        alert.addButton(withTitle: L("Open Accessibility Settings"))
+        alert.addButton(withTitle: L("Not Now"))
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertFirstButtonReturn,
+           let url = URL(string: "x-apple.systempreferences:com.apple.preference.universalaccess?Seeing_Display") {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     /// WindowServer reads the key only when System Settings tells it to: tell it ourselves.

@@ -2232,3 +2232,6 @@
 "With tractor holes at the sides. Coupled to the paper lever." = "両端にトラクタ穴付き。用紙選択レバーと連動します。";
 "Zoom in" = "拡大";
 "Zoom out" = "縮小";
+"macOS kept Reduce Transparency off" = "macOS が「透明度を下げる」をオフのままにしました";
+"The classic themes turn on Reduce Transparency so windows are solid, as they were then, but this Mac did not accept the change, perhaps because it is managed. Turn it on yourself under Accessibility ▸ Display." = "クラシックテーマは当時のようにウインドウを不透明にするため「透明度を下げる」をオンにしますが、この Mac は変更を受け付けませんでした。管理されている Mac かもしれません。「アクセシビリティ」▸「ディスプレイ」でご自身でオンにしてください。";
+"Open Accessibility Settings" = "アクセシビリティ設定を開く";
