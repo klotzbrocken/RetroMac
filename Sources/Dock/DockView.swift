@@ -5398,6 +5398,29 @@ final class DockView: NSView {
         placeSeparators()
     }
 
+    /// The horizontal dock's magnified row: each icon's scale (a raised-cosine bell three icons
+    /// wide, eased in by `phase`) and where it starts, centred on where the row rests and kept
+    /// inside the padding. The gap before each group stays a gap. Pure, so a test can sweep the
+    /// pointer across it (as CopyCat tests its own).
+    static func magnifiedRow(restX: [CGFloat], gaps: [CGFloat], pointX: CGFloat, baseSize: CGFloat, spacing: CGFloat,
+                             maxScale: CGFloat, phase: CGFloat, padding: CGFloat, width: CGFloat)
+        -> (scales: [CGFloat], starts: [CGFloat], center: CGFloat, total: CGFloat) {
+        let range = baseSize * 3.0
+        var scales = restX.map { cx -> CGFloat in
+            let dist = abs(pointX - cx)
+            return dist < range ? 1.0 + (maxScale - 1.0) * ((1.0 + cos(CGFloat.pi * dist / range)) / 2.0) : 1.0
+        }
+        if phase < 1.0 { scales = scales.map { 1.0 + ($0 - 1.0) * phase } }
+        let total = scales.reduce(0) { $0 + baseSize * $1 } + CGFloat(max(0, restX.count - 1)) * spacing + gaps.reduce(0, +)
+        let center = ((restX.first ?? width / 2) - baseSize / 2 + (restX.last ?? width / 2) + baseSize / 2) / 2
+        var x = center - total / 2
+        if x < padding { x = padding }
+        if x + total > width - padding { x = max(padding, width - padding - total) }
+        var starts: [CGFloat] = []
+        for i in scales.indices { x += gaps[i]; starts.append(x); x += baseSize * scales[i] + spacing }
+        return (scales, starts, center, total)
+    }
+
     private func layoutMagnification(at point: NSPoint) {
         guard let theme = ThemeManager.shared.activeTheme?.config,
               theme.hasMagnification, !itemViews.isEmpty else { return }
@@ -5484,38 +5507,13 @@ final class DockView: NSView {
         let count = itemViews.count
         let restX = (restCentersX.count == count) ? restCentersX : itemViews.map { $0.frame.midX }
 
-        // 1. Per-icon scale (raised cosine bell curve)
-        var scales: [CGFloat] = []
-        for cx in restX {
-            let dist = abs(point.x - cx)
-            if dist < range {
-                let t = dist / range
-                scales.append(1.0 + (maxScale - 1.0) * ((1.0 + cos(CGFloat.pi * t)) / 2.0))
-            } else {
-                scales.append(1.0)
-            }
-        }
-        // Ease in/out: interpolate each icon from rest (1) toward its full scale by phase.
-        if magPhase < 1.0 { scales = scales.map { 1.0 + ($0 - 1.0) * magPhase } }
-
-        // 2. Magnified widths from the REST icon size (baseSize), not live frames
-        let magnifiedWidths = scales.map { baseSize * $0 }
-        // The gap before each group stays a gap while the icons grow, and its divider moves
-        // with it: the icons used to close up and slide over a divider left where it was.
         let tiles = restTiles.count == count ? restTiles : []
         let gaps = tiles.isEmpty ? [CGFloat](repeating: 0, count: count) : tiles.map(\.gapBefore)
-        let spacingTotal = CGFloat(max(0, count - 1)) * spacing + gaps.reduce(0, +)
-        let totalMagnified = magnifiedWidths.reduce(CGFloat(0), +) + spacingTotal
-
-        // 3. Centre the magnified row around the resting centre
-        let firstStart = (restX.first ?? barRect.midX) - baseSize / 2
-        let lastEnd = (restX.last ?? barRect.midX) + baseSize / 2
-        let originalCenter = (firstStart + lastEnd) / 2
-        var x = originalCenter - totalMagnified / 2
-        if x < padding { x = padding }
-        if x + totalMagnified > bounds.width - padding {
-            x = max(padding, bounds.width - padding - totalMagnified)
-        }
+        let row = Self.magnifiedRow(restX: restX, gaps: gaps, pointX: point.x, baseSize: baseSize, spacing: spacing,
+                                    maxScale: maxScale, phase: magPhase, padding: padding, width: bounds.width)
+        let scales = row.scales
+        let magnifiedWidths = scales.map { baseSize * $0 }
+        let originalCenter = row.center, totalMagnified = row.total
 
         var maxIdx = 0
         for i in 0..<scales.count where scales[i] > scales[maxIdx] { maxIdx = i }
@@ -5533,16 +5531,15 @@ final class DockView: NSView {
         for (i, item) in itemViews.enumerated() {
             let magW = magnifiedWidths[i]
             let magH = baseSize * scales[i]
+            let x = row.starts[i]
             if i < tiles.count {
-                if tiles[i].separator == .transients { separatorX = x + (gaps[i] - spacing) / 2 }
-                if tiles[i].separator == .rightGroup { trashSeparatorX = x + (gaps[i] - spacing) / 2 }
+                if tiles[i].separator == .transients { separatorX = x - (gaps[i] + spacing) / 2 }
+                if tiles[i].separator == .rightGroup { trashSeparatorX = x - (gaps[i] + spacing) / 2 }
             }
-            x += gaps[i]
             item.resetMagnification()
             item.frame = NSRect(x: x, y: floorY, width: magW, height: magH)
             item.layer?.zPosition = scales[i]
             if i == maxIdx { labelX = x + magW / 2; labelTopY = floorY + magH }
-            x += magW + spacing
         }
 
         // Aqua app-name label above the most-magnified icon.
