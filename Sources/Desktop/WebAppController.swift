@@ -101,6 +101,9 @@ final class WebAppController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDo
     /// Runs `js` in the open window of `url`, if there is one.
     static func run(url: String, js: String) { openWindows[rehomed(url)]?.webView?.evaluateJavaScript(js) }
     static func isOpen(url: String) -> Bool { openWindows[url] != nil }
+    static func panel(url: String) -> NSWindow? { openWindows[url]?.panel }
+    /// Posted with the window's URL as object once it is closed.
+    static let didClose = Notification.Name("WebAppControllerDidClose")
 
     private init(name: String, url: String, size: NSSize, icon: String? = nil, titleOnly: Bool = false) {
         self.appName = name; self.appURL = url; self.size = size; self.appIcon = icon; self.titleOnly = titleOnly
@@ -257,6 +260,7 @@ final class WebAppController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDo
     }
 
     private func close() {
+        defer { NotificationCenter.default.post(name: Self.didClose, object: appURL) }
         taskbar?.closed()
         // Tear down the WebView explicitly: removing the script-message handler breaks the
         // userContentController → self retain cycle (WebKit can otherwise keep the handler,

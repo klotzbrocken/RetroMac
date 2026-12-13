@@ -87,6 +87,10 @@ final class P120 {
                 else if what == "menu" { DockController.shared.p120QAMenu() }
                 else if what == "restart" { P120Windows.shared.askRestart() }
                 else if what == "confirm" { closeAllForQA(); P120Windows.shared.restart() }
+                else if what == "pictures" { P120Pictures.testPictures.forEach { P120Pictures.shared.show($0) } }
+                else if what.hasPrefix("front"), let i = Int(what.dropFirst(5)), i < P120Pictures.shared.open.count {
+                    WebAppController.panel(url: P120Pictures.shared.open[i].url)?.makeKeyAndOrderFront(nil)
+                }
                 else if what == "cold", let theme = ThemeManager.shared.activeTheme {   // a theme switch's full boot
                     SplashController.shared.playForced(for: theme, firmware: true) {}
                 }

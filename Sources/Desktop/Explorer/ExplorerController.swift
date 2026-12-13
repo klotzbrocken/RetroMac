@@ -295,6 +295,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
                 }
                 page["icons"] = icons
                 page["canBack"] = !self.back.isEmpty
+                page["p120"] = P120.shared.active && self.dialog == nil
                 page["canForward"] = !self.forward.isEmpty
                 page["canUp"] = at?.isFileURL == true
                 page["undo"] = ["can": ops.canUndo, "title": ops.undoTitle]
@@ -481,6 +482,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         case "undo": ops.undo()
         case "redo": ops.redo()
         case "props": if let u = path { properties(u) }
+        case "picture": if let u = path, P120Pictures.isPicture(u) { P120Pictures.shared.show(u) }
         case "mydocs": go(FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents"))
         case "desktop": go(FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop"))
         case "recycle": DesktopLauncher.launch(DockThemeConfig.DesktopIconEntry(name: "Recycle Bin", icon: "", type: "trash"))

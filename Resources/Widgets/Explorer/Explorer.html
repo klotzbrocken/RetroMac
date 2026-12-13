@@ -583,8 +583,9 @@ window.setDialog=function(d){ dialog=d; document.body.classList.add('dialog');
   $('accept').textContent=d.save?'Save':'Open'; $('fname').value=d.name||'';
   $('ftype').innerHTML=(d.types&&d.types.length?['Text Documents (*.'+d.types.join(';*.')+')']:[]).concat(['All Files (*.*)']).map(t=>'<option>'+esc(t)+'</option>').join('');
   $('cap98').textContent=$('capxp').textContent=d.save?'Save As':'Open'; };
+let p120=false;
 window.render=function(p){
-  items=p.items||[]; if(w7) items.forEach(it=>{ if(it.icon==='drive'&&it.path==='/') it.icon='sysdrive'; }); icons=p.icons||{}; cur=p.path||''; canPaste=!!p.canPaste; cutSet=new Set(p.cut||[]);
+  p120=!!p.p120; items=p.items||[]; if(w7) items.forEach(it=>{ if(it.icon==='drive'&&it.path==='/') it.icon='sysdrive'; }); icons=p.icons||{}; cur=p.path||''; canPaste=!!p.canPaste; cutSet=new Set(p.cut||[]);
   const keep=new Set((p.select&&p.select.length)?p.select:[...sel].filter(x=>items.some(i=>i.path===x)));
   sel=keep;
   if(!dialog){ $('cap98').textContent=$('capxp').textContent=p.title; }
@@ -686,6 +687,7 @@ function cmd(c){
     case 'close': post({a:'close'}); break;
     case 'delete': case 'copy': case 'cut': case 'props': if(!s.length) return; post({a:c,paths,path:paths[0]}); break;
     case 'paste': if(!canPaste) return; post({a:'paste'}); break;
+    case 'picture': if(s.length===1) post({a:'picture',path:paths[0]}); break;
     default: post({a:c});
   }
 }
@@ -702,7 +704,9 @@ document.querySelectorAll('.menubar .m').forEach(m=>{
 document.addEventListener('mousedown',e=>{ if(!e.target.closest('.m')&&!e.target.closest('#ctx')) closeMenus(); });
 function ctxMenu(x,y,onItem){
   const s=selected();
-  const rows=onItem?[['Open','open'],null,['Cut','cut'],['Copy','copy'],null,['Delete','delete'],['Rename','rename',s.length!==1||!canRename(s[0])],null,['Properties','props',s.length!==1]]
+  // The Pentium 120's 256-colour picture windows (Lastenheft 63, G02), for one picture file.
+  const pic=onItem&&p120&&s.length===1&&/\.(png|jpe?g|gif|bmp|tiff?|heic)$/i.test(s[0].path||'');
+  const rows=onItem?[['Open','open'],...(pic?[['Open in RetroMac Preview','picture']]:[]),null,['Cut','cut'],['Copy','copy'],null,['Delete','delete'],['Rename','rename',s.length!==1||!canRename(s[0])],null,['Properties','props',s.length!==1]]
     :[['View ▸ Large Icons','view:icons'],['View ▸ List','view:list'],['View ▸ Details','view:details'],null,['Paste','paste',!canPaste],['Undo','undo'],null,['New Folder','newFolder',!cur]];
   const c=$('ctx'); c.innerHTML=rows.map(r=>r?'<div class="mi'+(r[2]?' dis':'')+'" data-x="'+r[1]+'">'+r[0]+'</div>':'<div class="msep"></div>').join('');
   c.querySelectorAll('.mi').forEach(m=>m.onclick=()=>{ if(m.classList.contains('dis'))return; closeMenus(); cmd(m.dataset.x); });

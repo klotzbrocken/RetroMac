@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>RetroMac Preview</title>
+<style>
+  /* Lastenheft 63, G02: a picture on the Pentium 120's 256-colour display. The pixels arrive
+     already reduced to the shared palette; they are only enlarged, never smoothed. */
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;overflow:hidden;}
+  body{background:#c0c0c0;color:#000;font:11px/14px "Microsoft Sans Serif",Tahoma,sans-serif;-webkit-user-select:none;cursor:default;
+       display:flex;flex-direction:column;}
+  .view{flex:1;min-height:0;margin:2px;display:flex;align-items:center;justify-content:center;background:#808080;
+        box-shadow:inset 1px 1px #808080,inset -1px -1px #fff,inset 2px 2px #000,inset -2px -2px #dfdfdf;}
+  img{display:block;image-rendering:pixelated;max-width:100%;max-height:100%;}
+  .status{height:20px;padding:3px 4px;margin:0 2px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+          box-shadow:inset 1px 1px #808080,inset -1px -1px #fff;}
+</style></head>
+<body>
+<div class="view"><img id="pic" alt=""></div>
+<div class="status" id="status" role="status"></div>
+<script>
+  const URL_KEY = window.PICTURE || '';
+  const post = m => { try { window.webkit.messageHandlers.picture.postMessage(Object.assign({ url: URL_KEY }, m)); } catch (e) {} };
+  window.show = (src, status) => { document.getElementById('pic').src = src; document.getElementById('status').textContent = status; };
+  addEventListener('keydown', e => { if (e.key === 'Escape') post({ a: 'close' }); });
+  post({ a: 'ready' });
+</script>
+</body>
+</html>
