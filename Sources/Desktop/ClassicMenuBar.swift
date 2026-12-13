@@ -424,6 +424,26 @@ final class ClassicMenuBarView: NSView {
         NSGradient(colors: stops.map { grey($0.0) }, atLocations: &locations, colorSpace: .sRGB)?
             .draw(in: NSRect(x: 0, y: 0, width: w, height: h - 1), angle: 90)
         grey(line).setFill(); NSRect(x: 0, y: h - 1, width: w, height: 1).fill()
+        // 10.5 to 10.9's bar is translucent: it takes the hue of the wallpaper under it and keeps
+        // its own brightness. Measured on the M06 shots as bar = grey + k · (wallpaper − its luma),
+        // k steady from the second row to the rule: Snow Leopard 0.46, Mountain Lion 0.55,
+        // Mavericks 0.50 (the top row less, as near white the hue clips). Exactly the "color" blend
+        // at that alpha. The wallpaper's colour across the bar as CopyCat samples it.
+        let k: CGFloat
+        switch profile {
+        case .snowLeopard: k = 0.46
+        case .mountainLion: k = 0.55
+        case .mavericks: k = 0.50
+        default: return
+        }
+        guard let screen = window?.screen, let strip = MenuBarWallpaperTint.strip(for: screen),
+              let ctx = NSGraphicsContext.current?.cgContext else { return }
+        ctx.saveGState()
+        ctx.setBlendMode(.color)
+        ctx.setAlpha(k)
+        ctx.interpolationQuality = .high
+        ctx.draw(strip, in: bounds)
+        ctx.restoreGState()
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -895,4 +915,56 @@ private final class AquaVolumeView: NSView {
     override func accessibilityValue() -> Any? { NSNumber(value: Double(level)) }
     override func accessibilityPerformIncrement() -> Bool { step(0.0625); return true }
     override func accessibilityPerformDecrement() -> Bool { step(-0.0625); return true }
+}
+
+/// The wallpaper's colour just under the menu bar, 48 samples across the screen (after CopyCat):
+/// what the translucent bars of 10.5 to 10.9 take their hue from. Read from the picture RetroMac
+/// set, so no capture is needed; under the bar, as the copy set may have a strip painted in.
+enum MenuBarWallpaperTint {
+    private static var cache: (key: String, image: CGImage?)?
+
+    static func strip(for screen: NSScreen) -> CGImage? {
+        guard let url = ThemeManager.shared.shownWallpaper(on: screen) else { return nil }
+        let key = "\(url.path) \(screen.frame.size)"
+        if let cache, cache.key == key { return cache.image }
+        let image = strip(of: url, screen: screen.frame.size, bar: 22)
+        cache = (key, image)
+        return image
+    }
+
+    /// The band `bar` points tall below the top `bar` points of `url` laid on a `screen`-sized
+    /// desktop the way macOS fills it (scaled to cover, centred), averaged into 48 × 1 pixels.
+    static func strip(of url: URL, screen: CGSize, bar: CGFloat) -> CGImage? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                  kCGImageSourceCreateThumbnailFromImageAlways: true,
+                  kCGImageSourceCreateThumbnailWithTransform: true,
+                  kCGImageSourceThumbnailMaxPixelSize: 960] as CFDictionary),
+              screen.width > 0, screen.height > 0 else { return nil }
+        let iw = CGFloat(image.width), ih = CGFloat(image.height)
+        let s = max(screen.width / iw, screen.height / ih)   // points per image pixel
+        let band = CGRect(x: (iw * s - screen.width) / 2 / s, y: ((ih * s - screen.height) / 2 + bar) / s,
+                          width: screen.width / s, height: max(1, bar / s)).integral
+        guard let cropped = image.cropping(to: band) else { return nil }
+        let columns = 48, across = 10, rows = 4, width = columns * across
+        let space = CGColorSpace(name: CGColorSpace.sRGB)!
+        guard let ctx = CGContext(data: nil, width: width, height: rows, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                  space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+              let data = ctx.data else { return nil }
+        ctx.interpolationQuality = .high
+        ctx.draw(cropped, in: CGRect(x: 0, y: 0, width: width, height: rows))
+        let px = data.bindMemory(to: UInt8.self, capacity: width * rows * 4)
+        var out = [UInt8](repeating: 255, count: columns * 4)
+        for c in 0..<columns {
+            for ch in 0..<3 {
+                var sum = 0
+                for y in 0..<rows { for x in c * across..<(c + 1) * across { sum += Int(px[(y * width + x) * 4 + ch]) } }
+                out[c * 4 + ch] = UInt8(sum / (rows * across))
+            }
+        }
+        guard let provider = CGDataProvider(data: Data(out) as CFData) else { return nil }
+        return CGImage(width: columns, height: 1, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: columns * 4, space: space,
+                       bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                       provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+    }
 }

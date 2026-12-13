@@ -864,6 +864,10 @@ final class ThemeManager {
     /// Cleared whenever we hand the desktop back, so the next apply cannot skip on a stale entry.
     private var lastSetWallpaper: [String: URL] = [:]
 
+    /// The picture RetroMac set on `screen`'s current Space, nil when it set none (the user's own
+    /// is kept). Asks nothing of the Dock: see above.
+    func shownWallpaper(on screen: NSScreen) -> URL? { lastSetWallpaper[wallpaperKey(for: screen)] }
+
     private var knownMenuBarHeight: [String: CGFloat] = [:]
 
     func menuBarHeight(of screen: NSScreen) -> CGFloat {
