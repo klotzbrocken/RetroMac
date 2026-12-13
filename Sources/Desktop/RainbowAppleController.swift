@@ -249,7 +249,7 @@ final class RainbowAppleController {
         // other theme lets it fall through to the real Apple menu underneath.
         win.ignoresMouseEvents = !(ThemeManager.shared.activeTheme?.config.hasAppleMenu ?? false)
         win.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.mainMenuWindow)) + 1)
-        win.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+        win.collectionBehavior = [.canJoinAllSpaces, .transient, .fullScreenAuxiliary, .ignoresCycle]   // out of Mission Control with the bar
         let content = NSView(frame: NSRect(origin: .zero, size: itemRect.size))
         let iv = RainbowAppleView()
         iv.image = appleImage()

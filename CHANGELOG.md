@@ -87,6 +87,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 - **Quick Launch shows where it takes a program.** While you drag one over the taskbar in Windows 98, Me, 2000, XP, Vista and Windows Gaming PC 99, Quick Launch lights up, makes room even when it is empty, and shows a line where the program will go. Programs come from the Finder, the RetroMac desktop and the classic Start menu; one that is pinned already moves instead of staying put. Let go over the window buttons, nothing is pinned, and a document held over a pinned program opens in it or does nothing.
 
 ### Fixed
+- **Mission Control is macOS's own again.** RetroMac's menu bar, its Apple and the dock step aside while Mission Control is open, so its row of desktops shows in full and only one Dock stands at the bottom instead of RetroMac's over the Mac's.
 - **The dock no longer stalls while something is dragged.** The Trash's state was asked of the Finder even during a drag, when the Finder answers nothing, and the dock could wait up to three seconds; the last answer now stands until the button is let go.
 - **The classic menu bar follows a Mac menu bar set to hide automatically.** It stayed up for good and covered the top of full-height windows; now it comes down while the pointer is at the top or a menu is open and goes again, as the Mac's bar does.
 - **The dock's Trash counts what was trashed on other disks.** With Full Disk Access it looked only in the home folder's Trash, so a file trashed from a USB stick left the dock's Trash empty while the Finder's was full.

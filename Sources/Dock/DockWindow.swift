@@ -16,7 +16,7 @@ final class DockWindow: NSPanel {
         isOpaque = false
         backgroundColor = .clear
         hasShadow = false
-        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]   // also beside a full-screen app
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]   // also beside a full-screen app; out of Mission Control, which shows the Mac's own Dock there
         ignoresMouseEvents = false
         isMovableByWindowBackground = false
         hidesOnDeactivate = false

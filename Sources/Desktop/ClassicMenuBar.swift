@@ -126,7 +126,7 @@ final class ClassicMenuBarController {
             b.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 2)   // over the Mac's menu bar and the apple cover
             b.isOpaque = true; b.hasShadow = false; b.hidesOnDeactivate = false
             b.acceptsMouseMovedEvents = true
-            b.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+            b.collectionBehavior = [.canJoinAllSpaces, .transient, .ignoresCycle]   // transient: Mission Control leaves it out, its Spaces row in view
             b.title = "Menu Bar"   // what VoiceOver calls it
             b.contentView = ClassicMenuBarView(frame: .zero)
             bar = b

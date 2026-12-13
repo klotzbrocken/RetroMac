@@ -85,7 +85,7 @@ final class SecondaryMenuBarCover {
         p.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 1)   // over the Mac's bar, under its menus
         p.isOpaque = true; p.hasShadow = false; p.hidesOnDeactivate = false
         p.ignoresMouseEvents = true
-        p.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+        p.collectionBehavior = [.canJoinAllSpaces, .transient, .ignoresCycle]   // out of Mission Control, as the bar it covers
         let view = NSImageView()
         view.imageScaling = .scaleAxesIndependently
         p.contentView = view
