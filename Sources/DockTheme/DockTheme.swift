@@ -473,7 +473,8 @@ extension DockThemeConfig {
     var hasUrlLauncher: Bool { dock.showUrlLauncher == true }
     var hasGrip: Bool { dock.showGrip == true }
     var startMenuStyle: String { dock.startMenuStyle ?? "classic" }
-    var showQuickLaunch: Bool { dock.showQuickLaunch ?? true }
+    /// The theme's Quick Launch, unless the taskbar menu's Toolbars took it away (64a W07).
+    var showQuickLaunch: Bool { (dock.showQuickLaunch ?? true) && AppSettings.shared.themeQuickLaunchHidden[settingsKey] != true }
     var isXPStartMenu: Bool { startMenuStyle == "xp" }
     /// A Windows taskbar: one button per open window (Windows 95 to 7).
     var hasTaskButtons: Bool { dock.startMenuStyle == "classic" || isXPStartMenu }

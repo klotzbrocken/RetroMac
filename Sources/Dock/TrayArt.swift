@@ -21,6 +21,8 @@ enum TrayArt {
         }
     }
     static var current: String? { profile(ThemeManager.shared.activeTheme?.config.id) }
+    /// The Windows before XP, with the grey 3D menus.
+    static func classic(_ profile: String) -> Bool { ["Win95", "NT4", "Win98", "Win98SE", "Me", "Win2000"].contains(profile) }
 
     /// W08: only 2000 showed a LAN connection in its tray; 95, NT 4.0, 98 and Me only a dial-up one,
     /// which a Mac does not have, so they show none rather than an invented one.

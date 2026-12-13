@@ -570,6 +570,10 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(controlStripSide, forKey: "controlStripSide") }
     }
     /// Per-theme dock auto-hide enable (only for themes whose original had auto-hide).
+    /// Quick Launch taken away with the taskbar menu's Toolbars, per theme.
+    @Published var themeQuickLaunchHidden: [String: Bool] {
+        didSet { defaults.set(themeQuickLaunchHidden, forKey: "themeQuickLaunchHidden") }
+    }
     @Published var themeDockAutoHide: [String: Bool] {
         didSet { defaults.set(themeDockAutoHide, forKey: "themeDockAutoHide") }
     }
@@ -1411,6 +1415,7 @@ final class AppSettings: ObservableObject {
         let scale = defaults.double(forKey: "controlStripScale")
         controlStripScale = scale >= 1 ? scale : 1.5
         themeDockAutoHide = defaults.dictionary(forKey: "themeDockAutoHide") as? [String: Bool] ?? [:]
+        themeQuickLaunchHidden = defaults.dictionary(forKey: "themeQuickLaunchHidden") as? [String: Bool] ?? [:]
         themeWallpaperOverrides = defaults.dictionary(forKey: "themeWallpaperOverrides") as? [String: String] ?? [:]
         themeWallpaperPosition = defaults.dictionary(forKey: "themeWallpaperPosition") as? [String: String] ?? [:]
         themeCustomWallpaper = defaults.dictionary(forKey: "themeCustomWallpaper") as? [String: String] ?? [:]

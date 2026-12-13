@@ -2482,6 +2482,21 @@ final class DockView: NSView {
 
     /// Win98 Quick-Launch "Show Desktop": hides every regular app (toggle restores them).
     private static var showDesktopHidden: [NSRunningApplication] = []
+    /// Show the Desktop has put programs away; its row then reads Show Open Windows.
+    static var desktopShown: Bool { !showDesktopHidden.isEmpty }
+    func isClock(at p: NSPoint) -> Bool { clockButtonFrame.contains(p) }
+    /// The taskbar's menu in Windows' classic menu, like the disk's (95 to 2000).
+    func showClassicMenu(_ menu: NSMenu, at p: NSPoint) {
+        overflowPanel?.dismiss()
+        let panel = StartMenuPanel()
+        panel.title = "Taskbar"
+        overflowPanel = panel
+        panel.showContext(items: TaskbarMenu.classicItems(menu), at: p, in: self)
+    }
+    #if DEBUG
+    var qaClockPoint: NSPoint { NSPoint(x: clockButtonFrame.midX, y: clockButtonFrame.midY) }
+    func dismissMenuForQA() { overflowPanel?.dismiss() }
+    #endif
 
     /// Decided by what is on screen, not by what it did last: any program window showing → they
     /// all go; nothing showing → what it put away comes back. Toggling by its own memory alone

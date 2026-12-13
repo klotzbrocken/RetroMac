@@ -15,6 +15,8 @@ final class DockController {
     }
 
     private var window: DockWindow?
+    /// The taskbar's frame, for the free area its menu arranges windows in.
+    var dockWindowFrame: NSRect? { window?.frame }
     /// Back on top of a full-screen panel at the dock's own level (Launchpad).
     func raiseWindow() { window?.orderFrontRegardless() }
     private var dockView: DockView?
@@ -23,6 +25,13 @@ final class DockController {
     func hoverForScreenshot(item i: Int) { dockView?.hoverForScreenshot(item: i) }
     #if DEBUG
     func p120QAMenu() { dockView?.showDiskMenuForQA() }
+    /// QA: the free taskbar's menu (or the clock's), closed again after eight seconds.
+    func taskbarQAMenu(clock: Bool) {
+        guard let v = dockView else { return }
+        let t = Timer(timeInterval: 8, repeats: false) { _ in NSMenu.qaOpen?.cancelTracking(); v.dismissMenuForQA() }
+        RunLoop.main.add(t, forMode: .common)
+        showDockPositionMenu(at: clock ? v.qaClockPoint : NSPoint(x: v.bounds.midX, y: v.bounds.midY))
+    }
     #endif
     func taskButtonScreenRect(for window: AXUIElement) -> NSRect? { dockView?.taskButtonScreenRect(for: window) }
     /// QA (RETROMAC_OPEN_TASK_OVERFLOW): the taskbar's » list, as its button opens it.
@@ -1034,6 +1043,10 @@ final class DockController {
             DispatchQueue.main.async { self?.recreateWindow() }
         }.store(in: &settingsObservers)
 
+        s.$themeQuickLaunchHidden.dropFirst().sink { [weak self] _ in
+            DispatchQueue.main.async { self?.recreateWindow() }
+        }.store(in: &settingsObservers)
+
         s.$themeDockAutoHide.dropFirst().sink { [weak self] _ in
             DispatchQueue.main.async {
                 self?.refreshAutoHide()
@@ -1571,6 +1584,20 @@ final class DockController {
     /// Right-click on the dock background → move the dock to any edge + auto-hide toggle.
     private func showDockPositionMenu(at point: NSPoint) {
         guard let dockView = dockView else { return }
+        // Windows 95 to 7: Windows' own menu, RetroMac's rows in a submenu at its foot (64a W07).
+        if let profile = TrayArt.current {
+            let own = NSMenu()
+            appendDockPositionItems(to: own)
+            if own.items.first?.isSeparatorItem == true { own.removeItem(at: 0) }
+            let menu = TaskbarMenu.make(profile: profile, clock: dockView.isClock(at: point), retroMac: own)
+            if TrayArt.classic(profile) { dockView.showClassicMenu(menu, at: point); return }
+            AquaDark.dress(menu)
+            #if DEBUG
+            NSMenu.qaOpen = menu
+            #endif
+            menu.popUp(positioning: nil, at: point, in: dockView)
+            return
+        }
         let menu = NSMenu()
         // Title row (so the menu isn't empty-looking)
         let header = NSMenuItem(title: "Dock", action: nil, keyEquivalent: "")

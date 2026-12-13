@@ -177,6 +177,28 @@ final class StartMenuPanel: NSPanel {
         positionAndShow(size: size, at: parentView.convert(origin, from: nil), in: parentView, startButtonRect: anchor)
     }
 
+    /// A right-click menu in the classic style (the free taskbar's, 64a W07), its bottom left at
+    /// `point` in parentView's coordinates, moved in to stay on the screen.
+    func showContext(items: [MenuItem], at point: NSPoint, in parentView: NSView) {
+        guard let window = parentView.window else { return }
+        keyName = "context"
+        var width: CGFloat = 0, height: CGFloat = 6
+        for it in items { height += it.isSeparator ? 9 : 22 }
+        for it in items where !it.isSeparator { width = max(width, 28 + classicLabelWidth(it.title) + 25) }
+        width = min(360, ceil(width))
+        let content = SubmenuContentView(items: items, itemHeight: 22, menuWidth: width, bevelWidth: 2, iconSize: 16)
+        content.onDismiss = { [weak self] in self?.dismiss() }
+        let size = NSSize(width: width + 4, height: height).scaled(content.menuScale)
+        content.frame = NSRect(origin: .zero, size: size)
+        menuContentView = content
+        contentView = content
+        let screenPoint = window.convertPoint(toScreen: parentView.convert(point, to: nil))
+        let visible = (window.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let x = min(max(screenPoint.x, visible.minX), visible.maxX - size.width)
+        let origin = window.convertPoint(fromScreen: NSPoint(x: x, y: screenPoint.y))
+        positionAndShow(size: size, at: parentView.convert(origin, from: nil), in: parentView)
+    }
+
     func show(items: [MenuItem], bannerText: String, at point: NSPoint, in parentView: NSView, startButtonRect: NSRect = .zero) {
         let content = ClassicStartMenuContentView(items: items, bannerText: bannerText)
         content.onDismiss = { [weak self] in self?.dismiss() }

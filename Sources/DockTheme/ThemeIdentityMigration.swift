@@ -22,7 +22,7 @@ enum ThemeIdentityMigration {
     private static let dictionaryKeys = [
         "themePresetOverrides", "themeShaderDisabled", "themeOrientationOverrides",
         "themeDockPositionOverride",
-        "themeDockAutoHide", "themeWallpaperOverrides", "themeCustomWallpaper",
+        "themeDockAutoHide", "themeQuickLaunchHidden", "themeWallpaperOverrides", "themeCustomWallpaper",
         "themeBootscreenEnabled", "themeBootPhase", "themeScreensaverOverrides", "dockThemeIconOverrides",
     ]
 
