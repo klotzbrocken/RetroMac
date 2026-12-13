@@ -107,11 +107,15 @@ final class DockView: NSView {
 
     // Both layout passes use the same hardware-dependent slots before the messenger.
     private func classicStatusSlots(at x: CGFloat, size: CGFloat, midY: CGFloat, hasBattery: Bool) -> CGFloat {
-        trayNetworkFrame = NSRect(x: x, y: midY - size / 2, width: size, height: size)
         let step = size + ClassicTrayLayout.gap
-        trayBatteryFrame = hasBattery ? trayNetworkFrame.offsetBy(dx: step, dy: 0) : .zero
-        return x + step * (hasBattery ? 2 : 1)
+        let net = Self.trayShowsNetwork
+        trayNetworkFrame = net ? NSRect(x: x, y: midY - size / 2, width: size, height: size) : .zero
+        trayBatteryFrame = hasBattery ? NSRect(x: x + (net ? step : 0), y: midY - size / 2, width: size, height: size) : .zero
+        return x + step * Self.statusSlots(hasBattery: hasBattery)
     }
+    /// 64a W08: 95, NT 4.0, 98 and Me had no network icon in the tray (only a dial-up one).
+    private static var trayShowsNetwork: Bool { TrayArt.current.map(TrayArt.showsNetwork) ?? true }
+    private static func statusSlots(hasBattery: Bool) -> CGFloat { (trayShowsNetwork ? 1 : 0) + (hasBattery ? 1 : 0) }
 
     private var win7NetFrame: NSRect = .zero   // Win7 systray WLAN/network glyph (→ Network settings)
     private var win7VolFrame: NSRect = .zero   // Win7 systray volume glyph (→ Sound settings)
@@ -1220,7 +1224,7 @@ final class DockView: NSView {
                     if RetroFrameTheme.key() == "win7" {
                         clockWidth += 34 + (hasBattery ? 24 : 0)
                     } else {
-                        clockWidth += (traySize + ClassicTrayLayout.gap) * (hasBattery ? 2 : 1)
+                        clockWidth += (traySize + ClassicTrayLayout.gap) * Self.statusSlots(hasBattery: hasBattery)
                     }
                 }
                 let isSunkenClock = theme.dock.startButtonStyle == "sunken"
@@ -1631,7 +1635,7 @@ final class DockView: NSView {
                     if RetroFrameTheme.key() == "win7" {
                         clockWidth += 34 + (hasBattery ? 24 : 0)
                     } else {
-                        clockWidth += (traySize + ClassicTrayLayout.gap) * (hasBattery ? 2 : 1)
+                        clockWidth += (traySize + ClassicTrayLayout.gap) * Self.statusSlots(hasBattery: hasBattery)
                     }
                 }
                 let isSunkenClock = theme.dock.startButtonStyle == "sunken"
@@ -4362,24 +4366,37 @@ final class DockView: NSView {
             (diskFreeUnit as NSString).draw(at: NSPoint(x: curX, y: textY), withAttributes: blackAttrs)
         }
 
-        if !clockFrame.isEmpty, RetroFrameTheme.key() != "win7", !trayNetworkFrame.isEmpty {
+        let trayArt = TrayArt.current   // 64a W08a: Windows' own pictures for 95 to 2000
+        if !clockFrame.isEmpty, RetroFrameTheme.key() != "win7" {
             let status = MenuHardwareStatus.current
-            let image = theme.isXPStartMenu && status.usesWiFi
-                ? status.wirelessTrayImage : (startMenuIcon("network.png") ?? startMenuIcon("lh_network.png"))
-            if let image {
-                image.draw(in: trayNetworkFrame, from: .zero, operation: .sourceOver, fraction: 1)
-            } else {
-                drawTrayPixels(StripArt.network, in: trayNetworkFrame)
+            if !trayNetworkFrame.isEmpty {
+                if let trayArt, let art = TrayArt.network(trayArt, connected: status.route != nil) {
+                    drawTrayArt(art, in: trayNetworkFrame)
+                } else {
+                    let image = theme.isXPStartMenu && status.usesWiFi
+                        ? status.wirelessTrayImage : (startMenuIcon("network.png") ?? startMenuIcon("lh_network.png"))
+                    if let image {
+                        image.draw(in: trayNetworkFrame, from: .zero, operation: .sourceOver, fraction: 1)
+                    } else {
+                        drawTrayPixels(StripArt.network, in: trayNetworkFrame)
+                    }
+                    if status.route == nil { Self.drawMutedMarker(in: trayNetworkFrame) }
+                }
             }
-            if status.route == nil { Self.drawMutedMarker(in: trayNetworkFrame) }
             if !trayBatteryFrame.isEmpty, let fraction = status.battery {
-                drawTrayPixels(StripArt.battery(fraction: fraction, charging: status.charging), in: trayBatteryFrame)
+                if let trayArt, let art = TrayArt.battery(trayArt, fraction: fraction, charging: status.charging) {
+                    drawTrayArt(art, in: trayBatteryFrame)
+                } else {
+                    drawTrayPixels(StripArt.battery(fraction: fraction, charging: status.charging), in: trayBatteryFrame)
+                }
             }
         }
 
         // Tray speaker, for the Windows themes that are not Win7 (which draws its own pair).
         if !traySpeakerFrame.isEmpty {
-            if let img = startMenuIcon("volume.png") {
+            if let trayArt, let art = TrayArt.speaker(trayArt, muted: SystemVolume.isMuted) {
+                drawTrayArt(art, in: traySpeakerFrame)   // the mute picture carries its own red sign
+            } else if let img = startMenuIcon("volume.png") {
                 // Nearest-neighbour only where the theme asks for it. The speaker used to be
                 // hardcoded to it, so on XP a 32px icon scaled to ~21pt lost whole rows of
                 // pixels and looked ragged beside the smoothly drawn messenger badge.
@@ -6077,6 +6094,11 @@ final class DockView: NSView {
     private func updateTrayDiskTip() {
         if let tag = trayDiskTip { removeToolTip(tag); trayDiskTip = nil }
         if !trayDiskFrame.isEmpty { trayDiskTip = addToolTip(trayDiskFrame, owner: trayDiskTipText, userData: nil) }
+    }
+
+    private func drawTrayArt(_ image: NSImage, in rect: NSRect) {
+        image.draw(in: rect, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true,
+                   hints: [.interpolation: NSImageInterpolation.none])
     }
 
     private func drawTrayPixels(_ rows: [String], in rect: NSRect) {
