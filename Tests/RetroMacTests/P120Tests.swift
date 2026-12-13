@@ -66,23 +66,6 @@ final class P120Tests: XCTestCase {
         XCTAssertLessThan(Win95PC(["cpu": "p2-233", "ram": "64"]).osStart, standard.osStart)
     }
 
-    /// The whole screen at 256 colours: Windows' own grey stays itself, a colour between goes to
-    /// the nearest (never the cream), and the halftone palette is 16 fixed colours and the 216 of the cube.
-    func testScreenPalette() {
-        XCTAssertEqual(ScreenColors.halftone.count, 232)
-        let lut = ScreenColors.lut(ScreenColors.halftone), n = ScreenColors.size
-        func at(_ r: Int, _ g: Int, _ b: Int) -> UInt32 {
-            let cell = { (v: Int) in Int((Double(v) / 255 * Double(n - 1)).rounded()) }
-            let i = ((cell(b) * n + cell(g)) * n + cell(r)) * 4
-            return UInt32(lut[i]) << 16 | UInt32(lut[i + 1]) << 8 | UInt32(lut[i + 2])
-        }
-        XCTAssertEqual(at(0xC0, 0xC0, 0xC0), 0xC0C0C0)
-        XCTAssertEqual(at(0, 0, 0x80), 0x000080)
-        XCTAssertEqual(at(250, 250, 250), 0xFFFFFF)
-        XCTAssertEqual(at(0xEC, 0xEC, 0xEC), 0xFFFFFF)
-        XCTAssertTrue(ScreenColors.halftone.contains(at(90, 160, 40)))
-    }
-
     /// M01: the degauss is a short sound that dies away, not a five-second loop.
     func testDegaussDiesAway() {
         let b = P120.degauss, n = Int(b.frameLength), out = b.floatChannelData![0]

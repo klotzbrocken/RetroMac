@@ -116,27 +116,10 @@ final class P120 {
         session += 1
         pc = Win95PC.applied
         cache = VirtualRAM(budget: pc.cacheKiB)
-        updateScreenColors()
         deviceListWarm = false
         disk.cancel()
         NotificationCenter.default.post(name: Self.changed, object: nil)
     }
-
-    /// The graphics card's colours on the whole screen while the profile is on: 16 dithered, 256
-    /// from the palette the front picture realised (Windows' halftone palette without one), or High Color.
-    func updateScreenColors() {
-        guard active else { return ScreenColors.set(.off) }
-        switch pc.gpu.colors {
-        case 16: ScreenColors.set(.palette(ScreenColors.vga16, dither: true))
-        case 256:
-            let table = P120Pictures.shared.table
-            ScreenColors.set(.palette(table.isEmpty ? ScreenColors.halftone : table, dither: false))
-        default: ScreenColors.set(.highColor)
-        }
-        NotificationCenter.default.post(name: Self.colorsChanged, object: nil)
-    }
-    /// The whole screen's colours changed: the shader overlay starts or stops for them.
-    static let colorsChanged = Notification.Name("P120ColorsChanged")
 
     // MARK: - Waits (R01–R03)
 

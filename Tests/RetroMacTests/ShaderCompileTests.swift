@@ -24,8 +24,6 @@ final class ShaderCompileTests: XCTestCase {
                 }
             }
         }
-        XCTAssertNoThrow(try renderer.loadShader(named: "plain"), "Windows 95's colours without a preset")
-        XCTAssertNoThrow(try ScreenColorsPass(device: device), "the colour depth pass")
         XCTAssertTrue(failures.isEmpty, "presets that do not compile:\n" + failures.joined(separator: "\n"))
         XCTAssertGreaterThan(compiled, 50, "the picker lost most of its presets")
     }
@@ -36,7 +34,6 @@ final class ShaderCompileTests: XCTestCase {
         let picker = Set(PresetRegistry.builtinPresets.filter { !$0.isCustom }.map(\.id))
         let registered = Set(BuiltinShaders.allPresetIDs)
         XCTAssertEqual(picker.subtracting(registered), [], "in the picker with no shader behind it")
-        // "plain" carries Windows 95's colours when no preset runs; nobody picks it.
-        XCTAssertEqual(registered.subtracting(picker), ["plain"], "compiled but unreachable from the picker")
+        XCTAssertEqual(registered.subtracting(picker), [], "compiled but unreachable from the picker")
     }
 }

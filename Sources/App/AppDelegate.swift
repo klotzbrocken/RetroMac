@@ -254,10 +254,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
-        NotificationCenter.default.addObserver(forName: P120.colorsChanged, object: nil, queue: .main) { [weak self] _ in
-            DispatchQueue.main.async { self?.carryScreenColors() }   // after a theme switch has set up its own shader
-        }
-
         // Apply Dock Mode when the user toggles it in Settings
         dockModeObserver = NotificationCenter.default.addObserver(forName: .dockModeChanged, object: nil, queue: .main) { [weak self] _ in
             self?.applyDockMode()
@@ -2408,44 +2404,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         startWallpaperShader(presetID: currentPresetName ?? AppSettings.shared.defaultPreset)
     }
 
-    // MARK: - Windows 95's colours on the whole screen
-
-    /// The overlay runs only to carry `ScreenColors`, with the plain shader.
-    private var colorsOnlyOverlay = false
-    /// The Lite preset that gave way to its full version for the colours, back when they end.
-    private var liteBeforeColors: String?
-
-    /// The simulated graphics card's colours need the captured screen (Maik, 2026-12-13: on the
-    /// whole screen). With no shader on, the plain one runs for them; a Lite one gives way to its
-    /// full version while they last. Without Screen Recording nothing starts and nothing is asked.
-    private func carryScreenColors() {
-        let wanted = ScreenColors.wanted != .off
-        if wanted {
-            guard overlayController == nil, !isWallpaperOnlyScope, !retroViewport.isActive, CGPreflightScreenCaptureAccess() else { return }
-            if crtLiteOverlay != nil, let lite = currentPresetName {
-                disableAll()
-                liteBeforeColors = lite
-                currentPresetName = Self.fullPreset(for: lite)
-                startOverlay(mode: .fullScreen)
-            } else if !isActive {
-                colorsOnlyOverlay = true
-                startOverlay(mode: .fullScreen, presetOverride: "plain")
-            }
-        } else {
-            if colorsOnlyOverlay { colorsOnlyOverlay = false; disableAll() }
-            if let lite = liteBeforeColors {
-                liteBeforeColors = nil
-                guard overlayController != nil else { return }   // turned off meanwhile
-                disableAll()
-                currentPresetName = lite
-                startCRTLite(mode: .fullScreen, presetName: lite)
-            }
-        }
-    }
-
     @objc func toggleOverlay() {
-        // The colours' own overlay is not the user's shader: the switch turns theirs on instead.
-        if colorsOnlyOverlay { colorsOnlyOverlay = false; disableAll() }
         if isActive {
             disableAll()
             rememberShaderStateForActiveTheme(on: false)
@@ -2457,7 +2416,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             startCurrentEffect()
             rememberShaderStateForActiveTheme(on: true)
         }
-        DispatchQueue.main.async { self.carryScreenColors() }
     }
 
     /// Start whichever effect the current settings call for (wallpaper-only, Lite, or the full
@@ -2950,8 +2908,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Themes and per-app rules can name the beam simulator on a 60 Hz screen.
         let presetID = presetID == BeamSim.presetID && !BeamSim.isAvailableOnTarget ? BeamSim.fallbackPreset : presetID
         currentPresetName = presetID
-        colorsOnlyOverlay = false; liteBeforeColors = nil   // a preset chosen now is the user's
-        defer { DispatchQueue.main.async { self.carryScreenColors() } }   // a Lite one still gives way to the colours
 
         // Wallpaper scope: switch the shader in place, never restart.
         //

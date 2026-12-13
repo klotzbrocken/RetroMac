@@ -17,6 +17,9 @@ enum Win95Palette {
         (251, 0xFFFF00), (252, 0x0000FF), (253, 0xFF00FF), (254, 0x00FFFF), (255, 0xFFFFFF),
     ]
     static let free = 236
+    /// Standard VGA's 16 colours, all a 16-colour card has.
+    static let vga16: [RGB] = [0x000000, 0x800000, 0x008000, 0x808000, 0x000080, 0x800080, 0x008080, 0xC0C0C0,
+                               0x808080, 0xFF0000, 0x00FF00, 0xFFFF00, 0x0000FF, 0xFF00FF, 0x00FFFF, 0xFFFFFF]
 
     /// A picture's wish (G03): median cut over a fixed sample of its original pixels, most used
     /// colours first. The same picture always gives the same wish.
@@ -98,8 +101,7 @@ final class P120Pictures: NSObject, WKScriptMessageHandler {
     }
     private(set) var open: [Picture] = []
     private(set) var front: String?
-    /// The realised palette at 256 colours; the whole screen is drawn with it (`ScreenColors`).
-    private(set) var table: [Win95Palette.RGB] = [] { didSet { if table != oldValue { P120.shared.updateScreenColors() } } }
+    private(set) var table: [Win95Palette.RGB] = []
     private static var page: String? { Bundle.main.resourceURL?.appendingPathComponent("Widgets/P120/Picture.html").path }
     /// The two pictures RetroMac draws for the test (G02), so no photo library is needed.
     static var testPictures: [URL] {
@@ -198,7 +200,7 @@ final class P120Pictures: NSObject, WKScriptMessageHandler {
         work.async { [weak self] in
             // Only 256 colours have a palette to fight over; 16 are fixed and High Color has no palette.
             let table = colors == 256 ? Win95Palette.realize(front: f.wish, others: pictures.filter { $0.url != f.url }.map(\.wish))
-                      : colors == 16 ? ScreenColors.vga16 : []
+                      : colors == 16 ? Win95Palette.vga16 : []
             let shown = pictures.compactMap { pic in Self.render(pic, table: table, front: pic.url == f.url).map { (pic.url, $0) } }
             DispatchQueue.main.async {
                 guard let self, now == self.serial else { return }

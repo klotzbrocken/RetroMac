@@ -126,13 +126,6 @@ enum BuiltinShaders {
         "green-phosphor": greenPhosphorShader,
         "crt-aperture": crtApertureShader,
         "sepia": sepiaShader,
-        // The picture as it is: carries Windows 95's colour depth (ScreenColors) when no preset runs.
-        "plain": """
-        fragment float4 fragment_main(VertexOut in [[stage_in]], constant Uniforms& u [[buffer(0)]],
-                                      texture2d<float> source [[texture(0)]], sampler s [[sampler(0)]]) {
-            return float4(source.sample(s, in.texCoord).rgb, 1.0);
-        }
-        """,
         "crt-hyllian-glow": crtHyllianGlowShader,
         "ntsc-320px": ntsc320pxShader,
         "newpixie-crt": newpixieCrtShader,

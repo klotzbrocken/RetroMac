@@ -220,7 +220,7 @@ struct P120Card: View {
                     ForEach(Win95PC.rams, id: \.self) { Text("\($0) MB").tag(String($0)) }
                 }.pickerStyle(.segmented).labelsHidden().fixedSize()
             }
-            RMRow(label: "Graphics", hint: L(pc.colors) + " " + L("on the whole screen (uses Screen Recording)")) {
+            RMRow(label: "Graphics", hint: L(pc.colors)) {
                 Picker("", selection: part("gpu", pc.gpu.id)) {
                     ForEach(Win95PC.gpus, id: \.id) { Text($0.name).tag($0.id) }
                 }.pickerStyle(.menu).labelsHidden().frame(width: 230)
