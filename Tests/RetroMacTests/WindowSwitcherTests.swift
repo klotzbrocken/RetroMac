@@ -28,12 +28,13 @@ final class WindowSwitcherTests: XCTestCase {
         XCTAssertEqual(SwitcherCapability.forTheme("com.retromac.apple.snow-leopard").mode, .expose)
     }
 
-    /// SW-02: a mode whose reference is not in yet stays off; 95 to XP have theirs since 64a W02.
+    /// SW-02: a mode whose reference is not in yet stays off; 95 to 7 have theirs since 64a W02.
     func testPendingStaysOff() {
         let xp = SwitcherCapability.forTheme("com.retromac.microsoft.windowsxp")
         XCTAssertEqual(xp.mode, .altTab)
         XCTAssertTrue(xp.isAvailable)
-        XCTAssertFalse(SwitcherCapability.forTheme("com.retromac.microsoft.windowsvista").isAvailable)
+        XCTAssertTrue(SwitcherCapability.forTheme("com.retromac.microsoft.windowsvista").isAvailable)
+        XCTAssertFalse(SwitcherCapability.forTheme("com.retromac.kde.kde1").isAvailable)
     }
 
     func testTheCycleGoesRoundBothWays() {

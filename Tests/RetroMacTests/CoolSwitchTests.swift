@@ -23,6 +23,17 @@ final class CoolSwitchTests: XCTestCase {
         XCTAssertEqual(l.firstRow(for: 0, current: 2), 0)
     }
 
+    /// Vista's Flip with five targets (Vista-17-596): 736 × 168, the third selected at x 297, 142 wide.
+    func testFlipReference() {
+        let l = FlipLayout(count: 5, screenWidth: 1440)
+        XCTAssertEqual(l.size, NSSize(width: 736, height: 168))
+        XCTAssertEqual(l.selection(2).minX, 297)
+        XCTAssertEqual(l.selection(2).width, 142)
+        let many = FlipLayout(count: 12, screenWidth: 1024)
+        XCTAssertEqual(many.columns, 6); XCTAssertEqual(many.rows, 2)
+        XCTAssertLessThanOrEqual(many.size.width, 1024)
+    }
+
     func testOrderFrontToBackThenMinimized() {
         func e(_ wid: CGWindowID, _ min: Bool = false) -> MinimizedWindowTracker.Entry {
             var x = MinimizedWindowTracker.Entry(pid: 1, bundleID: "b", title: "\(wid)", window: AXUIElementCreateApplication(1))

@@ -72,8 +72,12 @@ struct SwitcherCapability: Equatable {
         "com.retromac.microsoft.windows2000": altTab,
         "com.retromac.microsoft.windowsxp": altTab,
         "com.retromac.microsoft.longhorn4051": altTab,
-        "com.retromac.microsoft.windowsvista": pending(.flip, "Windows Flip and Flip 3D"),
-        "com.retromac.microsoft.windows7": pending(.flip, "Windows 7's Flip and Flip 3D"),
+        "com.retromac.microsoft.windowsvista": SwitcherCapability(
+            mode: .flip, reference: .documented, source: "Lastenheft 64a, W02",
+            summary: "Windows Flip: hold the keys for a glass panel with a picture of each window and the desktop last; letting go brings the framed one forward. Pictures need Screen Recording, without it the programs' icons stand in. Esc cancels."),
+        "com.retromac.microsoft.windows7": SwitcherCapability(
+            mode: .flip, reference: .documented, source: "Lastenheft 64a, W02",
+            summary: "Windows Flip: hold the keys for a glass panel with a picture of each window and the desktop last; resting on one shows it alone on the desktop (Aero Peek). Pictures and Peek need Screen Recording. Esc cancels."),
         "com.retromac.kde.kde1": pending(.focusCycle, "kwm's Alt+Tab through the current desktop's windows (Lastenheft KDE K13)"),
         "com.retromac.qnx.neutrino621-photon": pending(.focusCycle, "Photon's Alt+Tab cycle (documented for later versions, not yet for 6.2.1)"),
         "com.retromac.apple.aqua-cheetah": none("Mac OS X 10.0 had neither Exposé nor a Command-Tab panel."),
@@ -176,7 +180,8 @@ final class WindowSwitcher {
         case .expose: ExposeController.shared.toggle(.allWindows)
         case .missionControl: CDEActions.missionControl()
         case .altTab: CoolSwitch.shared.press(backward: backward)
-        case .none, .flip: break
+        case .flip: CoolSwitch.shared.press(backward: backward, flip: true)
+        case .none: break
         }
     }
 

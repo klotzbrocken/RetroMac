@@ -4,20 +4,33 @@ import AppKit
 /// press selects the next window in front-to-back order (Shift the one before), letting go brings
 /// it forward, a minimized one restored, never minimized. A short tap switches at once without
 /// the panel showing; held, the panel comes after 150 ms. Esc cancels. No mouse, no live picture.
+/// Vista and 7 show Windows Flip (`FlipView`) with the desktop as the last target, and 7 peeks
+/// at the selected window after 500 ms (`FlipPeek`).
 final class CoolSwitch {
     static let shared = CoolSwitch()
 
     private var targets: [MinimizedWindowTracker.Entry] = []
     private var index = 0
     private var panel: NSPanel?
-    private var view: CoolSwitchView?
+    private var select: ((Int) -> Void)?
     private var watch: Timer?
     private var showTimer: Timer?
+    private var peekTimer: Timer?
+    private var flip = false
     var isRunning: Bool { watch != nil }
 
-    func press(backward: Bool) {
+    /// The desktop as Flip's last target.
+    static let desktopID = "rm.flip.desktop"
+    static func isDesktop(_ e: MinimizedWindowTracker.Entry) -> Bool { e.bundleID == desktopID }
+    static func title(_ t: MinimizedWindowTracker.Entry) -> String {
+        t.title.isEmpty ? (NSRunningApplication(processIdentifier: t.pid)?.localizedName ?? t.bundleID) : t.title
+    }
+
+    func press(backward: Bool, flip: Bool = false) {
         if !isRunning {
+            self.flip = flip
             targets = Self.ordered(MinimizedWindowTracker.shared.allWindows, zOrder: Self.zOrder())
+            if flip { targets.append(MinimizedWindowTracker.Entry(pid: 0, bundleID: Self.desktopID, title: "Desktop", window: AXUIElementCreateSystemWide())) }
             guard !targets.isEmpty else { return }
             index = 0
             WindowSwitcher.shared.setEscape(true)
@@ -31,7 +44,21 @@ final class CoolSwitch {
             showTimer = s
         }
         index = WindowSwitcher.nextIndex(index, count: targets.count, backward: backward)
-        view?.select(index)
+        selected()
+    }
+
+    /// The panel follows; on 7 the peek waits 500 ms on the new target and the old one goes at once.
+    private func selected() {
+        select?(index)
+        guard flip, panel != nil, ThemeManager.shared.activeTheme?.config.id == WindowsAppearance.Era.seven.rawValue else { return }
+        FlipPeek.shared.hide()
+        peekTimer?.invalidate()
+        let t = Timer(timeInterval: 0.5, repeats: false) { [weak self] _ in
+            guard let self, self.targets.indices.contains(self.index) else { return }
+            FlipPeek.shared.show(self.targets[self.index], among: self.targets, below: self.panel)
+        }
+        RunLoop.main.add(t, forMode: .common)
+        peekTimer = t
     }
 
     func cancel() { finish(commit: false) }
@@ -39,13 +66,15 @@ final class CoolSwitch {
     #if DEBUG
     /// QA: the panel with `count` made-up windows of the Mac's own programs, the second selected,
     /// gone after eight seconds; nothing is switched and no real title shows.
-    func showForQA(count: Int) {
+    func showForQA(count: Int, flip: Bool = false) {
+        self.flip = flip
         let apps = ["com.apple.finder", "com.apple.TextEdit", "com.apple.Safari", "com.apple.calculator", "com.apple.Notes", "com.apple.Preview"]
         let names = ["Documents", "Untitled", "Welcome", "Calculator", "Notes", "Picture.png"]
         targets = (0..<count).map { i in
             MinimizedWindowTracker.Entry(pid: 0, bundleID: apps[i % apps.count], title: names[i % names.count], window: AXUIElementCreateApplication(0))
         }
-        index = min(1, count - 1)
+        if flip { targets.append(MinimizedWindowTracker.Entry(pid: 0, bundleID: Self.desktopID, title: "Desktop", window: AXUIElementCreateSystemWide())) }
+        index = min(1, targets.count - 1)
         let w = Timer(timeInterval: 3600, repeats: false) { _ in }   // marks it running without a key watch
         watch = w
         show()
@@ -56,29 +85,52 @@ final class CoolSwitch {
     private func finish(commit: Bool) {
         watch?.invalidate(); watch = nil
         showTimer?.invalidate(); showTimer = nil
+        peekTimer?.invalidate(); peekTimer = nil
+        FlipPeek.shared.hide()
         WindowSwitcher.shared.setEscape(false)
-        panel?.orderOut(nil); panel = nil; view = nil
-        if commit, targets.indices.contains(index) { MinimizedWindowTracker.shared.activate(targets[index]) }
+        panel?.orderOut(nil); panel = nil; select = nil
+        if commit, targets.indices.contains(index) {
+            if Self.isDesktop(targets[index]) { if !DockView.desktopShown { DockView.toggleShowDesktop() } }
+            else { MinimizedWindowTracker.shared.activate(targets[index]) }
+        }
         targets = []
     }
 
     private func show() {
         guard isRunning, panel == nil, let screen = NSScreen.main else { return }
-        let look: CoolSwitchLayout.Look = ThemeManager.shared.activeTheme?.config.isXPStartMenu == true ? .luna : .classic
-        let v = CoolSwitchView(targets: targets, look: look)
-        v.select(index)
-        let size = v.layout.size
+        let v: NSView, size: NSSize
+        if flip {
+            let era: WindowsAppearance.Era = ThemeManager.shared.activeTheme?.config.id == WindowsAppearance.Era.seven.rawValue ? .seven : .vista
+            let f = FlipView(targets: targets, look: AeroLook.current ?? AeroLook(WindowsAppearance(era)), screenWidth: screen.frame.width)
+            select = { [weak f] in f?.select($0) }
+            v = f; size = f.layout.size
+        } else {
+            let look: CoolSwitchLayout.Look = ThemeManager.shared.activeTheme?.config.isXPStartMenu == true ? .luna : .classic
+            let c = CoolSwitchView(targets: targets, look: look)
+            select = { [weak c] in c?.select($0) }
+            v = c; size = c.layout.size
+        }
         let p = NSPanel(contentRect: NSRect(x: (screen.frame.midX - size.width / 2).rounded(), y: (screen.frame.midY - size.height / 2).rounded(),
                                             width: size.width, height: size.height),
                         styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         p.level = .popUpMenu
-        p.isOpaque = true
+        p.isOpaque = !flip
+        p.backgroundColor = flip ? .clear : .windowBackgroundColor
         p.hasShadow = false
         p.ignoresMouseEvents = true   // no hover focus (W02)
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
-        p.contentView = v
+        if flip, AeroLook.current?.glass ?? true {   // the blurred desktop behind Aero's glass, in the panel's round shape
+            let host = NSView(frame: NSRect(origin: .zero, size: size))
+            let glass = AeroGlassView(frame: host.bounds)
+            glass.wantsLayer = true; glass.layer?.cornerRadius = 8; glass.layer?.masksToBounds = true
+            host.addSubview(glass); host.addSubview(v)
+            p.contentView = host
+        } else {
+            p.contentView = v
+        }
         p.orderFrontRegardless()
-        panel = p; view = v
+        panel = p
+        selected()
     }
 
     /// Front to back as the window server stacks them, then windows it does not show, then the
@@ -166,8 +218,7 @@ final class CoolSwitchView: NSView {
     }
 
     private func title(_ i: Int) -> String {
-        let t = targets[i]
-        return t.title.isEmpty ? (NSRunningApplication(processIdentifier: t.pid)?.localizedName ?? t.bundleID) : t.title
+        CoolSwitch.title(targets[i])
     }
 
     private struct Colors { let face, light, hilight, shadow, dark, selection: NSColor }
