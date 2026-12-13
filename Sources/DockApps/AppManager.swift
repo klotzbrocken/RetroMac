@@ -44,11 +44,26 @@ final class AppManager {
                 print("[Dock] Loaded \(apps.count) dock apps")
             } catch {
                 print("[Dock] Failed to load apps config: \(error)")
-                initDefaults()
+                // Never written over: RetroMac and RetroMac Dev share this list, and a build that
+                // cannot read the other's newer one would wipe its pins. Kept aside, and what can
+                // still be read is used, one item at a time (as CopyCat does with its own).
+                let aside = configURL.deletingPathExtension().appendingPathExtension("unreadable-\(Int(Date().timeIntervalSince1970)).json")
+                try? FileManager.default.moveItem(at: configURL, to: aside)
+                let readable = (try? JSONDecoder().decode(LossyItems.self, from: Data(contentsOf: aside)))?.items.compactMap(\.app) ?? []
+                if readable.isEmpty { initDefaults() } else {
+                    apps = readable.filter { $0.isInstalled }.sorted { $0.order < $1.order }
+                    save()
+                }
             }
         } else {
             initDefaults()
         }
+    }
+
+    /// The list read item by item: one item a build cannot read is left out, not the whole list.
+    private struct LossyItems: Decodable {
+        struct Item: Decodable { let app: DockApp?; init(from d: Decoder) { app = try? DockApp(from: d) } }
+        let items: [Item]
     }
 
     private func initDefaults() {
