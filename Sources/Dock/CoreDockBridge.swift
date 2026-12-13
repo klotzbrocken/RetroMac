@@ -46,9 +46,14 @@ enum CoreDockBridge {
             guard get() > 0.001 else { return }
             set(0)
             // A new size shows the hidden Dock, and with the endless delay it stayed out (Maik saw its
-            // magnified icons over RetroMac's dock): auto-hide asserted again puts it away.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                symbol("CoreDockSetAutoHideEnabled", as: SetAutoHideFn.self)?(DarwinBoolean(true))
+            // magnified icons over RetroMac's dock): auto-hide asserted again puts it away. Several
+            // times, because a Dock still restarting (RetroMac's launch) takes the size later and
+            // shows itself after a single assert (Maik, 2026-12-13); while it is meant to stay hidden only.
+            for delay in [0.5, 1.5, 3.0, 6.0] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                    guard DockController.shared.hidesSystemDock, !ThemeSpaces.shared.heldBack else { return }
+                    symbol("CoreDockSetAutoHideEnabled", as: SetAutoHideFn.self)?(DarwinBoolean(true))
+                }
             }
         } else if let size = d.object(forKey: savedTileSize) as? NSNumber {
             set(size.floatValue)
