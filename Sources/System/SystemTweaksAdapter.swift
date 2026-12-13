@@ -406,7 +406,11 @@ enum SystemTweaksAdapter {
         // 4. One refresh per affected app + a color/appearance nudge for freshly-launched apps.
         for app in kill.sorted() { sb.killall(app) }
         if menuBarChanged { showMenuBarBackgroundNow() }
-        if transparencyChanged { announceReduceTransparency() }
+        // The system's key can lag the shown one already on (RetroMac 3.2.1 wrote only the shown
+        // one, or a crash came between): catch it up too, as CopyCat does when either disagrees.
+        let lagging = !transparencyChanged && target.contains { $0.key == reduceTransparencyKey }
+            && sb.readDefault("com.apple.Accessibility", "EnhancedBackgroundContrastEnabled") != "1"
+        if transparencyChanged || lagging { announceReduceTransparency() }
         notifyChanged()
         print("[SystemTweaks] target=\(target.count) tracked=\(stored.count) refreshed=\(kill.sorted())")
     }
