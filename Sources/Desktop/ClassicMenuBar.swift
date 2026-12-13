@@ -89,6 +89,12 @@ final class ClassicMenuBarController {
     private(set) var revealed = false
     private var revealTimer: Timer?
     private var clockTimer: Timer?
+    /// macOS hides its menu bar automatically (the user's own setting): the bar comes and goes
+    /// the way the Mac's does, down while the pointer is at the top or a menu is open, instead of
+    /// covering the top of full-height windows for good (found beside CopyCat).
+    private var autoHides = false
+    private var autoHideDown = false
+    private var autoHideTimer: Timer?
     /// The localized names of the Help menu: the Finder's last title, and English.
     private(set) var helpTitles: Set<String> = ["Help"]
     /// The menus last read, kept to split again when the profile changes.
@@ -108,6 +114,7 @@ final class ClassicMenuBarController {
         mirror.stop()
         revealTimer?.invalidate(); revealTimer = nil; revealed = false
         clockTimer?.invalidate(); clockTimer = nil
+        autoHideTimer?.invalidate(); autoHideTimer = nil; autoHides = false
         if bar?.isVisible == true, PlatinumMenuController.shared.isOpen { PlatinumMenuController.shared.dismissAll() }
         bar?.orderOut(nil); bar = nil
         menuPID = nil
@@ -125,7 +132,7 @@ final class ClassicMenuBarController {
             bar = b
             observers = [
                 NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
-                    self?.layout(); self?.followFront()
+                    self?.followAutoHide(); self?.layout(); self?.followFront()
                 },
             ]
             inputObserver = DistributedNotificationCenter.default().addObserver(
@@ -143,6 +150,7 @@ final class ClassicMenuBarController {
                 }
             }
         }
+        followAutoHide()
         layout()
         // Another classic theme: the same menus, split and drawn for it.
         if let pid = menuPID, !lastMenus.isEmpty { show(lastMenus, of: pid) }
@@ -201,8 +209,30 @@ final class ClassicMenuBarController {
         return (Array(menus.dropLast()), last)
     }
 
+    /// Reads the setting again (switching it changes the screen's usable area, which brings
+    /// this) and follows the pointer while it is on.
+    private func followAutoHide() {
+        autoHides = SystemUIHelper.isMenuBarAutoHidden()
+        guard autoHides else { autoHideTimer?.invalidate(); autoHideTimer = nil; autoHideDown = false; return }
+        guard autoHideTimer == nil else { return }
+        let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
+            guard let self, let screen = NSScreen.screens.first else { return }
+            let p = NSEvent.mouseLocation
+            let down = RainbowAppleController.barRevealed(
+                was: self.autoHideDown, pointerY: p.x >= screen.frame.minX && p.x <= screen.frame.maxX ? p.y : -.greatestFiniteMagnitude,
+                screenTop: screen.frame.maxY, barHeight: 22,
+                menuOpen: self.autoHideDown && (PlatinumMenuController.shared.isOpen || Self.menuUp()))
+            guard down != self.autoHideDown else { return }
+            self.autoHideDown = down
+            if down { self.followFront() } else { self.setBar(false) }
+        }
+        RunLoop.main.add(t, forMode: .common)
+        autoHideTimer = t
+    }
+
     private func setBar(_ up: Bool) {
         guard let bar else { return }
+        let up = up && (!autoHides || autoHideDown)
         if up { bar.orderFrontRegardless(); barView?.needsDisplay = true } else {
             if bar.isVisible, PlatinumMenuController.shared.isOpen { PlatinumMenuController.shared.dismissAll() }
             bar.orderOut(nil)
