@@ -110,4 +110,19 @@ final class LQ850Tests: XCTestCase {
         XCTAssertEqual(s.page().pageCount, 1)
         XCTAssertGreaterThan(s.probe().size.width, 0)
     }
+
+    /// Revision 2: the key pointed at is read out with its state, and pointing at another key
+    /// clears what the last one could not do.
+    func testThePointedKeyIsReadOut() {
+        let m = quiet()
+        XCTAssertNil(m.readout())
+        m.point("FONT")
+        XCTAssertEqual(m.readout()?.value, m.selecType.face.rawValue)
+        XCTAssertTrue(m.readout()?.title.hasPrefix("FONT") == true)
+        m.notice = "x"
+        m.point("FONT"); XCTAssertEqual(m.notice, "x")
+        m.point("PITCH"); XCTAssertNil(m.notice)
+        m.point(nil); XCTAssertNil(m.readout())
+        XCTAssertNil(m.readout("MULTI-PART"))
+    }
 }

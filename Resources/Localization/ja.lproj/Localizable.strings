@@ -2202,6 +2202,7 @@
 "Off line: paper in or out." = "オフライン：給紙または排紙します。";
 "Or choose the printer “%@” in any Print dialog." = "またはプリントダイアログでプリンタ「%@」を選んでください。";
 "Paper lever" = "用紙選択レバー";
+"Enlarge controls" = "操作パネルを拡大";
 "Paper out" = "用紙切れ";
 "Paused" = "一時停止中";
 "Pauses this job at the end of the band." = "このジョブをバンドの終わりで一時停止します。";

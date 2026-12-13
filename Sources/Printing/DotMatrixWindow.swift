@@ -144,6 +144,13 @@ final class DotMatrixModel: ObservableObject {
     /// What a key just could not do, or the sample its type makes.
     @Published var notice: String?
     @Published var probing = false
+    /// The panel key under the pointer or with the keyboard focus: its name and state read out
+    /// beside the printer (Lastenheft 61, revision 2).
+    @Published var pointed: String?
+    func point(_ key: String?) {
+        if let key, key != pointed { notice = nil }   // what the last key could not do is no longer about this one
+        pointed = key
+    }
     @Published var selecType = SelecType.saved { didSet { SelecType.saved = selecType } }
 
     private var player: NSSound?
@@ -554,7 +561,8 @@ private struct DotMatrixView: View {
                     Text(model.doc == nil ? DotMatrixPrinter.name : model.name)
                         .font(.system(size: 17, weight: .semibold)).foregroundColor(.rmTextPrimary)
                         .lineLimit(1).truncationMode(.middle)
-                    Text(status).font(.rmSecondary).foregroundColor(.rmTextSecondary)
+                    // Narrow, the column with the key readout is folded away: the key speaks here.
+                    Text(narrow ? model.readout()?.title ?? status : status).font(.rmSecondary).foregroundColor(.rmTextSecondary)
                 }
                 Spacer(minLength: 12)
                 if narrow {
@@ -683,6 +691,7 @@ private struct DotMatrixView: View {
     @ViewBuilder private var hint: some View {
         let lines: (String, String?) = {
             if let n = model.notice { return (L(n), nil) }
+            if let r = model.readout() { return (r.title, r.help) }
             if model.probing { return (model.selecType.caption, L("Test page prints it.")) }
             if model.paused { return (L("Press ON LINE to resume."), L("The queue stays in order.")) }
             if model.printing { return (L("ON LINE pauses this job."), L("Stop cancels it.")) }
