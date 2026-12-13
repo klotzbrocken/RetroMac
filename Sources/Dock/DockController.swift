@@ -1170,7 +1170,13 @@ final class DockController {
                                                   autohideDelay: "1000000") ?? false
                 DispatchQueue.main.async {
                     guard let self = self, gen == self.dockOpGeneration else { return }  // superseded
-                    if ok { self.watchSystemDock() }
+                    if ok {
+                        self.watchSystemDock()
+                        // Once the restarted Dock is up again.
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                            if self.didHideSystemDock, !ThemeSpaces.shared.heldBack { CoreDockBridge.shrink(true) }
+                        }
+                    }
                     // On a Space without the theme the Mac's Dock stays: ThemeSpaces may have
                     // decided that before this hide (it does at launch), and the restart just put
                     // the Dock away again. Once the restarted Dock is up, show it here.
@@ -1313,6 +1319,7 @@ final class DockController {
     private func restoreSystemDock(synchronous: Bool = false, forceReload: Bool = false) {
         guard didHideSystemDock else { return }
         if AppSettings.shared.debugLogging { print("[Spaces] restoreSystemDock") }
+        CoreDockBridge.shrink(false)
         systemDockWatch?.invalidate(); systemDockWatch = nil
         let restoreHide = originalDockAutoHide ?? false
         let restorePos = originalDockPosition ?? "bottom"
@@ -1412,6 +1419,7 @@ final class DockController {
         // (crash / Force Quit before the recovery key flushed) — recover even WITHOUT the key.
         let delayNow = Double(readSystemDockPref("autohide-delay") ?? "")
         let fingerprint = (delayNow ?? 0) >= 100_000
+        CoreDockBridge.shrink(false)   // its own size, kept apart from the rest
         guard persisted || fingerprint else { return }
 
         // Reliable recovery: write the saved prefs + `killall Dock`, and always clear the

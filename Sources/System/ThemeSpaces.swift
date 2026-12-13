@@ -149,6 +149,7 @@ final class ThemeSpaces {
             if DockController.shared.hidesSystemDock {
                 if s.debugLogging { print("[Spaces] Mac Dock \(back ? "shown" : "hidden")") }
                 CoreDockBridge.setAutoHide(!back)
+                CoreDockBridge.shrink(!back)   // its own size on a Space without the theme
             }
             if s.hideMenuBar { DispatchQueue.global(qos: .userInitiated).async { SystemUIHelper.setMenuBarAutoHide(!back) } }
         }

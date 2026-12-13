@@ -30,4 +30,24 @@ enum CoreDockBridge {
         return true
     }
 
+    private typealias GetTileSizeFn = @convention(c) () -> Float
+    private typealias SetTileSizeFn = @convention(c) (Float) -> Void
+    private static let savedTileSize = "sysDockOrigTileSize"
+
+    /// The Mac's Dock at its smallest while a theme hides it, so that in Mission Control, which
+    /// always shows it, it lies wholly behind RetroMac's dock. Its own size is kept for `false`
+    /// (and for the crash recovery, which calls it too).
+    static func shrink(_ on: Bool) {
+        guard let set = symbol("CoreDockSetTileSize", as: SetTileSizeFn.self),
+              let get = symbol("CoreDockGetTileSize", as: GetTileSizeFn.self) else { return }
+        let d = UserDefaults.standard
+        if on {
+            if d.object(forKey: savedTileSize) == nil { d.set(get(), forKey: savedTileSize); d.synchronize() }
+            set(0)
+        } else if let size = d.object(forKey: savedTileSize) as? NSNumber {
+            set(size.floatValue)
+            d.removeObject(forKey: savedTileSize)
+        }
+    }
+
 }
