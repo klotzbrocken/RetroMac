@@ -43,7 +43,13 @@ enum CoreDockBridge {
         let d = UserDefaults.standard
         if on {
             if d.object(forKey: savedTileSize) == nil { d.set(get(), forKey: savedTileSize); d.synchronize() }
+            guard get() > 0.001 else { return }
             set(0)
+            // A new size shows the hidden Dock, and with the endless delay it stayed out (Maik saw its
+            // magnified icons over RetroMac's dock): auto-hide asserted again puts it away.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                symbol("CoreDockSetAutoHideEnabled", as: SetAutoHideFn.self)?(DarwinBoolean(true))
+            }
         } else if let size = d.object(forKey: savedTileSize) as? NSNumber {
             set(size.floatValue)
             d.removeObject(forKey: savedTileSize)
