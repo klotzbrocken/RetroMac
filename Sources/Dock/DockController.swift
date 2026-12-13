@@ -1650,6 +1650,12 @@ final class DockController {
         if let generation = MacDockGeneration.current,
            AppManager.shared.apps.first(where: { $0.bundleID == bundleID })?.isFolder != true {
             buildMacDockMenu(menu, for: bundleID, generation: generation)
+            // Snow Leopard's own: dark, pointing down at the tile (measured; a side dock keeps the
+            // Mac's menu, as no picture shows how the pointer turned there).
+            if generation == .snowLeopard, dockEdge() == "bottom", let tile = dockView?.tileScreenRect(bundleID) {
+                PlatinumMenuController.shared.showDock(PlatinumMenuItem.rows(of: menu), over: tile)
+                return
+            }
             if let window = window {
                 window.makeKeyAndOrderFront(nil)
                 AquaDark.dress(menu)

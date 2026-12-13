@@ -5128,6 +5128,12 @@ final class DockView: NSView {
         return !urls.allSatisfy { ExplorerWebView.sameVolume($0, folder) }
     }
 
+    /// Where `bundleID`'s tile lies on screen, as it is drawn now.
+    func tileScreenRect(_ bundleID: String) -> NSRect? {
+        guard let view = itemViews.first(where: { $0.bundleID == bundleID }), let win = view.window else { return nil }
+        return win.convertToScreen(view.convert(view.bounds, to: nil))
+    }
+
     /// Whether Launch Services lists the app among those that open the file.
     static func app(_ app: URL, opens file: URL) -> Bool {
         NSWorkspace.shared.urlsForApplications(toOpen: file).contains { $0.standardizedFileURL == app.standardizedFileURL }

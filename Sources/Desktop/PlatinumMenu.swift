@@ -56,14 +56,22 @@ struct PlatinumMenuItem {
 
     /// An NSMenu's rows as Platinum rows (a module's menu, built the AppKit way): the same
     /// titles, ticks and enabling, the action sent to its target.
-    static func rows(of menu: NSMenu) -> [PlatinumMenuItem] {
-        menu.items.map { item in
-            if item.isSeparatorItem { return .separator() }
-            if let sub = item.submenu { return .submenu(item.title, icon: item.image, rows(of: sub)) }
-            let target = item.target, action = item.action
-            return .action(item.title, icon: item.image, ticked: item.state == .on, dimmed: !item.isEnabled || action == nil) {
-                if let action { NSApp.sendAction(action, to: target, from: item) }
-            }
+    /// An alternate row (Option's "Force Quit") takes its plain row's place while Option is down
+    /// as the menu opens, and is left out otherwise; hidden rows are left out.
+    static func rows(of menu: NSMenu, option: Bool = NSEvent.modifierFlags.contains(.option)) -> [PlatinumMenuItem] {
+        var rows: [PlatinumMenuItem] = []
+        for item in menu.items where !item.isHidden {
+            if item.isAlternate { if option, !rows.isEmpty { rows[rows.count - 1] = row(item, option) }; continue }
+            rows.append(row(item, option))
+        }
+        return rows
+    }
+    private static func row(_ item: NSMenuItem, _ option: Bool) -> PlatinumMenuItem {
+        if item.isSeparatorItem { return .separator() }
+        if let sub = item.submenu { return .submenu(item.title, icon: item.image, rows(of: sub, option: option)) }
+        let target = item.target, action = item.action
+        return .action(item.title, icon: item.image, ticked: item.state == .on, dimmed: !item.isEnabled || action == nil) {
+            if let action { NSApp.sendAction(action, to: target, from: item) }
         }
     }
 }
@@ -71,7 +79,8 @@ struct PlatinumMenuItem {
 /// How the menus are drawn: Mac OS 8/9's Platinum (and System 7), or Mac OS X 10.0's Aqua.
 /// `lion`: Mountain Lion's white menu with a blue gradient highlight and thin rules between groups.
 /// `amiga`: AmigaOS 4.1, in the screen bar's light bands with the window bar's blue for the chosen row.
-enum RetroMenuLook { case platinum, aqua, lion, amiga, gem }
+/// `dock`: Snow Leopard's Dock menu, a dark box in a light line with a pointer to its tile.
+enum RetroMenuLook { case platinum, aqua, lion, amiga, gem, dock }
 
 final class PlatinumMenuController {
     static let shared = PlatinumMenuController()
@@ -118,6 +127,7 @@ final class PlatinumMenuController {
     func show(_ items: [PlatinumMenuItem], below anchor: NSRect, look: RetroMenuLook = .platinum) {
         dismissAll()
         self.look = look
+        pointer = nil
         let panel = makePanel(items: items, level: 0)
         let size = panel.contentSize
         let screen = NSScreen.screens.first { $0.frame.intersects(anchor) } ?? NSScreen.main!
@@ -129,6 +139,32 @@ final class PlatinumMenuController {
         y = max(vf.minY, min(y, vf.maxY - size.height))
         x = max(vf.minX, x)
         panel.setFrameOrigin(NSPoint(x: x, y: y))
+        panel.orderFrontRegardless()
+        panels = [panel]
+        installMonitors()
+        MenuKeyboard.attach("platinum", levels: { [weak self] in self?.keyLevels ?? [] }, close: { [weak self] level in
+            guard let self else { return }
+            if level == 0 { self.dismissAll() } else { self.closeDeeperThan(level - 1) }
+        })
+    }
+
+    /// The Dock menu's pointer: where along the root menu it points down at its tile, nil for none.
+    private(set) var pointer: CGFloat?
+    static let dockPointerHeight: CGFloat = 14
+
+    /// Snow Leopard's Dock menu, centred over `tile` (screen coordinates) with its pointer at the
+    /// tile's middle, the tip 8 points above it. Kept inside the screen; the pointer stays on the tile.
+    func showDock(_ items: [PlatinumMenuItem], over tile: NSRect) {
+        dismissAll()
+        look = .dock
+        let screen = NSScreen.screens.first { $0.frame.intersects(tile) } ?? NSScreen.main!
+        pointer = 0
+        let width = PlatinumMenuView(items: items, level: 0, controller: self).intrinsicSize.width
+        let vf = screen.frame
+        let x = max(vf.minX + 4, min(tile.midX - width / 2, vf.maxX - 4 - width))
+        pointer = max(14 + 6, min(width - 14 - 6, tile.midX - x))   // clear of the rounded corners
+        let panel = makePanel(items: items, level: 0)
+        panel.setFrameOrigin(NSPoint(x: x, y: tile.maxY + 8))
         panel.orderFrontRegardless()
         panels = [panel]
         installMonitors()
@@ -242,12 +278,17 @@ final class PlatinumMenuView: NSView {
     private lazy var amiga = controller?.look == .amiga
     /// Atari TOS 4.04: a white box in a black line, one 16 pt row per entry, separators a dimmed row of dashes.
     private lazy var gem = controller?.look == .gem
-    private var rowH: CGFloat { gem ? GEMChrome.rowH : amiga ? 21 : (aqua ? PlatinumMenuController.aquaRowHeight : PlatinumMenuController.rowHeight) }
-    private var sepH: CGFloat { gem ? GEMChrome.rowH : amiga ? 6 : (aqua ? PlatinumMenuController.aquaSeparatorHeight : PlatinumMenuController.separatorHeight) }
-    private var menuFont: NSFont { amiga ? AmigaChrome.titleFont() : (aqua ? PlatinumMenuController.aquaFont : PlatinumMenuController.font) }
+    /// Snow Leopard's Dock menu; its root points at the tile.
+    private lazy var dock = controller?.look == .dock
+    private lazy var pointer: CGFloat? = level == 0 && dock ? controller?.pointer : nil
+    private var rowH: CGFloat { dock ? 19 : gem ? GEMChrome.rowH : amiga ? 21 : (aqua ? PlatinumMenuController.aquaRowHeight : PlatinumMenuController.rowHeight) }
+    private var sepH: CGFloat { dock ? 12 : gem ? GEMChrome.rowH : amiga ? 6 : (aqua ? PlatinumMenuController.aquaSeparatorHeight : PlatinumMenuController.separatorHeight) }
+    private var menuFont: NSFont { dock ? Self.dockFont : amiga ? AmigaChrome.titleFont() : (aqua ? PlatinumMenuController.aquaFont : PlatinumMenuController.font) }
     /// Space above the first row and below the last.
-    private var padTop: CGFloat { gem ? 1 : aqua ? 4 : 2 }
-    private var padBottom: CGFloat { gem ? 1 : aqua ? 3 : 2 }
+    private var padTop: CGFloat { dock ? 7 : gem ? 1 : aqua ? 4 : 2 }
+    private var padBottom: CGFloat { dock ? 7 + (pointer == nil ? 0 : PlatinumMenuController.dockPointerHeight) : gem ? 1 : aqua ? 3 : 2 }
+    /// Measured on 10.6's Dock Exposé shot: "Hide" inks 25 × 10 pixels, Lucida Grande 12.
+    static var dockFont: NSFont { NSFont(name: "LucidaGrande", size: 12) ?? .menuFont(ofSize: 12) }
     /// System 7.1 (authentic), at 256 colours: a white menu in a black line with a 1 px
     /// shadow, the selected row inverted, dimmed rows in #888888; else Platinum.
     private let mono = Mac256.active || ClassicMenuBarProfile.active == .system6   // System 6: black and white
@@ -267,6 +308,11 @@ final class PlatinumMenuView: NSView {
         // In GEM units, drawn at `GEMChrome.scale` points each, as the GEM bar it hangs from.
         if gem { return GEMView.points(NSSize(width: CGFloat((items.map(\.title.count).max() ?? 0) + 5) * GEMChrome.charW + 2, height: fullHeight)) }
         let font = menuFont
+        if dock {
+            // The line 2, the text 25 in from it on either side; room for a submenu's arrow.
+            let text = items.map { $0.title.size(withAttributes: [.font: font]).width + ($0.isSubmenu ? 16 : 0) }.max() ?? 0
+            return NSSize(width: (text + 52).rounded(.up), height: min(fullHeight, maxHeight))
+        }
         var maxW: CGFloat = 100
         let hasIcons = items.contains { $0.icon != nil }
         for it in items where !it.title.isEmpty {
@@ -300,6 +346,7 @@ final class PlatinumMenuView: NSView {
         for j in 0..<i { y += isSeparator(items[j]) ? sepH : rowH }
         for j in 0..<min(firstRow, items.count) { y -= isSeparator(items[j]) ? sepH : rowH }
         let h = isSeparator(items[i]) ? sepH : rowH
+        if dock { return NSRect(x: 2, y: y, width: bounds.width - 4, height: h) }   // inside the line
         if aqua { return NSRect(x: 0, y: y, width: bounds.width, height: h) }   // edge to edge: no frame
         if gem { return NSRect(x: 1, y: y, width: bounds.width - 2, height: h) }   // inside the line; no shadow
         return NSRect(x: 1, y: y, width: bounds.width - 3, height: h)   // inside the line and the shadow
@@ -312,6 +359,7 @@ final class PlatinumMenuView: NSView {
     private var canScrollUp: Bool { scrolls && firstRow > 0 }
 
     override func draw(_ dirtyRect: NSRect) {
+        if dock { drawDock(); return }
         if aqua { drawAqua(); return }
         if amiga { drawAmiga(); return }
         if gem { drawGem(); return }
@@ -474,6 +522,71 @@ final class PlatinumMenuView: NSView {
                 let p = NSBezierPath()
                 p.move(to: NSPoint(x: ax, y: ay - 5)); p.line(to: NSPoint(x: ax + 8, y: ay)); p.line(to: NSPoint(x: ax, y: ay + 5)); p.close()
                 (selected ? NSColor.white : dark?.color(\.textSecondary) ?? NSColor(white: 0.4, alpha: 1)).setFill(); p.fill()
+            }
+        }
+        if scrolls { NSGraphicsContext.current?.restoreGraphicsState() }
+    }
+
+    /// The box and its pointer as one outline, `inset` in from the outer edge.
+    private func dockShape(inset d: CGFloat) -> NSBezierPath {
+        let ph = pointer == nil ? 0 : PlatinumMenuController.dockPointerHeight
+        let box = NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height - ph).insetBy(dx: d, dy: d)
+        let r = max(1, 6 - d)
+        let p = NSBezierPath()
+        p.move(to: NSPoint(x: box.minX + r, y: box.minY))
+        p.appendArc(from: NSPoint(x: box.maxX, y: box.minY), to: NSPoint(x: box.maxX, y: box.maxY), radius: r)
+        p.appendArc(from: NSPoint(x: box.maxX, y: box.maxY), to: NSPoint(x: box.minX, y: box.maxY), radius: r)
+        if let px = pointer {   // flipped: the pointer hangs below the box, at 45°
+            let half = 14 - d
+            p.line(to: NSPoint(x: px + half, y: box.maxY))
+            p.line(to: NSPoint(x: px, y: box.maxY + half))
+            p.line(to: NSPoint(x: px - half, y: box.maxY))
+        }
+        p.appendArc(from: NSPoint(x: box.minX, y: box.maxY), to: NSPoint(x: box.minX, y: box.minY), radius: r)
+        p.appendArc(from: NSPoint(x: box.minX, y: box.minY), to: NSPoint(x: box.maxX, y: box.minY), radius: r)
+        p.close()
+        return p
+    }
+
+    /// Snow Leopard's Dock menu, measured on 512 Pixels' 10.6 Dock Exposé shot: a near-black
+    /// box (24, 23, 25, all but opaque), a 2 px line of white at a fifth, a darker pixel inside it,
+    /// corners of 6, white text 25 px in. The rows' pitch, the chosen row and the rules between
+    /// groups have no picture yet: the chosen row is the Aqua blue of the day's menus.
+    private func drawDock() {
+        NSColor(srgbRed: 24 / 255, green: 23 / 255, blue: 25 / 255, alpha: 0.95).setFill()
+        dockShape(inset: 2).fill()   // inside the line, which lies over what is behind (tinted by it in the shot)
+        let line = dockShape(inset: 1); line.lineWidth = 2
+        NSColor(white: 1, alpha: 0.2).setStroke(); line.stroke()
+        let inner = dockShape(inset: 2.5); inner.lineWidth = 1
+        NSColor(srgbRed: 16 / 255, green: 15 / 255, blue: 17 / 255, alpha: 1).setStroke(); inner.stroke()
+        let font = menuFont
+        if scrolls { NSGraphicsContext.current?.saveGraphicsState(); rowBand.clip() }
+        for (i, it) in items.enumerated() {
+            let r = rowRect(i)
+            if scrolls, r.maxY <= rowBand.minY || r.minY >= rowBand.maxY { continue }
+            if isSeparator(it) {
+                NSColor(white: 1, alpha: 0.2).setFill(); NSRect(x: r.minX + 1, y: r.midY.rounded(), width: r.width - 2, height: 1).fill()
+                continue
+            }
+            let selected = i == hovered && !it.dimmed
+            if selected {
+                NSGradient(colors: [NSColor(srgbRed: 0.38, green: 0.56, blue: 0.97, alpha: 1),
+                                    NSColor(srgbRed: 0.16, green: 0.37, blue: 0.91, alpha: 1)])?.draw(in: r, angle: 90)
+            }
+            let colour = it.dimmed ? NSColor(white: 0.5, alpha: 1) : NSColor.white
+            if it.ticked {
+                let p = NSBezierPath()
+                p.move(to: NSPoint(x: r.minX + 9, y: r.midY)); p.line(to: NSPoint(x: r.minX + 12, y: r.midY + 3)); p.line(to: NSPoint(x: r.minX + 17, y: r.midY - 4))
+                p.lineWidth = 2; colour.setStroke(); p.stroke()
+            }
+            let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: colour]
+            let ts = it.title.size(withAttributes: attrs)
+            it.title.draw(at: NSPoint(x: r.minX + 25, y: (r.midY - ts.height / 2).rounded()), withAttributes: attrs)
+            if it.isSubmenu {
+                let ax = r.maxX - 16, ay = r.midY
+                let p = NSBezierPath()
+                p.move(to: NSPoint(x: ax, y: ay - 4)); p.line(to: NSPoint(x: ax + 6, y: ay)); p.line(to: NSPoint(x: ax, y: ay + 4)); p.close()
+                colour.setFill(); p.fill()
             }
         }
         if scrolls { NSGraphicsContext.current?.restoreGraphicsState() }
