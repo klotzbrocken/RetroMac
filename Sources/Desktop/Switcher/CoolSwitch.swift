@@ -55,7 +55,7 @@ final class CoolSwitch {
         peekTimer?.invalidate()
         let t = Timer(timeInterval: 0.5, repeats: false) { [weak self] _ in
             guard let self, self.targets.indices.contains(self.index) else { return }
-            FlipPeek.shared.show(self.targets[self.index], among: self.targets, below: self.panel)
+            FlipPeek.shared.show(self.targets[self.index], among: self.targets)
         }
         RunLoop.main.add(t, forMode: .common)
         peekTimer = t
@@ -73,7 +73,12 @@ final class CoolSwitch {
         targets = (0..<count).map { i in
             MinimizedWindowTracker.Entry(pid: 0, bundleID: apps[i % apps.count], title: names[i % names.count], window: AXUIElementCreateApplication(0))
         }
-        if flip { targets.append(MinimizedWindowTracker.Entry(pid: 0, bundleID: Self.desktopID, title: "Desktop", window: AXUIElementCreateSystemWide())) }
+        if flip {   // a real TextEdit window, if one is open, second: its picture and Peek are real, nothing private shows
+            if let te = MinimizedWindowTracker.shared.allWindows.first(where: { $0.bundleID == "com.apple.TextEdit" && !$0.isMinimized }) {
+                targets.insert(te, at: min(1, targets.count))
+            }
+            targets.append(MinimizedWindowTracker.Entry(pid: 0, bundleID: Self.desktopID, title: "Desktop", window: AXUIElementCreateSystemWide()))
+        }
         index = min(1, targets.count - 1)
         let w = Timer(timeInterval: 3600, repeats: false) { _ in }   // marks it running without a key watch
         watch = w

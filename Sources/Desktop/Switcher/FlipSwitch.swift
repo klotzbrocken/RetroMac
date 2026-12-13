@@ -137,7 +137,7 @@ final class FlipPeek {
     private var window: NSWindow?
     private var generation = 0
 
-    func show(_ target: MinimizedWindowTracker.Entry, among all: [MinimizedWindowTracker.Entry], below panel: NSWindow?) {
+    func show(_ target: MinimizedWindowTracker.Entry, among all: [MinimizedWindowTracker.Entry]) {
         hide()
         guard CGPreflightScreenCaptureAccess(), let screen = NSScreen.main else { return }
         generation += 1
@@ -148,15 +148,16 @@ final class FlipPeek {
             return f
         }
         let mine = CoolSwitch.isDesktop(target) ? nil : WorkAreaKeeper.frame(of: target.window)
-        let appWindows = Set(all.map(\.wid))
         Task { [weak self] in
             guard let content = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true),
                   let display = content.displays.first(where: { $0.displayID == (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID) }) else { return }
-            let hide = content.windows.filter { appWindows.contains($0.windowID) || $0.owningApplication?.processID == ProcessInfo.processInfo.processIdentifier && $0.windowLayer > 100 }
+            // Only what lies under the windows (the desktop picture, the desktop icons): never a window,
+            // whether the switcher knows it or not.
+            let ground = content.windows.filter { $0.windowLayer < 0 }
             let cfg = SCStreamConfiguration()
             cfg.width = Int(screen.frame.width * screen.backingScaleFactor); cfg.height = Int(screen.frame.height * screen.backingScaleFactor)
             cfg.showsCursor = false
-            guard let bare = try? await SCScreenshotManager.captureImage(contentFilter: SCContentFilter(display: display, excludingWindows: hide), configuration: cfg) else { return }
+            guard let bare = try? await SCScreenshotManager.captureImage(contentFilter: SCContentFilter(display: display, including: ground), configuration: cfg) else { return }
             var still: CGImage?
             if let w = content.windows.first(where: { $0.windowID == target.wid }), mine != nil {
                 let c = SCStreamConfiguration()
@@ -172,7 +173,7 @@ final class FlipPeek {
                 v.outlines = others.map(local)
                 if let still, let mine { v.still = (NSImage(cgImage: still, size: mine.size), local(mine)) }
                 let w = NSWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
-                w.level = NSWindow.Level(rawValue: (panel?.level.rawValue ?? NSWindow.Level.popUpMenu.rawValue) - 1)
+                w.level = NSWindow.Level(rawValue: DockWindow.defaultLevel - 1)   // over the windows, under the taskbar as on 7
                 w.ignoresMouseEvents = true
                 w.isOpaque = true
                 w.hasShadow = false
