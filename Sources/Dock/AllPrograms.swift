@@ -164,6 +164,26 @@ enum LoginItems {
         return parse(String(decoding: data, as: UTF8.self))
     }
 
+    /// The dock's Options › Open at Login: adds or removes the app at `path` through System
+    /// Events in the background, taking the last read as done at once. Both scripts look first,
+    /// so a tick shown from a stale read never adds the app twice.
+    static func set(_ path: String, on: Bool) {
+        cache.removeAll { $0.path == path }
+        if on { cache.append(Item(name: FileManager.default.displayName(atPath: path), path: path)) }
+        let script = on
+            ? "on run argv\ntell application \"System Events\"\nif not (exists (login item 1 whose path is (item 1 of argv))) then make login item at end with properties {path:(item 1 of argv), hidden:false}\nend tell\nend run"
+            : "on run argv\ntell application \"System Events\" to delete (every login item whose path is (item 1 of argv))\nend run"
+        DispatchQueue.global(qos: .utility).async {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+            p.arguments = ["-e", script, path]   // the path as an argument, never inside the script
+            p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
+            guard (try? p.run()) != nil else { return }
+            p.waitUntilExit()
+            DispatchQueue.main.async { lastRead = .distantPast }   // the next look reads again
+        }
+    }
+
     /// `{{"Name A", "Name B"}, {"/path/a", "/path/b"}}`, AppleScript's source form, into pairs.
     static func parse(_ text: String) -> [Item] {
         let strings = text.matches(of: #/"((?:[^"\\]|\\.)*)"/#).map { String($0.1).replacingOccurrences(of: "\\\"", with: "\"") }

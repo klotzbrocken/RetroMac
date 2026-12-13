@@ -16,7 +16,7 @@ final class DockWindow: NSPanel {
         isOpaque = false
         backgroundColor = .clear
         hasShadow = false
-        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]   // also beside a full-screen app
         ignoresMouseEvents = false
         isMovableByWindowBackground = false
         hidesOnDeactivate = false

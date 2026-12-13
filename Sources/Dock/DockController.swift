@@ -621,9 +621,17 @@ final class DockController {
         }
 
         if isFrontmostAppFullscreen() {
-            dockLog("evaluateVisibility: fullscreen → hide (isOnActiveSpace=\(window?.isOnActiveSpace ?? false), isVisible=\(window?.isVisible ?? false), windowNum=\(window?.windowNumber ?? -1))")
-            hide()
+            // Out of sight, sliding in at its edge, as the Mac's Dock does in a full-screen app.
+            // Hidden outright before, while the Mac's own stays parked: no dock there at all
+            // (found missing beside CopyCat).
+            dockLog("evaluateVisibility: fullscreen → slides in at the edge")
+            if !inFullScreen { inFullScreen = true; installAutoHideMonitors() }
+            else if !autoHideVisible { hideOffscreen() }
             return
+        }
+        if inFullScreen {
+            inFullScreen = false
+            if !autoHideActive { removeAutoHideMonitors(); autoHideVisible = false }
         }
 
         // When auto-hide is active, don't force-show — let the mouse monitors handle it
@@ -768,8 +776,11 @@ final class DockController {
     // MARK: - Auto-Hide
 
     /// Auto-hide is active if the theme opts in (its original had it) or the global toggle is on.
+    /// The front app is full screen: the dock hides automatically there whatever the setting.
+    private var inFullScreen = false
+
     private var autoHideActive: Bool {
-        if ThemeManager.shared.activeTheme?.config.dockAutoHideEnabled == true { return true }
+        if inFullScreen || ThemeManager.shared.activeTheme?.config.dockAutoHideEnabled == true { return true }
         return AppSettings.shared.dockAutoHide
     }
 
@@ -844,7 +855,6 @@ final class DockController {
         guard autoHideActive,
               AppSettings.shared.dockEnabled,
               manualToggle == nil || manualToggle == true,
-              !isFrontmostAppFullscreen(),
               !autoHideAnimating else { return }
 
         let screen = targetScreen()
@@ -1820,6 +1830,12 @@ final class DockController {
                 let options = NSMenuItem(title: "Options", action: nil, keyEquivalent: "")
                 let sub = NSMenu()
                 sub.addItem(keepOrRemove())
+                // The third row of 10.5 to 10.9's Options (found missing beside CopyCat).
+                if Self.pinnedPath(bundleID) == nil, let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
+                    let login = item("Open at Login", #selector(menuOpenAtLogin(_:)), app.path)
+                    login.state = LoginItems.items().contains { $0.path == app.path } ? .on : .off
+                    sub.addItem(login)
+                }
                 sub.addItem(item("Show in Finder", #selector(menuShowInFinder(_:)), bundleID))
                 options.submenu = sub
                 menu.addItem(options)
@@ -1832,7 +1848,16 @@ final class DockController {
             case .showAllWindows:
                 menu.addItem(item("Show All Windows", #selector(menuShowAllWindows(_:)), bundleID))
             case .hide:
-                menu.addItem(item("Hide", #selector(menuHide(_:)), bundleID))
+                // A hidden app offers "Show"; Option turns the row into "Hide Others", as the
+                // Mac's Dock did (found missing beside CopyCat).
+                let hidden = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).contains { $0.isHidden }
+                let hide = item(hidden ? "Show" : "Hide", hidden ? #selector(menuUnhide(_:)) : #selector(menuHide(_:)), bundleID)
+                hide.keyEquivalentModifierMask = []
+                menu.addItem(hide)
+                let others = item("Hide Others", #selector(menuHideOthers(_:)), bundleID)
+                others.keyEquivalentModifierMask = .option
+                others.isAlternate = true
+                menu.addItem(others)
             case .quit:
                 let quit = item("Quit", #selector(menuQuit(_:)), bundleID)
                 quit.keyEquivalentModifierMask = []
@@ -1868,6 +1893,24 @@ final class DockController {
     @objc private func menuHide(_ sender: NSMenuItem) {
         guard let bid = sender.representedObject as? String else { return }
         NSRunningApplication.runningApplications(withBundleIdentifier: bid).forEach { $0.hide() }
+    }
+
+    @objc private func menuOpenAtLogin(_ sender: NSMenuItem) {
+        guard let path = sender.representedObject as? String else { return }
+        LoginItems.set(path, on: sender.state != .on)
+    }
+
+    @objc private func menuUnhide(_ sender: NSMenuItem) {
+        guard let bid = sender.representedObject as? String else { return }
+        NSRunningApplication.runningApplications(withBundleIdentifier: bid).forEach { $0.unhide() }
+    }
+
+    @objc private func menuHideOthers(_ sender: NSMenuItem) {
+        guard let bid = sender.representedObject as? String else { return }
+        AppLauncher.launchOrActivate(bundleID: bid)
+        NSWorkspace.shared.runningApplications
+            .filter { $0.activationPolicy == .regular && $0.bundleIdentifier != bid && $0.processIdentifier != getpid() }
+            .forEach { $0.hide() }
     }
 
     @objc private func menuActivate(_ sender: NSMenuItem) {
