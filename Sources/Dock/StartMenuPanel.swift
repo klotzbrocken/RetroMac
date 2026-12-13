@@ -2204,7 +2204,7 @@ private final class ClassicStartMenuContentView: NSView, StartMenuPanel.SubmenuH
 
             let textX = iconX + iconSize + iconTextGap
             if Win9xText.isActive {
-                Win9xText.drawMenuLabel(item.title, color: textColor, x: textX, in: itemRect,
+                Win9xText.drawMenuLabel(item.title, bold: item.isBold, color: textColor, x: textX, in: itemRect,
                                         scale: (window?.backingScaleFactor ?? 2) * menuScale)
             } else {
             let font = NSFont(name: "Tahoma", size: 12) ?? NSFont.systemFont(ofSize: 12)
@@ -2583,7 +2583,7 @@ private final class SubmenuContentView: NSView {
 
             let textX = iconX + iconSize + (Win9xText.isActive ? 6 : 8)
             if Win9xText.isActive {
-                Win9xText.drawMenuLabel(item.title, color: textColor, x: textX, in: itemRect,
+                Win9xText.drawMenuLabel(item.title, bold: item.isBold, color: textColor, x: textX, in: itemRect,
                                         scale: (window?.backingScaleFactor ?? 2) * menuScale)
             } else {
             let font = NSFont(name: "Tahoma", size: 12) ?? NSFont.systemFont(ofSize: 12)

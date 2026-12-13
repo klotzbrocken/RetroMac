@@ -26,7 +26,40 @@ final class P120 {
 
     private init() {
         NotificationCenter.default.addObserver(forName: .dockThemeChanged, object: nil, queue: .main) { [weak self] _ in self?.refresh() }
+        #if DEBUG
+        Self.runQASteps()
+        #endif
     }
+
+    #if DEBUG
+    /// QA: RETROMAC_P120_QA="explorer:/path@8,notepad@12,close@14,info@16,menu@18,restart@20" runs those
+    /// steps that many seconds after launch; RETROMAC_P120_LOG names a file for the waits.
+    static func qa(_ line: String) {
+        guard let path = ProcessInfo.processInfo.environment["RETROMAC_P120_LOG"],
+              let data = String(format: "%.3f %@\n", ProcessInfo.processInfo.systemUptime, line).data(using: .utf8) else { return }
+        if let h = FileHandle(forWritingAtPath: path) { h.seekToEndOfFile(); h.write(data); try? h.close() }
+        else { FileManager.default.createFile(atPath: path, contents: data) }
+    }
+    private static func closeAllForQA() { P120Windows.closeAll() }
+    private static func runQASteps() {
+        guard let steps = ProcessInfo.processInfo.environment["RETROMAC_P120_QA"] else { return }
+        for step in steps.split(separator: ",") {
+            let parts = step.split(separator: "@"), at = Double(parts.last ?? "") ?? 0
+            let what = String(parts.first ?? "")
+            DispatchQueue.main.asyncAfter(deadline: .now() + at) {
+                qa("step " + what + " active=\(shared.active)")
+                if what.hasPrefix("explorer:") { ExplorerController.show(URL(fileURLWithPath: String(what.dropFirst(9)))) }
+                else if what == "mycomputer" { ExplorerController.show(nil) }
+                else if what == "notepad" { NotepadController.shared.show() }
+                else if what == "close" { NotepadController.shared.close() }
+                else if what == "info" { P120Windows.shared.showInfo() }
+                else if what == "menu" { DockController.shared.p120QAMenu() }
+                else if what == "restart" { P120Windows.shared.askRestart() }
+                else if what == "confirm" { closeAllForQA(); P120Windows.shared.restart() }
+            }
+        }
+    }
+    #endif
 
     /// The theme or the setting changed: a new session, nothing carried over.
     func refresh() {
@@ -72,11 +105,14 @@ final class P120 {
     }
 
     /// The empty Notepad: 500 ms to the caret the first time, 70 ms warm (R01).
-    func notepad() -> Wait? { begin(key: "notepad", cold: 0.5, warm: 0.07, seeks: 6, over: 0.36) }
+    func notepad() -> Wait? { begin(key: "notepad", cold: 0.5, warm: 0.05, seeks: 6, over: 0.36) }   // ~40 ms more to the window on screen
 
     /// The action's content is on screen: it is in the cache from now on. An action given up
     /// before warms nothing (A24).
     func shown(_ wait: Wait) {
+        #if DEBUG
+        Self.qa("shown \(wait.key ?? "mycomputer") cold=\(wait.cold) after=\(Int((now - wait.start) * 1000)) ms")
+        #endif
         guard wait.session == session else { return }
         if let key = wait.key { cache.insert(key, kib: key == "notepad" ? 1024 : 256) }
         else { deviceListWarm = true }
@@ -179,10 +215,10 @@ final class P120Windows: NSObject, WKScriptMessageHandler {
 
     /// The four rows, the default one bold (H10).
     var menu: [StartMenuPanel.MenuItem] {
-        [.init(title: "Hardware information\u{2026}", action: { [weak self] in self?.showInfo() }),
-         .init(title: "Restart computer\u{2026}", action: { [weak self] in self?.askRestart() }),
+        [.init(title: "Hardware information...", action: { [weak self] in self?.showInfo() }),
+         .init(title: "Restart computer...", action: { [weak self] in self?.askRestart() }),
          .init(separator: true),
-         .init(title: "Hardware settings\u{2026}", action: { Self.openSettings() }, isBold: true)]
+         .init(title: "Hardware settings...", action: { Self.openSettings() }, isBold: true)]
     }
 
     static func openSettings() {
@@ -237,7 +273,7 @@ final class P120Windows: NSObject, WKScriptMessageHandler {
     /// B05: the PC starts again, the Mac does not. Caches empty, light out, the disk keeps
     /// spinning; the POST and Windows' start play once over the desktop, whatever the start-up
     /// setting is, and the windows, their text and the clipboard stay as they were.
-    private func restart() {
+    func restart() {
         guard P120.shared.active, !restarting, let theme = ThemeManager.shared.activeTheme else { return }
         restarting = true
         P120.shared.restart()

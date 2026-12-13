@@ -73,9 +73,9 @@ enum Win9xText {
 
     /// A Start menu label, one of Windows' pixels per point like the menu around it: its 13-row
     /// cell centred in `row`, the odd spare row below (Bevel95, "Start menu").
-    static func drawMenuLabel(_ text: String, color: NSColor, x: CGFloat, in row: NSRect, scale: CGFloat) {
+    static func drawMenuLabel(_ text: String, bold: Bool = false, color: NSColor, x: CGFloat, in row: NSRect, scale: CGFloat) {
         let top = row.maxY - ((row.height - CGFloat(cell)) / 2).rounded(.down)
-        draw(text, color: color, x: x, baselineY: top - CGFloat(baseline), pixel: pixel(1, scale: scale), scale: scale)
+        draw(text, bold: bold, color: color, x: x, baselineY: top - CGFloat(baseline), pixel: pixel(1, scale: scale), scale: scale)
     }
 
     /// Draws `text` with its left edge at `x` and its baseline at `baselineY` (points), each of its

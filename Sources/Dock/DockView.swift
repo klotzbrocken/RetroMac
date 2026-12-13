@@ -87,6 +87,8 @@ final class DockView: NSView {
     /// Windows 95's Pentium 120 profile: its IDE disk beside the speaker (Lastenheft 63, H09).
     private(set) var trayDiskFrame: NSRect = .zero
     private var trayDiskTip: NSView.ToolTipTag?
+    /// addToolTip keeps its owner unretained, so the text lives here (a temporary crashed the app).
+    private let trayDiskTipText: NSString = "IDE Hard Disk \u{00B7} 1.08 GB"
     private var trayNetworkFrame = NSRect.zero
     private var trayBatteryFrame = NSRect.zero
 
@@ -6044,9 +6046,13 @@ final class DockView: NSView {
         panel.showTaskOverflow(items: P120Windows.shared.menu, anchor: anchor, in: self)
     }
 
+    #if DEBUG
+    func showDiskMenuForQA() { if !trayDiskFrame.isEmpty { showDiskMenu() } }
+    #endif
+
     private func updateTrayDiskTip() {
         if let tag = trayDiskTip { removeToolTip(tag); trayDiskTip = nil }
-        if !trayDiskFrame.isEmpty { trayDiskTip = addToolTip(trayDiskFrame, owner: "IDE Hard Disk \u{00B7} 1.08 GB" as NSString, userData: nil) }
+        if !trayDiskFrame.isEmpty { trayDiskTip = addToolTip(trayDiskFrame, owner: trayDiskTipText, userData: nil) }
     }
 
     private func drawTrayPixels(_ rows: [String], in rect: NSRect) {
