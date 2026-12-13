@@ -4935,6 +4935,13 @@ final class DockView: NSView {
         let internalDrag = draggedDockItem(sender) != nil
         guard internalDrag || hasAppURL(sender) else { return [] }
         let loc = convert(sender.draggingLocation, from: nil)
+        if !internalDrag, let place = placeDrop(sender, at: loc) {
+            dropMarker = nil
+            needsDisplay = true
+            showDropTarget(place.view)
+            springing = nil
+            return place.folder.map { Self.copies(place.urls, into: $0) ? .copy : .move } ?? .delete
+        }
         if !internalDrag, let drop = fileDrop(sender, at: loc) {
             // Held over an app: no gap, the app is the target, or nothing is when it cannot open it.
             dropMarker = nil
@@ -4982,6 +4989,17 @@ final class DockView: NSView {
         guard let urls = sender.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [
             .urlReadingFileURLsOnly: true
         ]) as? [URL], let url = urls.first else { return false }
+
+        // Let go over the Trash or a folder: the files go there, and nothing is pinned.
+        if let place = placeDrop(sender, at: loc) {
+            if let folder = place.folder {
+                if Self.copies(place.urls, into: folder) { FileOps.shared.copy(place.urls, to: folder) }
+                else { FileOps.shared.move(place.urls, to: folder) }
+            } else {
+                NSWorkspace.shared.recycle(place.urls) { _, error in if error != nil { DispatchQueue.main.async { NSSound.beep() } } }
+            }
+            return true
+        }
 
         // Let go over an app: the files open in it, and nothing is pinned.
         if let drop = fileDrop(sender, at: loc) {
@@ -5080,6 +5098,34 @@ final class DockView: NSView {
               let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: view.bundleID)
         else { return nil }
         return (view, urls.allSatisfy { Self.app(app, opens: $0) })
+    }
+
+    /// Files held over the middle of the Trash or a folder stack, as in the Mac's Dock (found missing
+    /// beside CopyCat): `folder` is where they go, nil for the Trash. Before, the drop pinned them.
+    private func placeDrop(_ sender: NSDraggingInfo, at loc: NSPoint) -> (view: DockItemView, folder: URL?, urls: [URL])? {
+        guard let urls = sender.draggingPasteboard.readObjects(forClasses: [NSURL.self],
+                                                               options: [.urlReadingFileURLsOnly: true]) as? [URL],
+              !urls.isEmpty,
+              let view = itemViews.first(where: {
+                  $0.frame.insetBy(dx: isVertical ? 0 : $0.frame.width / 5, dy: isVertical ? $0.frame.height / 5 : 0).contains(loc)
+              })
+        else { return nil }
+        if view.bundleID == "__trash__" { return (view, nil, urls) }
+        guard view.bundleID.hasPrefix("__folder__") else { return nil }
+        let folder = URL(fileURLWithPath: String(view.bundleID.dropFirst("__folder__".count)), isDirectory: true)
+        // The folder itself, or one already in it, has nowhere to go.
+        guard !urls.contains(where: { $0.standardizedFileURL == folder.standardizedFileURL
+                                      || $0.deletingLastPathComponent().standardizedFileURL == folder.standardizedFileURL })
+        else { return nil }
+        return (view, folder, urls)
+    }
+
+    /// The Finder's rule: moved on the folder's own volume, copied across; Option copies, Command moves.
+    static func copies(_ urls: [URL], into folder: URL) -> Bool {
+        let flags = NSEvent.modifierFlags
+        if flags.contains(.option) { return true }
+        if flags.contains(.command) { return false }
+        return !urls.allSatisfy { ExplorerWebView.sameVolume($0, folder) }
     }
 
     /// Whether Launch Services lists the app among those that open the file.
