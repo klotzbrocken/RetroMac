@@ -139,7 +139,8 @@ const T = () => B.bios.quickPOST ? { count: 1.6, more: 2.4, end: 3.6, config: 2.
   // The Pentium 120's long POST (Lastenheft 63, B02): the logo 11 s after the first readable
   // screen, the last 0.7 s of it the monitor finding the new signal (M02); a cold monitor needs
   // 0.9 s before the POST can be read (M01).
-  : PC ? { count: 4.0, more: 4.8, end: 6.8, config: 4.2 + (PC.warm ? 0 : 0.9) }
+  // More memory to count takes longer (PC.count, 4 s for 16 MB).
+  : PC ? { count: PC.count || 4.0, more: (PC.count || 4.0) + 0.8, end: (PC.count || 4.0) + 2.8, config: 4.2 + (PC.warm ? 0 : 0.9) }
   : { count: 4.0, more: 4.8, end: 6.2, config: 3.0 };
 // M02: a virtual restart takes the desktop's signal away for 700 ms before the text mode shows.
 const LEAD = PC && PC.warm ? 0.7 : 0;
@@ -170,15 +171,15 @@ function drawConfig() {
   box(1, 3, 78, 9, 7, null);
   put(40, 3, '╤'); for (let r = 4; r < 11; r++) put(40, r, '│'); put(40, 11, '╧');
   const ext = Math.max(0, B.memoryKiB - 1024);
-  const L = PC ? [['CPU Type', 'PENTIUM'], ['Co-Processor', 'Installed'], ['CPU Clock', '120MHz'],
-                  ['Diskette Drive A', '1.44M, 3.5 in.'], ['Diskette Drive B', 'None'], ['Pri. Master Disk', 'IDE 1080MB'], ['Pri. Slave  Disk', 'None']]
+  const L = PC ? [['CPU Type', PC.award || 'PENTIUM'], ['Co-Processor', 'Installed'], ['CPU Clock', PC.clock || '120MHz'],
+                  ['Diskette Drive A', '1.44M, 3.5 in.'], ['Diskette Drive B', 'None'], ['Pri. Master Disk', 'IDE ' + (PC.diskMB || 1080) + 'MB'], ['Pri. Slave  Disk', 'None']]
     : [['CPU Type', B.cpu.toUpperCase()], ['CPU Cores', String(B.cores)], ['Host Model', B.model],
        ['Diskette Drive A', 'None'], ['Diskette Drive B', 'None'], ['Pri. Master Disk', 'None'], ['Pri. Slave  Disk', 'None']];
   const R = [['Display Type', PC ? 'VGA' : 'EGA/VGA'], ['Base Memory', '640K'], ['Extended Memory', ext + 'K'],
              ['Serial Port(s)', 'None'], ['Parallel Port(s)', 'None'], ['Sec. Master Disk', 'None'], ['Sec. Slave  Disk', 'None']];
   L.forEach(([k, v], i) => put(3, 4 + i, pad(k, 17) + ': ' + v.slice(0, 18)));
   R.forEach(([k, v], i) => put(42, 4 + i, pad(k, 17) + ': ' + v.slice(0, 17)));
-  put(0, 14, PC ? 'RetroMac: simulated Pentium 120 profile' : 'Historical POST reconstruction, actual host values');
+  put(0, 14, PC ? 'RetroMac: simulated ' + PC.cpu + ' profile' : 'Historical POST reconstruction, actual host values');
   put(0, 16, 'Booting Operating System' + (Math.floor(performance.now() / 500) % 2 ? '_' : ' '));
 }
 
@@ -206,7 +207,7 @@ const SETUP = {
         { l: 'Drive B', o: ['None', '360K, 5.25 in.', '1.2M, 5.25 in.', '720K, 3.5 in.', '1.44M, 3.5 in.'] },
         { l: 'Video', o: ['EGA/VGA', 'CGA 40', 'CGA 80', 'MONO'] },
         { l: 'Halt On', o: ['All Errors', 'No Errors', 'All,But Keyboard', 'All,But Diskette', 'All,But Disk/Key'] },
-        { l: 'Hard Disks', show: () => PC ? 'Primary Master IDE 1080 MB' : 'None (no drives are simulated)' },
+        { l: 'Hard Disks', show: () => PC ? 'Primary Master IDE ' + (PC.diskMB || 1080) + ' MB' : 'None (no drives are simulated)' },
         { l: 'Base Memory', show: () => '640K' }, { l: 'Extended Memory', show: () => extKB + 'K' },
         { l: 'Total Memory', show: () => B.memoryKiB + 'K' } ] },
       bios: { title: 'BIOS FEATURES SETUP', items: [
@@ -417,8 +418,8 @@ function choose() {
     if (act === 'quit') return ask(SETUP.style === 92 ? 'Quit without saving' : 'Quit Without Saving', false, y => y && leaveSetup(false));
     if (act === 'defaults') return ask(label, false, y => y && loadDefaults());
     if (act === 'pw') return message(['PASSWORD DISABLED !!!', 'Press any key to continue...']);
-    if (act === 'ide') return message(['Primary Master   : ' + (PC ? 'IDE 1080 MB' : 'None'), 'Primary Slave    : None', 'Secondary Master : None',
-                                       'Secondary Slave  : None', '', PC ? 'Simulated Pentium 120 profile.' : 'No drives are simulated.', 'Press any key to continue...']);
+    if (act === 'ide') return message(['Primary Master   : ' + (PC ? 'IDE ' + (PC.diskMB || 1080) + ' MB' : 'None'), 'Primary Slave    : None', 'Secondary Master : None',
+                                       'Secondary Slave  : None', '', PC ? 'Simulated ' + PC.cpu + ' profile.' : 'No drives are simulated.', 'Press any key to continue...']);
   } else {
     const it = SETUP.pages[S.page].items[S.sel]; step(it, 1); say(it.l + ' ' + value(it));
   }

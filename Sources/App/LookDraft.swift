@@ -85,7 +85,7 @@ struct LookOption {
         // Startup sequence, and the Windows sounds beside it
         .init("bootDefault", \.bootPhaseMode), .init("sounds", \.sounds.enabled),
         // Theme extras
-        .init("snap", \.win7Snap), .init("shake", \.win7Shake), .init("peek", \.win7Peek), .init("messenger", \.trayMessenger, .reapply), .init("p120", \.win95HardwareSim),
+        .init("snap", \.win7Snap), .init("shake", \.win7Shake), .init("peek", \.win7Peek), .init("messenger", \.trayMessenger, .reapply), .init("p120", \.win95HardwareSim), .init("p120parts", \.win95Hardware),
         .init("hardware", \.gamingPCHardware),
         .init("pacman", \.pacmanAnimationEnabled), .init("pacmanClock", \.pacmanClockMode), .init("slayerSize", \.slayerScale),
         .init("slayerSpeed", \.slayerRunSpeed), .init("slayerCombat", \.slayerCombat), .init("slayerWeapon", \.slayerWeapon),

@@ -2253,3 +2253,6 @@
 "Runs a full start here without applying changes." = "変更を適用せずに、ここで起動全体を再生します。";
 "Preview progress" = "プレビューの進行状況";
 "Hardware preview" = "ハードウェアプレビュー";
+"16 colors" = "16 色";
+"256 colors" = "256 色";
+"on the whole screen (uses Screen Recording)" = "（画面全体に適用、画面収録を使用）";

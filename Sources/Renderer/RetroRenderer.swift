@@ -22,9 +22,12 @@ struct ShaderUniforms {
 final class RetroRenderer {
     let device: MTLDevice
     let commandQueue: MTLCommandQueue
-    private var currentPipeline: MTLRenderPipelineState? { didSet { revision &+= 1 } }
+    private var currentPipeline: MTLRenderPipelineState? { didSet { ownRevision &+= 1 } }
     /// Counts every change to what the shader would draw from the same picture.
-    private(set) var revision = 0
+    var revision: Int { ownRevision &+ ScreenColors.version }
+    private var ownRevision = 0
+    /// Windows 95's simulated colour depth, ahead of the preset (`ScreenColors`).
+    private lazy var screenColors = try? ScreenColorsPass(device: device)
     /// The preset moves by itself (flicker, grain, tape noise, the beam), so every tick is a new picture.
     private(set) var isAnimated = true
     /// The preset `currentPipeline` was built from.
@@ -35,33 +38,33 @@ final class RetroRenderer {
     private var tilingSampler: MTLSamplerState?
     private var vertexBuffer: MTLBuffer?
     private var frameCount: UInt32 = 0
-    var intensity: Float = 1.0 { didSet { revision &+= 1 } }
-    var vignetteIntensity: Float = 0 { didSet { revision &+= 1 } }
-    var layout: Float = 0 { didSet { revision &+= 1 } }
+    var intensity: Float = 1.0 { didSet { ownRevision &+= 1 } }
+    var vignetteIntensity: Float = 0 { didSet { ownRevision &+= 1 } }
+    var layout: Float = 0 { didSet { ownRevision &+= 1 } }
 
     // Overlay pipelines
     private var scanlinePipeline: MTLRenderPipelineState?
     private var reflectionPipeline: MTLRenderPipelineState?
 
     // Overlay textures (set externally by OverlayWindowController)
-    var scanlineTexture: MTLTexture? { didSet { revision &+= 1 } }
-    var reflectionTexture: MTLTexture? { didSet { revision &+= 1 } }
-    var scanlineIntensity: Float = 1.0 { didSet { revision &+= 1 } }
-    var reflectionIntensity: Float = 1.0 { didSet { revision &+= 1 } }
+    var scanlineTexture: MTLTexture? { didSet { ownRevision &+= 1 } }
+    var reflectionTexture: MTLTexture? { didSet { ownRevision &+= 1 } }
+    var scanlineIntensity: Float = 1.0 { didSet { ownRevision &+= 1 } }
+    var reflectionIntensity: Float = 1.0 { didSet { ownRevision &+= 1 } }
 
     // Bloom (MPS-based post-process)
     private(set) var bloomFilter: BloomFilter?
     var bloomEnabled: Bool = false {
-        didSet { ensureBloomFilter(); revision &+= 1 }
+        didSet { ensureBloomFilter(); ownRevision &+= 1 }
     }
     var bloomIntensity: Float = 0.3 {
-        didSet { bloomFilter?.intensity = bloomIntensity; revision &+= 1 }
+        didSet { bloomFilter?.intensity = bloomIntensity; ownRevision &+= 1 }
     }
     var bloomRadius: Float = 8.0 {
-        didSet { bloomFilter?.radius = bloomRadius; revision &+= 1 }
+        didSet { bloomFilter?.radius = bloomRadius; ownRevision &+= 1 }
     }
     var bloomThreshold: Float = 0.4 {
-        didSet { bloomFilter?.threshold = bloomThreshold; revision &+= 1 }
+        didSet { bloomFilter?.threshold = bloomThreshold; ownRevision &+= 1 }
     }
 
     /// The mutable state that belongs to ONE output surface, kept apart from the pipelines, which
@@ -102,7 +105,7 @@ final class RetroRenderer {
     var phosphorPersistence: Float = 0 {
         didSet {
             guard phosphorPersistence != oldValue else { return }
-            revision &+= 1
+            ownRevision &+= 1
             for out in outputs.values {
                 if phosphorPersistence > 0.001, out.phosphor == nil {
                     out.phosphor = try? PhosphorPersistence(device: device)
@@ -225,7 +228,8 @@ final class RetroRenderer {
 
         // Phosphor afterglow acts on the SIGNAL, ahead of the mask: the shader then draws a
         // glowing image through a mask that stays razor sharp. Returns `sourceTexture` when off.
-        let shaderInput = outputState.phosphor?.accumulate(source: sourceTexture, commandBuffer: commandBuffer) ?? sourceTexture
+        let colored = ScreenColors.mode == .off ? sourceTexture : screenColors?.apply(source: sourceTexture, commandBuffer: commandBuffer) ?? sourceTexture
+        let shaderInput = outputState.phosphor?.accumulate(source: colored, commandBuffer: commandBuffer) ?? colored
         // Ahead of the render pass: a new CRT refresh copies the picture into the ring.
         let beam = isBeamSim ? beamInputs(outputState, source: shaderInput, framesPerHz: framesPerHz,
                                           commandBuffer: commandBuffer) : nil

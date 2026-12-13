@@ -98,7 +98,8 @@ final class P120Pictures: NSObject, WKScriptMessageHandler {
     }
     private(set) var open: [Picture] = []
     private(set) var front: String?
-    private(set) var table: [Win95Palette.RGB] = []
+    /// The realised palette at 256 colours; the whole screen is drawn with it (`ScreenColors`).
+    private(set) var table: [Win95Palette.RGB] = [] { didSet { if table != oldValue { P120.shared.updateScreenColors() } } }
     private static var page: String? { Bundle.main.resourceURL?.appendingPathComponent("Widgets/P120/Picture.html").path }
     /// The two pictures RetroMac draws for the test (G02), so no photo library is needed.
     static var testPictures: [URL] {
@@ -193,12 +194,15 @@ final class P120Pictures: NSObject, WKScriptMessageHandler {
         front = f.url
         serial += 1
         let now = serial, pictures = open.filter { !$0.wish.isEmpty }, t0 = ProcessInfo.processInfo.systemUptime
+        let colors = P120.shared.pc.gpu.colors
         work.async { [weak self] in
-            let table = Win95Palette.realize(front: f.wish, others: pictures.filter { $0.url != f.url }.map(\.wish))
+            // Only 256 colours have a palette to fight over; 16 are fixed and High Color has no palette.
+            let table = colors == 256 ? Win95Palette.realize(front: f.wish, others: pictures.filter { $0.url != f.url }.map(\.wish))
+                      : colors == 16 ? ScreenColors.vga16 : []
             let shown = pictures.compactMap { pic in Self.render(pic, table: table, front: pic.url == f.url).map { (pic.url, $0) } }
             DispatchQueue.main.async {
                 guard let self, now == self.serial else { return }
-                self.table = table
+                self.table = colors == 256 ? table : []
                 // All pictures in one go, as one change of the palette (G03).
                 for (url, js) in shown where self.open.contains(where: { $0.url == url }) { WebAppController.run(url: url, js: js) }
                 #if DEBUG
@@ -209,11 +213,15 @@ final class P120Pictures: NSObject, WKScriptMessageHandler {
     }
 
     private static func render(_ pic: Picture, table: [Win95Palette.RGB], front: Bool) -> String? {
-        let idx = Win95Palette.indices(pic.pixels, table: table)
+        // An empty table is High Color: each channel cut to 5, 6 and 5 bits.
+        let idx = table.isEmpty ? [] : Win95Palette.indices(pic.pixels, table: table)
         var raw = [UInt8](repeating: 255, count: pic.width * pic.height * 4)
-        for (i, c) in idx.enumerated() {
-            let rgb = table[Int(c)]
-            raw[i * 4] = UInt8(rgb >> 16 & 0xFF); raw[i * 4 + 1] = UInt8(rgb >> 8 & 0xFF); raw[i * 4 + 2] = UInt8(rgb & 0xFF)
+        for i in 0..<pic.pixels.count {
+            let rgb = table.isEmpty ? pic.pixels[i] : table[Int(idx[i])]
+            let r = rgb >> 16 & 0xFF, g = rgb >> 8 & 0xFF, b = rgb & 0xFF
+            raw[i * 4] = UInt8(table.isEmpty ? (r >> 3) * 255 / 31 : r)
+            raw[i * 4 + 1] = UInt8(table.isEmpty ? (g >> 2) * 255 / 63 : g)
+            raw[i * 4 + 2] = UInt8(table.isEmpty ? (b >> 3) * 255 / 31 : b)
         }
         guard let provider = CGDataProvider(data: Data(raw) as CFData),
               let cg = CGImage(width: pic.width, height: pic.height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: pic.width * 4,
@@ -221,7 +229,8 @@ final class P120Pictures: NSObject, WKScriptMessageHandler {
                                provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent),
               let png = NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:]) else { return nil }
         let used = Set(idx).count
-        let status = front ? "Foreground palette, \(used) of 256 colors" : "Background, \(used) of 256 colors"
+        let status = table.isEmpty ? "High Color (16 bit)" : table.count == 16 ? "\(used) of 16 colors"
+            : front ? "Foreground palette, \(used) of 256 colors" : "Background, \(used) of 256 colors"
         return "window.show('data:image/png;base64,\(png.base64EncodedString())', '\(status)')"
     }
 

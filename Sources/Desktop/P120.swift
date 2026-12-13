@@ -12,8 +12,8 @@ final class P120 {
     /// The session or the disk light changed: the tray cell and the information window follow.
     static let changed = Notification.Name("P120Changed")
 
-    /// What the profile line, the tray and the information window name (H01, H12).
-    static let summary = "16 MB RAM, 1.08 GB IDE, S3 Trio64, 256 colors, 15\u{2033} Trinitron"
+    /// The parts of the session, fixed at its start (H02).
+    private(set) var pc = Win95PC.applied
 
     var active: Bool { Self.applies(to: ThemeManager.shared.activeTheme) }
     /// For a boot screen: the theme it is for, not yet the active one during a switch.
@@ -114,11 +114,29 @@ final class P120 {
     /// spinning and the windows stay as they are (H04, B05 step 1).
     func restart() {
         session += 1
-        cache = VirtualRAM()
+        pc = Win95PC.applied
+        cache = VirtualRAM(budget: pc.cacheKiB)
+        updateScreenColors()
         deviceListWarm = false
         disk.cancel()
         NotificationCenter.default.post(name: Self.changed, object: nil)
     }
+
+    /// The graphics card's colours on the whole screen while the profile is on: 16 dithered, 256
+    /// from the palette the front picture realised (Windows' halftone palette without one), or High Color.
+    func updateScreenColors() {
+        guard active else { return ScreenColors.set(.off) }
+        switch pc.gpu.colors {
+        case 16: ScreenColors.set(.palette(ScreenColors.vga16, dither: true))
+        case 256:
+            let table = P120Pictures.shared.table
+            ScreenColors.set(.palette(table.isEmpty ? ScreenColors.halftone : table, dither: false))
+        default: ScreenColors.set(.highColor)
+        }
+        NotificationCenter.default.post(name: Self.colorsChanged, object: nil)
+    }
+    /// The whole screen's colours changed: the shader overlay starts or stops for them.
+    static let colorsChanged = Notification.Name("P120ColorsChanged")
 
     // MARK: - Waits (R01–R03)
 
@@ -134,19 +152,27 @@ final class P120 {
         func remaining(at now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> TimeInterval { max(0, start + due - now) }
     }
 
-    /// A local folder in RetroMac's own Explorer: 300 ms cold with eight 12 ms seeks, 40 ms warm (R01, R02).
-    func folder(_ path: String) -> Wait? { begin(key: "dir:" + path, cold: 0.3, warm: 0.04, seeks: 8, over: 0.221) }
+    /// Half the processor, half the disk: what a cold read waits for.
+    private var readFactor: Double { (pc.cpu.factor + pc.disk.factor) / 2 }
+
+    /// A local folder in RetroMac's own Explorer: on the Pentium 120 300 ms cold with eight 12 ms
+    /// seeks, 40 ms warm (R01, R02); the other parts scale it.
+    func folder(_ path: String) -> Wait? {
+        begin(key: "dir:" + path, cold: 0.3 * readFactor, warm: 0.04 * pc.cpu.factor, seeks: 8, over: 0.221 * pc.disk.factor)
+    }
 
     /// My Computer: the first look at the drives takes 2.0 s, then it stays warm until a restart (R03).
     func myComputer() -> Wait? {
         guard active else { return nil }
         if deviceListWarm { return Wait(session: session, start: now, due: 0.04, key: nil, cold: false) }
-        disk.access(seeks: 3, over: 0.6)
-        return Wait(session: session, start: now, due: 2.0, key: nil, cold: true)
+        disk.access(seeks: 3, over: 0.6 * pc.disk.factor)
+        return Wait(session: session, start: now, due: 2.0 * readFactor, key: nil, cold: true)
     }
 
     /// The empty Notepad: 500 ms to the caret the first time, 70 ms warm (R01).
-    func notepad() -> Wait? { begin(key: "notepad", cold: 0.5, warm: 0.05, seeks: 6, over: 0.36) }   // ~40 ms more to the window on screen
+    func notepad() -> Wait? {
+        begin(key: "notepad", cold: 0.5 * readFactor * pc.ramFactor, warm: 0.05 * pc.cpu.factor, seeks: 6, over: 0.36 * pc.disk.factor)
+    }   // ~40 ms more to the window on screen
 
     /// The action's content is on screen: it is in the cache from now on. An action given up
     /// before warms nothing (A24).
@@ -174,7 +200,7 @@ final class P120 {
 /// The 16 MB, as R05 weighs them: 8 MB for Windows itself, 8 MB for what was opened, the
 /// longest unused going first. Virtual weights only; no file or document is ever dropped.
 struct VirtualRAM {
-    static let budget = 8 * 1024   // KiB
+    var budget = 8 * 1024   // KiB
     private(set) var entries: [(key: String, kib: Int)] = []   // oldest first
 
     /// Whether `key` is held; if it is, it is the most recently used now.
@@ -187,7 +213,7 @@ struct VirtualRAM {
     mutating func insert(_ key: String, kib: Int) {
         entries.removeAll { $0.key == key }
         entries.append((key, kib))
-        while entries.map(\.kib).reduce(0, +) > Self.budget, entries.count > 1 { entries.removeFirst() }
+        while entries.map(\.kib).reduce(0, +) > budget, entries.count > 1 { entries.removeFirst() }
     }
 }
 
@@ -313,11 +339,14 @@ final class P120Windows: NSObject, WKScriptMessageHandler {
     func showInfo() {
         guard P120.shared.active, let info = Self.info else { return }
         let floppy = FloppyDrive.shared.inserted.map { $0.label.isEmpty ? "Disk inserted" : $0.label } ?? "No disk inserted"
-        let disk = P120.shared.disk
+        let disk = P120.shared.disk, pc = P120.shared.pc
         let values: [String: Any] = [
             "computerIcon": Self.icon("computer.png") ?? "", "displayIcon": Self.icon("screensaver.png") ?? "",
             "diskIcon": ExplorerListing.pngDataURL(StripArt.image(StripArt.ideDisk(lit: false))) ?? "",
-            "floppy": floppy, "mode": "800 \u{00D7} 600, 256 colors, 75 Hz", "lit": disk.lit, "writing": disk.writing,
+            "floppy": floppy, "lit": disk.lit, "writing": disk.writing,
+            "cpu": pc.cpu.name, "memory": "\(pc.ramMB) MB (\((pc.ramMB * 1024).formatted()) KB)",
+            "disk": "IDE, \((pc.disk.mb).formatted()) MB nominal, \((pc.disk.rpm).formatted()) rpm",
+            "adapter": pc.gpu.name + ", " + pc.gpu.detail, "mode": pc.gpu.mode,
         ]
         WebAppController.open(name: "Hardware information", url: info, width: 440, height: 390, icon: "computer.png", titleOnly: true,
                               messageHandler: ("p120", self), startScript: Self.script(values), taskbar: Self.infoTask)

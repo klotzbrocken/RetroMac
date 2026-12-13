@@ -44,15 +44,15 @@
   document.getElementById('note').textContent = 'RetroMac – Simulated hardware';
   for (const [id, url] of [['icoPC', P.computerIcon], ['icoDisk', P.diskIcon], ['icoDisplay', P.displayIcon]])
     if (url) document.getElementById(id).style.backgroundImage = 'url(' + url + ')';
-  fill('pc', [['Operating system:', 'Windows 95'], ['Processor:', 'Intel Pentium 120 MHz'],
-              ['Memory:', '16 MB (16,384 KB)'], ['BIOS:', 'Award Modular BIOS, 4.51 family']]);
+  fill('pc', [['Operating system:', 'Windows 95'], ['Processor:', P.cpu || 'Intel Pentium 120 MHz'],
+              ['Memory:', P.memory || '16 MB (16,384 KB)'], ['BIOS:', 'Award Modular BIOS, 4.51 family']]);
   const status = document.createElement('span');
   const led = document.createElement('i'); led.className = 'led';
   const word = document.createElement('span');
   status.append(led, word);
   fill('drives', [['A:', '3½ inch, 1.44 MB – ' + (P.floppy || 'Status unknown')],
-                  ['C:', 'IDE, 1,080 MB nominal, 5,400 rpm'], ['Status:', status]]);
-  fill('display', [['Adapter:', 'S3 Trio64, PCI, 1 MB video memory'],
+                  ['C:', P.disk || 'IDE, 1,080 MB nominal, 5,400 rpm'], ['Status:', status]]);
+  fill('display', [['Adapter:', P.adapter || 'S3 Trio64, PCI, 1 MB video memory'],
                    ['Monitor:', 'Sony Multiscan 15sfII (CPD-15SF2), 15 inch Trinitron'],
                    ['Mode:', P.mode || '800 × 600, 256 colors, 75 Hz']]);
   // H13: the light and its word follow the disk together; no polling of its own.

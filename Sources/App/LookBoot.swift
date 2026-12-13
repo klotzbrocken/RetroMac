@@ -18,7 +18,7 @@ struct LookBootView: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSView {
         // The power button's run is one player, carried into the larger preview and back (H06).
-        if case .p120Demo = what { return P120Demo.shared.host(theme, bios) }
+        if case .p120Demo = what { return P120Demo.shared.host(theme, bios, Win95PC(LookSession.shared[\.win95Hardware])) }
         let v = LookBootPlayer(frame: .zero)
         (v.onSave, v.onSetup, v.onEnd) = (onSave, onSetup, onEnd)
         DispatchQueue.main.async { v.start(theme, what, bios) }
@@ -42,6 +42,8 @@ final class LookBootPlayer: NSView {
 
     private var themeID: String?
     private var demo = false
+    /// The PC the power button's run shows: the draft's, not yet applied (H06).
+    var pc = Win95PC.applied
     func start(_ theme: ThemeBundle, _ what: LookBootView.What, _ bios: BIOSPrefs) {
         themeID = theme.config.id
         wantsLayer = true
@@ -144,14 +146,14 @@ final class LookBootPlayer: NSView {
                     p?.seek(to: CMTime(value: 4, timescale: 1), toleranceBefore: .zero, toleranceAfter: .zero); p?.play()
                 }
                 let now = turn
-                DispatchQueue.main.asyncAfter(deadline: .now() + 18.3) { [weak self, weak l] in
+                DispatchQueue.main.asyncAfter(deadline: .now() + pc.osStart - 0.7) { [weak self, weak l] in
                     if let self, self.turn == now { self.player?.pause(); l?.isHidden = true }
                 }
             }
             layer?.addSublayer(l)
             player = p
             p.play()
-            hold(demo ? 19 : SplashController.duration)
+            hold(demo ? pc.osStart : SplashController.duration)
         case .welcome:
             let v = WelcomeSplashView(frame: bounds)
             v.setBoundsSize(NSScreen.main?.frame.size ?? NSSize(width: 1470, height: 956))
@@ -184,7 +186,10 @@ final class LookBootPlayer: NSView {
         let cfg = WKWebViewConfiguration()
         cfg.websiteDataStore = .nonPersistent()
         let wallpaper = theme.rootResource(theme.config.wallpaper).map { $0.absoluteString } ?? ""
-        let setup: [String: Any] = ["still": P120Demo.still, "wallpaper": wallpaper]
+        // The desktop's waits as the chosen PC has them (the Pentium 120's in Demo.html when absent).
+        let read = (pc.cpu.factor + pc.disk.factor) / 2
+        let setup: [String: Any] = ["still": P120Demo.still, "wallpaper": wallpaper,
+                                    "folder": 0.3 * read, "drives": 2.0 * read, "notepad": 0.5 * read * pc.ramFactor, "colors": pc.gpu.colors]
         if let json = try? JSONSerialization.data(withJSONObject: setup) {
             cfg.userContentController.addUserScript(WKUserScript(source: "window.DEMO = \(String(decoding: json, as: UTF8.self));",
                                                                  injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -211,7 +216,7 @@ final class LookBootPlayer: NSView {
         guard let resources = Bundle.main.resourceURL, let url = SplashController.bootPageURL(resources: resources, query: query) else { return next() }
         let cfg = WKWebViewConfiguration(), now = turn
         cfg.websiteDataStore = .nonPersistent()
-        var data = BootHostData.current(p120: demo || (themeID == P120.themeID && AppSettings.shared.win95HardwareSim))
+        var data = BootHostData.current(p120: demo || (themeID == P120.themeID && AppSettings.shared.win95HardwareSim), pc: pc)
         if demo, var pc = data["pc"] as? [String: Any] { pc["warm"] = false; data["pc"] = pc }   // the preview's PC starts cold
         data["bios"] = try? JSONSerialization.jsonObject(with: JSONEncoder().encode(bios))
         if let json = try? JSONSerialization.data(withJSONObject: data), let text = String(data: json, encoding: .utf8) {

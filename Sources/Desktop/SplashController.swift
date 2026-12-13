@@ -287,7 +287,7 @@ final class SplashController {
         // middle with black at the sides (the clip is the 4:3 screen widened), and the long boot
         // of B02 after a full POST: 19 s from the logo to the desktop, the strip moving on.
         let p120 = self.p120
-        let duration = p120 && firmwareRan && !AppSettings.shared.bios.quickPOST ? 19.0 : Self.duration
+        let duration = p120 && firmwareRan && !AppSettings.shared.bios.quickPOST ? Win95PC.applied.osStart : Self.duration
         if p120 {
             let w = min(frame.width, frame.height * 4 / 3), h = w * 3 / 4
             videoLayer.videoGravity = .resize

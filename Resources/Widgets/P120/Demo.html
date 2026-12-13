@@ -141,38 +141,41 @@ function sub(el, id, rows, x, y) {
   m.style.left = x + 'px'; m.style.top = y + 'px'; m.style.display = 'block';
 }
 
+// The waits of the chosen PC (the Pentium 120's when the page is opened alone): every later step moves with them.
+const DR = D.drives || 2.0, F = D.folder || 0.3, N = D.notepad || 0.5;
+const A = 2.2, B = A + DR, C = B + 2.0, P = C + F + 2.0, S = P + F + 2.2, E = S + 3.0;
 step(0, () => {
   at(0, () => { post({ type: 'phase', text: 'Desktop' }); post({ type: 'seek', n: 4, over: 0.6 }); });
   at(0.8, () => moveTo($('dMy'), 0.5, 0.3));
-  at(2.0, () => $('dMy').classList.add('sel'));
-  at(2.2, () => { post({ type: 'phase', text: 'My Computer' }); win('my', 'My Computer', 'computer-32.png', 150, 40, 380, 250); wait(2.0, 3, 1.8); });
-  at(4.2, () => fill('my', ROWS.my));
-  at(4.8, () => moveTo(itemAt('my', 'c')));
-  at(6.0, () => itemAt('my', 'c').classList.add('sel'));
-  at(6.2, () => { post({ type: 'phase', text: '(C:)' }); win('c', '(C:)', 'drive-32.png', 185, 72, 380, 250); wait(0.3, 8, 0.221); });
-  at(6.5, () => fill('c', ROWS.c));
-  at(7.3, () => moveTo(itemAt('c', 'pf')));
-  at(8.3, () => itemAt('c', 'pf').classList.add('sel'));
-  at(8.5, () => { post({ type: 'phase', text: 'Program Files' }); win('pf', 'Program Files', 'folder-32.png', 220, 104, 400, 260); wait(0.3, 8, 0.221); });
-  at(8.8, () => fill('pf', ROWS.pf));
-  at(10.3, () => moveTo($('start')));
-  at(11.0, () => { post({ type: 'phase', text: 'Start menu' }); startMenu(); $('sm').style.display = 'block'; $('start').classList.add('down'); });
-  at(11.4, () => moveTo($('s0')));
-  at(11.9, () => { $('s0').classList.add('hi'); const r = $('sm').getBoundingClientRect(), k = innerWidth / 800;
+  at(A - 0.2, () => $('dMy').classList.add('sel'));
+  at(A, () => { post({ type: 'phase', text: 'My Computer' }); win('my', 'My Computer', 'computer-32.png', 150, 40, 380, 250); wait(DR, 3, DR * 0.9); });
+  at(B, () => fill('my', ROWS.my));
+  at(B + 0.6, () => moveTo(itemAt('my', 'c')));
+  at(C - 0.2, () => itemAt('my', 'c').classList.add('sel'));
+  at(C, () => { post({ type: 'phase', text: '(C:)' }); win('c', '(C:)', 'drive-32.png', 185, 72, 380, 250); wait(F, 8, F * 0.74); });
+  at(C + F, () => fill('c', ROWS.c));
+  at(C + F + 0.8, () => moveTo(itemAt('c', 'pf')));
+  at(P - 0.2, () => itemAt('c', 'pf').classList.add('sel'));
+  at(P, () => { post({ type: 'phase', text: 'Program Files' }); win('pf', 'Program Files', 'folder-32.png', 220, 104, 400, 260); wait(F, 8, F * 0.74); });
+  at(P + F, () => fill('pf', ROWS.pf));
+  at(S - 0.7, () => moveTo($('start')));
+  at(S, () => { post({ type: 'phase', text: 'Start menu' }); startMenu(); $('sm').style.display = 'block'; $('start').classList.add('down'); });
+  at(S + 0.4, () => moveTo($('s0')));
+  at(S + 0.9, () => { $('s0').classList.add('hi'); const r = $('sm').getBoundingClientRect(), k = innerWidth / 800;
     sub($('s0'), 'sm2', [['folder-16.png', 'Accessories', 1], ['folder-16.png', 'StartUp', 1], ['web-16.png', 'Internet Explorer'], ['exe-16.png', 'MS-DOS Prompt'], ['computer-16.png', 'Windows Explorer']],
         r.right / k - 3, $('s0').getBoundingClientRect().top / k - 2); });
-  at(12.3, () => moveTo($('sm2r0')));
-  at(12.9, () => { $('sm2r0').classList.add('hi'); const k = innerWidth / 800;
+  at(S + 1.3, () => moveTo($('sm2r0')));
+  at(S + 1.9, () => { $('sm2r0').classList.add('hi'); const k = innerWidth / 800;
     sub($('sm2r0'), 'sm3', [['exe-16.png', 'Calculator'], ['text-16.png', 'Notepad'], ['image-16.png', 'Paint'], ['doc-16.png', 'WordPad']],
         $('sm2').getBoundingClientRect().right / k - 3, $('sm2r0').getBoundingClientRect().top / k - 2); });
-  at(13.4, () => moveTo($('sm3r1')));
-  at(13.9, () => $('sm3r1').classList.add('hi'));
-  at(14.0, () => { ['sm', 'sm2', 'sm3'].forEach(id => $(id).style.display = 'none'); $('start').classList.remove('down');
-    post({ type: 'phase', text: 'Notepad' }); wait(0.5, 6, 0.36); });
-  at(14.5, () => { win('note', 'Untitled - Notepad', 'text-32.png', 260, 150, 400, 220, 'note'); $('txt').innerHTML = '<span class="caret"></span>'; moveTo($('txt'), 0.6, 0.6); });
-  const line = 'Hello from a Pentium 120.';
-  for (let i = 1; i <= line.length; i++) at(15.4 + i * 0.12, () => { $('txt').innerHTML = line.slice(0, i) + '<span class="caret"></span>'; });
-  at(20.0, () => post({ type: 'done' }));
+  at(S + 2.4, () => moveTo($('sm3r1')));
+  at(E - 0.1, () => $('sm3r1').classList.add('hi'));
+  at(E, () => { ['sm', 'sm2', 'sm3'].forEach(id => $(id).style.display = 'none'); $('start').classList.remove('down');
+    post({ type: 'phase', text: 'Notepad' }); wait(N, 6, N * 0.72); });
+  at(E + N, () => { win('note', 'Untitled - Notepad', 'text-32.png', 260, 150, 400, 220, 'note'); $('txt').innerHTML = '<span class="caret"></span>'; moveTo($('txt'), 0.6, 0.6); });
+  const line = 'Hello from Windows 95.';
+  for (let i = 1; i <= line.length; i++) at(E + N + 0.9 + i * 0.12, () => { $('txt').innerHTML = line.slice(0, i) + '<span class="caret"></span>'; });
+  at(E + N + 5.5, () => post({ type: 'done' }));
 });
 plan.sort((a, b) => a[0] - b[0]);
 
@@ -184,7 +187,7 @@ function run() {
 addEventListener('load', () => {
   if (D.still) {   // VoiceOver or Reduce Motion: the end, still, at once (H07)
     $('ptr').style.transition = 'none';
-    for (const [s, f] of plan) if (s < 20) f();
+    for (const [s, f] of plan) if (s < E + N + 5.5) f();
     plan.length = 0;
     return;
   }

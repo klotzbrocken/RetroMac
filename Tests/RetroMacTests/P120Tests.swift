@@ -9,7 +9,7 @@ final class P120Tests: XCTestCase {
         for i in 0..<33 { ram.insert("dir:\(i)", kib: 256) }
         XCTAssertFalse(ram.touch("dir:0"), "the first folder of 33 is out")
         XCTAssertTrue(ram.touch("dir:32"), "the last one is warm")
-        XCTAssertLessThanOrEqual(ram.entries.map(\.kib).reduce(0, +), VirtualRAM.budget)
+        XCTAssertLessThanOrEqual(ram.entries.map(\.kib).reduce(0, +), ram.budget)
         XCTAssertTrue(ram.touch("dir:1"))
         ram.insert("notepad", kib: 1024)
         XCTAssertTrue(ram.touch("dir:1"), "touched last, it stays when Notepad comes in")
@@ -51,6 +51,36 @@ final class P120Tests: XCTestCase {
         XCTAssertFalse(demo.running); XCTAssertFalse(demo.hdd); XCTAssertFalse(demo.disk.lit)
         XCTAssertEqual(demo.progress, 0)
         XCTAssertEqual(tray, 0, "the tray's disk heard nothing")
+    }
+
+    /// The chosen PC: unknown or missing parts are the Pentium 120's; slower parts wait longer.
+    func testChosenPC() {
+        let standard = Win95PC([:])
+        XCTAssertEqual(standard.summary, "16 MB RAM, 1.08 GB IDE, S3 Trio64, 256 colors, 15\u{2033} Trinitron")
+        XCTAssertEqual(standard.osStart, 19, accuracy: 1e-9)
+        XCTAssertEqual(Win95PC(["cpu": "nonsense", "ram": "12"]), standard)
+        let slow = Win95PC(["cpu": "486dx4", "ram": "8", "disk": "540", "gpu": "vga"])
+        XCTAssertGreaterThan(slow.osStart, standard.osStart)
+        XCTAssertEqual(slow.cacheKiB, 1024)
+        XCTAssertEqual(slow.gpu.colors, 16)
+        XCTAssertLessThan(Win95PC(["cpu": "p2-233", "ram": "64"]).osStart, standard.osStart)
+    }
+
+    /// The whole screen at 256 colours: Windows' own grey stays itself, a colour between goes to
+    /// the nearest (never the cream), and the halftone palette is 16 fixed colours and the 216 of the cube.
+    func testScreenPalette() {
+        XCTAssertEqual(ScreenColors.halftone.count, 232)
+        let lut = ScreenColors.lut(ScreenColors.halftone), n = ScreenColors.size
+        func at(_ r: Int, _ g: Int, _ b: Int) -> UInt32 {
+            let cell = { (v: Int) in Int((Double(v) / 255 * Double(n - 1)).rounded()) }
+            let i = ((cell(b) * n + cell(g)) * n + cell(r)) * 4
+            return UInt32(lut[i]) << 16 | UInt32(lut[i + 1]) << 8 | UInt32(lut[i + 2])
+        }
+        XCTAssertEqual(at(0xC0, 0xC0, 0xC0), 0xC0C0C0)
+        XCTAssertEqual(at(0, 0, 0x80), 0x000080)
+        XCTAssertEqual(at(250, 250, 250), 0xFFFFFF)
+        XCTAssertEqual(at(0xEC, 0xEC, 0xEC), 0xFFFFFF)
+        XCTAssertTrue(ScreenColors.halftone.contains(at(90, 160, 40)))
     }
 
     /// M01: the degauss is a short sound that dies away, not a five-second loop.

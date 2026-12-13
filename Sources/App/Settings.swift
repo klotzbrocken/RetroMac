@@ -685,6 +685,10 @@ final class AppSettings: ObservableObject {
     }
     /// The Windows Gaming PC 99's hardware where it is not the theme's own, by the names of `PC` in
     /// Widgets/Sandra/hardware.js. SiSoft Sandra, Norton Utilities and Regedit report it.
+    /// Windows 95's simulated PC: "cpu", "ram", "disk" and "gpu" ids of `Win95PC`; missing ones are the Pentium 120's.
+    @Published var win95Hardware: [String: String] {
+        didSet { defaults.set(win95Hardware, forKey: "win95Hardware"); if win95Hardware != oldValue { P120.shared.refresh() } }
+    }
     @Published var gamingPCHardware: [String: String] {
         didSet { defaults.set(gamingPCHardware, forKey: "gamingPCHardware"); if gamingPCHardware != oldValue { SandraController.reload() } }
     }
@@ -1494,6 +1498,7 @@ final class AppSettings: ObservableObject {
         trayMessenger = defaults.string(forKey: "trayMessenger") ?? "msn"
         win95HardwareSim = defaults.bool(forKey: "win95HardwareSim")
         gamingPCHardware = defaults.dictionary(forKey: "gamingPCHardware") as? [String: String] ?? [:]
+        win95Hardware = defaults.dictionary(forKey: "win95Hardware") as? [String: String] ?? [:]
         hideMenuBar = defaults.bool(forKey: "hideMenuBar")
         // On unless the user turned it off. The tint only ever reaches an Apple theme with a
         // visible bar — `ThemeManager.menuBarStyle(for:)` returns nil for every other family, and

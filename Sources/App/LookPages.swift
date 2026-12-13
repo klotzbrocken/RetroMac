@@ -624,7 +624,7 @@ extension LookTab {
                     }
                     if cfg.id == P120.themeID {
                         // Lastenheft 63, H01 and H05–H07: one switch, the case with its power button, read-only parts.
-                        RMRow(label: "Hardware simulation", hint: hint("p120", "Pentium 120 MHz \u{00B7} 1995"), isLast: true) {
+                        RMRow(label: "Hardware simulation", hint: hint("p120", Win95PC(session[\.win95Hardware]).title), isLast: true) {
                             Toggle("", isOn: Binding(get: { session[\.win95HardwareSim] },
                                                      set: { P120Demo.shared.stop(); session[\.win95HardwareSim] = $0 })).toggleStyle(.switch).tint(.rmAccent)
                         }

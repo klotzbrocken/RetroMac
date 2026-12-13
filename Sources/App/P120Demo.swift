@@ -9,7 +9,11 @@ final class P120Demo: ObservableObject {
     static let shared = P120Demo()
     static let changed = Notification.Name("P120DemoChanged")
     /// From the power button to the end: 12 s POST, 19 s Windows' start, 20 s on the desktop.
-    static let length: TimeInterval = 51
+    static var length: TimeInterval {
+        let pc = Win95PC(LookSession.shared[\.win95Hardware]), read = (pc.cpu.factor + pc.disk.factor) / 2
+        let post = (pc.boot["count"] as? Double ?? 4) + 2.8 + 4.2 + 0.9 + 0.7          // Boot.html's cold long POST
+        return post + pc.osStart + 11.4 + read * 2.6 + 0.5 * read * pc.ramFactor + 5.5   // Windows, then Demo.html's steps
+    }
 
     @Published private(set) var running = false
     @Published private(set) var phase = ""
@@ -21,12 +25,13 @@ final class P120Demo: ObservableObject {
     private var ticker: Timer?
     private var player: LookBootPlayer?
     /// A view holding the run's player, started on first use.
-    func host(_ theme: ThemeBundle, _ bios: BIOSPrefs) -> NSView {
+    func host(_ theme: ThemeBundle, _ bios: BIOSPrefs, _ pc: Win95PC) -> NSView {
         let v = NSView(frame: .zero)
         let p: LookBootPlayer
         if let player { p = player } else {
             p = LookBootPlayer(frame: .zero)
             p.onEnd = { [weak self] in self?.stop() }
+            p.pc = pc
             player = p
             DispatchQueue.main.async { p.start(theme, .p120Demo, bios) }
         }
@@ -156,11 +161,21 @@ private struct PowerButtonStyle: ButtonStyle {
 /// Under the switch: the case, the profile's parts and the line that starts or stops the preview.
 struct P120Card: View {
     @ObservedObject var demo = P120Demo.shared
+    @ObservedObject var session = LookSession.shared
+    private var pc: Win95PC { Win95PC(session[\.win95Hardware]) }
+
+    /// One part of the draft; a change stops a running preview like the switch does.
+    private func part(_ key: String, _ value: String) -> Binding<String> {
+        Binding(get: { session[\.win95Hardware][key] ?? value }, set: {
+            demo.stop()
+            session[\.win95Hardware][key] = $0
+        })
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             P120CaseView()
-            Text(L(P120.summary).replacingOccurrences(of: ", ", with: "  \u{00B7}  "))
+            Text(pc.summary.replacingOccurrences(of: pc.colors, with: L(pc.colors)).replacingOccurrences(of: ", ", with: "  \u{00B7}  "))
                 .font(.system(size: 12)).foregroundColor(.rmTextSecondary)
                 .frame(maxWidth: .infinity).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -188,5 +203,33 @@ struct P120Card: View {
             }
         }
         .padding(.horizontal, RMSpacing.card).padding(.bottom, 12)
+        parts
+    }
+
+    /// Processor, memory, graphics and disk: the PC the simulation and the preview are.
+    private var parts: some View {
+        VStack(spacing: 0) {
+            Rectangle().fill(Color.rmDivider).frame(height: 1).padding(.horizontal, RMSpacing.card)
+            RMRow(label: "Processor") {
+                Picker("", selection: part("cpu", pc.cpu.id)) {
+                    ForEach(Win95PC.cpus, id: \.id) { Text($0.name.replacingOccurrences(of: "Intel ", with: "") + " \u{00B7} \($0.year)").tag($0.id) }
+                }.pickerStyle(.menu).labelsHidden().frame(width: 230)
+            }
+            RMRow(label: "Memory") {
+                Picker("", selection: part("ram", String(pc.ramMB))) {
+                    ForEach(Win95PC.rams, id: \.self) { Text("\($0) MB").tag(String($0)) }
+                }.pickerStyle(.segmented).labelsHidden().fixedSize()
+            }
+            RMRow(label: "Graphics", hint: L(pc.colors) + " " + L("on the whole screen (uses Screen Recording)")) {
+                Picker("", selection: part("gpu", pc.gpu.id)) {
+                    ForEach(Win95PC.gpus, id: \.id) { Text($0.name).tag($0.id) }
+                }.pickerStyle(.menu).labelsHidden().frame(width: 230)
+            }
+            RMRow(label: "Hard disk", isLast: true) {
+                Picker("", selection: part("disk", pc.disk.id)) {
+                    ForEach(Win95PC.disks, id: \.id) { Text("IDE " + $0.name).tag($0.id) }
+                }.pickerStyle(.segmented).labelsHidden().fixedSize()
+            }
+        }
     }
 }
