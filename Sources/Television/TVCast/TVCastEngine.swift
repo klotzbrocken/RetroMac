@@ -249,6 +249,7 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
             radio?.stop(); radio = nil
             frames.removeAll(); sounds.removeAll(); offset = nil
             isRadio = ch.isRadio
+            visualsOnVideo = false   // a video station shows its video again (P21)
             status = "Tuning \(ch.name)"
             log?("tune \(reason) → \(ch.name)")
             let sound: (TVCastDecoder.Sound) -> Void = { [weak self] s in self?.queue.async { if self?.generation == gen { self?.sounds.append(s) } } }
@@ -288,6 +289,17 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
     /// The session's own level (0 to 1); MilkDrop still hears the station before it.
     func setVolume(_ v: Float) { queue.async { [self] in volume = v } }
     private(set) var intensity: Float = 1
+
+    // Music (Lastenheft 67, 4): MilkDrop on radio, and on a video station only when asked for.
+    private(set) var visualsOnVideo = false
+    private(set) var visualAuto = true
+    private var visualSince = Date()
+    var showsVisuals: Bool { isRadio || visualsOnVideo }
+    var visualName: String? { showsVisuals ? visualizer.map { TVCastVisualizer.profiles[$0.profile].name } : nil }
+    func nextVisual() { queue.async { [self] in visualizer?.show((visualizer?.profile ?? 0) + 1); visualSince = Date() } }
+    func showVisual(_ i: Int) { queue.async { [self] in visualizer?.show(i); visualSince = Date() } }
+    func setVisualAuto(_ on: Bool) { queue.async { [self] in visualAuto = on; visualSince = Date() } }
+    func setVisualsOnVideo(_ on: Bool) { queue.async { [self] in visualsOnVideo = on && !isRadio } }
     private(set) var volume: Float = 1
 
     var wantedIndex: Int { lock.lock(); defer { lock.unlock() }; return wanted }
@@ -313,11 +325,15 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
         }
         if let offset { decoder?.decodeVideo(until: now + offset + 0.4) }
         var picked: CVPixelBuffer?
-        if offset != nil, isRadio, let v = visualizer { v.render(); picked = v.pixels }
         if let offset, !isRadio {
             let src = now + offset
             while let f = frames.first, f.pts <= src + 0.5 / Self.fps { picked = f.pixels; frames.removeFirst() }
             if frames.isEmpty, picked == nil, sounds.isEmpty { status = "Waiting for \(current)" }
+        }
+        if offset != nil, showsVisuals, let v = visualizer {
+            // Auto: another profile every 45 seconds, blended; Lock keeps the current one.
+            if visualAuto, Date().timeIntervalSince(visualSince) >= 45 { v.show(v.profile + 1); visualSince = Date() }
+            v.render(); picked = v.pixels
         }
         let t = CMTime(value: frameIndex, timescale: CMTimeScale(Self.fps))
         if let picked {
@@ -395,7 +411,7 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
             sounds.removeFirst()
             let skip = samplesOut - at > tolerance ? Int(samplesOut - at) : 0
             guard let pcm = skip > 0 ? Self.cut(s.pcm, from: skip) : s.pcm else { return }
-            if isRadio { visualizer?.add(pcm) }
+            if showsVisuals { visualizer?.add(pcm) }
             if volume < 1 { for c in 0..<Int(pcm.format.channelCount) { let d = pcm.floatChannelData![c]; for k in 0..<Int(pcm.frameLength) { d[k] *= volume * volume } } }
             guard append(pcm) else { return }
         }

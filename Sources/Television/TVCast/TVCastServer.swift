@@ -243,16 +243,22 @@ final class TVCastServer: NSObject {
                 if let n = q["shader"], Self.shaders.contains(n) { e.setShader(n) }
                 if let v = Float(q["intensity"] ?? ""), (0...1).contains(v) { e.setIntensity(v) }
                 self.json(c, ["ok": true])
+            case "visuals":   // next, a profile, auto or lock, and music pictures on a video station
+                if q["next"] != nil { e.nextVisual() }
+                if let i = q["i"].flatMap(Int.init), TVCastVisualizer.profiles.indices.contains(i) { e.showVisual(i) }
+                if let a = q["auto"] { e.setVisualAuto(a == "1") }
+                if let o = q["video"] { e.setVisualsOnVideo(o == "1") }
+                self.json(c, ["ok": true])
             case "volume":
                 guard let v = Float(q["v"] ?? ""), (0...1).contains(v) else { return self.reply(c, 400, "text/plain", Data()) }
                 e.setVolume(v)
                 self.json(c, ["ok": true])
             case "setup":   // what the page's lists offer
-                self.json(c, ["stations": e.channels.map(\.name), "shaders": Self.shaders.map { id in [id, id == "off" ? "Off" : PresetRegistry.availablePresets.first { $0.id == id }?.displayName ?? id] }])
+                self.json(c, ["stations": e.channels.map(\.name), "visuals": TVCastVisualizer.profiles.map(\.name), "shaders": Self.shaders.map { id in [id, id == "off" ? "Off" : PresetRegistry.availablePresets.first { $0.id == id }?.displayName ?? id] }])
             case "status":
                 let ms = { (d: Date?) -> Any in d.map { $0.timeIntervalSince1970 * 1000 } ?? NSNull() }
                 self.json(c, ["name": s.name, "current": e.current, "station": e.wantedIndex, "status": e.status, "shader": e.shader, "intensity": e.intensity,
-                              "volume": e.volume, "now": ms(Date()), "look": e.look, "isRadio": e.channels[e.wantedIndex].isRadio,
+                              "volume": e.volume, "now": ms(Date()), "visual": e.visualName ?? NSNull(), "visualAuto": e.visualAuto, "visualsOnVideo": e.visualsOnVideo, "look": e.look, "isRadio": e.channels[e.wantedIndex].isRadio,
                               "size": "\(Int(e.layout.size.width)) × \(Int(e.layout.size.height))", "videoHeight": e.videoHeight,
                               "switches": e.recentSwitches().map { ["id": $0.id, "name": $0.name, "req": ms($0.requested), "first": ms($0.firstPicture)] }])
             case let p where p.hasPrefix("seg/"):
@@ -404,7 +410,9 @@ final class TVCastServer: NSObject {
     video{width:100%;height:100%;object-fit:contain;background:#000;display:block;pointer-events:none}
     #bar{position:fixed;left:env(safe-area-inset-left);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);display:flex;flex-wrap:wrap;gap:8px;padding:8px;
      align-items:center;justify-content:center;background:rgba(20,20,22,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:opacity .3s}
-    #bar.off,#sheet.off,#osd.off{opacity:0;pointer-events:none}
+    #bar.off,#sheet.off,#vsheet.off,#osd.off{opacity:0;pointer-events:none}#vn{font-size:13px;color:#9cf}
+    #vsheet{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom) + 130px);background:rgba(28,28,30,.95);border-radius:12px;padding:12px;display:grid;gap:8px;transition:opacity .3s}
+    button.on{background:#2a6}
     button,select{font:inherit;font-size:17px;color:#eee;background:#333;border:0;border-radius:8px;min-width:44px;min-height:44px;padding:0 12px}
     #st{max-width:46vw;font-weight:600}input[type=range]{width:120px;min-height:44px}
     @media (orientation:portrait){#st{flex-basis:100%;max-width:none}}
@@ -416,11 +424,14 @@ final class TVCastServer: NSObject {
     <div id=stage><video id=v playsinline muted autoplay disableRemotePlayback></video></div>
     <div id=osd class=off></div><div id=info></div>
     <div id=gate><div id=gtext>Verbinde…</div><div id=code></div><button id=watch hidden>Tap to watch</button></div>
-    <div id=bar><button id=prev aria-label="Voriger Sender">‹</button><select id=st aria-label=Sender></select><button id=next aria-label="Nächster Sender">›</button>
+    <div id=bar><button id=prev aria-label="Voriger Sender">‹</button><select id=st aria-label=Sender></select><button id=next aria-label="Nächster Sender">›</button><span id=vn></span>
+    <button id=vis aria-label=Visuals>〰</button><button id=nv aria-label="Nächstes Visual" hidden>⏭</button>
     <button id=pic>Picture</button><select id=tv aria-label=TV><option value=auto>TV: Auto</option><option>Compact</option><option>Platinum</option><option>Aqua</option>
     <option>Aluminium</option><option>Micro</option><option>Multiscan</option><option>Graphite</option><option>Silver</option><option>Living Room</option><option>Pocket</option>
     <option value=screen>Screen Only</option></select><button id=pp aria-label="Pause">⏸</button><button id=mute aria-label="Ton an">🔇</button>
     <input id=vol type=range min=0 max=1 step=0.05 value=1 aria-label=Lautstärke><button id=fs aria-label=Vollbild>⛶</button></div>
+    <div id=vsheet class=off><label>Visual <select id=vsel></select></label><div><button id=vauto>Auto</button> <button id=vlock>Lock</button></div>
+    <label id=vvid><input type=checkbox id=vvc> Musikbild statt Video</label></div>
     <div id=sheet class=off><label>Shader <select id=sh></select></label><label>Intensität <input id=inten type=range min=0 max=1 step=0.05></label></div>
     <script>
     // The invitation sits in the fragment, which never reaches a server log; it leaves the history at once (Lastenheft 67, 7).
@@ -431,21 +442,22 @@ final class TVCastServer: NSObject {
     async function start(){
      if(!s){if(!inv)return gate('Am Mac „Connect Device“ wählen und den QR-Code scannen.');
       const r=await fetch('pair?i='+inv+(navigator.maxTouchPoints>1?'&touch=1':''),{method:'POST'});
-      if(!r.ok)return gate('Diese Einladung ist abgelaufen oder schon benutzt.\nAm Mac „Connect Device“ wählen und neu scannen.');
-      const p=await r.json();gate(p.name+'\nAm Mac bestätigen, wenn dort derselbe Code steht:',p.code);
+      if(!r.ok)return gate('Diese Einladung ist abgelaufen oder schon benutzt.\\nAm Mac „Connect Device“ wählen und neu scannen.');
+      const p=await r.json();gate(p.name+'\\nAm Mac bestätigen, wenn dort derselbe Code steht:',p.code);
       for(;;){const w=await fetch('pair/wait?r='+p.request+'&p='+p.poll);if(!w.ok)return gate('Der Mac hat die Verbindung abgelehnt.');const j=await w.json();if(!j.pending){s=j;break}}
       sessionStorage.setItem('tv',JSON.stringify(s));}
      const u=await (await fetch(q('setup'))).json();st.innerHTML=u.stations.map((n,i)=>'<option value='+i+'>'+n.replace(/</g,'&lt;')+'</option>').join('');
-     sh.innerHTML=u.shaders.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join('');layout();
+     sh.innerHTML=u.shaders.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join('');
+     vsel.innerHTML=u.visuals.map((n,i)=>'<option value='+i+'>'+n+'</option>').join('');layout();
      gtext.textContent=s.name+' ist verbunden.';code.textContent='';watch.hidden=false;}
     // One tap for picture and sound; if Safari still refuses, the button stays (Lastenheft 67, 2).
     watch.onclick=()=>{v.muted=false;mute.textContent='🔊';v.src=q('live.m3u8');v.play().then(()=>{document.getElementById('gate').className='off';touch();}).catch(()=>{watch.hidden=false});};
     function live(){v.src=q('live.m3u8');v.play().catch(()=>{watch.hidden=false;document.getElementById('gate').className=''});pp.textContent='⏸';}
     // Bar: a tap shows it, it hides 3 s after the last use or the new station's first picture, whichever is later (P19).
     function touch(){lastTouch=Date.now();bar.classList.remove('off');info.classList.remove('off');}
-    setInterval(()=>{const open=!sheet.classList.contains('off')||bar.contains(document.activeElement)&&document.activeElement.tagName=='SELECT';
-     if(!open&&!pend&&Date.now()-lastTouch>3000){bar.classList.add('off');info.classList.add('off');sheet.classList.add('off');}},200);
-    bar.addEventListener('pointerdown',touch);sheet.addEventListener('pointerdown',touch);bar.addEventListener('change',touch);
+    setInterval(()=>{const open=!sheet.classList.contains('off')||!vsheet.classList.contains('off')||bar.contains(document.activeElement)&&document.activeElement.tagName=='SELECT';
+     if(!open&&!pend&&Date.now()-lastTouch>3000){bar.classList.add('off');info.classList.add('off');sheet.classList.add('off');vsheet.classList.add('off');}},200);
+    bar.addEventListener('pointerdown',touch);sheet.addEventListener('pointerdown',touch);vsheet.addEventListener('pointerdown',touch);bar.addEventListener('change',touch);
     // One tap shows the bar, two taps take the set off or put it back; never both (Lastenheft 67, 2).
     let tapT=null;stage.addEventListener('click',()=>{if(tapT){clearTimeout(tapT);tapT=null;const b=tv.value=='screen'?lastSet:'screen';if(tv.value!='screen')lastSet=tv.value;tv.value=b;post('set?b='+encodeURIComponent(b));return}
      tapT=setTimeout(()=>{tapT=null;bar.classList.contains('off')?touch():(lastTouch=0)},260);});
@@ -457,7 +469,13 @@ final class TVCastServer: NSObject {
     function tuned(j){pend={t:Date.now(),id:j.id};osd.textContent=j.name+' · Tuning…';osd.className='';if(v.paused)live();}
     prev.onclick=async()=>tuned(await (await post('tune?d=-1')).json());next.onclick=async()=>tuned(await (await post('tune?d=1')).json());
     st.onchange=async()=>{busy=Date.now();tuned(await (await post('station?i='+st.value)).json());};
-    pic.onclick=()=>sheet.classList.toggle('off');
+    pic.onclick=()=>{sheet.classList.toggle('off');vsheet.classList.add('off');};
+    vis.onclick=()=>{vsheet.classList.toggle('off');sheet.classList.add('off');};
+    nv.onclick=()=>{busy=Date.now();post('visuals?next=1');};   // only the picture changes, the station keeps playing
+    vsel.onchange=()=>{busy=Date.now();post('visuals?i='+vsel.value);};
+    vauto.onclick=()=>{busy=Date.now();post('visuals?auto=1');vauto.className='on';vlock.className='';};
+    vlock.onclick=()=>{busy=Date.now();post('visuals?auto=0');vlock.className='on';vauto.className='';};
+    vvc.onchange=()=>{busy=Date.now();post('visuals?video='+(vvc.checked?1:0));};
     sh.onchange=()=>{busy=Date.now();post('picture?shader='+sh.value);};inten.oninput=()=>{busy=Date.now();post('picture?intensity='+inten.value);};
     tv.onchange=()=>{busy=Date.now();post('set?b='+encodeURIComponent(tv.value));};
     vol.oninput=()=>{busy=Date.now();post('volume?v='+vol.value);if(v.muted){v.muted=false;mute.textContent='🔊';v.play();}};
@@ -466,8 +484,11 @@ final class TVCastServer: NSObject {
     fs.onclick=()=>{const d=document,e=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}
      if(e.requestFullscreen&&d.fullscreenEnabled)e.requestFullscreen();else if(e.webkitRequestFullscreen&&d.webkitFullscreenEnabled)e.webkitRequestFullscreen();
      else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();};   // iPhone: only the video itself goes full screen, the set is part of it
-    setInterval(async()=>{if(!s)return;try{const r=await fetch(q('status'));if(r.status==403){sessionStorage.removeItem('tv');s=null;v.removeAttribute('src');gate('Die Verbindung wurde am Mac beendet.\nFür eine neue: „Connect Device“ am Mac.');return}const j=await r.json();
-     if(Date.now()-busy>1500){if(document.activeElement!=st)st.value=j.station;if(document.activeElement!=sh)sh.value=j.shader;inten.value=j.intensity;vol.value=j.volume;if(document.activeElement!=tv)tv.value=j.look.startsWith('Auto')?'auto':j.look=='Screen Only'?'screen':j.look.split(' · ')[0];}
+    setInterval(async()=>{if(!s)return;try{const r=await fetch(q('status'));if(r.status==403){sessionStorage.removeItem('tv');s=null;v.removeAttribute('src');gate('Die Verbindung wurde am Mac beendet.\\nFür eine neue: „Connect Device“ am Mac.');return}const j=await r.json();
+     if(Date.now()-busy>1500){if(document.activeElement!=st)st.value=j.station;if(document.activeElement!=sh)sh.value=j.shader;inten.value=j.intensity;vol.value=j.volume;
+      if(j.visual!=null&&document.activeElement!=vsel)vsel.value=vsel.options[[...vsel.options].findIndex(o=>o.text==j.visual)]?.value??0;
+      vauto.className=j.visualAuto?'on':'';vlock.className=j.visualAuto?'':'on';vvc.checked=j.visualsOnVideo;}
+     {nv.hidden=j.visual==null;vn.textContent=j.visual?'Visual: '+j.visual:'';vvid.hidden=j.isRadio;if(document.activeElement!=tv)tv.value=j.look.startsWith('Auto')?'auto':j.look=='Screen Only'?'screen':j.look.split(' · ')[0];}
      const sd=v.getStartDate?v.getStartDate().getTime():NaN,shown=sd+v.currentTime*1000;
      if(pend){const w=j.switches.find(x=>x.id==pend.id);if(w&&w.first&&shown>=w.first){sw=w.name+': '+((Date.now()-pend.t)/1000).toFixed(1)+' s bis zum Bild';pend=null;osd.className='off';lastTouch=Math.max(lastTouch,Date.now()-0);}}
      info.textContent=j.name+' · '+j.look+' · '+j.size+' · Bildhöhe '+j.videoHeight+(isNaN(shown)?'':' · Abstand '+((j.now-shown)/1000).toFixed(1)+' s')+(sw?'\\n'+sw:'');}catch(e){}},500);
