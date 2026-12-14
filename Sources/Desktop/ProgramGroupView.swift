@@ -418,6 +418,7 @@ final class ProgramGroupView: NSView {
     }
 
     func selectFirstItem() { itemViews.first?.setSelected(true) }
+    func selectItem(named name: String) { if let i = itemViews.firstIndex(where: { $0.entry.name == name }) { select(i) } }
 
     func setMinimizedSelected(_ s: Bool) {
         guard minimizedSelected != s else { return }

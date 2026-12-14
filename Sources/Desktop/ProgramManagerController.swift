@@ -12,6 +12,10 @@ final class ProgramManagerController {
     /// other programs as Windows' did; the desktop panel below keeps the icons on the desktop.
     private var pmWindow: ProgramManagerPanel?
     private var pmView: ProgramManagerView?
+    #if DEBUG
+    /// QA step pmapps: 4a's test state, Main minimized, Applications open, Word chosen.
+    func qaApplications() { pmView?.qaApplications() }
+    #endif
     private var tasksView: Win31TaskIconsView?
     private var wsObservers: [NSObjectProtocol] = []
     private var trackerObserver: NSObjectProtocol?

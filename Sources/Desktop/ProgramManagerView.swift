@@ -90,6 +90,17 @@ final class ProgramManagerView: NSView {
         layoutMinimizedIcons()
     }
 
+    #if DEBUG
+    func qaApplications() {
+        if let main = groups.first, !main.isMinimized { main.minimize(); layoutMinimizedIcons() }
+        guard let g = config.groups.first(where: { $0.onDemand == true }) else { return P120.qa("no on-demand group") }
+        openOnDemand(g)
+        let gv = groups.first { $0.group.name == g.name }
+        gv?.selectItem(named: "Word")
+        P120.qa("applications open \(gv?.frame ?? .zero) in \(frame)")
+    }
+    #endif
+
     private func closeGroup(_ grp: ProgramGroupView) {
         grp.removeFromSuperview()
         groups.removeAll { $0 === grp }
