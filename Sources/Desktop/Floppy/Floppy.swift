@@ -396,8 +396,8 @@ final class FloppyDrive {
             FloppySound.shared.accessDisk()   // one job, one access, after the check said yes
             let wrote: (OperationOutcome) -> Void = { o in
                 if o.failure == nil {
+                    Self.discard(snapshot)   // confirmed before the names change
                     if dos { o.results.forEach(Self.makeDOSNames) }
-                    try? FileManager.default.removeItem(at: snapshot)
                 } else if (try? Self.restore(disk, from: snapshot)) == nil {
                     // The snapshot stays: the next write puts it back first or isn't done at all.
                     let a = NSAlert(); a.alertStyle = .warning
@@ -413,22 +413,42 @@ final class FloppyDrive {
         if writing { queuedWrites.append(job) } else { job() }
     }
 
-    /// A copy of the disk's files beside them (1.44 MB at most), one per write.
+    /// A copy of the disk's files beside them (1.44 MB at most), one per write. It is made under a
+    /// working name and takes a `.snapshot-` name only once whole (Audit 68 P1-02).
     static func snapshot(_ disk: Floppy) throws -> URL {
-        let u = disk.folder.appendingPathComponent(".snapshot-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.copyItem(at: disk.files, to: u)
+        let id = UUID().uuidString
+        let work = disk.folder.appendingPathComponent(".partial-snapshot-\(id)", isDirectory: true)
+        let u = disk.folder.appendingPathComponent(".snapshot-\(id)", isDirectory: true)
+        do {
+            try FileManager.default.copyItem(at: disk.files, to: work)
+            try FileManager.default.moveItem(at: work, to: u)
+        } catch { try? FileManager.default.removeItem(at: work); throw error }
         return u
     }
 
+    /// After a write that succeeded: the snapshot is renamed out of reach first, so one that can't
+    /// be removed is never put back over the newer disk.
+    static func discard(_ snapshot: URL) {
+        let gone = snapshot.deletingLastPathComponent().appendingPathComponent(".obsolete-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.removeItem(at: (try? FileManager.default.moveItem(at: snapshot, to: gone)) == nil ? snapshot : gone)
+    }
+
     /// A snapshot left by a write that failed and couldn't be put back, put back now; throws if
-    /// it still can't be, so nothing is written over a half-changed disk.
-    /// shortcut: with several left (only after a crash mid-restore) the first found wins.
+    /// it still can't be, or the disk can't be looked at, or there are several, so nothing is
+    /// written over a half-changed disk and no kept state is lost. Half-made and confirmed-old
+    /// ones are cleared: the disk wasn't written while one was made.
     static func restoreLeftover(_ disk: Floppy) throws {
-        let left = (try? FileManager.default.contentsOfDirectory(at: disk.folder, includingPropertiesForKeys: nil))?
-            .filter { $0.lastPathComponent.hasPrefix(".snapshot-") } ?? []
-        guard let first = left.first else { return }
-        try restore(disk, from: first)
-        left.dropFirst().forEach { try? FileManager.default.removeItem(at: $0) }
+        let all = try FileManager.default.contentsOfDirectory(at: disk.folder, includingPropertiesForKeys: nil)
+        for u in all where u.lastPathComponent.hasPrefix(".partial-snapshot-") || u.lastPathComponent.hasPrefix(".obsolete-") {
+            try? FileManager.default.removeItem(at: u)
+        }
+        let left = all.filter { $0.lastPathComponent.hasPrefix(".snapshot-") }
+        guard let only = left.first else { return }
+        guard left.count == 1 else {
+            throw NSError(domain: "RetroMac", code: 22, userInfo: [NSLocalizedDescriptionKey:
+                String(format: L("The disk holds several earlier states. They are kept in %@; nothing is written to the disk until only one is left."), disk.folder.path)])
+        }
+        try restore(disk, from: only)
     }
 
     /// The files as the snapshot kept them.

@@ -296,6 +296,36 @@ final class FloppyTests: XCTestCase {
         XCTAssertNoThrow(try FloppyDrive.restoreLeftover(disk), "nothing left, nothing to do")
     }
 
+    /// Audit 68 P1-02: a write's snapshot that can't be removed after success never takes the disk
+    /// back to before it; several kept states block writing and stay; an unlistable disk is an error.
+    func testASucceededWritesSnapshotIsNeverPutBack() throws {
+        let (tmp, cleanup) = scratchLibrary()
+        let fm = FileManager.default
+        defer {   // the read-only folders below would stop the cleanup
+            for case let u as URL in fm.enumerator(at: tmp, includingPropertiesForKeys: nil) ?? FileManager.DirectoryEnumerator() {
+                try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: u.path)
+            }
+            cleanup()
+        }
+        let disk = try FloppyLibrary.create(label: "Kept")
+        let locked = disk.files.appendingPathComponent("LOCKED")
+        try fm.createDirectory(at: locked, withIntermediateDirectories: false)
+        try Data("a".utf8).write(to: locked.appendingPathComponent("A.TXT"))
+        try fm.setAttributes([.posixPermissions: 0o555], ofItemAtPath: locked.path)   // its copy in the snapshot can't be emptied
+        FloppyDrive.shared.insert(disk)
+        let b = tmp.appendingPathComponent("B.TXT"); try Data("b".utf8).write(to: b)
+        let done = expectation(description: "written")
+        FloppyDrive.shared.write([b], into: disk.files) { o in XCTAssertNil(o.failure); done.fulfill() }
+        wait(for: [done], timeout: 10)
+        try FloppyDrive.restoreLeftover(disk)
+        XCTAssertTrue(fm.fileExists(atPath: disk.files.appendingPathComponent("B.TXT").path), "the confirmed write stays")
+
+        for _ in 0..<2 { try fm.createDirectory(at: disk.folder.appendingPathComponent(".snapshot-\(UUID())"), withIntermediateDirectories: false) }
+        XCTAssertThrowsError(try FloppyDrive.restoreLeftover(disk))
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: disk.folder.path).filter { $0.hasPrefix(".snapshot-") }.count, 2, "both kept")
+        XCTAssertTrue(fm.fileExists(atPath: disk.files.appendingPathComponent("B.TXT").path))
+    }
+
     /// An empty drive searches first and says so once, however often it was asked meanwhile.
     func testAnEmptyDriveAnswersAfterItsSearch() {
         let was = FloppySound.emptySearch; FloppySound.emptySearch = 0.2; defer { FloppySound.emptySearch = was }

@@ -1775,6 +1775,7 @@
 "The disk could not be written to." = "ディスクに書き込めませんでした。";
 "The disk could not be put back as it was." = "ディスクを元の状態に戻せませんでした。";
 "It is put back before anything else is written to it." = "次に書き込む前に元に戻します。";
+"The disk holds several earlier states. They are kept in %@; nothing is written to the disk until only one is left." = "ディスクに以前の状態が複数残っています。%@ に保管してあります。1つになるまで、ディスクには書き込みません。";
 "Earlier" = "以前の書類";
 "Rhapsody, Longhorn, a floppy drive and a dot matrix printer" = "Rhapsody、Longhorn、フロッピードライブ、ドットマトリクスプリンタ";
 "Apple Rhapsody DR2" = "Apple Rhapsody DR2";
