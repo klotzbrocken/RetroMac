@@ -263,11 +263,18 @@ final class SETIController: NSObject, WKScriptMessageHandler {
 
     /// The Mac clients' green radio telescope in the menu bar, with Launch (MAC-01). Only in
     /// the Mac themes with their own Apple menu, so Mac OS 9.2 Classic stays as it is.
+    private var telescopeWanted: Bool {
+        AppSettings.shared.dockEnabled && !AppSettings.shared.hideMenuBar
+            && ThemeManager.shared.activeTheme?.config.hasAppleMenu == true && ["system7", "macos9", "macosx"].contains(RetroFrameTheme.key())
+    }
+    /// The telescope sits in the theme's own menu bar where RetroMac draws one, never in the Mac's.
+    var telescopeInOwnBar: Bool { telescopeWanted && ClassicMenuBarController.wanted }
+    /// Blinks while a transfer waits for "Connect" — attention, never a find (MAC-07).
+    var telescopeDimmed: Bool { state.awaitingConnection && blinkOn }
+
     func updateTelescope() {
-        let theme = ThemeManager.shared.activeTheme?.config
-        let wanted = AppSettings.shared.dockEnabled && !AppSettings.shared.hideMenuBar
-            && theme?.hasAppleMenu == true && ["system7", "macos9", "macosx"].contains(RetroFrameTheme.key())
-        if !wanted {
+        ClassicMenuBarController.shared.barView?.needsDisplay = true
+        if !telescopeWanted || telescopeInOwnBar {
             if let telescope { NSStatusBar.system.removeStatusItem(telescope) }
             telescope = nil
             return
@@ -282,17 +289,26 @@ final class SETIController: NSObject, WKScriptMessageHandler {
         refreshTelescopeImage()
     }
 
-    private var telescopeBlinking: Bool { telescope?.button?.alphaValue != 1 }
+    private var telescopeBlinking: Bool { telescope?.button?.alphaValue != 1 || barDimmed }
+    private var barDimmed = false   // as last drawn in the theme's own bar
 
-    /// Blinks while a transfer waits for "Connect" — attention, never a find (MAC-07).
     private func refreshTelescopeImage() {
+        if telescopeInOwnBar, barDimmed != telescopeDimmed {
+            barDimmed = telescopeDimmed
+            ClassicMenuBarController.shared.barView?.needsDisplay = true
+        }
         guard let button = telescope?.button else { return }
         if button.image == nil { button.image = Self.telescopeImage() }
-        button.alphaValue = state.awaitingConnection && blinkOn ? 0.25 : 1
+        button.alphaValue = telescopeDimmed ? 0.25 : 1
     }
 
     @objc private func openTelescopeMenu() {
         guard let button = telescope?.button, let window = button.window else { return }
+        telescopeMenu(below: window.convertToScreen(button.convert(button.bounds, to: nil)), window: window)
+    }
+
+    /// Launch, Connect, Pause, Preferences and Login, under the telescope in either bar.
+    func telescopeMenu(below anchor: NSRect, window: NSWindow, look: RetroMenuLook = .platinum) {
         let menu = PlatinumMenuController.shared
         if menu.isOpen { menu.dismissAll(); return }
         var rows: [PlatinumMenuItem] = [.action("Launch") { [weak self] in self?.showWindow() }]
@@ -304,7 +320,7 @@ final class SETIController: NSObject, WKScriptMessageHandler {
             .action("Change/Create Login\u{2026}") { [weak self] in self?.openDialog("login") },
         ]
         menu.ignoreClickWindow = window
-        menu.show(rows, below: window.convertToScreen(button.convert(button.bounds, to: nil)))
+        menu.show(rows, below: anchor, look: look)
     }
 
     /// Opens the window and has the page show one of its dialogs.

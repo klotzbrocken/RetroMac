@@ -66,7 +66,7 @@ final class RhapsodyMenuBarController {
 
     private func layout() {
         guard let screen = NSScreen.screens.first else { return }
-        let h = max(22, screen.frame.maxY - screen.visibleFrame.maxY)
+        let h = ThemeManager.macMenuBarCover(on: screen)
         bar?.setFrame(NSRect(x: screen.frame.minX, y: screen.frame.maxY - h, width: screen.frame.width, height: h), display: true)
     }
 

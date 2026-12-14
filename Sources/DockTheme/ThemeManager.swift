@@ -902,6 +902,13 @@ final class ThemeManager {
     }
 
     /// The height of the window server's menu-bar window across the top of `screen`, if it is up.
+    /// How tall a bar must be to cover the Mac's: visibleFrame leaves the bar's last point out on a
+    /// display with a notch (32 against the bar's 33 under macOS 27), and that point showed as a
+    /// light line under RetroMac's own bars.
+    static func macMenuBarCover(on screen: NSScreen) -> CGFloat {
+        max(22, screen.frame.maxY - screen.visibleFrame.maxY, menuBarWindowHeight(on: screen) ?? 0)
+    }
+
     static func menuBarWindowHeight(on screen: NSScreen) -> CGFloat? {
         guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]],
               let primaryTop = NSScreen.screens.first?.frame.maxY else { return nil }

@@ -102,10 +102,15 @@ final class ClassicMenuBarController {
 
     var barView: ClassicMenuBarView? { bar?.contentView as? ClassicMenuBarView }
 
+    /// Whether RetroMac draws the theme's menu bar over the Mac's.
+    static var wanted: Bool {
+        AppSettings.shared.dockEnabled && !AppSettings.shared.dockOnly && !AppSettings.shared.hideMenuBar && ClassicMenuBarProfile.active != nil
+    }
+
     func update() {
-        guard AppSettings.shared.dockEnabled, !AppSettings.shared.dockOnly, !AppSettings.shared.hideMenuBar,
-              ClassicMenuBarProfile.active != nil else { hide(); return }
+        guard Self.wanted else { hide(); return }
         show()
+        SETIController.shared.updateTelescope()
     }
 
     func hide() {
@@ -159,7 +164,7 @@ final class ClassicMenuBarController {
 
     private func layout() {
         guard let bar, let screen = NSScreen.screens.first else { return }
-        let h = max(22, screen.frame.maxY - screen.visibleFrame.maxY)
+        let h = ThemeManager.macMenuBarCover(on: screen)
         let frame = NSRect(x: screen.frame.minX, y: screen.frame.maxY - h, width: screen.frame.width, height: h)
         if bar.frame != frame { bar.setFrame(frame, display: true) }
         barView?.needsDisplay = true
@@ -316,7 +321,7 @@ enum KeyboardInputSources {
 
 final class ClassicMenuBarView: NSView {
     /// What can sit at the right end.
-    enum Part: Equatable { case keyboard, help, balloon, app, appNamed, displays, clock, spotlight, wifi, volume, battery, notifications }
+    enum Part: Equatable { case keyboard, help, balloon, app, appNamed, displays, clock, spotlight, wifi, volume, battery, notifications, seti }
     /// RetroMac's own menus on the bar: the apple and the right end's.
     enum Own: Equatable { case apple, part(Part) }
     private(set) var openOwn: Own? { didSet { needsDisplay = true } }
@@ -379,7 +384,7 @@ final class ClassicMenuBarView: NSView {
 
     private func partWidth(_ p: Part) -> CGFloat {
         switch p {
-        case .keyboard, .app: return 24
+        case .keyboard, .app, .seti: return 24
         case .balloon: return 28
         case .help: return width(helpTitle) + 12
         case .appNamed: return 8 + 16 + 6 + width(appName) + 10
@@ -391,8 +396,8 @@ final class ClassicMenuBarView: NSView {
     /// The right end, right to left from the button, 8 pt apart (the guest's 7 to 9 px). It ends
     /// before the notch when it would run under it.
     var partRects: [(Part, NSRect)] {
-        let parts = profile.aqua && profile != .cheetah
-            ? profile.visibleParts(for: MenuHardwareStatus.current) : profile.parts
+        let parts = (SETIController.shared.telescopeInOwnBar ? [.seti] : [])   // RetroMac's extra, left of the system's
+            + (profile.aqua && profile != .cheetah ? profile.visibleParts(for: MenuHardwareStatus.current) : profile.parts)
         let total = parts.map(partWidth).reduce(0, +) + CGFloat(max(0, parts.count - 1)) * 8
         var end = revealRect.minX - 9
         if let n = notch, end > n.lowerBound, end - total < n.upperBound { end = n.lowerBound - 8 }
@@ -518,6 +523,11 @@ final class ClassicMenuBarView: NSView {
             let open = openOwn == .part(part)
             switch part {
             case .keyboard: picture(KeyboardInputSources.current.flatMap(KeyboardInputSources.icon), in: r, open: open)
+            case .seti:
+                if open { select(r) }
+                let img = SETIController.telescopeImage()
+                img.draw(in: NSRect(x: (r.midX - img.size.width / 2).rounded(), y: ((barH - img.size.height) / 2).rounded(), width: img.size.width, height: img.size.height),
+                         from: .zero, operation: .sourceOver, fraction: SETIController.shared.telescopeDimmed ? 0.25 : 1, respectFlipped: true, hints: nil)
             case .help: label(helpTitle, in: r, open: open, dimmed: help == nil)
             case .balloon: picture(ApplicationMenuController.balloonImage(), in: r, open: open, x: r.midX - 9)
             case .app: picture(ApplicationMenuController.classicIcon(for: front), in: r, open: open)
@@ -716,6 +726,8 @@ final class ClassicMenuBarView: NSView {
             }], below: anchor, look: profile.statusMenuLook)
         case .part(.spotlight):
             SpotlightMenuController.shared.show(below: anchor)   // its own panel, closed by itself
+        case .part(.seti):
+            SETIController.shared.telescopeMenu(below: anchor, window: window, look: profile.aqua ? profile.statusMenuLook : .platinum)
         case .part(.app), .part(.appNamed):
             ApplicationMenuController.shared.openClassic(below: anchor, window: window, front: front)
         }
@@ -801,6 +813,7 @@ final class ClassicMenuBarView: NSView {
             case .battery: return MenuHardwareStatus.current.batteryLabel
             case .clock: return clockText
             case .spotlight: return "Spotlight"
+            case .seti: return "SETI@home"
             }
         }
         axParts = [AccessibleHotspot.make(in: self, label: "Apple menu", rect: appleRect, role: .menuBarItem) { [weak self] in self?.open(.apple) }]
