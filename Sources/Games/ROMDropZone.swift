@@ -131,6 +131,8 @@ struct ROMDropZone: View {
             let ext = url.pathExtension.lowercased()
             if RetroSystem.detect(from: url) == nil && system == nil {
                 errorMessage = String(format: L("Unsupported file type: .%@\n\nSupported: %@"), ext, supportedExtensionsText)
+            } else if let reason = library.lastError {
+                errorMessage = reason
             } else {
                 errorMessage = L("This ROM is already in your library.")
             }

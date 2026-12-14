@@ -6,14 +6,15 @@ final class ROMLibrary: ObservableObject {
     static let shared = ROMLibrary()
 
     @Published var entries: [ROMEntry] = []
+    /// Why the last `addROM` that returned nil failed to copy (nil for an unknown type or a duplicate).
+    private(set) var lastError: String?
 
     private let fileManager = FileManager.default
     private let libraryURL: URL
     private let romsDirectoryURL: URL
 
-    private init() {
-        let appSupport = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let retroMacDir = appSupport.appendingPathComponent("RetroMac")
+    /// `retroMacDir`: RetroMac's folder in Application Support (tests pass a folder of their own).
+    init(retroMacDir: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("RetroMac")) {
         libraryURL = retroMacDir.appendingPathComponent("rom_library.json")
         romsDirectoryURL = retroMacDir.appendingPathComponent("ROMs")
 
@@ -31,6 +32,7 @@ final class ROMLibrary: ObservableObject {
     /// Returns the created entry, or nil if the system couldn't be detected.
     @discardableResult
     func addROM(from sourceURL: URL, system: RetroSystem? = nil) -> ROMEntry? {
+        lastError = nil
         let detectedSystem = system ?? RetroSystem.detect(from: sourceURL)
         guard let sys = detectedSystem else {
             print("[ROMLibrary] Unknown ROM type: \(sourceURL.pathExtension)")
@@ -47,19 +49,29 @@ final class ROMLibrary: ObservableObject {
         // Copy ROM to managed directory
         let systemDir = romsDirectoryURL.appendingPathComponent(sys.rawValue)
         try? fileManager.createDirectory(at: systemDir, withIntermediateDirectories: true)
-        let destURL = systemDir.appendingPathComponent(filename)
+        var destURL = systemDir.appendingPathComponent(filename)
 
-        do {
-            // Re-adding a ROM that already sits in the managed folder: removing it would erase it.
-            if !FileOperations.sameFolder(sourceURL, destURL) {
-                if fileManager.fileExists(atPath: destURL.path) {
-                    try fileManager.removeItem(at: destURL)
-                }
-                try fileManager.copyItem(at: sourceURL, to: destURL)
+        // Audit 68 P1-03: a file already at the destination (kept by "Remove (keep file)") is never
+        // removed: the same bytes are taken up again, other bytes get a name of their own, and the
+        // copy goes in under a hidden name first and takes its name only while that is free.
+        // Re-adding a ROM that already sits in the managed folder copies nothing.
+        if !FileOperations.sameFolder(sourceURL, destURL)
+            && !(FileOperations.exists(destURL) && fileManager.contentsEqual(atPath: sourceURL.path, andPath: destURL.path)) {
+            if FileOperations.exists(destURL) {
+                destURL = systemDir.appendingPathComponent(FileNames.available(filename, isFolder: false, existing: FileOperations.names(in: systemDir)))
             }
-        } catch {
-            print("[ROMLibrary] Copy failed: \(error.localizedDescription)")
-            return nil
+            let staged = systemDir.appendingPathComponent(".retromac-\(UUID().uuidString)")
+            do { try fileManager.copyItem(at: sourceURL, to: staged) } catch {
+                try? fileManager.removeItem(at: staged)
+                lastError = error.localizedDescription
+                print("[ROMLibrary] Copy failed: \(error.localizedDescription)")
+                return nil
+            }
+            if let failure = FileOperations.publish(staged, at: destURL, source: sourceURL) {
+                try? fileManager.removeItem(at: staged)
+                lastError = failure.message
+                return nil
+            }
         }
 
         guard var entry = ROMEntry(url: destURL, system: sys) else { return nil }
