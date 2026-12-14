@@ -136,6 +136,7 @@ final class TVCastServer {
         p.title = "RetroMac TV"
         p.contentView = stack
         p.isReleasedWhenClosed = false
+        p.hidesOnDeactivate = false   // a panel hides with its app in the background, and RetroMac rarely is in front
         p.center()
         p.orderFrontRegardless()
         panel = p
