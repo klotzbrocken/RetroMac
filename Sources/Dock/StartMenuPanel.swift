@@ -74,11 +74,23 @@ final class StartMenuPanel: NSPanel {
     // MARK: - macOS account picture (for the XP start-menu avatar)
 
     private static var cachedUserPicture: NSImage?? = nil
+    private static var loadingUserPicture = false
+    /// The account picture, nil (the default picture) until it has loaded: the first call reads it
+    /// once off the main thread, since dscl is a process, and the open menus redraw when it is there (audit 68).
     static func macUserPicture() -> NSImage? {
         if let cached = cachedUserPicture { return cached }
-        let img = loadMacUserPicture()
-        cachedUserPicture = .some(img)
-        return img
+        guard !loadingUserPicture else { return nil }
+        loadingUserPicture = true
+        DispatchQueue.global(qos: .userInitiated).async {
+            let img = loadMacUserPicture()
+            DispatchQueue.main.async {
+                cachedUserPicture = .some(img)
+                guard img != nil else { return }
+                func redraw(_ v: NSView) { v.needsDisplay = true; v.subviews.forEach(redraw) }
+                NSApp.windows.compactMap { ($0 as? StartMenuPanel)?.contentView }.forEach(redraw)
+            }
+        }
+        return nil
     }
     private static func dsclRead(_ key: String) -> String {
         let p = Process()
