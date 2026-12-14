@@ -8,6 +8,8 @@ final class ROMLibrary: ObservableObject {
     @Published var entries: [ROMEntry] = []
     /// Why the last `addROM` that returned nil failed to copy (nil for an unknown type or a duplicate).
     private(set) var lastError: String?
+    /// The catalog couldn't be read nor set aside: saving would write over it.
+    private var keepsUnreadableCatalog = false
 
     private let fileManager = FileManager.default
     private let libraryURL: URL
@@ -124,6 +126,7 @@ final class ROMLibrary: ObservableObject {
     // MARK: - Persistence
 
     private func save() {
+        guard !keepsUnreadableCatalog else { print("[ROMLibrary] Not saved: the unreadable catalog stays as it is"); return }
         do {
             let data = try JSONEncoder().encode(entries)
             try data.write(to: libraryURL, options: .atomic)
@@ -133,7 +136,7 @@ final class ROMLibrary: ObservableObject {
     }
 
     private func load() {
-        guard fileManager.fileExists(atPath: libraryURL.path) else { return }
+        guard FileOperations.exists(libraryURL) else { return }   // the first start
         do {
             let data = try Data(contentsOf: libraryURL)
             entries = try JSONDecoder().decode([ROMEntry].self, from: data)
@@ -145,7 +148,11 @@ final class ROMLibrary: ObservableObject {
                 save()
             }
         } catch {
-            print("[ROMLibrary] Load failed: \(error.localizedDescription)")
+            // Audit 68 P2-02: an unreadable catalog is not a first start. It is set aside for rescue,
+            // or, if it can't be, never written over by this session.
+            let aside = libraryURL.deletingLastPathComponent().appendingPathComponent("rom_library.unreadable-\(UUID().uuidString).json")
+            keepsUnreadableCatalog = (try? fileManager.moveItem(at: libraryURL, to: aside)) == nil
+            print("[ROMLibrary] Load failed: \(error.localizedDescription); kept \(keepsUnreadableCatalog ? libraryURL.path : aside.path)")
         }
     }
 }

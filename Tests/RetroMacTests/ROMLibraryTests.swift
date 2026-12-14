@@ -38,3 +38,19 @@ final class ROMLibraryTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: other.path)), Data("other".utf8))
     }
 }
+
+extension ROMLibraryTests {
+    /// Audit 68 P2-02: an unreadable catalog is set aside, not written over by the next save.
+    func testAnUnreadableCatalogIsKept() throws {
+        let root = dir.appendingPathComponent("RetroMac")
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        try Data("{broken".utf8).write(to: root.appendingPathComponent("rom_library.json"))
+        let library = ROMLibrary(retroMacDir: root)
+        XCTAssertTrue(library.entries.isEmpty)
+        let source = dir.appendingPathComponent("new.nes"); try Data("n".utf8).write(to: source)
+        XCTAssertNotNil(library.addROM(from: source, system: .nes))
+        let kept = try fm.contentsOfDirectory(atPath: root.path).filter { $0.hasPrefix("rom_library.unreadable-") }
+        XCTAssertEqual(kept.count, 1)
+        XCTAssertEqual(try Data(contentsOf: root.appendingPathComponent(kept[0])), Data("{broken".utf8))
+    }
+}
