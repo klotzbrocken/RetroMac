@@ -29,6 +29,8 @@ final class TVBrowserWindow: NSObject {
     private var metalView: MTKView?
     private var textureCache: CVMetalTextureCache?
     private var videoOutput: AVPlayerItemVideoOutput?
+    /// The newest video picture, drawn again while a moving shader runs on a paused film.
+    private var lastFrame: CVMetalTexture?
 
     // Aspect ratio lock: set once from stream's native resolution
     private var aspectRatioLocked = false
@@ -663,6 +665,7 @@ final class TVBrowserWindow: NSObject {
         metalView = nil
         renderer = nil
         videoOutput = nil
+        lastFrame = nil
         textureCache = nil
         metalDevice = nil
         activePresetID = nil
@@ -816,20 +819,25 @@ extension TVBrowserWindow: MTKViewDelegate {
 
     func draw(in view: MTKView) {
         drawCallCount += 1
-        guard let renderer = renderer,
-              let drawable = view.currentDrawable,
-              contentMode == .streamDirect else { return }
-        drawStreamFrame(renderer: renderer, drawable: drawable, viewportSize: view.drawableSize)
+        guard let renderer = renderer, contentMode == .streamDirect else { return }
+        // The video frame first, the drawable only then (audit 68): without a new frame only a
+        // moving shader in a visible window draws the last one again; sound alone draws nothing.
+        let fresh = takeNewFrame()
+        guard fresh || (renderer.isAnimated && view.window?.occlusionState.contains(.visible) == true),
+              let frame = lastFrame, let texture = CVMetalTextureGetTexture(frame),
+              let drawable = view.currentDrawable else { return }
+        renderer.render(sourceTexture: texture, to: drawable, viewportSize: view.drawableSize, opaque: true)
     }
 
-    private func drawStreamFrame(renderer: RetroRenderer, drawable: CAMetalDrawable, viewportSize: CGSize) {
+    /// Moves the video output's newest picture into `lastFrame`; false when there is none.
+    private func takeNewFrame() -> Bool {
         guard let videoOutput = videoOutput,
-              let textureCache = textureCache else { return }
+              let textureCache = textureCache else { return false }
 
         let currentTime = videoOutput.itemTime(forHostTime: CACurrentMediaTime())
         guard videoOutput.hasNewPixelBuffer(forItemTime: currentTime),
               let pixelBuffer = videoOutput.copyPixelBuffer(forItemTime: currentTime, itemTimeForDisplay: nil) else {
-            return
+            return false
         }
 
         let width = CVPixelBufferGetWidth(pixelBuffer)
@@ -847,11 +855,9 @@ extension TVBrowserWindow: MTKViewDelegate {
             nil, textureCache, pixelBuffer, nil,
             .bgra8Unorm, width, height, 0, &cvTexture
         )
-        guard status == kCVReturnSuccess,
-              let cvTex = cvTexture,
-              let texture = CVMetalTextureGetTexture(cvTex) else { return }
-
-        renderer.render(sourceTexture: texture, to: drawable, viewportSize: viewportSize, opaque: true)
+        guard status == kCVReturnSuccess, let cvTex = cvTexture else { return false }
+        lastFrame = cvTex
+        return true
     }
 }
 
