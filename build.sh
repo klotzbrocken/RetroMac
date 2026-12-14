@@ -121,6 +121,16 @@ cp Resources/apple_hell.png "$CONTENTS/Resources/apple_hell.png"
 cp Resources/windows_logo.png "$CONTENTS/Resources/windows_logo.png"   # the Themes menu's mark for the 100 % Windows themes
 cp Resources/IconCatalog.json "$CONTENTS/Resources/IconCatalog.json"   # the working catalogue of historic icons (Lastenheft 3.0, ICO-03)
 
+# Remote Play's TV sets (Lastenheft 67, Bezel V2): read from Maik's template folder at build time,
+# never kept in the repo. A release without them would stream Screen Only, so it stops here.
+BEZELS="${RETROMAC_TV_BEZELS:-$HOME/RetroMac-Audit-2026-11-14/67-Vorlagen/Bezel-V2/Frames}"
+rm -rf "$CONTENTS/Resources/TVBezels"
+if ls "$BEZELS"/*-L.png >/dev/null 2>&1; then
+    mkdir -p "$CONTENTS/Resources/TVBezels" && cp "$BEZELS"/*-[LP].png "$CONTENTS/Resources/TVBezels/"
+elif [ "$MODE" = "release" ]; then
+    echo "❌ TV sets missing at $BEZELS"; exit 1
+fi
+
 # RetroMac's own words in each language (Settings › General › Language)
 for lp in Resources/Localization/*.lproj; do
     rsync -a --delete "$lp" "$CONTENTS/Resources/"

@@ -124,7 +124,7 @@ struct WelcomeFlowView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     feature("ipad.and.iphone", .pink, "Remote Play (Premium)",
-                            "Retro TV on your iPhone or iPad, with the CRT shader. Scan the QR code, same Wi-Fi.")
+                            "Retro TV on your iPhone or iPad, in your theme\u{2019}s TV set. Scan the QR code, same Wi-Fi.")
                     feature("w.square.fill", .teal, "Windows 3.0",
                             "May 1990, as on first start. Program Manager, Task List, Run.")
                     feature("gamecontroller.fill", .green, "Windows Gaming PC 99",

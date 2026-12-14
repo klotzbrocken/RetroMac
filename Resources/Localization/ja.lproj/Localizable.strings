@@ -2304,7 +2304,7 @@
 /* What's New 3.3 */
 "Two more Windows, Retro TV on your iPad, and one page that dresses it all" = "Windowsがさらに2つ、iPadでレトロTV、そしてすべてを着せ替える1ページ";
 "Remote Play (Premium)" = "リモートプレイ（プレミアム）";
-"Retro TV on your iPhone or iPad, with the CRT shader. Scan the QR code, same Wi-Fi." = "CRTシェーダ付きのレトロTVをiPhoneやiPadで。同じWi-FiでQRコードを読み取るだけ。";
+"Retro TV on your iPhone or iPad, in your theme’s TV set. Scan the QR code, same Wi-Fi." = "テーマに合ったテレビの筐体に収めたレトロTVをiPhoneやiPadで。同じWi-FiでQRコードを読み取るだけ。";
 "Windows 3.0" = "Windows 3.0";
 "May 1990, as on first start. Program Manager, Task List, Run." = "1990年5月、初回起動のままに。プログラムマネージャ、タスクリスト、ファイル名を指定して実行。";
 "98 SE with the games and tools of 1999." = "1999年のゲームとツールを備えた98 SE。";
@@ -2339,4 +2339,4 @@
 "NeXTSTEP, OS/2 and BeOS" = "NeXTSTEP、OS/2、BeOS";
 "Workspace, WarpCenter and Deskbar as they were." = "Workspace、WarpCenter、Deskbarを当時のままに。";
 "The Task List, Program Manager and the Toolchest." = "タスクリスト、プログラムマネージャ、Toolchest。";
-"Retro TV with its shader on your iPhone or iPad: scan a QR code in the same Wi-Fi and it plays." = "シェーダ付きのレトロTVをiPhoneやiPadで。同じWi-FiでQRコードを読み取れば再生が始まります。";
+"Retro TV in your theme’s TV set on your iPhone or iPad: scan a QR code in the same Wi-Fi and it plays." = "テーマに合ったテレビの筐体に収めたレトロTVをiPhoneやiPadで。同じWi-FiでQRコードを読み取れば再生が始まります。";

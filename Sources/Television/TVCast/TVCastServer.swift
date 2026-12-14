@@ -11,7 +11,7 @@ import Network
 /// are turned away. The Mac's panel lists every session and switches each one. A session ends
 /// 60 seconds after its last request. Each page reports its usable area and picks its set
 /// (Auto by the Mac's theme, one of the ten fronts, or Screen Only); the Mac composes it.
-/// The fronts come from RETROMAC_TV_BEZELS, by default Lastenheft 67's own folder.
+/// The fronts come from the app's TVBezels (copied in by build.sh), or RETROMAC_TV_BEZELS.
 /// Started by Remote Play in the flyout (licensed), or by RETROMAC_TV_PROOF in debug builds.
 ///
 /// shortcut: HTTP without TLS, no PIN, the key in the address instead of an HttpOnly cookie, one
@@ -62,7 +62,7 @@ final class TVCastServer: NSObject {
         let start = channels.firstIndex { $0.name == first } ?? channels.firstIndex { $0.name.contains("90s") } ?? 0
         guard !channels.isEmpty else { return NSLog("[TVCast] no stations") }
         let preset = marks.first { $0.presetID != nil }?.presetID ?? AppSettings.shared.defaultPreset
-        let bezels = URL(fileURLWithPath: env["RETROMAC_TV_BEZELS"] ?? NSHomeDirectory() + "/RetroMac-Audit-2026-11-14/67-Vorlagen/Bezel-V2/Frames")
+        let bezels = env["RETROMAC_TV_BEZELS"].map { URL(fileURLWithPath: $0) } ?? Bundle.main.resourceURL!.appendingPathComponent("TVBezels")
         TVCastEngine.bezelFolder = FileManager.default.fileExists(atPath: bezels.path) ? bezels : nil
         if TVCastEngine.bezelFolder == nil { NSLog("[TVCast] no fronts at %@, Screen Only", bezels.path) }
         let server = TVCastServer {
