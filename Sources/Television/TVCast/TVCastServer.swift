@@ -32,16 +32,11 @@ final class TVCastServer: NSObject {
     private var requests: [Int: Request] = [:]
     private var port: UInt16 = 0
     private var hosts: Set<String> = []
-    private var qrImage: NSImageView?
-    private var qrText: NSTextField?
-    private var qrUntil = Date.distantPast
     private let makeEngine: () throws -> TVCastEngine
     private var sessions: [Int: Session] = [:]   // on `queue`
     private var nextID = 1
     private var listener: NWListener?
-    private var panel: NSPanel?
-    private var rows: NSStackView?
-    private var labels: [Int: NSTextField] = [:]
+    private var ui: TVCastPanel?
     private let queue = DispatchQueue(label: "RetroMac TV server")
     private var themeID: String?   // on `queue`, from the main thread
 
@@ -56,7 +51,7 @@ final class TVCastServer: NSObject {
             + radios.map { TVCastEngine.Channel(name: $0.0, url: URL(string: $0.1)!) }
         let start = channels.firstIndex { $0.name == first } ?? channels.firstIndex { $0.name.contains("90s") } ?? 0
         let preset = marks.first { $0.presetID != nil }?.presetID ?? AppSettings.shared.defaultPreset
-        let bezels = URL(fileURLWithPath: env["RETROMAC_TV_BEZELS"] ?? NSHomeDirectory() + "/RetroMac-Audit-2026-11-14/67-Vorlagen/Bezel/Frames")
+        let bezels = URL(fileURLWithPath: env["RETROMAC_TV_BEZELS"] ?? NSHomeDirectory() + "/RetroMac-Audit-2026-11-14/67-Vorlagen/Bezel-V2/Frames")
         TVCastEngine.bezelFolder = FileManager.default.fileExists(atPath: bezels.path) ? bezels : nil
         if TVCastEngine.bezelFolder == nil { NSLog("[TVCast] no fronts at %@, Screen Only", bezels.path) }
         let server = TVCastServer {
@@ -89,7 +84,7 @@ final class TVCastServer: NSObject {
             guard case .ready = state, let self, let port = l.port?.rawValue else { return }
             self.port = port
             self.hosts = Set(["127.0.0.1", "localhost", Self.lanAddress()].compactMap { $0.map { "\($0):\(port)" } })
-            DispatchQueue.main.async { self.showPanel(); self.connectDevice() }
+            DispatchQueue.main.async { self.ui = TVCastPanel(server: self); self.ui?.show() }
         }
         l.start(queue: queue)
         listener = l
@@ -185,9 +180,10 @@ final class TVCastServer: NSObject {
                 self.requests[r.id] = r
                 NSLog("[TVCast] %@ asks to watch, code %@", r.name, code)
                 // Maik 2026-12-14: no code check and no confirmation on the Mac, it starts at once; the
-                // invitation stays one-time, and the panel shows the next one right away.
+                // invitation stays one-time, and the Mac's window shows the new device.
                 self.answer(r.id, allow: true)
-                DispatchQueue.main.async { self.connectDevice() }
+                let sid = self.requests[r.id]?.session
+                DispatchQueue.main.async { self.ui?.joined(sid) }
                 return self.json(c, ["request": r.id, "poll": r.poll, "code": code, "name": r.name])
             case "/pair/wait":   // held until the Mac answers, at most 3 s per call
                 guard let id = q["r"].flatMap(Int.init), let r = self.requests[id], q["p"] == r.poll else { return self.reply(c, 403, "text/plain", Data("forbidden".utf8)) }
@@ -300,25 +296,36 @@ final class TVCastServer: NSObject {
         return nil
     }
 
-    // MARK: Panel
+    // MARK: For the Mac's window (TVCastPanel)
 
-    /// A new one-time invitation, shown as QR code and address for two minutes.
-    @objc private func connectDevice() {
-        let token = Self.randomKey(), until = Date().addingTimeInterval(120)
-        queue.sync { invites[token] = until }
-        let url = "http://\(Self.lanAddress() ?? "localhost"):\(port)/#i=\(token)"
-        NSLog("[TVCast] open %@", url)
-        let f = CIFilter.qrCodeGenerator()
-        f.message = Data(url.utf8)
-        guard let qr = f.outputImage?.transformed(by: CGAffineTransform(scaleX: 6, y: 6)),
-              let cg = CIContext().createCGImage(qr, from: qr.extent) else { return }
-        qrImage?.image = NSImage(cgImage: cg, size: NSSize(width: cg.width / 2, height: cg.height / 2))
-        qrImage?.isHidden = false
-        qrUntil = until
+    struct Device { let id: Int; let name: String; let engine: TVCastEngine }
+
+    /// The connected devices in joining order; also hands the Mac's theme to every set on Auto.
+    func devices(theme: String?) -> [Device] {
+        queue.sync {
+            themeID = theme
+            sessions.values.forEach { $0.engine.setTheme(theme) }   // Auto follows the Mac's theme, a fixed front stays
+            return sessions.values.sorted { $0.id < $1.id }.map { Device(id: $0.id, name: $0.name, engine: $0.engine) }
+        }
     }
 
-    @objc private func stopAll() {
-        queue.async { [self] in sessions.keys.forEach { end($0, "by Stop All") } }
+    /// A new one-time invitation for two minutes; older open ones are revoked.
+    func newInvite() -> (url: String, until: Date) {
+        let token = Self.randomKey(), until = Date().addingTimeInterval(120)
+        queue.sync { invites = [token: until] }
+        let url = "http://\(Self.lanAddress() ?? "localhost"):\(port)/#i=\(token)"
+        // The full invitation is logged only for QA, which pairs through it.
+        if ProcessInfo.processInfo.environment["RETROMAC_TV_AUTOALLOW"] != nil { NSLog("[TVCast] open %@", url) } else { NSLog("[TVCast] invitation open for 2 minutes") }
+        return (url, until)
+    }
+
+    func revokeInvites() { queue.async { [self] in invites.removeAll() } }
+    func disconnect(_ id: Int) { queue.async { [self] in end(id, "by the Mac") } }
+    func disconnectAll() { queue.async { [self] in sessions.keys.forEach { end($0, "by Disconnect All") } } }
+
+    /// Shader IDs with their names, as the page lists them.
+    static var shaderNames: [(id: String, name: String)] {
+        shaders.map { id in (id, id == "off" ? "Off" : PresetRegistry.availablePresets.first { $0.id == id }?.displayName ?? id) }
     }
 
     private func answer(_ id: Int, allow: Bool) {
@@ -327,83 +334,6 @@ final class TVCastServer: NSObject {
         requests[id] = r
         answerWaiting()
     }
-
-    private func showPanel() {
-        let image = NSImageView()
-        image.isHidden = true
-        let label = NSTextField(wrappingLabelWithString: "")
-        let rows = NSStackView()
-        rows.orientation = .vertical
-        rows.alignment = .leading
-        let connect = NSButton(title: "Connect Device", target: self, action: #selector(connectDevice))
-        let stop = NSButton(title: "Stop All", target: self, action: #selector(stopAll))
-        let stack = NSStackView(views: [image, label, rows, NSStackView(views: [connect, stop])])
-        stack.orientation = .vertical
-        stack.edgeInsets = NSEdgeInsets(top: 16, left: 16, bottom: 16, right: 16)
-        let p = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 340, height: 400), styleMask: [.titled, .closable, .utilityWindow], backing: .buffered, defer: false)
-        p.title = "RetroMac TV"
-        p.contentView = stack
-        p.isReleasedWhenClosed = false
-        p.hidesOnDeactivate = false   // a panel hides with its app in the background, and RetroMac rarely is in front
-        p.center()
-        p.orderFrontRegardless()
-        panel = p
-        self.rows = rows
-        qrImage = image
-        qrText = label
-        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.refreshRows() }
-    }
-
-    /// One row per waiting browser (code, Allow, Deny) and per device (station, shader, set and
-    /// state, ‹ › to switch it from the Mac, Disconnect), refreshed every second.
-    private func refreshRows() {
-        guard let rows else { return }
-        let left = qrUntil.timeIntervalSinceNow
-        qrImage?.isHidden = left <= 0
-        qrText?.stringValue = left > 0 ? "Scannen (gleiches WLAN), noch \(Int(left)) s · http://\(Self.lanAddress() ?? "?"):\(port)\nUnverschlüsselt: nur im eigenen Netz." : "Connect Device für ein weiteres Gerät."
-        let theme = ThemeManager.shared.activeTheme?.stableID
-        let (list, waiting) = queue.sync {
-            themeID = theme
-            sessions.values.forEach { $0.engine.setTheme(theme) }   // Auto follows the Mac's theme, a fixed front stays
-            return (sessions.values.sorted { $0.id < $1.id }, requests.values.filter { $0.session == nil && !$0.denied }.sorted { $0.id < $1.id })
-        }
-        let ids = Set(list.map(\.id) + waiting.map { -$0.id })
-        if ids != Set(labels.keys) {
-            rows.arrangedSubviews.forEach { $0.removeFromSuperview() }
-            labels.removeAll()
-            for r in waiting {
-                let text = NSTextField(labelWithString: "\(r.name) möchte zusehen · Code \(r.code)")
-                let allow = NSButton(title: "Allow", target: self, action: #selector(allowFromMac(_:)))
-                allow.tag = r.id
-                allow.keyEquivalent = "\r"
-                let deny = NSButton(title: "Deny", target: self, action: #selector(denyFromMac(_:)))
-                deny.tag = r.id
-                rows.addArrangedSubview(NSStackView(views: [text, allow, deny]))
-                labels[-r.id] = text
-            }
-            for s in list {
-                let text = NSTextField(labelWithString: "")
-                text.font = .systemFont(ofSize: 11)
-                let back = NSButton(title: "‹", target: self, action: #selector(stepFromMac(_:)))
-                back.tag = -s.id
-                let next = NSButton(title: "›", target: self, action: #selector(stepFromMac(_:)))
-                next.tag = s.id
-                let off = NSButton(title: "Disconnect", target: self, action: #selector(disconnectFromMac(_:)))
-                off.tag = s.id
-                rows.addArrangedSubview(NSStackView(views: [back, next, text, off]))
-                labels[s.id] = text
-            }
-        }
-        for s in list { labels[s.id]?.stringValue = "\(s.name) · \(s.engine.current) · \(s.engine.shader) · \(s.engine.look) · \(s.engine.status)" }
-    }
-
-    @objc private func stepFromMac(_ sender: NSButton) {
-        let id = abs(sender.tag), d = sender.tag < 0 ? -1 : 1
-        queue.async { [weak self] in self?.sessions[id]?.engine.step(d) }
-    }
-    @objc private func allowFromMac(_ sender: NSButton) { let id = sender.tag; queue.async { [weak self] in self?.answer(id, allow: true) } }
-    @objc private func denyFromMac(_ sender: NSButton) { let id = sender.tag; queue.async { [weak self] in self?.answer(id, allow: false) } }
-    @objc private func disconnectFromMac(_ sender: NSButton) { let id = sender.tag; queue.async { [weak self] in self?.end(id, "by the Mac") } }
 
     // MARK: Page
 

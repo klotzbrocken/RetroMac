@@ -71,7 +71,7 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
     /// The fronts' PNGs, named like "Living-Room-L.png"; without them every set is Screen Only.
     static var bezelFolder: URL?
     private var area = CGSize(width: 1280, height: 720)
-    private var choice = "auto"   // "auto", a TVBezel.Family raw value or "screen"
+    private(set) var choice = "auto"   // "auto", a TVBezel.Family raw value or "screen"
     private var themeID: String?
     private var orientation: TVBezel.Orientation?
     private(set) var layout = Layout(size: CGSize(width: 1280, height: 720), family: nil, orientation: .landscape, opening: CGRect(x: 0, y: 0, width: 1280, height: 720))
@@ -278,6 +278,18 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
     private(set) var visualAuto = true
     private var visualSince = Date()
     var showsVisuals: Bool { isRadio || visualsOnVideo }
+    var visualIndex: Int { visualizer?.profile ?? 0 }
+
+    /// The output as it is sent (set and picture), scaled to `width` for the Mac's preview; no extra decoding.
+    func preview(width: CGFloat) -> CGImage? {
+        queue.sync {
+            guard let pb = lastPicture else { return nil }
+            let image = CIImage(cvPixelBuffer: pb)
+            let k = width / max(1, image.extent.width)
+            return ci.createCGImage(image.transformed(by: CGAffineTransform(scaleX: k, y: k)), from: CGRect(x: 0, y: 0, width: (image.extent.width * k).rounded(), height: (image.extent.height * k).rounded()),
+                                    format: .BGRA8, colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
+        }
+    }
     var visualName: String? { showsVisuals ? visualizer.map { TVCastVisualizer.profiles[$0.profile].name } : nil }
     func nextVisual() { queue.async { [self] in visualizer?.show((visualizer?.profile ?? 0) + 1); visualSince = Date() } }
     func showVisual(_ i: Int) { queue.async { [self] in visualizer?.show(i); visualSince = Date() } }
