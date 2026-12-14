@@ -253,7 +253,7 @@ struct AboutTab: View {
                 }
 
                 Section("Theme Disclaimer") {
-                    Text("Theme icons and wallpapers depicting macOS and Windows interfaces are trademarks and copyrighted material of Apple Inc. and Microsoft Corporation respectively. They are included to recreate the look and feel of classic operating systems, and no ownership of them is claimed. RetroMac is not affiliated with, sponsored by, or endorsed by Apple or Microsoft.")
+                    Text("Theme icons and wallpapers depicting macOS and Windows interfaces, and Remote Play\u{2019}s TV sets with the Apple logo and the look of Apple\u{2019}s machines, are trademarks and copyrighted material of Apple Inc. and Microsoft Corporation respectively. All rights stay with Apple, Microsoft and the other owners named in LEGAL.md. They are included to recreate the look and feel of classic operating systems, and no ownership of them is claimed. RetroMac is not affiliated with, sponsored by, or endorsed by Apple or Microsoft.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
