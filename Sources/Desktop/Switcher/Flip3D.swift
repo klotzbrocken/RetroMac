@@ -2,7 +2,8 @@ import AppKit
 import ScreenCaptureKit
 
 /// Flip 3D, Vista's and 7's Win+Tab (Lastenheft 64a, W02): the windows as a perspective stack over
-/// the desktop, the front one at the lower right and each further one up and to the left, every
+/// the desktop, the front one at the lower right and each further one up and to the left, all
+/// hanging from their left edges, every
 /// window at its own size and shape. Each press turns the stack by one, letting go takes the front
 /// one. Real pictures only: without glass or Screen Recording the switcher shows Flip instead,
 /// never a made-up 3D of icons.
@@ -14,14 +15,21 @@ struct Flip3DLayout {
         let w = sizes.map(\.width).max() ?? 1, h = sizes.map(\.height).max() ?? 1
         return min(1, screen.width * 0.5 / max(w, 1), screen.height * 0.6 / max(h, 1))
     }
-    /// The centre (from the bottom left) and depth of the window `depth` places behind the front
-    /// one, off Vista-17-589: the front at about 73 % across and 40 % up, the others 7 % left and
-    /// 6 % up each.
-    func place(depth d: Int) -> (x: CGFloat, y: CGFloat, z: CGFloat) {
-        let step = min(1, 6 / CGFloat(max(count - 1, 1)))   // many windows close up so the last stays on screen
+    /// Where the window `depth` places behind the front one is seen, off Vista-17-589: every card
+    /// hangs from the middle of its left edge, the front one's at 48 % across and 40 % up, each
+    /// further one 9.4 % left and 7.8 % up, so a small window behind a large one still shows its
+    /// left part. `z` is its depth.
+    func seen(depth d: Int) -> (x: CGFloat, y: CGFloat, z: CGFloat) {
+        let step = min(1, 5 / CGFloat(max(count - 1, 1)))   // many windows close up so the last stays on screen
         let k = CGFloat(d) * step
-        return (screen.width * (0.66 - 0.07 * k), screen.height * (0.40 + 0.06 * k), -screen.width * 0.12 * k)
+        return (screen.width * (0.48 - 0.094 * k), screen.height * (0.40 + 0.078 * k), -screen.width * 0.12 * k)
     }
+    /// The same point before the stage's perspective (m34 = -1 / (0.85 width)) pulls it to the middle.
+    func place(depth d: Int) -> (x: CGFloat, y: CGFloat, z: CGFloat) {
+        let a = seen(depth: d), f = 1 - a.z / (screen.width * Self.eye)
+        return (screen.width / 2 + (a.x - screen.width / 2) * f, screen.height / 2 + (a.y - screen.height / 2) * f, a.z)
+    }
+    static let eye: CGFloat = 0.85
     static let angle: CGFloat = 0.62   // radians about the vertical axis, the right edge further away
 }
 
@@ -59,7 +67,7 @@ final class Flip3DView: NSView {
         wantsLayer = true
         layer?.backgroundColor = NSColor.black.cgColor
         stage.frame = bounds
-        var p = CATransform3DIdentity; p.m34 = -1 / (bounds.width * 0.85)
+        var p = CATransform3DIdentity; p.m34 = -1 / (bounds.width * Flip3DLayout.eye)
         stage.sublayerTransform = p
         layer?.addSublayer(stage)
         cards = targets.map { _ in
@@ -68,6 +76,7 @@ final class Flip3DView: NSView {
             c.borderColor = NSColor.black.withAlphaComponent(0.35).cgColor
             c.borderWidth = 1
             c.isDoubleSided = false
+            c.anchorPoint = CGPoint(x: 0, y: 0.5)   // hangs from its left edge as in Vista
             stage.addSublayer(c)
             return c
         }

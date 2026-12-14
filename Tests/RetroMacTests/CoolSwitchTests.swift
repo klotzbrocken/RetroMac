@@ -39,9 +39,13 @@ final class CoolSwitchTests: XCTestCase {
     func testFlip3DStack() {
         let screen = NSSize(width: 1440, height: 900)
         let l = Flip3DLayout(screen: screen, count: 20)
-        let a = l.place(depth: 0), b = l.place(depth: 1), z = l.place(depth: 19)
+        let a = l.seen(depth: 0), b = l.seen(depth: 1), z = l.seen(depth: 19)
         XCTAssertGreaterThan(a.x, b.x); XCTAssertLessThan(a.y, b.y); XCTAssertGreaterThan(a.z, b.z)
         XCTAssertGreaterThan(z.x, 0); XCTAssertLessThan(z.y, screen.height)
+        XCTAssertEqual(a.x, l.place(depth: 0).x)   // the front one sits where it is seen
+        // Behind, the point before perspective lands where it is seen once the stage's m34 applies.
+        let p = l.place(depth: 19), w = 1 - p.z / (screen.width * Flip3DLayout.eye)
+        XCTAssertEqual(screen.width / 2 + (p.x - screen.width / 2) / w, z.x, accuracy: 0.01)
         let s = Flip3DLayout.scale(for: [NSSize(width: 2000, height: 1000), NSSize(width: 500, height: 400)], screen: screen)
         XCTAssertEqual(s, 0.36, accuracy: 0.001)
     }
