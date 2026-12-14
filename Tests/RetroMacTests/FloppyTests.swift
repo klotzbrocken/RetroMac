@@ -326,6 +326,20 @@ final class FloppyTests: XCTestCase {
         XCTAssertTrue(fm.fileExists(atPath: disk.files.appendingPathComponent("B.TXT").path))
     }
 
+    /// Audit 68 P2-01: the write is recorded for undo after the drive's last word, with its 8.3 names.
+    func testUndoOfADOSWriteKnowsTheShortName() throws {
+        let (tmp, cleanup) = scratchLibrary(); defer { cleanup() }
+        let disk = try FloppyLibrary.create(label: "DOS")
+        FloppyDrive.shared.insert(disk)
+        let long = tmp.appendingPathComponent("Long name.text"); try Data("x".utf8).write(to: long)
+        let done = expectation(description: "written")
+        FloppyDrive.shared.write([long], into: disk.files, dos: true) { o in XCTAssertNil(o.failure); done.fulfill() }
+        wait(for: [done], timeout: 10)
+        guard case .created(let u, _)? = FileOps.shared.undoActions.last?.changes.first else { return XCTFail("not recorded") }
+        XCTAssertNotEqual(u.lastPathComponent, "Long name.text")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: u.path), u.path)
+    }
+
     /// An empty drive searches first and says so once, however often it was asked meanwhile.
     func testAnEmptyDriveAnswersAfterItsSearch() {
         let was = FloppySound.emptySearch; FloppySound.emptySearch = 0.2; defer { FloppySound.emptySearch = was }

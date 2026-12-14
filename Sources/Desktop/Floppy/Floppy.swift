@@ -344,8 +344,10 @@ final class FloppyDrive {
         }
     }
 
-    /// A copied item and everything in it renamed to 8.3 in place, the same names `renames` showed.
-    static func makeDOSNames(_ u: URL) {
+    /// A copied item and everything in it renamed to 8.3 in place, the same names `renames` showed;
+    /// returns where the item is now.
+    @discardableResult
+    static func makeDOSNames(_ u: URL) -> URL {
         let fm = FileManager.default
         var item = u
         let d = FAT12.dosName(u.lastPathComponent, taken: names(in: u.deletingLastPathComponent()).subtracting([u.lastPathComponent.uppercased()]))
@@ -359,6 +361,7 @@ final class FloppyDrive {
         if (try? item.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
             for c in (try? fm.contentsOfDirectory(at: item, includingPropertiesForKeys: nil)) ?? [] { makeDOSNames(c) }
         }
+        return item
     }
 
     /// Copies (or, within the disk, moves) into `folder` after `check` said yes; the caller shows
@@ -394,21 +397,35 @@ final class FloppyDrive {
                 finished(OperationOutcome(failure: .failed(folder, error.localizedDescription))); return
             }
             FloppySound.shared.accessDisk()   // one job, one access, after the check said yes
-            let wrote: (OperationOutcome) -> Void = { o in
+            // Runs before FileOps records the write for undo (Audit 68 P2-01): a write put back
+            // leaves nothing to undo, and undo knows the 8.3 names.
+            let wrote: (OperationOutcome) -> OperationOutcome = { o in
+                var o = o
                 if o.failure == nil {
                     Self.discard(snapshot)   // confirmed before the names change
-                    if dos { o.results.forEach(Self.makeDOSNames) }
-                } else if (try? Self.restore(disk, from: snapshot)) == nil {
+                    if dos {
+                        o.changes = o.changes.map { c in
+                            switch c {
+                            case .created(let u, let id): .created(Self.makeDOSNames(u), id: id)
+                            case .moved(let from, let to, let id): .moved(from: from, to: Self.makeDOSNames(to), id: id)
+                            case .trashed: c
+                            }
+                        }
+                    }
+                    return o
+                }
+                if (try? Self.restore(disk, from: snapshot)) == nil {
                     // The snapshot stays: the next write puts it back first or isn't done at all.
                     let a = NSAlert(); a.alertStyle = .warning
                     a.messageText = L("The disk could not be put back as it was.")
                     a.informativeText = L("It is put back before anything else is written to it.")
                     NSApp.activate(ignoringOtherApps: true); a.runModal()
                 }
-                finished(o)
+                o.changes = []
+                return o
             }
-            move ? FileOps.shared.move(sources, to: folder, floppyChecked: true, done: wrote)
-                 : FileOps.shared.copy(sources, to: folder, floppyChecked: true, done: wrote)
+            move ? FileOps.shared.move(sources, to: folder, floppyChecked: true, confirm: wrote, done: finished)
+                 : FileOps.shared.copy(sources, to: folder, floppyChecked: true, confirm: wrote, done: finished)
         }
         if writing { queuedWrites.append(job) } else { job() }
     }

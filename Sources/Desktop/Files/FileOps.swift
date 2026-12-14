@@ -31,7 +31,10 @@ final class FileOps {
 
     /// Runs `work` in the background; records it for undo, reports a failure, tells the windows.
     /// Undo and redo keep the lists themselves in `settle`, which may add to the report.
-    func run(_ name: Name, title: String, settle: ((OperationOutcome) -> String)? = nil, done: ((OperationOutcome) -> Void)? = nil, _ work: @escaping Work) {
+    /// `confirm` has the last word on the outcome before it is recorded (the floppy puts a failed
+    /// write back and drops its changes).
+    func run(_ name: Name, title: String, settle: ((OperationOutcome) -> String)? = nil, confirm: ((OperationOutcome) -> OperationOutcome)? = nil,
+             done: ((OperationOutcome) -> Void)? = nil, _ work: @escaping Work) {
         busy += 1
         let control = OperationControl()
         let progress = ProgressWindow(title: title, control: control)
@@ -40,7 +43,7 @@ final class FileOps {
         let show = DispatchWorkItem { progress.show() }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: show)
         DispatchQueue.global(qos: .userInitiated).async {
-            let outcome = work(ops, control, { conflict in
+            let worked = work(ops, control, { conflict in
                 DispatchQueue.main.sync { Self.ask(conflict) }
             }, { p in
                 DispatchQueue.main.async { progress.update(p) }
@@ -49,6 +52,7 @@ final class FileOps {
                 do {
                     show.cancel(); progress.close()
                     self.busy -= 1
+                    let outcome = confirm?(worked) ?? worked
                     let more = settle?(outcome) ?? ""
                     if settle == nil, !outcome.changes.isEmpty {
                         self.undoActions.append(Action(name: name, changes: outcome.changes))
@@ -86,22 +90,24 @@ final class FileOps {
     // MARK: Convenience
 
     /// `floppyChecked`: the floppy drive asked already, in its system's own words.
-    func copy(_ items: [URL], to folder: URL, floppyChecked: Bool = false, done: ((OperationOutcome) -> Void)? = nil) {
+    func copy(_ items: [URL], to folder: URL, floppyChecked: Bool = false, confirm: ((OperationOutcome) -> OperationOutcome)? = nil,
+              done: ((OperationOutcome) -> Void)? = nil) {
         guard !items.isEmpty else { return }
         guard floppyChecked || Self.floppyTakes(items, into: folder) else { done?(OperationOutcome(failure: .cancelled)); return }
         let disk = FloppyPace.direction(items, into: folder)
-        run(.copy, title: "Copying…", done: done) { ops, c, resolve, progress in
+        run(.copy, title: "Copying…", confirm: confirm, done: done) { ops, c, resolve, progress in
             let files = disk == nil ? [] : FloppyPace.measure(items)
             var o = ops.transfer(.copy, items, to: folder, control: c, resolve: resolve, progress: progress)
             if let write = disk, o.failure == nil, !FloppyPace.wait(files, write: write, control: c, progress: progress) { o.failure = .cancelled }
             return o
         }
     }
-    func move(_ items: [URL], to folder: URL, floppyChecked: Bool = false, done: ((OperationOutcome) -> Void)? = nil) {
+    func move(_ items: [URL], to folder: URL, floppyChecked: Bool = false, confirm: ((OperationOutcome) -> OperationOutcome)? = nil,
+              done: ((OperationOutcome) -> Void)? = nil) {
         guard !items.isEmpty else { return }
         guard floppyChecked || Self.floppyTakes(items, into: folder, moving: true) else { done?(OperationOutcome(failure: .cancelled)); return }
         let disk = FloppyPace.direction(items, into: folder)
-        run(.move, title: "Moving…", done: done) { ops, c, resolve, progress in
+        run(.move, title: "Moving…", confirm: confirm, done: done) { ops, c, resolve, progress in
             let files = disk == nil ? [] : FloppyPace.measure(items)   // before the move takes them away
             var o = ops.transfer(.move, items, to: folder, control: c, resolve: resolve, progress: progress)
             if let write = disk, o.failure == nil, !FloppyPace.wait(files, write: write, control: c, progress: progress) { o.failure = .cancelled }
