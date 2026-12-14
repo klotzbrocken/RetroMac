@@ -70,6 +70,30 @@ final class SafeReplaceTests: XCTestCase {
         XCTAssertTrue(fm.fileExists(atPath: DotMatrix.serviceLink.path, isDirectory: &isDir) && isDir.boolValue)
     }
 
+    /// Audit 68 P3-01: an app whose ID only starts like RetroMac's is somebody's own.
+    func testPDFServicesLinkToAPrefixNeighbourIsNotOurs() throws {
+        let saved = DotMatrix.servicesFolder
+        defer { DotMatrix.servicesFolder = saved }
+        DotMatrix.servicesFolder = dir.appendingPathComponent("PDF Services")
+        let fm = FileManager.default
+        func app(_ name: String, id: String) throws -> URL {
+            let u = dir.appendingPathComponent(name)
+            try fm.createDirectory(at: u.appendingPathComponent("Contents"), withIntermediateDirectories: true)
+            try (["CFBundleIdentifier": id, "CFBundlePackageType": "APPL"] as NSDictionary)
+                .write(to: u.appendingPathComponent("Contents/Info.plist"))
+            return u
+        }
+        try fm.createDirectory(at: DotMatrix.servicesFolder, withIntermediateDirectories: true)
+        try fm.createSymbolicLink(at: DotMatrix.serviceLink, withDestinationURL: try app("Neighbour.app", id: "com.retromac.appx.pdf"))
+        XCTAssertFalse(DotMatrix.isInPrintDialog)
+        XCTAssertThrowsError(try DotMatrix.setInPrintDialog(false))
+        XCTAssertNotNil(try? fm.destinationOfSymbolicLink(atPath: DotMatrix.serviceLink.path))
+        try fm.removeItem(at: DotMatrix.serviceLink)
+
+        try fm.createSymbolicLink(at: DotMatrix.serviceLink, withDestinationURL: try app("RetroMac Dev.app", id: "com.retromac.app.dev"))
+        XCTAssertTrue(DotMatrix.isInPrintDialog)
+    }
+
     func testMigrationKeepsTheOldCopyUntilTheKeychainHasIt() {
         XCTAssertFalse(LicenseManager.migrate(legacy: "KEY", read: { .missing }, save: { _ in false }), "refused: keep it")
         var stored: String?

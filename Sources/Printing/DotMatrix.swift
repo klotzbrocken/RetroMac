@@ -177,7 +177,7 @@ enum DotMatrix {
     static var isInPrintDialog: Bool {
         guard let dest = try? FileManager.default.destinationOfSymbolicLink(atPath: serviceLink.path) else { return false }
         let target = URL(fileURLWithPath: dest, relativeTo: serviceLink.deletingLastPathComponent()).standardizedFileURL
-        if let id = Bundle(url: target)?.bundleIdentifier { return id.hasPrefix("com.retromac.app") }
+        if let id = Bundle(url: target)?.bundleIdentifier { return ["com.retromac.app", "com.retromac.app.dev"].contains(id) }   // exact: a prefix took foreign neighbours
         return UserDefaults.standard.string(forKey: targetKey) == target.path   // since moved or deleted
     }
     static func setInPrintDialog(_ on: Bool, app: URL = Bundle.main.bundleURL) throws {
