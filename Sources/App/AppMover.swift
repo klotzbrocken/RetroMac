@@ -27,33 +27,56 @@ enum AppMover {
         alert.addButton(withTitle: L("Not Now"))
         NSApp.activate(ignoringOtherApps: true)
         guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let fm = FileManager.default
+        func fail(_ reason: String) {
+            let fail = NSAlert()
+            fail.messageText = L("RetroMac could not be moved")
+            fail.informativeText = String(format: L("Drag it from the disk image into Applications yourself. (%@)"), reason)
+            fail.runModal()
+        }
+        // Audit 68 P2-03: another app of that name is not ours to replace.
+        if FileOperations.exists(target), Bundle(url: target)?.bundleIdentifier != Bundle.main.bundleIdentifier {
+            return fail(String(format: L("Applications already holds another app named \u{201C}%@\u{201D}."), target.lastPathComponent))
+        }
+        // The copy is made beside the old one first, so a failure leaves the old one as it was.
+        let staged = target.deletingLastPathComponent().appendingPathComponent(".RetroMac-\(UUID().uuidString).app")
+        do {
+            // ditto keeps the signature, the notarization ticket and the extended attributes.
+            let ditto = Process()
+            ditto.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+            ditto.arguments = [source.path, staged.path]
+            try ditto.run(); ditto.waitUntilExit()
+            guard ditto.terminationStatus == 0 else { throw CocoaError(.fileWriteUnknown) }
+        } catch {
+            try? fm.removeItem(at: staged)
+            return fail(error.localizedDescription)
+        }
         // An older RetroMac still running from Applications quits first, or two would run.
         let me = ProcessInfo.processInfo.processIdentifier
         for other in NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
         where other.processIdentifier != me { other.terminate() }
-        do {
-            // An older copy goes to the Trash, not into nothing.
-            if FileManager.default.fileExists(atPath: target.path) {
-                try FileManager.default.trashItem(at: target, resultingItemURL: nil)
+        // One step: the new copy takes the name, an older one swaps into its place and goes to the Trash.
+        if FileOperations.exists(target) {
+            guard renamex_np(staged.path, target.path, UInt32(RENAME_SWAP)) == 0 else {
+                let reason = FileCopy.reason(errno: errno)
+                try? fm.removeItem(at: staged)
+                return fail(reason)
             }
-            // ditto keeps the signature, the notarization ticket and the extended attributes.
-            let ditto = Process()
-            ditto.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
-            ditto.arguments = [source.path, target.path]
-            try ditto.run(); ditto.waitUntilExit()
-            guard ditto.terminationStatus == 0 else { throw CocoaError(.fileWriteUnknown) }
-        } catch {
-            let fail = NSAlert()
-            fail.messageText = L("RetroMac could not be moved")
-            fail.informativeText = String(format: L("Drag it from the disk image into Applications yourself. (%@)"), error.localizedDescription)
-            fail.runModal()
-            return
+            try? fm.trashItem(at: staged, resultingItemURL: nil)
+        } else if let failure = FileOperations.publish(staged, at: target, source: source) {
+            try? fm.removeItem(at: staged)
+            return fail(failure.message)
         }
-        // The copy in Applications takes over; this one, on the disk image, goes.
+        // The copy in Applications takes over; this one goes only once that one started.
         let config = NSWorkspace.OpenConfiguration()
         config.createsNewApplicationInstance = true
-        NSWorkspace.shared.openApplication(at: target, configuration: config) { _, _ in
-            DispatchQueue.main.async { NSApp.terminate(nil) }
+        NSWorkspace.shared.openApplication(at: target, configuration: config) { _, error in
+            DispatchQueue.main.async {
+                guard let error else { NSApp.terminate(nil); return }
+                let a = NSAlert()
+                a.messageText = String(format: L("RetroMac is in Applications but could not be started from there. (%@)"), error.localizedDescription)
+                a.runModal()
+            }
         }
     }
 

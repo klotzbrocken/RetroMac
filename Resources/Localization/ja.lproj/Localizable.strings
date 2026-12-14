@@ -219,6 +219,8 @@
 "Not Now" = "今はしない";
 "RetroMac could not be moved" = "RetroMacを移動できませんでした";
 "Drag it from the disk image into Applications yourself. (%@)" = "ディスクイメージから「アプリケーション」フォルダへご自分でドラッグしてください。（%@）";
+"Applications already holds another app named “%@”." = "「アプリケーション」フォルダには「%@」という名前の別のアプリがすでにあります。";
+"RetroMac is in Applications but could not be started from there. (%@)" = "RetroMacは「アプリケーション」フォルダにありますが、そこから起動できませんでした。（%@）";
 
 "Download" = "ダウンロード";
 
