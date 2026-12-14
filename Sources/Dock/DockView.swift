@@ -1338,6 +1338,11 @@ final class DockView: NSView {
                     for app in apps { addItem(bundleID: app.bundleID, frame: slot(), theme: theme, iconSize: 16 * u + 4) }
                     if quickLaunchRoom { x += 23 * u }
                 } else if theme.showQuickLaunch && !SidebarController.shared.holdsQuickLaunch {
+                    if theme.id == WindowsAppearance.Era.vista.rawValue {   // Vista's Switch between windows leads
+                        addFlip3DItem(frame: NSRect(x: x, y: barRect.minY + (barRect.height - iconSize) / 2, width: iconSize, height: iconSize),
+                                      theme: theme, iconSize: iconSize)
+                        x += iconSize + spacing
+                    }
                     if hasShowDesktop {
                         addShowDesktopItem(frame: NSRect(x: x, y: barRect.minY + (barRect.height - iconSize) / 2,
                                                          width: iconSize, height: iconSize),
@@ -2692,6 +2697,17 @@ final class DockView: NSView {
         item.toolTip = "Show Desktop"
         item.onLeftClick = { _ in DockView.toggleShowDesktop() }
         item.onRightClick = { [weak self] bid, point in self?.onContextMenu?(bid, point) }
+        addSubview(item)
+        itemViews.append(item)
+    }
+
+    /// Vista's Switch between windows: Flip 3D's stack that stays open (Lastenheft 64a, W02).
+    private func addFlip3DItem(frame: NSRect, theme: DockThemeConfig, iconSize: CGFloat) {
+        let item = DockItemView(bundleID: "__flip3d__", frame: frame)
+        item.updateIcon(Flip3D.quickLaunchIcon(size: iconSize))
+        item.updateTheme(theme)
+        item.toolTip = "Switch between windows"
+        item.onLeftClick = { _ in Flip3D.openSticky() }
         addSubview(item)
         itemViews.append(item)
     }
@@ -5759,6 +5775,7 @@ final class DockView: NSView {
         else if bundleID == "__dashboard__" { name = "Dashboard" }
         else if bundleID.hasPrefix("__window_") { name = Self.shortened(Self.windowTileEntry(bundleID)?.title ?? "") }
         else if bundleID == "__showdesktop__" { name = "Show Desktop" }
+        else if bundleID == "__flip3d__" { name = "Switch between windows" }
         else if let d = AmigaDockies.name(of: bundleID) { name = AmigaDockies.names[d] ?? d }
         else if let s = AmigaSubdock.name(of: bundleID) { name = s }
         else if let n = ExplorerController.name(for: bundleID) { name = n }

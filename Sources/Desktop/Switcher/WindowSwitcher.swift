@@ -161,6 +161,7 @@ final class WindowSwitcher {
         modeKeys.forEach { UnregisterEventHotKey($0) }
         modeKeys = []
         guard on else { return }
+        installHandler()   // Vista's Quick Launch button opens the stack with the switcher's keys off too
         var keys = [(kVK_Escape, AppSettings.shared.switcherHotkeyModifiers | extra, UInt32(3))]
         if sticky {
             keys += [(kVK_Escape, 0, 3), (kVK_Tab, 0, 8), (kVK_Tab, UInt32(shiftKey), 9), (kVK_Return, 0, 10), (kVK_ANSI_KeypadEnter, 0, 10)]

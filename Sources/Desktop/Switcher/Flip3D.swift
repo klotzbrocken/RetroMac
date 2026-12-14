@@ -55,6 +55,34 @@ enum Flip3D {
     /// Flip 3D needs Aero's glass and pictures it may take.
     static var available: Bool { (AeroLook.current?.glass ?? false) && CGPreflightScreenCaptureAccess() }
 
+    /// Vista's Quick Launch button Switch between windows: the stack that stays open, as Ctrl+Win+Tab.
+    static func openSticky() { CoolSwitch.shared.press(backward: false, style: .flip3D, sticky: true) }
+
+    /// Its icon, drawn: three glass-framed windows turned away, stepping up to the left as Flip 3D
+    /// stacks them, the front one largest. No Microsoft artwork is shipped for it.
+    static func quickLaunchIcon(size s: CGFloat) -> NSImage {
+        NSImage(size: NSSize(width: s, height: s), flipped: false) { _ in
+            // (left, centre height, left height, width) in icon units, back to front.
+            for (x0, cy, h, w) in [(0.05, 0.63, 0.46, 0.46), (0.20, 0.53, 0.56, 0.52), (0.36, 0.42, 0.66, 0.58)] as [(CGFloat, CGFloat, CGFloat, CGFloat)] {
+                func pt(_ u: CGFloat, _ v: CGFloat) -> NSPoint {   // u across, v up, the right edge 25 % shorter
+                    let half = h / 2 * (1 - 0.25 * u)
+                    return NSPoint(x: (x0 + u * w) * s, y: (cy + (v - 0.5) * 2 * half) * s)
+                }
+                func quad(_ u0: CGFloat, _ v0: CGFloat, _ u1: CGFloat, _ v1: CGFloat) -> NSBezierPath {
+                    let p = NSBezierPath(); p.move(to: pt(u0, v0)); p.line(to: pt(u1, v0)); p.line(to: pt(u1, v1)); p.line(to: pt(u0, v1)); p.close()
+                    return p
+                }
+                let frame = quad(0, 0, 1, 1)
+                NSGradient(starting: .fromHex("#2D6FB5"), ending: .fromHex("#A9DBF5"))?.draw(in: frame, angle: 90)
+                let content = quad(0.09, 0.1, 0.91, 0.76)
+                NSColor.white.setFill(); content.fill()
+                NSColor.fromHex("#1B3E66").setStroke(); frame.lineWidth = max(0.5, s / 40); frame.stroke()
+                NSColor.fromHex("#5F8DB8").setStroke(); content.lineWidth = max(0.5, s / 64); content.stroke()
+            }
+            return true
+        }
+    }
+
     /// What lies under every window on `screen`: the desktop picture and the desktop icons.
     static func ground(_ screen: NSScreen) async -> CGImage? {
         guard let content = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true),
@@ -118,9 +146,15 @@ final class Flip3DView: NSView {
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override func mouseDown(with event: NSEvent) { onPick?(target(at: convert(event.locationInWindow, from: nil))) }
-    /// The wheel turns the stack a window a notch, a trackpad one every 20 points.
+    /// A wheel turns the stack a window a notch (down brings the next one forward, as Tab), a
+    /// trackpad one every 20 points; its coasting after the fingers lift does not turn it.
     override func scrollWheel(with event: NSEvent) {
-        wheel += event.hasPreciseScrollingDeltas ? event.scrollingDeltaY / 20 : event.scrollingDeltaY
+        guard event.momentumPhase.isEmpty else { return }
+        guard event.hasPreciseScrollingDeltas else {
+            if event.scrollingDeltaY != 0 { onTurn?(event.scrollingDeltaY > 0) }
+            return
+        }
+        wheel += event.scrollingDeltaY / 20
         while abs(wheel) >= 1 { onTurn?(wheel > 0); wheel -= wheel > 0 ? 1 : -1 }
     }
     /// The frontmost card under `p`.

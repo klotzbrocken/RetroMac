@@ -90,7 +90,13 @@ final class CoolSwitch {
             show()
             if sticky {
                 self.sticky = true
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in self?.press(backward: false) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in   // one wheel notch down, handed to the view only
+                    guard let f = self?.panel?.contentView as? Flip3DView,
+                          let e = CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 1, wheel1: -1, wheel2: 0, wheel3: 0),
+                          let n = NSEvent(cgEvent: e) else { return }
+                    f.scrollWheel(with: n)
+                    P120.qa("flip3d sticky wheel front \(self?.index ?? -1)")
+                }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
                     guard let self, let f = self.panel?.contentView as? Flip3DView, self.targets.count > 1 else { return }
                     let n = self.targets.count, i = (self.index + 1) % n
