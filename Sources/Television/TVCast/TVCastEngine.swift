@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreImage
 import Metal
 import UniformTypeIdentifiers
 
@@ -6,17 +7,23 @@ import UniformTypeIdentifiers
 /// decoded on the Mac, played out on its own clock through a RetroMac shader into H.264 and AAC,
 /// cut into fragmented-MP4 HLS segments in memory. Switching stations keeps the output's
 /// timeline: the last picture holds and sound is silent until the new station's first picture.
+/// The Mac composes the set (Lastenheft 67, 12.3): the picture goes through the shader at the
+/// size it takes in the front's opening, the front's PNG lies over it, and only the front is
+/// encoded, sized to the receiver's area. A new size or front starts a new encoder; the
+/// playlist marks it as a discontinuity with its own initialisation, station and sound go on.
 ///
-/// shortcut: one output, a fixed 1280 × 720 at 25 fps, the renderer's synchronous wait per
-/// frame on this queue and MPEG-TS stations with muxed H.264 and AAC-LC only; the product
-/// needs the asynchronous export path of section 10.2 and per-receiver outputs.
+/// shortcut: 25 fps, the renderer's synchronous wait per frame on this queue, MPEG-TS stations
+/// with muxed H.264 and AAC-LC only, and square source pixels; the product needs the
+/// asynchronous export path of section 10.2.
 final class TVCastEngine: NSObject, AVAssetWriterDelegate {
     struct Channel {
         let name: String; let url: URL
         /// shortcut: a link without .m3u8 counts as a direct radio stream; M3U/PLS lists and audio-only HLS come later.
         var isRadio: Bool { !url.absoluteString.lowercased().contains(".m3u8") }
     }
-    struct Segment { let seq: Int; let data: Data; let duration: Double; let wall: Date }
+    struct Segment { let seq: Int; let map: Int; let disc: Int; let data: Data; let duration: Double; let wall: Date }
+    /// The encoded picture: the whole front (or the bare screen), and its opening in output pixels, top-left origin.
+    struct Layout: Equatable { var size: CGSize; var family: TVBezel.Family?; var orientation: TVBezel.Orientation; var opening: CGRect }
     struct Switch { let id: Int; let name: String; let requested: Date; var firstPicture: Date? }
 
     static let width = 1280, height = 720, fps = 25.0, sampleRate = 48000.0
@@ -37,7 +44,9 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
     private var frameIndex: Int64 = 0
     private var samplesOut: Int64 = 0
     private var timer: DispatchSourceTimer?
-    private(set) var initSegment: Data?
+    private var inits: [Int: Data] = [:]   // per encoder
+    private var maps: [ObjectIdentifier: Int] = [:]
+    private var mapCount = 0
     private var segments: [Segment] = []
     private var nextSeq = 0
     private var segmentStart = 0.0
@@ -47,6 +56,21 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
     private let renderer: RetroRenderer
     private var textureCache: CVMetalTextureCache?
     private var lastPicture: CVPixelBuffer?
+    private var lastSource: CVPixelBuffer?
+    private var media: MTLTexture?
+    private lazy var ci = CIContext(mtlDevice: device, options: [.workingColorSpace: NSNull(), .outputColorSpace: NSNull(), .cacheIntermediates: false])
+
+    // Set (Lastenheft 67, 12): the receiver's usable area in device pixels, its choice and the Mac's theme.
+    /// The fronts' PNGs, named like "Living-Room-L.png"; without them every set is Screen Only.
+    static var bezelFolder: URL?
+    private var area = CGSize(width: 1280, height: 720)
+    private var choice = "auto"   // "auto", a TVBezel.Family raw value or "screen"
+    private var themeID: String?
+    private var orientation: TVBezel.Orientation?
+    private(set) var layout = Layout(size: CGSize(width: 1280, height: 720), family: nil, orientation: .landscape, opening: CGRect(x: 0, y: 0, width: 1280, height: 720))
+    private var bezel: CIImage?
+    private(set) var look = ""
+    private(set) var videoHeight = 0
 
     // Source
     private var fetcher: TVCastFetcher?
@@ -82,14 +106,32 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
     }
 
     func start() {
+        layout = makeLayout()
+        loadBezel()
+        guard openWriter() else { return }
+        startWall = Date()
+        startHost = CFAbsoluteTimeGetCurrent()
+        tune(index, reason: "start")
+        let t = DispatchSource.makeTimerSource(flags: .strict, queue: queue)
+        t.schedule(deadline: .now(), repeating: 1 / Self.fps, leeway: .milliseconds(2))
+        t.setEventHandler { [weak self] in self?.tick() }
+        t.resume()
+        timer = t
+    }
+
+    /// A new encoder for the current layout, starting at the output's current frame.
+    private func openWriter() -> Bool {
+        let old = writer
+        let w = Int(layout.size.width), h = Int(layout.size.height)
+        let start = CMTime(value: frameIndex, timescale: CMTimeScale(Self.fps))
         writer = AVAssetWriter(contentType: UTType(AVFileType.mp4.rawValue)!)
         writer.outputFileTypeProfile = .mpeg4AppleHLS
         writer.preferredOutputSegmentInterval = CMTime(seconds: 1, preferredTimescale: 1)
-        writer.initialSegmentStartTime = .zero
+        writer.initialSegmentStartTime = start
         writer.delegate = self
         videoIn = AVAssetWriterInput(mediaType: .video, outputSettings: [
-            AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: Self.width, AVVideoHeightKey: Self.height,
-            AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 4_000_000, AVVideoMaxKeyFrameIntervalKey: Int(Self.fps),
+            AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: w, AVVideoHeightKey: h,
+            AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: w * h * 9 / 2, AVVideoMaxKeyFrameIntervalKey: Int(Self.fps),
                                               AVVideoAllowFrameReorderingKey: false, AVVideoExpectedSourceFrameRateKey: Int(Self.fps),
                                               AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel],
         ])
@@ -99,23 +141,71 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
         ])
         audioIn.expectsMediaDataInRealTime = true
         adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: videoIn, sourcePixelBufferAttributes: [
-            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA, kCVPixelBufferWidthKey as String: Self.width,
-            kCVPixelBufferHeightKey as String: Self.height, kCVPixelBufferMetalCompatibilityKey as String: true,
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA, kCVPixelBufferWidthKey as String: w,
+            kCVPixelBufferHeightKey as String: h, kCVPixelBufferMetalCompatibilityKey as String: true,
             kCVPixelBufferIOSurfacePropertiesKey as String: [:],
         ])
         writer.add(videoIn); writer.add(audioIn)
         CMAudioFormatDescriptionCreate(allocator: kCFAllocatorDefault, asbd: TVCastDecoder.outFormat.streamDescription, layoutSize: 0, layout: nil,
                                        magicCookieSize: 0, magicCookie: nil, extensions: nil, formatDescriptionOut: &audioFormat)
-        guard writer.startWriting() else { status = "Encoder: \(writer.error?.localizedDescription ?? "?")"; log?(status); return }
-        writer.startSession(atSourceTime: .zero)
-        startWall = Date()
-        startHost = CFAbsoluteTimeGetCurrent()
-        tune(index, reason: "start")
-        let t = DispatchSource.makeTimerSource(flags: .strict, queue: queue)
-        t.schedule(deadline: .now(), repeating: 1 / Self.fps, leeway: .milliseconds(2))
-        t.setEventHandler { [weak self] in self?.tick() }
-        t.resume()
-        timer = t
+        lock.lock(); mapCount += 1; maps[ObjectIdentifier(writer)] = mapCount; lock.unlock()
+        guard writer.startWriting() else { status = "Encoder: \(writer.error?.localizedDescription ?? "?")"; log?(status); return false }
+        writer.startSession(atSourceTime: start)
+        old?.finishWriting { _ = old }   // its last segment still arrives
+        return true
+    }
+
+    // MARK: Set
+
+    func setArea(_ size: CGSize) { queue.async { [self] in area = size; relayout() } }
+    func setChoice(_ c: String) { queue.async { [self] in choice = c; relayout() } }
+    func setTheme(_ id: String?) { queue.async { [self] in guard id != themeID else { return }; themeID = id; relayout() } }
+
+    private func relayout() {
+        let next = makeLayout()
+        guard next != layout, writer != nil else { return }
+        layout = next
+        loadBezel()
+        lastPicture = nil
+        guard openWriter() else { return }
+        if let s = lastSource { render(s) }   // the old picture in the new set until the next one
+        log?("set → \(look), \(Int(next.size.width)) × \(Int(next.size.height))")
+    }
+
+    /// Family by choice or theme, view by the area (with TVBezel's hysteresis), output size by the
+    /// area in device pixels, at most about 1080p of pixels and never below 320 wide; even sides.
+    private func makeLayout() -> Layout {
+        let family: TVBezel.Family? = Self.bezelFolder == nil || choice == "screen" ? nil : TVBezel.Family(rawValue: choice) ?? TVBezel.family(for: themeID)
+        guard let family else {
+            look = "Screen Only"
+            return Layout(size: CGSize(width: Self.width, height: Self.height), family: nil, orientation: .landscape, opening: CGRect(x: 0, y: 0, width: Self.width, height: Self.height))
+        }
+        let o = TVBezel.orientation(for: area, current: orientation, family: family)
+        orientation = o
+        let f = TVBezel.front(family, o)
+        var k = min(area.width / f.size.width, area.height / f.size.height, 1920 / f.size.width, 1440 / f.size.height, (1920 * 1080 / (f.size.width * f.size.height)).squareRoot())
+        k = max(k, 320 / f.size.width)
+        let size = CGSize(width: (f.size.width * k / 2).rounded() * 2, height: (f.size.height * k / 2).rounded() * 2)
+        let sx = size.width / f.size.width, sy = size.height / f.size.height
+        look = (choice == "auto" ? "Auto · " : "") + family.rawValue + (o == .portrait ? " · hoch" : " · quer")
+        return Layout(size: size, family: family, orientation: o,
+                      opening: CGRect(x: f.opening.minX * sx, y: f.opening.minY * sy, width: f.opening.width * sx, height: f.opening.height * sy))
+    }
+
+    /// The active front, scaled once to the output into a pixel buffer, so no frame decodes a PNG.
+    private func loadBezel() {
+        bezel = nil
+        guard let family = layout.family, let folder = Self.bezelFolder else { return }
+        let name = family.rawValue.replacingOccurrences(of: " ", with: "-") + (layout.orientation == .portrait ? "-P.png" : "-L.png")
+        guard let png = CIImage(contentsOf: folder.appendingPathComponent(name)) else { log?("no front \(name)"); return }
+        let sy = layout.size.height / png.extent.height, sx = layout.size.width / png.extent.width
+        let scaled = png.applyingFilter("CILanczosScaleTransform", parameters: [kCIInputScaleKey: sy, kCIInputAspectRatioKey: sx / sy])
+        var pb: CVPixelBuffer?
+        CVPixelBufferCreate(nil, Int(layout.size.width), Int(layout.size.height), kCVPixelFormatType_32BGRA,
+                            [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &pb)
+        guard let pb else { return }
+        ci.render(scaled, to: pb, bounds: CGRect(origin: .zero, size: layout.size), colorSpace: nil)
+        bezel = CIImage(cvPixelBuffer: pb)
     }
 
     /// Frees source, decoder, encoder and segments; the timer's queue does it, so no tick runs halfway.
@@ -236,13 +326,30 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
         if lag > 2 / Self.fps, lag < 1 { tick() }
     }
 
+    /// The shader at the size the picture takes in the opening (kept whole, dark around it), then the front over it.
     private func render(_ source: CVPixelBuffer) {
-        guard let pool = adaptor.pixelBufferPool, let cache = textureCache else { return }
+        lastSource = source
+        guard let pool = adaptor.pixelBufferPool, let cache = textureCache, let src = texture(source, cache) else { return }
+        let f = TVBezel.fit(aspect: CGFloat(src.width) / CGFloat(src.height), in: layout.opening)
+        let fit = CGRect(x: f.minX.rounded(), y: f.minY.rounded(), width: max(2, f.width.rounded()), height: max(2, f.height.rounded()))
+        if media?.width != Int(fit.width) || media?.height != Int(fit.height) {
+            let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: Int(fit.width), height: Int(fit.height), mipmapped: false)
+            d.usage = [.renderTarget, .shaderRead]
+            d.storageMode = .private
+            media = device.makeTexture(descriptor: d)
+        }
         var out: CVPixelBuffer?
         CVPixelBufferPoolCreatePixelBuffer(nil, pool, &out)
-        guard let out, let src = texture(source, cache), let dst = texture(out, cache) else { return }
-        renderer.renderToTexture(sourceTexture: src, target: dst, viewportSize: CGSize(width: Self.width, height: Self.height))
+        guard let out, let media, let shaded = CIImage(mtlTexture: media, options: nil) else { return }
+        renderer.renderToTexture(sourceTexture: src, target: media, viewportSize: fit.size)
+        // Core Image counts rows from the bottom, Metal from the top.
+        let h = layout.size.height
+        var image = shaded.transformed(by: CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: fit.minX, ty: h - fit.minY))
+        if let bezel { image = bezel.composited(over: image) }
+        image = image.composited(over: CIImage(color: .black).cropped(to: CGRect(origin: .zero, size: layout.size)))
+        ci.render(image, to: out, bounds: CGRect(origin: .zero, size: layout.size), colorSpace: nil)
         lastPicture = out
+        videoHeight = Int(fit.height)
     }
 
     private func texture(_ pb: CVPixelBuffer, _ cache: CVMetalTextureCache) -> MTLTexture? {
@@ -310,25 +417,39 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
 
     func assetWriter(_ writer: AVAssetWriter, didOutputSegmentData data: Data, segmentType: AVAssetSegmentType, segmentReport: AVAssetSegmentReport?) {
         lock.lock(); defer { lock.unlock() }
-        if segmentType == .initialization { initSegment = data; return }
-        let d = segmentReport?.trackReports.first { $0.mediaType == .video }?.duration.seconds ?? 1
-        segments.append(Segment(seq: nextSeq, data: data, duration: d, wall: startWall.addingTimeInterval(segmentStart)))
-        segmentStart += d
+        guard let map = maps[ObjectIdentifier(writer)] else { return }
+        if segmentType == .initialization { inits[map] = data; return }
+        let track = segmentReport?.trackReports.first { $0.mediaType == .video }
+        let d = track?.duration.seconds ?? 1
+        let start = track?.earliestPresentationTimeStamp.seconds ?? segmentStart
+        let disc = segments.last.map { $0.map == map ? $0.disc : $0.disc + 1 } ?? 0
+        segments.append(Segment(seq: nextSeq, map: map, disc: disc, data: data, duration: d, wall: startWall.addingTimeInterval(start)))
+        segmentStart = start + d
         nextSeq += 1
-        if segments.count > 12 { segments.removeFirst() }   // a short ring, no recording
+        if segments.count > 12 {   // a short ring, no recording
+            segments.removeFirst()
+            inits = inits.filter { k, _ in k == mapCount || segments.contains { $0.map == k } }
+        }
     }
 
     func segment(_ seq: Int) -> Data? { lock.lock(); defer { lock.unlock() }; return segments.first { $0.seq == seq }?.data }
+    func initSegment(_ map: Int) -> Data? { lock.lock(); defer { lock.unlock() }; return inits[map] }
 
     /// The live playlist, each address carrying the session's key.
     func playlist(key: String) -> String? {
         lock.lock(); defer { lock.unlock() }
-        guard initSegment != nil, let first = segments.suffix(6).first else { return nil }
         let shown = segments.suffix(6)
+        guard let first = shown.first, inits[first.map] != nil else { return nil }
         let iso = ISO8601DateFormatter(); iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         var s = "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:\(Int(ceil(shown.map(\.duration).max() ?? 1)))\n"
-        s += "#EXT-X-MEDIA-SEQUENCE:\(first.seq)\n#EXT-X-INDEPENDENT-SEGMENTS\n#EXT-X-MAP:URI=\"init.mp4?k=\(key)\"\n"
+        s += "#EXT-X-MEDIA-SEQUENCE:\(first.seq)\n#EXT-X-DISCONTINUITY-SEQUENCE:\(first.disc)\n#EXT-X-INDEPENDENT-SEGMENTS\n"
+        var map = -1
         for seg in shown {
+            if seg.map != map {   // a new encoder: new size or front
+                if map >= 0 { s += "#EXT-X-DISCONTINUITY\n" }
+                s += "#EXT-X-MAP:URI=\"init/\(seg.map).mp4?k=\(key)\"\n"
+                map = seg.map
+            }
             s += "#EXT-X-PROGRAM-DATE-TIME:\(iso.string(from: seg.wall))\n#EXTINF:\(String(format: "%.3f", seg.duration)),\nseg/\(seg.seq).m4s?k=\(key)\n"
         }
         return s
