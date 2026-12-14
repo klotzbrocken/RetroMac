@@ -55,6 +55,8 @@ enum AppLauncher {
             if frontWindowID(pid: running.processIdentifier) == nil, axWindows(pid: running.processIdentifier).isEmpty,
                !tracked, isLatest(turn), pressMacDockTile(bundleID: bundleID) {
                 print("[Dock] Activated \(bundleID) (the Mac's Dock)")
+                // The pressed Dock may come out; checked once the Space has moved.
+                for delay in [2.5, 5.0] { DispatchQueue.main.asyncAfter(deadline: .now() + delay) { DockController.shared.recheckMacDock() } }
                 return
             }
             // Raise the app's front window via AX first — on Sonoma/Sequoia

@@ -43,6 +43,8 @@ final class ThemeSpaces {
     /// When the theme last went or came back on a Space switch; the Mac's Dock takes a moment
     /// to settle after that, and the Dock watcher must not read the moment as a change of its own.
     private(set) var lastSwitch = Date.distantPast
+    /// Any Space change, also between two with the theme.
+    private(set) var lastSpaceChange = Date.distantPast
     private let bound = NSHashTable<NSWindow>.weakObjects()   // windows we took off "every Space"
     private var boundTo: UInt64 = 0
     private var observers: [NSObjectProtocol] = []
@@ -53,7 +55,7 @@ final class ThemeSpaces {
         guard observers.isEmpty else { return }
         observers = [
             NSWorkspace.shared.notificationCenter.addObserver(
-                forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in self?.schedule() },
+                forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in self?.lastSpaceChange = Date(); self?.schedule() },
             NotificationCenter.default.addObserver(forName: .dockThemeChanged, object: nil, queue: .main) { [weak self] _ in self?.schedule() },
         ]
         evaluate()
@@ -149,7 +151,6 @@ final class ThemeSpaces {
             if DockController.shared.hidesSystemDock {
                 if s.debugLogging { print("[Spaces] Mac Dock \(back ? "shown" : "hidden")") }
                 CoreDockBridge.setAutoHide(!back)
-                CoreDockBridge.shrink(!back)   // its own size on a Space without the theme
             }
             if s.hideMenuBar { DispatchQueue.global(qos: .userInitiated).async { SystemUIHelper.setMenuBarAutoHide(!back) } }
         }

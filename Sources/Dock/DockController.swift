@@ -1195,10 +1195,6 @@ final class DockController {
                     guard let self = self, gen == self.dockOpGeneration else { return }  // superseded
                     if ok {
                         self.watchSystemDock()
-                        // Once the restarted Dock is up again.
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                            if self.didHideSystemDock, !ThemeSpaces.shared.heldBack { CoreDockBridge.shrink(true) }
-                        }
                     }
                     // On a Space without the theme the Mac's Dock stays: ThemeSpaces may have
                     // decided that before this hide (it does at launch), and the restart just put
@@ -1242,17 +1238,10 @@ final class DockController {
         guard didHideSystemDock, !hidViaCoreDock else { systemDockWatch?.invalidate(); systemDockWatch = nil; return }
         // On a Space without the theme (ThemeSpaces) the Dock is shown on purpose.
         guard !ThemeSpaces.shared.heldBack, Date().timeIntervalSince(ThemeSpaces.shared.lastSwitch) > 5 else { return }
-        // Its settings unchanged, the Dock can still be out (a new tile size, a tile pressed for
-        // another Space), tiny under the theme's dock until the pointer magnifies it (Maik, 2026-12-14).
-        if CoreDockBridge.isOnScreen() {
-            print("[Dock] The Mac's Dock was out — hiding it again")
-            CoreDockBridge.hideAgain()
-        }
-        let domain = "com.apple.dock" as CFString
-        CFPreferencesAppSynchronize(domain)   // the Dock's own file, as System Settings left it
-        let autohide = (CFPreferencesCopyAppValue("autohide" as CFString, domain) as? NSNumber)?.boolValue ?? false
-        let delay = (CFPreferencesCopyAppValue("autohide-delay" as CFString, domain) as? NSNumber)?.doubleValue ?? 0
-        guard !autohide || delay < 1000 else { return }   // still ours
+        let (autohide, delay) = Self.macDockHidePrefs()
+        // Still ours. Its settings unchanged, the Dock can still be out (a new tile size, a tile
+        // pressed for another Space), tiny under the theme's dock until the pointer magnifies it.
+        guard !autohide || delay < 1000 else { recheckMacDock(); return }
         print("[Dock] The system Dock was changed outside RetroMac (autohide=\(autohide), delay=\(delay)) — hiding it again")
         originalDockAutoHide = autohide
         persistDockRecoveryState()
@@ -1263,6 +1252,47 @@ final class DockController {
         systemDockWatch?.invalidate(); systemDockWatch = nil
         lastAppliedHidePosition = nil   // past the idempotency guard: write the hide again
         applySystemDockPolicy()
+    }
+
+    /// The Mac Dock's auto-hide and delay in its own file, as System Settings or ⌥⌘D left them.
+    private static func macDockHidePrefs() -> (autohide: Bool, delay: Double) {
+        let domain = "com.apple.dock" as CFString
+        CFPreferencesAppSynchronize(domain)
+        return ((CFPreferencesCopyAppValue("autohide" as CFString, domain) as? NSNumber)?.boolValue ?? false,
+                (CFPreferencesCopyAppValue("autohide-delay" as CFString, domain) as? NSNumber)?.doubleValue ?? 0)
+    }
+
+    private static let macDockAXQueue = DispatchQueue(label: "com.retromac.mac-dock-ax")
+    private var macDockCheckRunning = false
+    private var macDockHideTries = 0
+
+    /// Puts the Mac's Dock away when it came out while a theme hides it (Maik saw it under the
+    /// Windows 95 taskbar, 2026-12-14). Accessibility is asked off the main thread, one check at a
+    /// time; three tries until it is seen hidden again, so Mission Control, which shows it on
+    /// purpose, is not fought. A Dock whose settings someone changed is left to checkSystemDock.
+    func recheckMacDock() {
+        guard didHideSystemDock, !macDockCheckRunning else { return }
+        macDockCheckRunning = true
+        let edge = lastAppliedHidePosition ?? "bottom", screens = NSScreen.screens.map(\.frame)
+        Self.macDockAXQueue.async {
+            let seen = CoreDockBridge.visibility(edge: edge, screens: screens)
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.macDockCheckRunning = false
+                guard self.didHideSystemDock, !ThemeSpaces.shared.heldBack,
+                      Date().timeIntervalSince(ThemeSpaces.shared.lastSpaceChange) > 1.5 else { return }
+                switch seen {
+                case .hidden: self.macDockHideTries = 0
+                case .unknown: break
+                case .visible:
+                    let (autohide, delay) = Self.macDockHidePrefs()
+                    guard autohide, delay >= 1000, self.macDockHideTries < 3 else { return }
+                    self.macDockHideTries += 1
+                    print("[Dock] The Mac's Dock was out — hiding it again (try \(self.macDockHideTries))")
+                    CoreDockBridge.hideAgain()
+                }
+            }
+        }
     }
 
     /// Serial queue for the `defaults`/`killall Dock` shell-outs so they never block the
@@ -1348,7 +1378,7 @@ final class DockController {
     private func restoreSystemDock(synchronous: Bool = false, forceReload: Bool = false) {
         guard didHideSystemDock else { return }
         if AppSettings.shared.debugLogging { print("[Spaces] restoreSystemDock") }
-        CoreDockBridge.shrink(false)
+        CoreDockBridge.restoreTileSize()
         systemDockWatch?.invalidate(); systemDockWatch = nil
         let restoreHide = originalDockAutoHide ?? false
         let restorePos = originalDockPosition ?? "bottom"
@@ -1448,7 +1478,7 @@ final class DockController {
         // (crash / Force Quit before the recovery key flushed) — recover even WITHOUT the key.
         let delayNow = Double(readSystemDockPref("autohide-delay") ?? "")
         let fingerprint = (delayNow ?? 0) >= 100_000
-        CoreDockBridge.shrink(false)   // its own size, kept apart from the rest
+        CoreDockBridge.restoreTileSize()   // its own size, kept apart from the rest
         guard persisted || fingerprint else { return }
 
         // Reliable recovery: write the saved prefs + `killall Dock`, and always clear the

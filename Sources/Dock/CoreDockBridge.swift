@@ -30,35 +30,18 @@ enum CoreDockBridge {
         return true
     }
 
-    private typealias GetTileSizeFn = @convention(c) () -> Float
     private typealias SetTileSizeFn = @convention(c) (Float) -> Void
     private static let savedTileSize = "sysDockOrigTileSize"
 
-    /// The Mac's Dock at its smallest while a theme hides it, so that in Mission Control, which
-    /// always shows it, it lies wholly behind RetroMac's dock. Its own size is kept for `false`
-    /// (and for the crash recovery, which calls it too).
-    static func shrink(_ on: Bool) {
-        guard let set = symbol("CoreDockSetTileSize", as: SetTileSizeFn.self),
-              let get = symbol("CoreDockGetTileSize", as: GetTileSizeFn.self) else { return }
+    /// The Mac Dock's own size back. 3.3 set it to its smallest under a theme (for Mission Control),
+    /// but a new size brings the hidden Dock out: 8 of 8 cold starts, none without (2026-12-14), so
+    /// that was dropped. Kept for Macs that still carry the small size (quit, crash recovery).
+    static func restoreTileSize() {
         let d = UserDefaults.standard
-        if on {
-            if d.object(forKey: savedTileSize) == nil { d.set(get(), forKey: savedTileSize); d.synchronize() }
-            guard get() > 0.001 else { return }
-            set(0)
-            // A new size shows the hidden Dock, and with the endless delay it stayed out (Maik saw its
-            // magnified icons over RetroMac's dock): auto-hide asserted again puts it away. Several
-            // times, because a Dock still restarting (RetroMac's launch) takes the size later and
-            // shows itself after a single assert (Maik, 2026-12-13); while it is meant to stay hidden only.
-            for delay in [0.5, 1.5, 3.0, 6.0] {
-                DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                    guard DockController.shared.hidesSystemDock, !ThemeSpaces.shared.heldBack else { return }
-                    hideAgain()
-                }
-            }
-        } else if let size = d.object(forKey: savedTileSize) as? NSNumber {
-            set(size.floatValue)
-            d.removeObject(forKey: savedTileSize)
-        }
+        guard let size = d.object(forKey: savedTileSize) as? NSNumber,
+              let set = symbol("CoreDockSetTileSize", as: SetTileSizeFn.self) else { return }
+        set(size.floatValue)
+        d.removeObject(forKey: savedTileSize)
     }
 
     /// Puts a Dock that came out back away: auto-hide asserted again hides it even though it is on.
@@ -66,31 +49,47 @@ enum CoreDockBridge {
         symbol("CoreDockSetAutoHideEnabled", as: SetAutoHideFn.self)?(DarwinBoolean(true))
     }
 
-    /// Whether the Mac's Dock lies on a screen now (its tile list inside a screen); false without
-    /// Accessibility. Hidden, the list sits just past the screen edge.
-    static func isOnScreen() -> Bool {
+    enum Visibility { case hidden, visible, unknown }
+
+    /// Where the Mac's Dock is now, asked through Accessibility. Call it off the main thread: the
+    /// Dock answers slowly while it restarts. `edge` is the edge it is hidden at, `screens` the
+    /// AppKit frames, the primary first. Unknown without permission, Dock or an answer.
+    static func visibility(edge: String, screens: [CGRect]) -> Visibility {
         guard AXIsProcessTrusted(),
-              let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first else { return false }
+              let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first else { return .unknown }
+        let app = AXUIElementCreateApplication(dock.processIdentifier)
+        AXUIElementSetMessagingTimeout(app, 0.25)
         var kids: CFTypeRef?
-        AXUIElementCopyAttributeValue(AXUIElementCreateApplication(dock.processIdentifier), kAXChildrenAttribute as CFString, &kids)
-        guard let list = (kids as? [AXUIElement])?.first(where: { e in
-            var role: CFTypeRef?
-            AXUIElementCopyAttributeValue(e, kAXRoleAttribute as CFString, &role)
-            return role as? String == kAXListRole
-        }) else { return false }
+        guard AXUIElementCopyAttributeValue(app, kAXChildrenAttribute as CFString, &kids) == .success,
+              let list = (kids as? [AXUIElement])?.first(where: { e in
+                  var role: CFTypeRef?
+                  AXUIElementCopyAttributeValue(e, kAXRoleAttribute as CFString, &role)
+                  return role as? String == kAXListRole
+              }) else { return .unknown }
+        AXUIElementSetMessagingTimeout(list, 0.25)
         var p: CFTypeRef?, s: CFTypeRef?
-        AXUIElementCopyAttributeValue(list, kAXPositionAttribute as CFString, &p)
-        AXUIElementCopyAttributeValue(list, kAXSizeAttribute as CFString, &s)
         var origin = CGPoint.zero, size = CGSize.zero
-        guard let p, let s, CFGetTypeID(p) == AXValueGetTypeID(), CFGetTypeID(s) == AXValueGetTypeID(),
-              AXValueGetValue(p as! AXValue, .cgPoint, &origin), AXValueGetValue(s as! AXValue, .cgSize, &size) else { return false }
-        let tiles = CGRect(origin: origin, size: size)
-        let primaryHeight = NSScreen.screens.first?.frame.height ?? 0   // AX counts from the primary's top left
-        return NSScreen.screens.contains { screen in
-            let f = screen.frame
-            let overlap = CGRect(x: f.minX, y: primaryHeight - f.maxY, width: f.width, height: f.height).intersection(tiles)
-            return overlap.width > 1 && overlap.height > 1
-        }
+        guard AXUIElementCopyAttributeValue(list, kAXPositionAttribute as CFString, &p) == .success,
+              AXUIElementCopyAttributeValue(list, kAXSizeAttribute as CFString, &s) == .success,
+              let p, let s, CFGetTypeID(p) == AXValueGetTypeID(), CFGetTypeID(s) == AXValueGetTypeID(),
+              AXValueGetValue(p as! AXValue, .cgPoint, &origin), AXValueGetValue(s as! AXValue, .cgSize, &size) else { return .unknown }
+        return isOut(list: CGRect(origin: origin, size: size), edge: edge, screens: screens) ? .visible : .hidden
     }
 
+    /// Out means on a screen and in the half of it along the Dock's edge. Hidden, the list sits just
+    /// past the edge, which can be the far side of a neighbouring screen (one below the primary):
+    /// that is not out. `list` in Accessibility coordinates (from the primary's top left).
+    static func isOut(list: CGRect, edge: String, screens: [CGRect]) -> Bool {
+        let top = screens.first?.height ?? 0
+        return screens.contains { f in
+            let screen = CGRect(x: f.minX, y: top - f.maxY, width: f.width, height: f.height)
+            let overlap = screen.intersection(list)
+            guard overlap.width > 1, overlap.height > 1 else { return false }
+            switch edge {
+            case "left":  return list.midX < screen.midX
+            case "right": return list.midX > screen.midX
+            default:      return list.midY > screen.midY
+            }
+        }
+    }
 }

@@ -3,6 +3,12 @@
 All notable changes to RetroMac are documented here. For older releases and the
 downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/RetroMac/releases).
 
+## Unreleased
+
+### Fixes
+
+- **The Mac's Dock no longer shows up under a theme's dock or taskbar.** 3.3 shrank the hidden Mac Dock to its smallest for Mission Control, and every new size brought it back out, tiny under RetroMac's dock until the pointer at the screen edge magnified it (8 of 8 launches). The Dock now keeps its own size (a Mac that still has the small one gets its size back), and RetroMac checks every two seconds whether the Dock is out anyway and puts it away, at most three times until it is hidden again, so Mission Control is left alone. In Mission Control the Mac's Dock shows at its own size again.
+
 ## 3.3
 
 ### New
