@@ -7,7 +7,7 @@ final class AppCatalogTests: XCTestCase {
 
     func testEntriesAreUnique() {
         let c = AppCatalog.catalogue
-        XCTAssertEqual(c.count, 20)
+        XCTAssertEqual(c.count, 21)
         XCTAssertEqual(Set(c.map(\.id)).count, c.count)
         XCTAssertEqual(Set(c.map(\.bundleID)).count, c.count)
     }
@@ -31,6 +31,7 @@ final class AppCatalogTests: XCTestCase {
             "macsplorer": ["macsplorer-macos.zip", "macsplorer-macos.zip.sha256", "macsplorer-linux-x86_64.tar.gz"],
             "nimblecommander": ["nimble-commander-1.9.0.dmg"],
             "ferramp": ["ferramp-v0.2.0-macos-universal.dmg", "ferramp-v0.2.0-windows-x86_64.zip", "ferramp-v0.2.0-linux-x86_64.tar.gz"],
+            "macamp": ["macamp.dmg", "macamp-0.17.zip"],
             "twinc": ["twinc-1.2.0-macos.zip", "twinc-1.2.0.pkg", "twinc-1.2.0-windows-x86_64.zip", "twinc-1.2.0-linux-arm64.tar.gz"],
             "dopusmac": ["dopusmac-macos.zip", "dopusmac-macos.zip.sha256"],
             "icquel": ["icquel-1.0.dmg", "appcast.xml"],
