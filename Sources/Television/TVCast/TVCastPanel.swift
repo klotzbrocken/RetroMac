@@ -55,6 +55,12 @@ final class TVCastPanel: NSObject {
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.refresh() }
     }
 
+    func bringToFront() {
+        if devices.isEmpty { showPairing() }
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+    }
+
     /// A browser redeemed the invitation: the window shows it (in QA the next invitation waits in the background).
     func joined(_ id: Int?) {
         refresh()

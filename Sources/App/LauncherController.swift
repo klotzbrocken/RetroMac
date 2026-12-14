@@ -573,85 +573,11 @@ struct LauncherView: View {
         .frame(width: 64, height: 74)
     }
 
-    private var effects: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("EFFECTS").font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
-            HStack {
-                Label("CRT Shader", systemImage: "tv")
-                Spacer()
-                Toggle("", isOn: Binding(get: { model.shaderActive && !model.wallpaperOnlyActive },
-                                         set: { _ in AppDelegate.shared?.launcherToggleShader(); model.refresh() }))
-                    .toggleStyle(.switch).controlSize(.small).tint(switchGreen).accessibilityLabel("CRT Shader")
-            }
-
-            if model.shaderActive {
-                shaderPicker.padding(.leading, 22)
-            }
-
-            // Live Wallpaper: run the filter on the wallpaper only (Pro). Replaces the former
-            // Virtual Camera row here — the Virtual Camera entry stays in the menu-bar menu.
-            HStack {
-                Label("Live Wallpaper", systemImage: "photo.on.rectangle.angled")
-                if !LicenseManager.shared.isLicensed {
-                    Image(systemName: "lock.fill").font(.system(size: 9)).foregroundStyle(.secondary).accessibilityLabel("Pro")
-                }
-                Spacer()
-                Toggle("", isOn: Binding(get: { model.wallpaperOnlyActive },
-                                         set: { _ in AppDelegate.shared?.launcherToggleLiveWallpaper(); model.refresh() }))
-                    .toggleStyle(.switch).controlSize(.small).tint(switchGreen).accessibilityLabel("Live Wallpaper")
-            }
-
-            // Crash Now: the Party-mode trigger where a demo can reach it in one click, without
-            // opening Settings. Only offered when the active theme actually has a failure to
-            // show, and locked like every other paid feature.
-            if CrashEra.current() != nil {
-                HStack {
-                    Label("Crash Now", systemImage: "exclamationmark.triangle")
-                    if !LicenseManager.shared.isLicensed {
-                        Image(systemName: "lock.fill").font(.system(size: 9)).foregroundStyle(.secondary).accessibilityLabel("Pro")
-                    }
-                    Spacer()
-                    Button("Crash") { AppDelegate.shared?.launcherCrashNow() }
-                        .controlSize(.small)
-                }
-            }
-
-            // The assistant or the sheep: back after Hide Assistant without a trip to Settings.
-            HStack {
-                Label("Desktop Companion", systemImage: "paperclip")
-                Spacer()
-                Toggle("", isOn: Binding(get: { settings.companion.character != "off" },
-                                         set: { on in
-                                             let last = settings.companion.lastCharacter
-                                             // "Match the theme" has no one under a Mac theme: then Clippy, who ships.
-                                             let shows = last == "sheep" || CompanionController.resolved(last, themeName: ThemeManager.shared.activeTheme?.config.name) != nil
-                                             CompanionController.shared.choose(on ? (shows ? last : "Clippy") : "off")
-                                         }))
-                    .toggleStyle(.switch).controlSize(.small).tint(switchGreen).accessibilityLabel("Desktop Companion")
-            }
-
-            appleCycleRow
+    /// The shader list while the CRT shader is on; everything else sits as icons in the footer.
+    @ViewBuilder private var effects: some View {
+        if model.shaderActive {
+            shaderPicker
         }
-        .font(.system(size: 12))
-    }
-
-    /// Menu-bar Apple cover — theme-independent. Each tap cycles Off → Rainbow → Aqua.
-    /// Icon shows the current style; grey = off.
-    private var appleCycleRow: some View {
-        let style = settings.menuBarAppleStyle
-        return HStack(spacing: 8) {
-            Image(nsImage: Self.appleIcon(forStyle: style))
-                .resizable().interpolation(.high).scaledToFit()
-                .frame(width: 16, height: 16)
-                .saturation(style == 0 ? 0 : 1)
-                .opacity(style == 0 ? 0.4 : 1).accessibilityHidden(true)
-            Text(String(format: L("Apple logo: %@"), L(Self.appleStyleName(style))))
-            Spacer()
-        }
-        .contentShape(Rectangle())
-        // Cycle through every style: Off → Rainbow → Aqua → Aqua Classic → Apple Hell →
-        // Futurama → Black → Pumpkin → Off.
-        .onTapGesture { settings.menuBarAppleStyle = (settings.menuBarAppleStyle + 1) % 8 }
     }
 
     private var shaderPicker: some View {
@@ -668,30 +594,67 @@ struct LauncherView: View {
         .font(.system(size: 12))
     }
 
+    /// The footer (Maik 2026-12-14, to save room): every function one icon, coloured when on,
+    /// grey when off, its name as tooltip and for VoiceOver.
     private var powerRow: some View {
-        HStack(spacing: 10) {
-            Button { AppDelegate.shared?.launcherOpenSettings(); onClose() } label: {
-                Image(systemName: "gearshape").foregroundStyle(.secondary).accessibilityLabel("Settings")
+        let style = settings.menuBarAppleStyle
+        let companionOn = settings.companion.character != "off"
+        let crashes = CrashEra.current() != nil
+        return HStack(spacing: 2) {
+            footerButton("gearshape", "Settings", on: false) { AppDelegate.shared?.launcherOpenSettings(); onClose() }
+            footerButton("tv", "CRT Shader", on: model.shaderActive && !model.wallpaperOnlyActive) {
+                AppDelegate.shared?.launcherToggleShader(); model.refresh()
             }
-            .help("Settings")
-            .accessibilityLabel("Settings")
-            Spacer()
-            // Rescue Desktop, one click from the flyout (RET-01).
-            Button { onClose(); AppDelegate.shared?.rescueDesktop() } label: {
-                Label("Rescue Desktop", systemImage: "lifepreserver")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
+            footerButton("photo.on.rectangle.angled", "Live Wallpaper", on: model.wallpaperOnlyActive, locked: !LicenseManager.shared.isLicensed) {
+                AppDelegate.shared?.launcherToggleLiveWallpaper(); model.refresh()
             }
-            .help("Turn the theme and every effect off and bring back windows you cannot reach")
-            Spacer()
-            Button(role: .destructive) { AppDelegate.shared?.quitApp() } label: {
-                Image(systemName: "power").foregroundStyle(destructive).accessibilityLabel("Quit RetroMac")
+            footerButton("exclamationmark.triangle", crashes ? "Crash Now" : "Crash Now (this theme has no crash)", on: false,
+                         locked: !LicenseManager.shared.isLicensed) { AppDelegate.shared?.launcherCrashNow() }
+                .disabled(!crashes)
+            footerButton("paperclip", "Desktop Companion", on: companionOn) {
+                let last = settings.companion.lastCharacter
+                // "Match the theme" has no one under a Mac theme: then Clippy, who ships.
+                let shows = last == "sheep" || CompanionController.resolved(last, themeName: ThemeManager.shared.activeTheme?.config.name) != nil
+                CompanionController.shared.choose(companionOn ? "off" : (shows ? last : "Clippy"))
             }
-            .help("Quit")
-            .accessibilityLabel("Quit")
+            // Apple logo: each click the next style, Off → Rainbow → … → Pumpkin → Off.
+            Button { settings.menuBarAppleStyle = (style + 1) % 8 } label: {
+                Image(nsImage: Self.appleIcon(forStyle: style)).resizable().interpolation(.high).scaledToFit()
+                    .frame(width: 16, height: 16).saturation(style == 0 ? 0 : 1).opacity(style == 0 ? 0.45 : 1)
+                    .frame(width: 30, height: 30)
+                    .background(Circle().fill(style == 0 ? Color.clear : accentBlue.opacity(0.18)))
+            }
+            .help(String(format: L("Apple logo: %@"), L(Self.appleStyleName(style))))
+            .accessibilityLabel(String(format: L("Apple logo: %@"), L(Self.appleStyleName(style))))
+            #if DEBUG
+            footerButton("qrcode", "Remote Play", on: TVCastServer.isRunning) { onClose(); TVCastServer.showRemotePlay() }
+            #endif
+            // Rescue Desktop stays one click away (RET-01).
+            footerButton("lifepreserver", "Rescue Desktop: turn the theme and every effect off and bring back windows you cannot reach", on: false) {
+                onClose(); AppDelegate.shared?.rescueDesktop()
+            }
+            Spacer(minLength: 0)
+            footerButton("power", "Quit RetroMac", on: false, tint: destructive) { AppDelegate.shared?.quitApp() }
         }
-        .font(.system(size: 15, weight: .medium))
         .buttonStyle(.plain)
+    }
+
+    private func footerButton(_ symbol: String, _ name: String, on: Bool, locked: Bool = false, tint: Color? = nil,
+                              action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(on ? accentBlue : tint ?? .secondary)
+                .frame(width: 30, height: 30)
+                .background(Circle().fill(on ? accentBlue.opacity(0.18) : Color.clear))
+                .overlay(alignment: .bottomTrailing) {
+                    if locked { Image(systemName: "lock.fill").font(.system(size: 7)).foregroundStyle(.secondary).offset(x: -2, y: -2) }
+                }
+                .contentShape(Circle())
+        }
+        .help(L(name) + (locked ? " (Pro)" : ""))
+        .accessibilityLabel(L(name))
+        .accessibilityValue(on ? L("On") : "")
     }
 }
 
