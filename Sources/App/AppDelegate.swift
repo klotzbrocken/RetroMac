@@ -289,6 +289,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // A rescue that never finished, or --rescue-desktop: nothing comes on by itself, and
         // the rescue runs again once the app is up (RET-14).
         let rescueAtLaunch = DesktopRescue.pending || DesktopRescue.requestedAtLaunch
+        #if DEBUG
+        TVCastServer.startFromEnvironment()   // Lastenheft 67, 8: the feasibility proof
+        #endif
         if rescueAtLaunch {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { DesktopRescue.shared.run() }
         }
