@@ -256,6 +256,95 @@
             "type": "unavailable"
           }
         ]
+      },
+      {
+        "name": "Applications",
+        "x": 0,
+        "y": 0,
+        "width": 456,
+        "height": 218,
+        "installedOnly": true,
+        "onDemand": true,
+        "items": [
+          {
+            "name": "Microsoft 365",
+            "icon": "m365-32.png",
+            "type": "app",
+            "bundleID": "com.microsoft.m365copilot"
+          },
+          {
+            "name": "Word",
+            "icon": "word-32.png",
+            "type": "app",
+            "bundleID": "com.microsoft.Word"
+          },
+          {
+            "name": "Excel",
+            "icon": "excel-32.png",
+            "type": "app",
+            "bundleID": "com.microsoft.Excel"
+          },
+          {
+            "name": "PowerPoint",
+            "icon": "powerpoint-32.png",
+            "type": "app",
+            "bundleID": "com.microsoft.Powerpoint"
+          },
+          {
+            "name": "Outlook",
+            "icon": "outlook-32.png",
+            "type": "app",
+            "bundleID": "com.microsoft.Outlook"
+          },
+          {
+            "name": "OneNote",
+            "icon": "onenote-32.png",
+            "type": "app",
+            "bundleID": "com.microsoft.onenote.mac"
+          },
+          {
+            "name": "Keynote",
+            "icon": "keynote-32.png",
+            "type": "app",
+            "bundleID": "com.apple.iWork.Keynote"
+          },
+          {
+            "name": "Pages",
+            "icon": "pages-32.png",
+            "type": "app",
+            "bundleID": "com.apple.iWork.Pages"
+          },
+          {
+            "name": "Numbers",
+            "icon": "numbers-32.png",
+            "type": "app",
+            "bundleID": "com.apple.iWork.Numbers"
+          },
+          {
+            "name": "",
+            "icon": "reminders-32.png",
+            "type": "app",
+            "bundleID": "com.apple.reminders"
+          },
+          {
+            "name": "",
+            "icon": "messages-32.png",
+            "type": "app",
+            "bundleID": "com.apple.MobileSMS"
+          },
+          {
+            "name": "ChatGPT",
+            "icon": "chatgpt-32.png",
+            "type": "app",
+            "bundleID": "com.openai.chat"
+          },
+          {
+            "name": "Claude",
+            "icon": "claude-32.png",
+            "type": "app",
+            "bundleID": "com.anthropic.claudefordesktop"
+          }
+        ]
       }
     ]
   },

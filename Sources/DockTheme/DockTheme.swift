@@ -206,6 +206,9 @@ struct DockThemeConfig: Codable {
         /// takes the app's own (localized) name, and a shortcut the user added for an app
         /// already listed is merged into it.
         var installedOnly: Bool? = nil
+        /// RetroMac's addition to Windows 3.0: hidden until the Program Manager's control menu
+        /// opens it, gone again when closed, its icons 88 × 63 apart (Lastenheft 65, 4a).
+        var onDemand: Bool? = nil
     }
 
     /// SGI IRIX (4Dwm) desktop — the Toolchest, the Icon Catalog's pages and the desktop's objects.

@@ -21,6 +21,8 @@ final class ProgramGroupView: NSView {
     private let captionButtonW: CGFloat = 20
 
     private let win30 = Win30.isActive
+    /// 3.0's Applications: wider cells, so "Microsoft 365" stands whole.
+    private var wide: Bool { win30 && group.onDemand == true }
     private var grid: Win30.Grid { Win30.Grid(bounds, scale: window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2) }
 
     private let clientContainer = FlippedClip(frame: .zero)
@@ -38,6 +40,7 @@ final class ProgramGroupView: NSView {
     private var showV = false
     private var showH = false
     private var thumbDrag: (vertical: Bool, grabOffset: CGFloat)?
+    private var cols = 1
 
     var onActivate: ((ProgramGroupView) -> Void)?
     var onStateChange: ((ProgramGroupView) -> Void)?
@@ -95,7 +98,8 @@ final class ProgramGroupView: NSView {
         let added = custom.added.filter { !custom.deleted.contains($0.name) && !(group.installedOnly == true && $0.bundleID.map(listed.contains) == true) }
         // RetroMac's own additions (Johnny Castaway with them) keep apart from Windows' groups.
         let castaway = group.name == "RetroMac"
-            ? (JohnnyCastaway.desktopEntry(themeID: ThemeManager.shared.activeTheme?.config.id).map { [$0] } ?? []) + printer : []
+            ? (JohnnyCastaway.desktopEntry(themeID: ThemeManager.shared.activeTheme?.config.id).map { [$0] } ?? []) + printer
+            : group.onDemand == true ? printer : []   // 3.0 has no RetroMac group: its Applications offers the printer
         // Every other installed program after them, so all of them can be reached from here.
         var rest: [DockThemeConfig.DesktopIconEntry] = []
         if group.installedOnly == true {
@@ -166,9 +170,10 @@ final class ProgramGroupView: NSView {
         guard !isMinimized else { clientContainer.isHidden = true; return }
         clientContainer.isHidden = false
         let t = Win31Chrome.scrollbarThickness
-        let cellW = ProgramItemView.cellWidth, cellH = ProgramItemView.cellHeight
-        // The template's first row sits well below the title; 3.0's icons start right under it.
-        let padX: CGFloat = win30 ? 1.5 * Win30.u : 12, padY: CGFloat = win30 ? 2 * Win30.u : 24
+        let cellW = wide ? 88 * Win30.u : ProgramItemView.cellWidth, cellH = wide ? 63 * Win30.u : ProgramItemView.cellHeight
+        // The template's first row sits well below the title; 3.0's icons start right under it,
+        // Applications' first one centred 42 into the client.
+        let padX: CGFloat = wide ? -2 * Win30.u : win30 ? 1.5 * Win30.u : 12, padY: CGFloat = win30 ? 2 * Win30.u : 24
         let full = clientFullRect
 
         // Fixed "natural" column count from the group's configured width — the icon grid
@@ -179,6 +184,7 @@ final class ProgramGroupView: NSView {
         let baseW = auto ? full.width - Win31Chrome.scrollbarThickness
             : win30 ? CGFloat(group.width ?? 280) * Win30.u - 8 * Win30.u : CGFloat(group.width ?? 280) - borderWidth * 2
         let cols = max(1, Int((baseW - padX) / cellW))
+        self.cols = cols
         let rows = Int(ceil(Double(max(1, itemViews.count)) / Double(cols)))
         contentW = CGFloat(cols) * cellW + padX * 2
         contentH = CGFloat(rows) * cellH + padY * (win30 ? 1 : 2)
@@ -592,7 +598,10 @@ final class ProgramGroupView: NSView {
             Win31MenuItem("Mi&nimize", enabled: !isMinimized) { [weak self] in self?.sysMinimize() },
             Win31MenuItem("Ma&ximize", enabled: !isMaximized) { [weak self] in self?.sysMaximize() },
             .separator,
-            Win31MenuItem("&Close", accelerator: "Ctrl+F4") { [weak self] in self?.sysMinimize() },
+            Win31MenuItem("&Close", accelerator: "Ctrl+F4") { [weak self] in
+                guard let self else { return }
+                if self.group.onDemand == true { self.onCloseRequested?(self) } else { self.sysMinimize() }
+            },
             Win31MenuItem("&Next", accelerator: "Ctrl+F6") { [weak self] in self?.sysNext() },
         ]
         Win31Menu.present(items: items, topLeft: tl, in: host)
@@ -604,6 +613,30 @@ final class ProgramGroupView: NSView {
     private func sysNext() { onActivateNext?(self) }
 
     var onActivateNext: ((ProgramGroupView) -> Void)?
+    var onCloseRequested: ((ProgramGroupView) -> Void)?
+
+    // MARK: - Keyboard (3.0): the arrows move the chosen item through the grid, Enter opens it.
+
+    override var acceptsFirstResponder: Bool { win30 }
+
+    override func keyDown(with event: NSEvent) {
+        guard win30, !isMinimized, !itemViews.isEmpty else { return super.keyDown(with: event) }
+        let i = itemViews.firstIndex { $0.isSelected } ?? -1
+        switch event.keyCode {
+        case 36, 76: if i >= 0 { itemViews[i].open() }   // Return, Enter
+        case 123: select(max(0, i - 1))
+        case 124: select(min(itemViews.count - 1, i + 1))
+        case 125: select(i < 0 ? 0 : min(itemViews.count - 1, i + cols))
+        case 126: select(i < 0 ? 0 : max(0, i - cols))
+        default: super.keyDown(with: event)
+        }
+    }
+
+    func select(_ index: Int) {
+        for (k, v) in itemViews.enumerated() { v.setSelected(k == index) }
+        let f = itemViews[index].frame   // scrolled into view
+        if f.maxY > viewH { scrollBy(dx: 0, dy: f.maxY - viewH) } else if f.minY < 0 { scrollBy(dx: 0, dy: f.minY) }
+    }
 
     // MARK: - State
 

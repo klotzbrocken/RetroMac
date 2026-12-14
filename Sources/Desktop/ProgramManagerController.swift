@@ -207,7 +207,8 @@ final class ProgramManagerController {
         guard let pick = ThemeManager.shared.lastUserPick, pick != startupRunFor,
               ProcessInfo.processInfo.systemUptime - pick < 60 else { return }
         startupRunFor = pick
-        guard let group = config.groups.first(where: { $0.name == "StartUp" }) else { return }
+        // 3.0 starts nothing, not even from a StartUp group made by hand (Lastenheft 65).
+        guard !Win30.isActive, let group = config.groups.first(where: { $0.name == "StartUp" }) else { return }
         ProgramGroupView.entries(of: group, theme: ThemeManager.shared.activeTheme?.config.name ?? "?").forEach(DesktopLauncher.launch)
     }
 }

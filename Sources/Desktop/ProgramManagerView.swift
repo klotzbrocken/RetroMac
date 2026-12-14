@@ -54,22 +54,48 @@ final class ProgramManagerView: NSView {
         }
         super.init(frame: frame)
         addSubview(workspace)
-        for g in config.groups {
-            let gv = ProgramGroupView(group: g, themeBundle: themeBundle)
-            gv.onActivate = { [weak self] grp in self?.activate(grp) }
-            gv.onStateChange = { [weak self] _ in self?.layoutMinimizedIcons() }
-            gv.onMinimizeRequested = { [weak self] grp in self?.minimizeGroup(grp) }
-            gv.onRestoreRequested = { [weak self] grp in self?.restoreGroup(grp) }
-            gv.onActivateNext = { [weak self] grp in self?.activateNext(after: grp) }
-            workspace.addSubview(gv)
-            groups.append(gv)
-        }
+        for g in config.groups where g.onDemand != true { addGroup(g) }
         ProgramItemView.didLaunch = { [weak self] in
             if ProgramManagerStore.minimizeOnUse { self?.minimizePM() }
         }
     }
 
     required init?(coder: NSCoder) { fatalError() }
+
+    @discardableResult
+    private func addGroup(_ g: DockThemeConfig.ProgramGroup) -> ProgramGroupView {
+        let gv = ProgramGroupView(group: g, themeBundle: themeBundle)
+        gv.onActivate = { [weak self] grp in self?.activate(grp) }
+        gv.onStateChange = { [weak self] _ in self?.layoutMinimizedIcons() }
+        gv.onMinimizeRequested = { [weak self] grp in self?.minimizeGroup(grp) }
+        gv.onRestoreRequested = { [weak self] grp in self?.restoreGroup(grp) }
+        gv.onActivateNext = { [weak self] grp in self?.activateNext(after: grp) }
+        gv.onCloseRequested = { [weak self] grp in self?.closeGroup(grp) }
+        workspace.addSubview(gv)
+        groups.append(gv)
+        return gv
+    }
+
+    /// 3.0's Applications…: the group window on demand, at its place from the manifest.
+    private func openOnDemand(_ g: DockThemeConfig.ProgramGroup) {
+        if let gv = groups.first(where: { $0.group.name == g.name }) {
+            if gv.isMinimized { restoreGroup(gv) } else { activate(gv) }
+            return
+        }
+        let gv = addGroup(g)
+        let k = win30 ? Win30.u : 1
+        gv.frame = NSRect(x: CGFloat(g.x ?? 0) * k, y: CGFloat(g.y ?? 0) * k, width: CGFloat(g.width ?? 456) * k, height: CGFloat(g.height ?? 218) * k)
+        gv.relayout()
+        activate(gv)
+        layoutMinimizedIcons()
+    }
+
+    private func closeGroup(_ grp: ProgramGroupView) {
+        grp.removeFromSuperview()
+        groups.removeAll { $0 === grp }
+        if activeGroup === grp { activeGroup = nil; if let next = groups.last(where: { !$0.isMinimized }) { activate(next) } }
+        layoutMinimizedIcons()
+    }
 
     override var isFlipped: Bool { false }
 
@@ -229,7 +255,9 @@ final class ProgramManagerView: NSView {
             Win31MenuItem("&Close", accelerator: "Alt+F4") { [weak self] in self?.confirmExit() },
             .separator,
             Win31MenuItem("S&witch To...", accelerator: "Ctrl+Esc") { Win31TaskList.shared.show() },
-        ], topLeft: tl, in: host)
+        ] + config.groups.filter { $0.onDemand == true }.flatMap { g in   // RetroMac's addition, set apart
+            [.separator, Win31MenuItem("&\(g.name)...") { [weak self] in self?.openOnDemand(g) }]
+        }, topLeft: tl, in: host)
     }
 
     // MARK: - Drawing

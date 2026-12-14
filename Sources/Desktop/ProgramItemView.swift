@@ -33,6 +33,11 @@ final class ProgramItemView: NSView {
         if isUnavailable { toolTip = L("Not available on the Mac") }
     }
 
+    var isSelected: Bool { selected }
+    /// 3.0's items take the keyboard when clicked, for the arrows and Enter.
+    override var needsPanelToBecomeKey: Bool { Win30.isActive }
+    func open() { launch() }
+
     private func launch() {
         guard !isUnavailable else { NSSound.beep(); return }
         DesktopLauncher.launch(entry)
@@ -100,6 +105,7 @@ final class ProgramItemView: NSView {
             for v in parent.subviews { (v as? ProgramItemView)?.setSelected(false) }
         }
         setSelected(true)
+        if Win30.isActive, let group = superview?.superview as? ProgramGroupView { window?.makeFirstResponder(group) }
         didDrag = false
         if draggable, let parent = superview {
             let m = parent.convert(event.locationInWindow, from: nil)

@@ -10,7 +10,7 @@ final class Win30ProgramManagerTests: XCTestCase {
     func testFirstStartShowsMainWithSevenEntriesAndTwoGroupsBelow() throws {
         let theme = try ThemeBundle(url: bundle, isBuiltIn: true)
         XCTAssertEqual(theme.config.id, Win30.themeID)
-        let g = try XCTUnwrap(theme.config.programManager?.groups)
+        let g = try XCTUnwrap(theme.config.programManager?.groups).filter { $0.onDemand != true }
         XCTAssertEqual(g.map(\.name), ["Main", "Accessories", "Games"], "no StartUp, nothing of RetroMac's")
         XCTAssertEqual(g.filter { $0.minimized != true }.map(\.name), ["Main"])
         XCTAssertEqual(g[0].items.map(\.name), ["File Manager", "Control Panel", "Print Manager", "Clipboard",
@@ -24,6 +24,27 @@ final class Win30ProgramManagerTests: XCTestCase {
             XCTAssertNotNil(NSImage(contentsOf: theme.iconsDirectory.appendingPathComponent(item.icon)), item.icon)
         }
         XCTAssertEqual(RetroFrameTheme.legacyKeyFromName(theme.config.name), "win31", "3.1's frames, title bars and menus, drawn as 3.0")
+    }
+
+    /// 4a: Applications opens on demand with the 13 reference apps first, only those installed,
+    /// then every other installed app alphabetically, and the Retro-Printer once.
+    func testApplicationsListsTheInstalledReferenceAppsFirst() throws {
+        let theme = try ThemeBundle(url: bundle, isBuiltIn: true)
+        let apps = try XCTUnwrap(theme.config.programManager?.groups.first { $0.onDemand == true })
+        XCTAssertEqual(apps.name, "Applications")
+        XCTAssertEqual([apps.x, apps.y, apps.width, apps.height], [0, 0, 456, 218])
+        XCTAssertEqual(apps.items.map(\.icon), ["m365-32.png", "word-32.png", "excel-32.png", "powerpoint-32.png", "outlook-32.png",
+                                               "onenote-32.png", "keynote-32.png", "pages-32.png", "numbers-32.png", "reminders-32.png",
+                                               "messages-32.png", "chatgpt-32.png", "claude-32.png"])
+        for item in apps.items { XCTAssertNotNil(NSImage(contentsOf: theme.iconsDirectory.appendingPathComponent(item.icon)), item.icon) }
+        let have: Set = ["com.microsoft.Word", "com.microsoft.Excel", "com.anthropic.claudefordesktop"]
+        let entries = ProgramGroupView.entries(
+            of: apps, custom: .init(), printer: [DesktopIconsController.printerEntry],
+            appURL: { have.contains($0) ? URL(fileURLWithPath: "/Applications/\($0).app") : nil },
+            installed: { [.init(title: "Atlas", path: "/a", bundleID: "x.atlas", group: ""),
+                          .init(title: "Word", path: "/w", bundleID: "com.microsoft.Word", group: ""),
+                          .init(title: "Zork", path: "/z", bundleID: "x.zork", group: "")] })
+        XCTAssertEqual(entries.map(\.name), ["Word", "Excel", "Claude", "Atlas", "Zork", DesktopIconsController.printerEntry.name])
     }
 
     func testTheUnitFollowsTheUsableArea() {
