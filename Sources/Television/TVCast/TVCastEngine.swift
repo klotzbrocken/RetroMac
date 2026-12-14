@@ -80,13 +80,13 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
     private(set) var videoHeight = 0
 
     // Source
-    private var fetcher: TVCastFetcher?
-    private var radio: TVCastRadio?
+    /// The station, shared with every other output tuned to it.
+    private var source: TVCastSource?
+    private var sourceToken = 0
     private var isRadio = false
     /// projectM's library; without it radio stations play sound behind the last picture.
     var projectMLibrary: String?
     private lazy var visualizer: TVCastVisualizer? = projectMLibrary.flatMap { path in TVCastVisualizer(library: path) { [weak self] in self?.log?($0) } }
-    private var decoder: TVCastDecoder?
     private var frames: [TVCastDecoder.Frame] = []
     private var sounds: [TVCastDecoder.Sound] = []
     private var offset: Double?   // host seconds → source seconds
@@ -221,9 +221,8 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
         queue.async { [self] in
             timer?.cancel(); timer = nil
             generation += 1
-            fetcher?.stop(); fetcher = nil
-            radio?.stop(); radio = nil
-            decoder = nil; frames.removeAll(); sounds.removeAll()
+            source?.detach(sourceToken); source = nil
+            frames.removeAll(); sounds.removeAll()
             writer?.cancelWriting()
             lock.lock(); segments.removeAll(); lock.unlock()
             status = "Stopped"
@@ -245,34 +244,18 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
             playingSwitch = id
             generation += 1
             let gen = generation
-            fetcher?.stop(); fetcher = nil
-            radio?.stop(); radio = nil
+            source?.detach(sourceToken)
             frames.removeAll(); sounds.removeAll(); offset = nil
             isRadio = ch.isRadio
             visualsOnVideo = false   // a video station shows its video again (P21)
             status = "Tuning \(ch.name)"
             log?("tune \(reason) → \(ch.name)")
-            let sound: (TVCastDecoder.Sound) -> Void = { [weak self] s in self?.queue.async { if self?.generation == gen { self?.sounds.append(s) } } }
-            let failed: (String) -> Void = { [weak self] e in self?.queue.async { if self?.generation == gen { self?.status = "\(ch.name): \(e)"; self?.log?("error \(ch.name): \(e)") } } }
-            if isRadio {
-                decoder = nil
-                if visualizer == nil { log?("radio without projectM") }
-                let r = TVCastRadio(url: ch.url)
-                r.onSound = sound
-                r.onError = failed
-                radio = r
-                r.start()
-                return
-            }
-            let dec = TVCastDecoder()
-            dec.onFrame = { [weak self] f in self?.queue.async { if self?.generation == gen { self?.frames.append(f) } } }
-            dec.onSound = sound
-            decoder = dec
-            let f = TVCastFetcher(url: ch.url)
-            f.onSegment = { [weak self] p in self?.queue.async { if self?.generation == gen { dec.feed(segment: p.data, track: p.track, discontinuity: p.discontinuity, date: p.date) } } }
-            f.onError = failed
-            fetcher = f
-            f.start()
+            if isRadio, visualizer == nil { log?("radio without projectM") }
+            let mine = { [weak self] (work: @escaping (TVCastEngine) -> Void) in self?.queue.async { if let self, self.generation == gen { work(self) } } }
+            (source, sourceToken) = TVCastSource.attach(ch.url, isRadio: ch.isRadio, .init(
+                frame: { f in mine { $0.frames.append(f) } },
+                sound: { s in mine { $0.sounds.append(s) } },
+                error: { e in mine { $0.status = "\(ch.name): \(e)"; $0.log?("error \(ch.name): \(e)") } }))
         }
         return (id, ch.name)
     }
@@ -317,13 +300,8 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
         frames.sort { $0.pts < $1.pts }
         sounds.sort { $0.pts < $1.pts }
         // A station starts once a second of it waits, so its first picture is not followed by a stall.
-        if offset == nil, isRadio, let first = sounds.first, let last = sounds.last, last.pts - first.pts >= 1 {
-            offset = first.pts - now
-        }
-        if offset == nil, let dec = decoder, let first = dec.videoStart, let last = dec.videoEnd, last - first >= 1 {
-            offset = first - now - 0.3   // the decoder gets 0.3 s head start
-        }
-        if let offset { decoder?.decodeVideo(until: now + offset + 0.4) }
+        if offset == nil { offset = source?.offset }   // the station's clock, shared with every output on it
+        if offset != nil { source?.decode(until: now) }
         var picked: CVPixelBuffer?
         if let offset, !isRadio {
             let src = now + offset
@@ -412,8 +390,11 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
             let skip = samplesOut - at > tolerance ? Int(samplesOut - at) : 0
             guard let pcm = skip > 0 ? Self.cut(s.pcm, from: skip) : s.pcm else { return }
             if showsVisuals { visualizer?.add(pcm) }
-            if volume < 1 { for c in 0..<Int(pcm.format.channelCount) { let d = pcm.floatChannelData![c]; for k in 0..<Int(pcm.frameLength) { d[k] *= volume * volume } } }
-            guard append(pcm) else { return }
+            // The chunk is shared with the other outputs on this station: the level goes on a copy.
+            if volume < 1, let quiet = Self.cut(pcm, from: 0) {
+                for c in 0..<Int(quiet.format.channelCount) { let d = quiet.floatChannelData![c]; for k in 0..<Int(quiet.frameLength) { d[k] *= volume * volume } }
+                guard append(quiet) else { return }
+            } else { guard append(pcm) else { return } }
         }
     }
 
@@ -459,8 +440,10 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
         if let last = segments.last, map < last.map { return }   // an old encoder's tail after the new one began
         let track = segmentReport?.trackReports.first { $0.mediaType == .video }
         // Before a station's first picture a part holds sound only; its length is the longest track's.
-        let d = segmentReport?.trackReports.map(\.duration.seconds).max() ?? Self.partTarget
-        let start = track?.earliestPresentationTimeStamp.seconds ?? segmentReport?.trackReports.first?.earliestPresentationTimeStamp.seconds ?? segmentStart
+        // A track can report no valid length (NaN); only real ones count.
+        let d = segmentReport?.trackReports.map(\.duration.seconds).filter { $0.isFinite && $0 > 0 }.max() ?? Self.partTarget
+        let start = [track?.earliestPresentationTimeStamp.seconds, segmentReport?.trackReports.first?.earliestPresentationTimeStamp.seconds]
+            .compactMap { $0 }.first { $0.isFinite } ?? segmentStart
         let part = Part(data: data, duration: d, independent: track?.firstVideoSampleInformation?.isSyncSample ?? false)
         segmentStart = start + d
         if let last = segments.last, !last.closed, last.map == map, !(part.independent && last.duration >= 0.9) {

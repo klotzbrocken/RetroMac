@@ -181,7 +181,10 @@ final class TVCastServer: NSObject {
                 self.nextID += 1
                 self.requests[r.id] = r
                 NSLog("[TVCast] %@ asks to watch, code %@", r.name, code)
-                if ProcessInfo.processInfo.environment["RETROMAC_TV_AUTOALLOW"] != nil { self.answer(r.id, allow: true) }   // QA only
+                if ProcessInfo.processInfo.environment["RETROMAC_TV_AUTOALLOW"] != nil {   // QA only: allowed, and the next invitation ready
+                    self.answer(r.id, allow: true)
+                    DispatchQueue.main.async { self.connectDevice() }
+                }
                 return self.json(c, ["request": r.id, "poll": r.poll, "code": code, "name": r.name])
             case "/pair/wait":   // held until the Mac answers, at most 3 s per call
                 guard let id = q["r"].flatMap(Int.init), let r = self.requests[id], q["p"] == r.poll else { return self.reply(c, 403, "text/plain", Data("forbidden".utf8)) }
@@ -258,7 +261,7 @@ final class TVCastServer: NSObject {
             case "status":
                 let ms = { (d: Date?) -> Any in d.map { $0.timeIntervalSince1970 * 1000 } ?? NSNull() }
                 self.json(c, ["name": s.name, "current": e.current, "station": e.wantedIndex, "status": e.status, "shader": e.shader, "intensity": e.intensity,
-                              "volume": e.volume, "now": ms(Date()), "visual": e.visualName ?? NSNull(), "visualAuto": e.visualAuto, "visualsOnVideo": e.visualsOnVideo, "look": e.look, "isRadio": e.channels[e.wantedIndex].isRadio,
+                              "volume": e.volume, "sources": TVCastSource.count, "now": ms(Date()), "visual": e.visualName ?? NSNull(), "visualAuto": e.visualAuto, "visualsOnVideo": e.visualsOnVideo, "look": e.look, "isRadio": e.channels[e.wantedIndex].isRadio,
                               "size": "\(Int(e.layout.size.width)) × \(Int(e.layout.size.height))", "videoHeight": e.videoHeight,
                               "switches": e.recentSwitches().map { ["id": $0.id, "name": $0.name, "req": ms($0.requested), "first": ms($0.firstPicture)] }])
             case let p where p.hasPrefix("seg/"):
@@ -451,7 +454,11 @@ final class TVCastServer: NSObject {
      vsel.innerHTML=u.visuals.map((n,i)=>'<option value='+i+'>'+n+'</option>').join('');layout();
      gtext.textContent=s.name+' ist verbunden.';code.textContent='';watch.hidden=false;}
     // One tap for picture and sound; if Safari still refuses, the button stays (Lastenheft 67, 2).
-    watch.onclick=()=>{v.muted=false;mute.textContent='🔊';v.src=q('live.m3u8');v.play().then(()=>{document.getElementById('gate').className='off';touch();}).catch(()=>{watch.hidden=false});};
+    // Feedback at once: the gate goes, "Lade…" shows until the first picture plays; a refusal or a broken stream says so.
+    watch.onclick=()=>{document.getElementById('gate').className='off';osd.textContent='Lade…';osd.className='';v.muted=false;mute.textContent='🔊';
+     v.src=q('live.m3u8');v.play().then(()=>touch()).catch(e=>{gate('Safari hat die Wiedergabe nicht gestartet ('+e.name+').');watch.hidden=false;});};
+    v.addEventListener('playing',()=>{if(!pend)osd.className='off'});
+    v.addEventListener('error',()=>{if(!s)return;gate('Der Stream lädt nicht (Fehler '+(v.error?v.error.code:'?')+').');watch.hidden=false;});
     function live(){v.src=q('live.m3u8');v.play().catch(()=>{watch.hidden=false;document.getElementById('gate').className=''});pp.textContent='⏸';}
     // Bar: a tap shows it, it hides 3 s after the last use or the new station's first picture, whichever is later (P19).
     function touch(){lastTouch=Date.now();bar.classList.remove('off');info.classList.remove('off');}
