@@ -21,14 +21,20 @@ final class TVCastServer {
     static func startFromEnvironment() {
         guard ProcessInfo.processInfo.environment["RETROMAC_TV_PROOF"] != nil else { return }
         let marks = AppSettings.shared.tvBookmarks.filter { $0.url.contains(".m3u8") }
+        // shortcut: three fixed radio stations for the proof (MP3 and AAC); the product takes the user's own.
+        let radios = [("Radio Paradise", "https://stream.radioparadise.com/aac-128"), ("SomaFM Groove Salad", "https://ice1.somafm.com/groovesalad-128-mp3"),
+                      ("Radio Paradise MP3", "https://stream.radioparadise.com/mp3-128")]
         let channels = marks.compactMap { b in URL(string: b.url).map { TVCastEngine.Channel(name: b.name, url: $0) } }
+            + radios.map { TVCastEngine.Channel(name: $0.0, url: URL(string: $0.1)!) }
         guard !channels.isEmpty else { return NSLog("[TVCast] no HLS stations") }
-        let start = channels.firstIndex { $0.name.contains("90s") } ?? 0
-        let preset = marks[start].presetID ?? AppSettings.shared.defaultPreset
+        let env = ProcessInfo.processInfo.environment
+        let start = env["RETROMAC_TV_PROOF"].flatMap { v in channels.firstIndex { $0.name == v } } ?? channels.firstIndex { $0.name.contains("90s") } ?? 0
+        let preset = marks.first { $0.presetID != nil }?.presetID ?? AppSettings.shared.defaultPreset
         do {
             let engine = try TVCastEngine(channels: channels, start: start, preset: preset)
             let server = TVCastServer(engine: engine)
             engine.log = { NSLog("[TVCast] %@", $0) }
+            engine.projectMLibrary = env["RETROMAC_PROJECTM_LIB"]
             engine.start()
             try server.listen()
             shared = server

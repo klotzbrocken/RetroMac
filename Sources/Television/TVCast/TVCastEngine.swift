@@ -11,7 +11,11 @@ import UniformTypeIdentifiers
 /// frame on this queue and MPEG-TS stations with muxed H.264 and AAC-LC only; the product
 /// needs the asynchronous export path of section 10.2 and per-receiver outputs.
 final class TVCastEngine: NSObject, AVAssetWriterDelegate {
-    struct Channel { let name: String; let url: URL }
+    struct Channel {
+        let name: String; let url: URL
+        /// shortcut: a link without .m3u8 counts as a direct radio stream; M3U/PLS lists and audio-only HLS come later.
+        var isRadio: Bool { !url.absoluteString.lowercased().contains(".m3u8") }
+    }
     struct Segment { let seq: Int; let data: Data; let duration: Double; let wall: Date }
     struct Switch { let id: Int; let name: String; let requested: Date; var firstPicture: Date? }
 
@@ -29,6 +33,7 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
     private var adaptor: AVAssetWriterInputPixelBufferAdaptor!
     private var audioFormat: CMAudioFormatDescription?
     private var startWall = Date()
+    private var startHost = 0.0   // CFAbsoluteTime of output frame 0
     private var frameIndex: Int64 = 0
     private var samplesOut: Int64 = 0
     private var timer: DispatchSourceTimer?
@@ -45,6 +50,11 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
 
     // Source
     private var fetcher: TVCastFetcher?
+    private var radio: TVCastRadio?
+    private var isRadio = false
+    /// projectM's library; without it radio stations play sound behind the last picture.
+    var projectMLibrary: String?
+    private lazy var visualizer: TVCastVisualizer? = projectMLibrary.flatMap { path in TVCastVisualizer(library: path) { [weak self] in self?.log?($0) } }
     private var decoder: TVCastDecoder?
     private var frames: [TVCastDecoder.Frame] = []
     private var sounds: [TVCastDecoder.Sound] = []
@@ -97,6 +107,7 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
         guard writer.startWriting() else { status = "Encoder: \(writer.error?.localizedDescription ?? "?")"; log?(status); return }
         writer.startSession(atSourceTime: .zero)
         startWall = Date()
+        startHost = CFAbsoluteTimeGetCurrent()
         tune(index, reason: "start")
         let t = DispatchSource.makeTimerSource(flags: .strict, queue: queue)
         t.schedule(deadline: .now(), repeating: 1 / Self.fps, leeway: .milliseconds(2))
@@ -108,6 +119,7 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
     func stop() {
         timer?.cancel(); timer = nil
         fetcher?.stop(); fetcher = nil
+        radio?.stop(); radio = nil
         queue.async { [writer] in writer?.cancelWriting() }
     }
 
@@ -126,17 +138,31 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
             playingSwitch = id
             generation += 1
             let gen = generation
-            fetcher?.stop()
+            fetcher?.stop(); fetcher = nil
+            radio?.stop(); radio = nil
             frames.removeAll(); sounds.removeAll(); offset = nil
+            isRadio = ch.isRadio
             status = "Tuning \(ch.name)"
             log?("tune \(reason) → \(ch.name)")
+            let sound: (TVCastDecoder.Sound) -> Void = { [weak self] s in self?.queue.async { if self?.generation == gen { self?.sounds.append(s) } } }
+            let failed: (String) -> Void = { [weak self] e in self?.queue.async { if self?.generation == gen { self?.status = "\(ch.name): \(e)"; self?.log?("error \(ch.name): \(e)") } } }
+            if isRadio {
+                decoder = nil
+                if visualizer == nil { log?("radio without projectM") }
+                let r = TVCastRadio(url: ch.url)
+                r.onSound = sound
+                r.onError = failed
+                radio = r
+                r.start()
+                return
+            }
             let dec = TVCastDecoder()
             dec.onFrame = { [weak self] f in self?.queue.async { if self?.generation == gen { self?.frames.append(f) } } }
-            dec.onSound = { [weak self] s in self?.queue.async { if self?.generation == gen { self?.sounds.append(s) } } }
+            dec.onSound = sound
             decoder = dec
             let f = TVCastFetcher(url: ch.url)
-            f.onSegment = { [weak self] data in self?.queue.async { if self?.generation == gen { dec.feed(segment: data) } } }
-            f.onError = { [weak self] e in self?.queue.async { if self?.generation == gen { self?.status = "\(ch.name): \(e)"; self?.log?("error \(ch.name): \(e)") } } }
+            f.onSegment = { [weak self] p in self?.queue.async { if self?.generation == gen { dec.feed(segment: p.data, track: p.track, discontinuity: p.discontinuity, date: p.date) } } }
+            f.onError = failed
             fetcher = f
             f.start()
         }
@@ -151,19 +177,23 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
 
     private func tick() {
         guard writer.status == .writing else { return }
-        let now = CFAbsoluteTimeGetCurrent()
+        // The output's own clock: frame n is due at startHost + n / fps, picture and sound alike.
+        let now = startHost + Double(frameIndex) / Self.fps
         frames.sort { $0.pts < $1.pts }
         sounds.sort { $0.pts < $1.pts }
         // A station starts once a second of it waits, so its first picture is not followed by a stall.
+        if offset == nil, isRadio, let first = sounds.first, let last = sounds.last, last.pts - first.pts >= 1 {
+            offset = first.pts - now
+        }
         if offset == nil, let dec = decoder, let first = dec.videoStart, let last = dec.videoEnd, last - first >= 1 {
             offset = first - now - 0.3   // the decoder gets 0.3 s head start
-            sounds.removeAll { $0.pts < first - 0.02 }
         }
         if let offset { decoder?.decodeVideo(until: now + offset + 0.4) }
-        var picked: TVCastDecoder.Frame?
-        if let offset {
+        var picked: CVPixelBuffer?
+        if offset != nil, isRadio, let v = visualizer { v.render(); picked = v.pixels }
+        if let offset, !isRadio {
             let src = now + offset
-            while let f = frames.first, f.pts <= src { picked = f; frames.removeFirst() }
+            while let f = frames.first, f.pts <= src + 0.5 / Self.fps { picked = f.pixels; frames.removeFirst() }
             if frames.isEmpty, picked == nil, sounds.isEmpty { status = "Waiting for \(current)" }
         }
         let t = CMTime(value: frameIndex, timescale: CMTimeScale(Self.fps))
@@ -175,11 +205,14 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
                 if let i = switches.firstIndex(where: { $0.id == playingSwitch }), switches[i].firstPicture == nil { switches[i].firstPicture = wall; log?(String(format: "first picture of %@ after %.0f ms on the Mac", switches[i].name, wall.timeIntervalSince(switches[i].requested) * 1000)) }
                 lock.unlock()
             }
-            render(picked.pixels)
+            render(picked)
         }
         if videoIn.isReadyForMoreMediaData, let out = lastPicture { adaptor.append(out, withPresentationTime: t) }
         frameIndex += 1
-        audio(until: Int64((Double(frameIndex) / Self.fps * Self.sampleRate).rounded()), src: offset.map { now + $0 })
+        audio(until: Int64((Double(frameIndex) / Self.fps * Self.sampleRate).rounded()))
+        // A late tick must not slow the output below real time, or the receiver stalls.
+        let lag = CFAbsoluteTimeGetCurrent() - (startHost + Double(frameIndex) / Self.fps)
+        if lag > 2 / Self.fps, lag < 1 { tick() }
     }
 
     private func render(_ source: CVPixelBuffer) {
@@ -197,17 +230,36 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
         return t.flatMap(CVMetalTextureGetTexture)
     }
 
-    /// Sound up to `target` output samples: the station's PCM where it is due, else silence.
-    private func audio(until target: Int64, src: Double?) {
+    /// Sound up to `target` output samples. Each station chunk goes exactly where its timestamp
+    /// falls on the output clock, the same clock that places the pictures; gaps are silence,
+    /// chunks that are already past are dropped or cut.
+    private func audio(until target: Int64) {
+        let tolerance: Int64 = 240   // 5 ms
         while samplesOut < target {
-            var chunk: AVAudioPCMBuffer?
-            if let src {
-                sounds.removeAll { $0.pts + Double($0.pcm.frameLength) / Self.sampleRate < src - 0.2 }   // too late to play
-                if let s = sounds.first, s.pts <= src + 0.3 { chunk = s.pcm; sounds.removeFirst() }
+            guard let offset, let s = sounds.first else { if !append(silence(Int(target - samplesOut))) { return }; continue }
+            let at = Int64(((s.pts - offset - startHost) * Self.sampleRate).rounded())
+            let n = Int64(s.pcm.frameLength)
+            if at + n <= samplesOut { sounds.removeFirst(); continue }   // too late to play
+            if at > samplesOut + tolerance {
+                if at >= target { if !append(silence(Int(target - samplesOut))) { return }; continue }
+                if !append(silence(Int(at - samplesOut))) { return }
+                continue
             }
-            let pcm = chunk ?? silence(Int(min(target - samplesOut, 1024)))
-            guard let pcm, appendAudio(pcm) else { return }
+            sounds.removeFirst()
+            let skip = samplesOut - at > tolerance ? Int(samplesOut - at) : 0
+            guard let pcm = skip > 0 ? Self.cut(s.pcm, from: skip) : s.pcm, append(pcm) else { return }
+            if isRadio { visualizer?.add(pcm) }
         }
+    }
+
+    private func append(_ pcm: AVAudioPCMBuffer?) -> Bool { pcm.map(appendAudio) ?? false }
+
+    private static func cut(_ pcm: AVAudioPCMBuffer, from start: Int) -> AVAudioPCMBuffer? {
+        let n = Int(pcm.frameLength) - start
+        guard n > 0, let b = AVAudioPCMBuffer(pcmFormat: pcm.format, frameCapacity: AVAudioFrameCount(n)) else { return nil }
+        b.frameLength = AVAudioFrameCount(n)
+        for c in 0..<Int(pcm.format.channelCount) { memcpy(b.floatChannelData![c], pcm.floatChannelData![c] + start, n * 4) }
+        return b
     }
 
     private func silence(_ n: Int) -> AVAudioPCMBuffer? {
@@ -259,67 +311,5 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
             s += "#EXT-X-PROGRAM-DATE-TIME:\(iso.string(from: seg.wall))\n#EXTINF:\(String(format: "%.3f", seg.duration)),\nseg/\(seg.seq).m4s?k=\(key)\n"
         }
         return s
-    }
-}
-
-/// Follows a station's live playlist and hands over each new transport-stream segment once, in order.
-final class TVCastFetcher {
-    var onSegment: ((Data) -> Void)?
-    var onError: ((String) -> Void)?
-    private let url: URL
-    private var media: URL?
-    private var lastSeq = -1
-    private var stopped = false
-    private let session = URLSession(configuration: .ephemeral)
-
-    init(url: URL) { self.url = url }
-    func stop() { stopped = true; session.invalidateAndCancel() }
-    func start() { poll(first: true) }
-
-    private func poll(first: Bool) {
-        guard !stopped else { return }
-        let target = media ?? url
-        session.dataTask(with: target) { [weak self] data, response, error in
-            guard let self, !self.stopped else { return }
-            let base = response?.url ?? target   // after redirects, as Pluto's jmp2.uk links use
-            guard let data, let text = String(data: data, encoding: .utf8), text.hasPrefix("#EXTM3U") else {
-                self.onError?(error?.localizedDescription ?? "no playlist"); return self.again(4)
-            }
-            let lines = text.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
-            if lines.contains(where: { $0.hasPrefix("#EXT-X-STREAM-INF") }) {   // a master: the variant nearest 720p
-                var best: (URL, Int)?
-                for (i, l) in lines.enumerated() where l.hasPrefix("#EXT-X-STREAM-INF") && i + 1 < lines.count {
-                    let h = l.range(of: "RESOLUTION=\\d+x(\\d+)", options: .regularExpression).flatMap { Int(l[$0].split(separator: "x").last ?? "") } ?? 0
-                    guard let u = URL(string: lines[i + 1], relativeTo: base)?.absoluteURL else { continue }
-                    if best == nil || abs(h - 720) < abs(best!.1 - 720) { best = (u, h) }
-                }
-                guard let best else { self.onError?("no variant"); return }
-                self.media = best.0
-                return self.poll(first: first)
-            }
-            if lines.contains(where: { $0.hasPrefix("#EXT-X-MAP") }) { self.onError?("fMP4 segments are not supported in this proof"); return }
-            if lines.contains(where: { $0.hasPrefix("#EXT-X-KEY") && !$0.contains("METHOD=NONE") }) { self.onError?("encrypted: Mac only"); return }
-            let seq0 = lines.first { $0.hasPrefix("#EXT-X-MEDIA-SEQUENCE:") }.flatMap { Int($0.dropFirst(22)) } ?? 0
-            let uris = lines.filter { !$0.isEmpty && !$0.hasPrefix("#") }
-            let duration = lines.first { $0.hasPrefix("#EXT-X-TARGETDURATION:") }.flatMap { Double($0.dropFirst(22)) } ?? 6
-            // On tuning in, the last two segments, so play starts near the live edge with a little in hand.
-            let from = first ? max(0, uris.count - 2) : 0
-            let new = uris.enumerated().filter { $0.offset >= from && seq0 + $0.offset > self.lastSeq }
-            let list = new.compactMap { e in URL(string: e.element, relativeTo: base).map { (seq0 + e.offset, $0.absoluteURL) } }
-            self.download(list) { self.again(max(1, duration / 2)) }
-        }.resume()
-    }
-
-    private func download(_ list: [(Int, URL)], then: @escaping () -> Void) {
-        guard let (seq, u) = list.first, !stopped else { return then() }
-        session.dataTask(with: u) { [weak self] data, _, _ in
-            guard let self, !self.stopped else { return }
-            if let data { self.lastSeq = seq; self.onSegment?(data) }
-            self.download(Array(list.dropFirst()), then: then)
-        }.resume()
-    }
-
-    private func again(_ s: Double) {
-        DispatchQueue.global().asyncAfter(deadline: .now() + s) { [weak self] in self?.poll(first: false) }
     }
 }

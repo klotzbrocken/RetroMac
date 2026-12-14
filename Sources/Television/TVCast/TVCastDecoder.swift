@@ -13,7 +13,9 @@ final class TVCastDecoder {
 
     static let outFormat = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 48000, channels: 2, interleaved: false)!
 
-    private var demux = TSDemuxer()
+    private var demuxers: [Int: TSDemuxer] = [:]   // one per track: Pluto sends picture and sound apart
+    private var shifts: [Int: Int64] = [:]           // per discontinuity, onto one timeline
+    private var firstDate: Date?
     private var session: VTDecompressionSession?
     private var videoFormat: CMVideoFormatDescription?
     private var sps: Data?, pps: Data?
@@ -28,10 +30,31 @@ final class TVCastDecoder {
     var videoEnd: Double? { pendingVideo.last?.pts.map { Double($0) / 90000 } }
 
     /// Sound is decoded at once, pictures are queued.
-    func feed(segment: Data) {
-        for p in demux.feed(segment) + demux.flush() {
+    func feed(segment: Data, track: Int = 0, discontinuity: Int = 0, date: Date? = nil) {
+        var d = demuxers[track] ?? TSDemuxer()
+        let packets = d.feed(segment) + d.flush()
+        demuxers[track] = d
+        let shift = shift(for: discontinuity, date: date, first: packets.compactMap(\.pts).min())
+        for raw in packets {
+            let p = TSDemuxer.PES(pid: raw.pid, streamType: raw.streamType, pts: raw.pts.map { $0 + shift }, dts: raw.dts.map { $0 + shift }, data: raw.data)
             if p.streamType == 0x1B { pendingVideo.append(p) } else if p.streamType == 0x0F { audio(p) }
         }
+    }
+
+    /// Clocks jump at a discontinuity (Pluto's stitched clips); the playlist's date of the
+    /// first segment of each part, from whichever track brings it first, puts the parts in line.
+    /// shortcut: without dates and with discontinuities, or across the 26.5-hour PTS wrap, the
+    /// clock still jumps; the engine then waits for the station again.
+    private func shift(for discontinuity: Int, date: Date?, first: Int64?) -> Int64 {
+        if let s = shifts[discontinuity] { return s }
+        guard let first else { return 0 }
+        var s: Int64 = 0
+        if let date {
+            firstDate = firstDate ?? date
+            s = Int64(date.timeIntervalSince(firstDate!) * 90000) - first + 90000
+        }
+        shifts[discontinuity] = s
+        return s
     }
 
     /// Decodes the queued pictures whose decode time has come; they arrive through onFrame.
@@ -101,8 +124,12 @@ final class TVCastDecoder {
     // MARK: Audio
 
     private func audio(_ p: TSDemuxer.PES) {
-        guard let pts = p.pts else { return }
-        for (k, f) in TSDemuxer.adtsFrames(p.data).enumerated() {
+        if let pts = p.pts { decodeADTS(p.data, at: Double(pts) / 90000) }
+    }
+
+    /// AAC-LC frames in ADTS, the first starting at `start` seconds; also used for AAC radio.
+    func decodeADTS(_ data: Data, at start: Double) {
+        for (k, f) in TSDemuxer.adtsFrames(data).enumerated() {
             guard f.profile == 2 else { failure = "AAC profile \(f.profile) not supported"; continue }   // AAC-LC
             if aacFormat?.sampleRate != f.sampleRate || aacFormat?.channelCount != AVAudioChannelCount(f.channels) {
                 var asbd = AudioStreamBasicDescription(mSampleRate: f.sampleRate, mFormatID: kAudioFormatMPEG4AAC, mFormatFlags: 0,
@@ -127,7 +154,7 @@ final class TVCastDecoder {
                 given = true; status.pointee = .haveData; return packet
             }
             guard error == nil, pcm.frameLength > 0 else { continue }
-            onSound?(Sound(pts: Double(pts) / 90000 + Double(k) * 1024 / f.sampleRate, pcm: pcm))
+            onSound?(Sound(pts: start + Double(k) * 1024 / f.sampleRate, pcm: pcm))
         }
     }
 }
