@@ -1503,31 +1503,42 @@ final class ThemeManager {
         let iconsDir = theme.iconsDirectory
         try? fm.createDirectory(at: iconsDir, withIntermediateDirectories: true)
 
-        // Every picture is copied in beside its target first and swapped over only once all of
-        // them are in: a source moved away since it was picked used to fail half-way, after the
-        // earlier pictures had already replaced the saved ones.
+        // Audit 68 P2-04: the pictures of this save go in under names of their own (a generation)
+        // and replace nothing; the config written in one atomic step switches to all of them at
+        // once. A failure before that leaves the old pictures and config as they were.
         var updatedConfig = theme.config
-        var staged: [(tmp: URL, dest: URL)] = []
-        defer { for s in staged { try? fm.removeItem(at: s.tmp) } }
+        let generation = "-" + UUID().uuidString.prefix(8).lowercased()
+        var written: [URL] = []
+        var switched = false
+        defer { if !switched { for u in written { try? fm.removeItem(at: u) } } }
         for (bundleID, sourcePath) in overrides {
-            let ext = (sourcePath as NSString).pathExtension
-            let iconName = bundleID.replacingOccurrences(of: ".", with: "_") + "." + (ext.isEmpty ? "png" : ext)
-            let tmp = iconsDir.appendingPathComponent(".new-\(UUID().uuidString)-\(iconName)")
-            try fm.copyItem(atPath: sourcePath, toPath: tmp.path)
-            staged.append((tmp, iconsDir.appendingPathComponent(iconName)))
+            let iconName = Self.iconFileName(bundleID, ext: (sourcePath as NSString).pathExtension, suffix: generation)
+            let dest = iconsDir.appendingPathComponent(iconName)
+            try fm.copyItem(atPath: sourcePath, toPath: dest.path)   // never writes over
+            written.append(dest)
             updatedConfig.iconMappings[bundleID] = iconName
-        }
-        for s in staged {
-            if fm.fileExists(atPath: s.dest.path) { _ = try fm.replaceItemAt(s.dest, withItemAt: s.tmp) }
-            else { try fm.moveItem(at: s.tmp, to: s.dest) }
         }
 
         try theme.save(config: updatedConfig)
+        switched = true
+        // The pictures nothing points at any more, plain files of the icons folder only.
+        let kept = Set(updatedConfig.iconMappings.values)
+        for old in Set(theme.config.iconMappings.values) where !kept.contains(old) && !old.contains("/") {
+            try? fm.removeItem(at: iconsDir.appendingPathComponent(old))
+        }
         iconOverrides.removeValue(forKey: theme.stableID)
         defaults.set(iconOverrides, forKey: overridesKey)
         iconCache.removeAllObjects()
         reload()
         print("[Theme] Saved overrides to existing theme: \(theme.name)")
+    }
+
+    /// A bundle ID as the file name of its picture, one to one: "." becomes "_" as it always did,
+    /// and a real "_", "%" or "/" is escaped, so "a.b" and "a_b" never share a file (Audit 68 P2-04).
+    static func iconFileName(_ bundleID: String, ext: String, suffix: String = "") -> String {
+        let escaped = bundleID.replacingOccurrences(of: "%", with: "%25").replacingOccurrences(of: "_", with: "%5F")
+            .replacingOccurrences(of: "/", with: "%2F").replacingOccurrences(of: ".", with: "_")
+        return escaped + suffix + "." + (ext.isEmpty ? "png" : ext)
     }
 
     var canSaveExistingTheme: Bool {
@@ -1559,8 +1570,7 @@ final class ThemeManager {
 
         if let overrides = iconOverrides[base.stableID] {
             for (bundleID, sourcePath) in overrides {
-                let ext = (sourcePath as NSString).pathExtension
-                let iconName = bundleID.replacingOccurrences(of: ".", with: "_") + "." + (ext.isEmpty ? "png" : ext)
+                let iconName = Self.iconFileName(bundleID, ext: (sourcePath as NSString).pathExtension)
                 let destPath = iconsDir.appendingPathComponent(iconName)
                 try? fm.removeItem(at: destPath)
                 try fm.copyItem(atPath: sourcePath, toPath: destPath.path)

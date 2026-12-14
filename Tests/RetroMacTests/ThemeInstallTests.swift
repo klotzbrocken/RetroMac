@@ -268,3 +268,13 @@ final class BootVideoDurationTests: XCTestCase {
         XCTAssertGreaterThan(checked, 0, "no boot.mp4 found in any theme")
     }
 }
+
+extension ThemeInstallTests {
+    /// Audit 68 P2-04: saved pictures' file names never collide, and keep the old look for plain IDs.
+    func testIconFileNamesAreOneToOne() {
+        XCTAssertEqual(ThemeManager.iconFileName("com.apple.Safari", ext: "png"), "com_apple_Safari.png")
+        XCTAssertNotEqual(ThemeManager.iconFileName("a.b", ext: "png"), ThemeManager.iconFileName("a_b", ext: "png"))
+        XCTAssertFalse(ThemeManager.iconFileName("~/Apps/x.app", ext: "").contains("/"))
+        XCTAssertEqual(ThemeManager.iconFileName("a.b", ext: "icns", suffix: "-1234"), "a_b-1234.icns")
+    }
+}
