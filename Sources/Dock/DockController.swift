@@ -1242,6 +1242,12 @@ final class DockController {
         guard didHideSystemDock, !hidViaCoreDock else { systemDockWatch?.invalidate(); systemDockWatch = nil; return }
         // On a Space without the theme (ThemeSpaces) the Dock is shown on purpose.
         guard !ThemeSpaces.shared.heldBack, Date().timeIntervalSince(ThemeSpaces.shared.lastSwitch) > 5 else { return }
+        // Its settings unchanged, the Dock can still be out (a new tile size, a tile pressed for
+        // another Space), tiny under the theme's dock until the pointer magnifies it (Maik, 2026-12-14).
+        if CoreDockBridge.isOnScreen() {
+            print("[Dock] The Mac's Dock was out — hiding it again")
+            CoreDockBridge.hideAgain()
+        }
         let domain = "com.apple.dock" as CFString
         CFPreferencesAppSynchronize(domain)   // the Dock's own file, as System Settings left it
         let autohide = (CFPreferencesCopyAppValue("autohide" as CFString, domain) as? NSNumber)?.boolValue ?? false
