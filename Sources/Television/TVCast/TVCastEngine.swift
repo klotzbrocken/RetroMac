@@ -21,7 +21,14 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
         /// shortcut: a link without .m3u8 counts as a direct radio stream; M3U/PLS lists and audio-only HLS come later.
         var isRadio: Bool { !url.absoluteString.lowercased().contains(".m3u8") }
     }
-    struct Segment { let seq: Int; let map: Int; let disc: Int; let data: Data; let duration: Double; let wall: Date }
+    /// Low-Latency HLS (Lastenheft 67, 10): the encoder hands out parts of about a quarter second;
+    /// a segment gathers them from one keyframe until about a second is full.
+    struct Part { let data: Data; let duration: Double; let independent: Bool }
+    struct Segment {
+        let seq: Int; let map: Int; let disc: Int; let wall: Date; var parts: [Part]; var closed = false
+        var duration: Double { parts.reduce(0) { $0 + $1.duration } }
+    }
+    static let partTarget = 0.25
     /// The encoded picture: the whole front (or the bare screen), and its opening in output pixels, top-left origin.
     struct Layout: Equatable { var size: CGSize; var family: TVBezel.Family?; var orientation: TVBezel.Orientation; var opening: CGRect }
     struct Switch { let id: Int; let name: String; let requested: Date; var firstPicture: Date? }
@@ -97,6 +104,7 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
         try renderer.loadShader(named: preset)
         shader = preset
         renderer.intensity = AppSettings.shared.defaultIntensity
+        intensity = renderer.intensity
         renderer.vignetteIntensity = AppSettings.shared.vignetteIntensity
         self.channels = channels
         index = start
@@ -126,7 +134,7 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
         let start = CMTime(value: frameIndex, timescale: CMTimeScale(Self.fps))
         writer = AVAssetWriter(contentType: UTType(AVFileType.mp4.rawValue)!)
         writer.outputFileTypeProfile = .mpeg4AppleHLS
-        writer.preferredOutputSegmentInterval = CMTime(seconds: 1, preferredTimescale: 1)
+        writer.preferredOutputSegmentInterval = CMTime(seconds: Self.partTarget, preferredTimescale: 1000)
         writer.initialSegmentStartTime = start
         writer.delegate = self
         videoIn = AVAssetWriterInput(mediaType: .video, outputSettings: [
@@ -268,17 +276,21 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
         return (id, ch.name)
     }
 
-    /// The next or previous shader of `list`; on a shader that fails to load the old one stays (Lastenheft 67, 3).
-    func stepShader(_ d: Int, in list: [String]) {
+    /// A chosen shader; one that fails to load leaves the old one (Lastenheft 67, 3).
+    func setShader(_ name: String) {
         queue.async { [self] in
-            let i = list.firstIndex(of: shader) ?? -1
-            for k in 1...list.count {
-                let next = list[((i + d * k) % list.count + list.count) % list.count]
-                do { try renderer.loadShader(named: next); shader = next; log?("shader → \(next)"); return }
-                catch { log?("shader \(next) failed: \(error)") }
-            }
+            do { try renderer.loadShader(named: name); shader = name; log?("shader → \(name)") }
+            catch { log?("shader \(name) failed: \(error)") }
+            if let s = lastSource { render(s) }
         }
     }
+    func setIntensity(_ v: Float) { queue.async { [self] in renderer.intensity = v; intensity = v; if let s = lastSource { render(s) } } }
+    /// The session's own level (0 to 1); MilkDrop still hears the station before it.
+    func setVolume(_ v: Float) { queue.async { [self] in volume = v } }
+    private(set) var intensity: Float = 1
+    private(set) var volume: Float = 1
+
+    var wantedIndex: Int { lock.lock(); defer { lock.unlock() }; return wanted }
 
     var current: String { lock.lock(); defer { lock.unlock() }; return channels[wanted].name }
 
@@ -375,8 +387,10 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
             }
             sounds.removeFirst()
             let skip = samplesOut - at > tolerance ? Int(samplesOut - at) : 0
-            guard let pcm = skip > 0 ? Self.cut(s.pcm, from: skip) : s.pcm, append(pcm) else { return }
+            guard let pcm = skip > 0 ? Self.cut(s.pcm, from: skip) : s.pcm else { return }
             if isRadio { visualizer?.add(pcm) }
+            if volume < 1 { for c in 0..<Int(pcm.format.channelCount) { let d = pcm.floatChannelData![c]; for k in 0..<Int(pcm.frameLength) { d[k] *= volume * volume } } }
+            guard append(pcm) else { return }
         }
     }
 
@@ -419,12 +433,20 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
         lock.lock(); defer { lock.unlock() }
         guard let map = maps[ObjectIdentifier(writer)] else { return }
         if segmentType == .initialization { inits[map] = data; return }
+        if let last = segments.last, map < last.map { return }   // an old encoder's tail after the new one began
         let track = segmentReport?.trackReports.first { $0.mediaType == .video }
-        let d = track?.duration.seconds ?? 1
-        let start = track?.earliestPresentationTimeStamp.seconds ?? segmentStart
-        let disc = segments.last.map { $0.map == map ? $0.disc : $0.disc + 1 } ?? 0
-        segments.append(Segment(seq: nextSeq, map: map, disc: disc, data: data, duration: d, wall: startWall.addingTimeInterval(start)))
+        // Before a station's first picture a part holds sound only; its length is the longest track's.
+        let d = segmentReport?.trackReports.map(\.duration.seconds).max() ?? Self.partTarget
+        let start = track?.earliestPresentationTimeStamp.seconds ?? segmentReport?.trackReports.first?.earliestPresentationTimeStamp.seconds ?? segmentStart
+        let part = Part(data: data, duration: d, independent: track?.firstVideoSampleInformation?.isSyncSample ?? false)
         segmentStart = start + d
+        if let last = segments.last, !last.closed, last.map == map, !(part.independent && last.duration >= 0.9) {
+            segments[segments.count - 1].parts.append(part)
+            return
+        }
+        if !segments.isEmpty { segments[segments.count - 1].closed = true }
+        let disc = segments.last.map { $0.map == map ? $0.disc : $0.disc + 1 } ?? 0
+        segments.append(Segment(seq: nextSeq, map: map, disc: disc, wall: startWall.addingTimeInterval(start), parts: [part]))
         nextSeq += 1
         if segments.count > 12 {   // a short ring, no recording
             segments.removeFirst()
@@ -432,16 +454,39 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
         }
     }
 
-    func segment(_ seq: Int) -> Data? { lock.lock(); defer { lock.unlock() }; return segments.first { $0.seq == seq }?.data }
+    func segment(_ seq: Int) -> Data? {
+        lock.lock(); defer { lock.unlock() }
+        return segments.first { $0.seq == seq && $0.closed }.map { $0.parts.reduce(Data()) { $0 + $1.data } }
+    }
+    func part(_ seq: Int, _ i: Int) -> Data? {
+        lock.lock(); defer { lock.unlock() }
+        guard let s = segments.first(where: { $0.seq == seq }), i < s.parts.count else { return nil }
+        return s.parts[i].data
+    }
     func initSegment(_ map: Int) -> Data? { lock.lock(); defer { lock.unlock() }; return inits[map] }
 
-    /// The live playlist, each address carrying the session's key.
-    func playlist(key: String) -> String? {
+    /// Whether a blocking playlist request may be answered: segment `msn` complete, or its part `part` there.
+    func has(msn: Int, part: Int?) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        guard let last = segments.last else { return false }
+        if last.seq > msn { return true }
+        guard let part, last.seq == msn else { return false }
+        return last.parts.count > part
+    }
+
+    /// The live playlist with parts for the last three segments and a hint for the next part,
+    /// each address carrying the session's key.
+    /// `lead`: where a joining player starts, in seconds before the newest part (EXT-X-START).
+    func playlist(key: String, lead: Double = 1) -> String? {
         lock.lock(); defer { lock.unlock() }
         let shown = segments.suffix(6)
-        guard let first = shown.first, inits[first.map] != nil else { return nil }
+        guard let first = shown.first, let last = shown.last, inits[first.map] != nil else { return nil }
         let iso = ISO8601DateFormatter(); iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        var s = "#EXTM3U\n#EXT-X-VERSION:7\n#EXT-X-TARGETDURATION:\(Int(ceil(shown.map(\.duration).max() ?? 1)))\n"
+        // Fixed for the whole stream: a player drops a playlist whose PART-TARGET or PART-HOLD-BACK changes.
+        // Parts come out at 0.24 to 0.28 s.
+        let pt = "0.300"
+        var s = "#EXTM3U\n#EXT-X-VERSION:9\n#EXT-X-TARGETDURATION:\(max(1, Int(shown.filter(\.closed).map(\.duration).max()?.rounded() ?? 1)))\n"
+        s += "#EXT-X-SERVER-CONTROL:CAN-BLOCK-RELOAD=YES,PART-HOLD-BACK=\(String(format: "%.3f", 3 * (Double(pt) ?? 0.25)))\n#EXT-X-PART-INF:PART-TARGET=\(pt)\n#EXT-X-START:TIME-OFFSET=-\(String(format: "%.2f", lead)),PRECISE=YES\n"
         s += "#EXT-X-MEDIA-SEQUENCE:\(first.seq)\n#EXT-X-DISCONTINUITY-SEQUENCE:\(first.disc)\n#EXT-X-INDEPENDENT-SEGMENTS\n"
         var map = -1
         for seg in shown {
@@ -450,8 +495,16 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
                 s += "#EXT-X-MAP:URI=\"init/\(seg.map).mp4?k=\(key)\"\n"
                 map = seg.map
             }
-            s += "#EXT-X-PROGRAM-DATE-TIME:\(iso.string(from: seg.wall))\n#EXTINF:\(String(format: "%.3f", seg.duration)),\nseg/\(seg.seq).m4s?k=\(key)\n"
+            s += "#EXT-X-PROGRAM-DATE-TIME:\(iso.string(from: seg.wall))\n"
+            if seg.seq > last.seq - 3 {
+                for (i, p) in seg.parts.enumerated() {
+                    s += "#EXT-X-PART:DURATION=\(String(format: "%.3f", p.duration)),URI=\"part/\(seg.seq).\(i).m4s?k=\(key)\"\(p.independent ? ",INDEPENDENT=YES" : "")\n"
+                }
+            }
+            if seg.closed { s += "#EXTINF:\(String(format: "%.3f", seg.duration)),\nseg/\(seg.seq).m4s?k=\(key)\n" }
         }
+        let next = last.closed ? "\(last.seq + 1).0" : "\(last.seq).\(last.parts.count)"
+        s += "#EXT-X-PRELOAD-HINT:TYPE=PART,URI=\"part/\(next).m4s?k=\(key)\"\n"
         return s
     }
 }

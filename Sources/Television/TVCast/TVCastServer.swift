@@ -85,8 +85,27 @@ final class TVCastServer: NSObject {
         sweep.setEventHandler { [weak self] in self?.endIdleSessions() }
         sweep.resume()
         self.sweep = sweep
+        let poll = DispatchSource.makeTimerSource(queue: queue)
+        poll.schedule(deadline: .now(), repeating: .milliseconds(10))
+        poll.setEventHandler { [weak self] in self?.answerWaiting() }
+        poll.resume()
+        self.poll = poll
     }
     private var sweep: DispatchSourceTimer?
+    private var poll: DispatchSourceTimer?
+
+    /// Held requests of Low-Latency HLS: a playlist until the asked part exists, a hinted part
+    /// until it is written. `attempt(final)` answers and returns true, or waits; at 3 s it is final.
+    private var waiting: [(until: Date, attempt: (Bool) -> Bool)] = []
+
+    private func hold(_ attempt: @escaping (Bool) -> Bool) {
+        if !attempt(false) { waiting.append((Date().addingTimeInterval(3), attempt)) }
+    }
+
+    private func answerWaiting() {
+        let now = Date()
+        waiting.removeAll { $0.attempt(now >= $0.until) }
+    }
 
     private func endIdleSessions() {
         for s in sessions.values where Date().timeIntervalSince(s.seen) > 60 {
@@ -145,8 +164,23 @@ final class TVCastServer: NSObject {
             let e = s.engine
             switch segs[2...].joined(separator: "/") {
             case "live.m3u8":
-                guard let p = e.playlist(key: s.key) else { return self.reply(c, 404, "text/plain", Data()) }
-                self.reply(c, 200, "application/vnd.apple.mpegurl", Data(p.utf8))
+                let msn = q["_HLS_msn"].flatMap(Int.init), part = q["_HLS_part"].flatMap(Int.init)
+                self.hold { final in
+                    guard final || msn == nil || e.has(msn: msn!, part: part) else { return false }
+                    let first = e.playlist(key: s.key)   // a new session's first parts are still coming
+                    guard final || first != nil else { return false }
+                    if let p = e.playlist(key: s.key, lead: q["lead"].flatMap(Double.init).map { min(max($0, 0.3), 6) } ?? 0.6) { self.reply(c, 200, "application/vnd.apple.mpegurl", Data(p.utf8)) }
+                    else { self.reply(c, 404, "text/plain", Data()) }
+                    return true
+                }
+            case let p where p.hasPrefix("part/"):
+                let n = p.dropFirst(5).replacingOccurrences(of: ".m4s", with: "").split(separator: ".").compactMap { Int($0) }
+                guard n.count == 2 else { return self.reply(c, 404, "text/plain", Data()) }
+                self.hold { final in
+                    if let d = e.part(n[0], n[1]) { self.reply(c, 200, "video/iso.segment", d); return true }
+                    if final { self.reply(c, 404, "text/plain", Data()) }
+                    return final
+                }
             case let p where p.hasPrefix("init/"):
                 guard let n = Int(p.dropFirst(5).replacingOccurrences(of: ".mp4", with: "")), let d = e.initSegment(n) else { return self.reply(c, 404, "text/plain", Data()) }
                 self.reply(c, 200, "video/mp4", d)
@@ -162,12 +196,24 @@ final class TVCastServer: NSObject {
             case "tune":
                 let r = e.step(Int(q["d"] ?? "1") ?? 1)
                 self.json(c, ["id": r.id, "name": r.name])
-            case "shader":
-                e.stepShader(Int(q["d"] ?? "1") ?? 1, in: Self.shaders)
+            case "station":
+                guard let i = Int(q["i"] ?? ""), e.channels.indices.contains(i) else { return self.reply(c, 400, "text/plain", Data()) }
+                let r = e.tune(i, reason: "switch")
+                self.json(c, ["id": r.id, "name": r.name])
+            case "picture":   // shader by name, intensity 0 to 1
+                if let n = q["shader"], Self.shaders.contains(n) { e.setShader(n) }
+                if let v = Float(q["intensity"] ?? ""), (0...1).contains(v) { e.setIntensity(v) }
                 self.json(c, ["ok": true])
+            case "volume":
+                guard let v = Float(q["v"] ?? ""), (0...1).contains(v) else { return self.reply(c, 400, "text/plain", Data()) }
+                e.setVolume(v)
+                self.json(c, ["ok": true])
+            case "setup":   // what the page's lists offer
+                self.json(c, ["stations": e.channels.map(\.name), "shaders": Self.shaders.map { id in [id, PresetRegistry.availablePresets.first { $0.id == id }?.displayName ?? id] }])
             case "status":
                 let ms = { (d: Date?) -> Any in d.map { $0.timeIntervalSince1970 * 1000 } ?? NSNull() }
-                self.json(c, ["name": s.name, "current": e.current, "status": e.status, "shader": e.shader, "now": ms(Date()), "look": e.look,
+                self.json(c, ["name": s.name, "current": e.current, "station": e.wantedIndex, "status": e.status, "shader": e.shader, "intensity": e.intensity,
+                              "volume": e.volume, "now": ms(Date()), "look": e.look, "isRadio": e.channels[e.wantedIndex].isRadio,
                               "size": "\(Int(e.layout.size.width)) × \(Int(e.layout.size.height))", "videoHeight": e.videoHeight,
                               "switches": e.recentSwitches().map { ["id": $0.id, "name": $0.name, "req": ms($0.requested), "first": ms($0.firstPicture)] }])
             case let p where p.hasPrefix("seg/"):
@@ -266,38 +312,66 @@ final class TVCastServer: NSObject {
     /// in Safari's player, switches station and shader, and measures the switch from the tap
     /// until the shown picture's time (PROGRAM-DATE-TIME) passes the new station's first picture.
     private static let page = """
-    <!doctype html><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>RetroMac TV</title>
-    <style>html,body{margin:0;height:100%;background:#000;color:#ccc;font:16px -apple-system,sans-serif;overflow:hidden}
-    #stage{position:fixed;left:env(safe-area-inset-left);right:env(safe-area-inset-right);top:env(safe-area-inset-top);bottom:calc(env(safe-area-inset-bottom) + 64px)}
-    video{width:100%;height:100%;object-fit:contain;background:#000;display:block}
-    #bar{position:fixed;left:env(safe-area-inset-left);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);height:64px;display:flex;gap:10px;padding:0 10px;align-items:center;overflow-x:auto}
-    button,select{font-size:18px;min-width:44px;min-height:44px;padding:4px 14px}#name{flex:1;font-size:13px;min-width:120px}#log{position:fixed;top:0;left:0;white-space:pre;font:12px ui-monospace,monospace;color:#8a8}</style>
-    <div id=stage><video id=v playsinline></video></div>
-    <div id=bar><button id=prev aria-label="Voriger Sender">‹</button><button id=next aria-label="Nächster Sender">›</button><span id=name>…</span>
-    <button id=sh>Shader</button><select id=tv aria-label="TV"><option value=auto>TV: Auto</option>
-    <option>Compact</option><option>Platinum</option><option>Aqua</option><option>Aluminium</option><option>Micro</option><option>Multiscan</option>
-    <option>Graphite</option><option>Silver</option><option>Living Room</option><option>Pocket</option><option value=screen>Screen Only</option></select>
-    <button id=snd aria-label="Ton">🔈</button></div>
-    <div id=log></div>
+    <!doctype html><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name=apple-mobile-web-app-capable content=yes><meta name=mobile-web-app-capable content=yes><title>RetroMac TV</title>
+    <style>html,body{margin:0;height:100%;background:#000;color:#ddd;font:16px -apple-system,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+    #stage{position:fixed;left:env(safe-area-inset-left);right:env(safe-area-inset-right);top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom)}
+    video{width:100%;height:100%;object-fit:contain;background:#000;display:block;pointer-events:none}
+    #bar{position:fixed;left:env(safe-area-inset-left);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);display:flex;flex-wrap:wrap;gap:8px;padding:8px;
+     align-items:center;justify-content:center;background:rgba(20,20,22,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:opacity .3s}
+    #bar.off,#sheet.off,#osd.off{opacity:0;pointer-events:none}
+    button,select{font:inherit;font-size:17px;color:#eee;background:#333;border:0;border-radius:8px;min-width:44px;min-height:44px;padding:0 12px}
+    #st{max-width:46vw;font-weight:600}input[type=range]{width:120px;min-height:44px}
+    @media (orientation:portrait){#st{flex-basis:100%;max-width:none}}
+    #sheet{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 130px);background:rgba(28,28,30,.95);border-radius:12px;padding:12px;display:grid;gap:8px;transition:opacity .3s}
+    #osd{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:calc(env(safe-area-inset-left) + 12px);background:rgba(0,0,0,.6);padding:8px 12px;border-radius:8px;transition:opacity .3s}
+    #info{position:fixed;top:env(safe-area-inset-top);right:env(safe-area-inset-right);font:11px ui-monospace,monospace;color:#7a7;padding:4px 8px;white-space:pre;text-align:right}</style>
+    <div id=stage><video id=v playsinline muted autoplay disableRemotePlayback></video></div>
+    <div id=osd class=off></div><div id=info></div>
+    <div id=bar><button id=prev aria-label="Voriger Sender">‹</button><select id=st aria-label=Sender></select><button id=next aria-label="Nächster Sender">›</button>
+    <button id=pic>Picture</button><select id=tv aria-label=TV><option value=auto>TV: Auto</option><option>Compact</option><option>Platinum</option><option>Aqua</option>
+    <option>Aluminium</option><option>Micro</option><option>Multiscan</option><option>Graphite</option><option>Silver</option><option>Living Room</option><option>Pocket</option>
+    <option value=screen>Screen Only</option></select><button id=pp aria-label="Pause">⏸</button><button id=mute aria-label="Ton an">🔇</button>
+    <input id=vol type=range min=0 max=1 step=0.05 value=1 aria-label=Lautstärke><button id=fs aria-label=Vollbild>⛶</button></div>
+    <div id=sheet class=off><label>Shader <select id=sh></select></label><label>Intensität <input id=inten type=range min=0 max=1 step=0.05></label></div>
     <script>
-    const k=new URLSearchParams(location.search).get('k');const v=document.getElementById('v');let s=JSON.parse(sessionStorage.getItem('tv-'+k)||'null');let pend=null,sw='';
-    const q=p=>'r/'+s.id+'/'+p+(p.includes('?')?'&':'?')+'k='+s.key;
-    async function start(){if(!s){const r=await fetch('join?k='+k+(navigator.maxTouchPoints>1?'&touch=1':''),{method:'POST'});if(!r.ok){name.textContent='Kein Zugang';return}s=await r.json();sessionStorage.setItem('tv-'+k,JSON.stringify(s));}
-     report(true);v.src=q('live.m3u8');v.muted=true;v.play().catch(()=>{});}
-    // The usable area in device pixels; only a size that held still for 250 ms counts (Lastenheft 67, 12.2).
-    let last='',timer=null;function report(now){clearTimeout(timer);timer=setTimeout(()=>{if(!s)return;const r=stage.getBoundingClientRect(),d=devicePixelRatio||1;
-     const a=Math.round(r.width*d)+'x'+Math.round(r.height*d);if(a==last)return;last=a;fetch(q('view?w='+Math.round(r.width*d)+'&h='+Math.round(r.height*d)),{method:'POST'});},now?0:250);}
-    addEventListener('resize',()=>report());
-    async function tune(d){const t=Date.now();const j=await (await fetch(q('tune?d='+d),{method:'POST'})).json();pend={t,id:j.id};v.play();}
-    prev.onclick=()=>tune(-1);next.onclick=()=>tune(1);sh.onclick=()=>fetch(q('shader?d=1'),{method:'POST'});
-    tv.onchange=()=>fetch(q('set?b='+encodeURIComponent(tv.value)),{method:'POST'});
-    snd.onclick=()=>{v.muted=!v.muted;snd.textContent=v.muted?'🔈':'🔊';v.play();};
+    const k=new URLSearchParams(location.search).get('k');let s=JSON.parse(sessionStorage.getItem('tv-'+k)||'null');let pend=null,sw='',lastTouch=Date.now(),busy=0,lastSet='auto';
+    const q=p=>'r/'+s.id+'/'+p+(p.includes('?')?'&':'?')+'k='+s.key;const post=p=>fetch(q(p),{method:'POST'});
+    async function start(){if(!s){const r=await fetch('join?k='+k+(navigator.maxTouchPoints>1?'&touch=1':''),{method:'POST'});if(!r.ok){osd.textContent='Kein Zugang';osd.className='';return}
+     s=await r.json();sessionStorage.setItem('tv-'+k,JSON.stringify(s));}
+     const u=await (await fetch(q('setup'))).json();st.innerHTML=u.stations.map((n,i)=>'<option value='+i+'>'+n.replace(/</g,'&lt;')+'</option>').join('');
+     sh.innerHTML=u.shaders.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join('');layout();live();}
+    function live(){v.src=q('live.m3u8');v.play().catch(()=>{});pp.textContent='⏸';}
+    // Bar: a tap shows it, it hides 3 s after the last use or the new station's first picture, whichever is later (P19).
+    function touch(){lastTouch=Date.now();bar.classList.remove('off');info.classList.remove('off');}
+    setInterval(()=>{const open=!sheet.classList.contains('off')||bar.contains(document.activeElement)&&document.activeElement.tagName=='SELECT';
+     if(!open&&!pend&&Date.now()-lastTouch>3000){bar.classList.add('off');info.classList.add('off');sheet.classList.add('off');}},200);
+    bar.addEventListener('pointerdown',touch);sheet.addEventListener('pointerdown',touch);bar.addEventListener('change',touch);
+    // One tap shows the bar, two taps take the set off or put it back; never both (Lastenheft 67, 2).
+    let tapT=null;stage.addEventListener('click',()=>{if(tapT){clearTimeout(tapT);tapT=null;const b=tv.value=='screen'?lastSet:'screen';if(tv.value!='screen')lastSet=tv.value;tv.value=b;post('set?b='+encodeURIComponent(b));return}
+     tapT=setTimeout(()=>{tapT=null;bar.classList.contains('off')?touch():(lastTouch=0)},260);});
+    // The usable area in device pixels, after 250 ms of stillness; in portrait the bar keeps its room.
+    let last='',rt=null;function layout(){stage.style.bottom=innerHeight>innerWidth?'calc(env(safe-area-inset-bottom) + '+bar.offsetHeight+'px)':'env(safe-area-inset-bottom)';
+     clearTimeout(rt);rt=setTimeout(()=>{if(!s)return;const r=stage.getBoundingClientRect(),d=devicePixelRatio||1,w=Math.round(r.width*d),h=Math.round(r.height*d);
+     if(w+'x'+h==last)return;last=w+'x'+h;post('view?w='+w+'&h='+h);},250);}
+    addEventListener('resize',layout);document.addEventListener('fullscreenchange',layout);document.addEventListener('webkitfullscreenchange',layout);
+    function tuned(j){pend={t:Date.now(),id:j.id};osd.textContent=j.name+' · Tuning…';osd.className='';if(v.paused)live();}
+    prev.onclick=async()=>tuned(await (await post('tune?d=-1')).json());next.onclick=async()=>tuned(await (await post('tune?d=1')).json());
+    st.onchange=async()=>{busy=Date.now();tuned(await (await post('station?i='+st.value)).json());};
+    pic.onclick=()=>sheet.classList.toggle('off');
+    sh.onchange=()=>{busy=Date.now();post('picture?shader='+sh.value);};inten.oninput=()=>{busy=Date.now();post('picture?intensity='+inten.value);};
+    tv.onchange=()=>{busy=Date.now();post('set?b='+encodeURIComponent(tv.value));};
+    vol.oninput=()=>{busy=Date.now();post('volume?v='+vol.value);if(v.muted){v.muted=false;mute.textContent='🔊';v.play();}};
+    mute.onclick=()=>{v.muted=!v.muted;mute.textContent=v.muted?'🔇':'🔊';mute.setAttribute('aria-label',v.muted?'Ton an':'Ton aus');v.play();};
+    pp.onclick=()=>{if(v.paused){live()}else{v.pause();pp.textContent='▶';}};   // back to the live edge, not to the paused second
+    fs.onclick=()=>{const d=document,e=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}
+     if(e.requestFullscreen&&d.fullscreenEnabled)e.requestFullscreen();else if(e.webkitRequestFullscreen&&d.webkitFullscreenEnabled)e.webkitRequestFullscreen();
+     else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();};   // iPhone: only the video itself goes full screen, the set is part of it
     setInterval(async()=>{if(!s)return;try{const r=await fetch(q('status'));if(r.status==403){sessionStorage.removeItem('tv-'+k);s=null;start();return}const j=await r.json();
-     name.textContent=j.current+' · '+j.look+' · '+j.shader;
-     const sd=v.getStartDate?v.getStartDate().getTime():NaN;const shown=sd+v.currentTime*1000;
-     let info=j.name+' · '+j.size+' · Bildhöhe '+j.videoHeight+' · '+j.status;if(!isNaN(shown))info+=' · Abstand '+((j.now-shown)/1000).toFixed(1)+' s';
-     if(pend){const w=j.switches.find(x=>x.id==pend.id);if(w&&w.first&&shown>=w.first){sw=w.name+': '+((Date.now()-pend.t)/1000).toFixed(1)+' s bis zum Bild';pend=null;}}
-     log.textContent=info+(sw?'\\n'+sw:'');}catch(e){}},500);
+     if(Date.now()-busy>1500){if(document.activeElement!=st)st.value=j.station;if(document.activeElement!=sh)sh.value=j.shader;inten.value=j.intensity;vol.value=j.volume;if(document.activeElement!=tv)tv.value=j.look.startsWith('Auto')?'auto':j.look=='Screen Only'?'screen':j.look.split(' · ')[0];}
+     const sd=v.getStartDate?v.getStartDate().getTime():NaN,shown=sd+v.currentTime*1000;
+     if(pend){const w=j.switches.find(x=>x.id==pend.id);if(w&&w.first&&shown>=w.first){sw=w.name+': '+((Date.now()-pend.t)/1000).toFixed(1)+' s bis zum Bild';pend=null;osd.className='off';lastTouch=Math.max(lastTouch,Date.now()-0);}}
+     info.textContent=j.name+' · '+j.look+' · '+j.size+' · Bildhöhe '+j.videoHeight+(isNaN(shown)?'':' · Abstand '+((j.now-shown)/1000).toFixed(1)+' s')+(sw?'\\n'+sw:'');}catch(e){}},500);
     start();
     </script>
     """
