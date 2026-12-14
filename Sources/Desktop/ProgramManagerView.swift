@@ -289,7 +289,7 @@ final class ProgramManagerView: NSView {
         }
 
         if win30 {
-            let parts = Win30.drawWindow(in: bounds, view: self, title: config.title, active: true,
+            let parts = Win30.drawWindow(in: bounds, view: self, title: config.title, active: !Win30.dialogOpen,
                                          menu: ["File", "Options", "Window", "Help"], largeSystemBox: true, maximized: isMaximized)
             menuRects = parts.menu
             return
@@ -486,7 +486,8 @@ final class ProgramManagerView: NSView {
     }
 
     private func menuRun() {
-        // Authentic "Run…" — open Finder so the user can pick/launch anything
+        // 3.0's own dialog over every group's starters; 3.1 still opens the Finder to pick from.
+        if win30 { return Win30Run.show(entries: config.groups.flatMap { ProgramGroupView.entries(of: $0, theme: ThemeManager.shared.activeTheme?.config.name ?? "?") }) }
         NSWorkspace.shared.open(URL(fileURLWithPath: NSHomeDirectory()))
     }
     func confirmExit() { menuExit() }

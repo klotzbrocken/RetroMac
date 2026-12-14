@@ -294,7 +294,7 @@ final class ProgramGroupView: NSView {
         if isMinimized { drawMinimized(); return }
 
         if win30 {
-            Win30.drawWindow(in: bounds, view: self, title: group.name, active: isActive, largeSystemBox: false, maximized: isMaximized)
+            Win30.drawWindow(in: bounds, view: self, title: group.name, active: isActive && !Win30.dialogOpen, largeSystemBox: false, maximized: isMaximized)
             NSColor.white.setFill(); clientFullRect.fill()
             drawScrollbars()
             return

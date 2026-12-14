@@ -136,6 +136,10 @@ final class ProgramManagerController {
         list.onSwitchToManager = { [weak view, weak self] in view?.restoreFromTaskList(); self?.raiseManager(takeKey: true) }
         list.onExitWindows = { [weak view] in view?.confirmExit() }
         list.onArrangeIcons = { [weak tasks] in tasks?.arrange() }
+        Win30.onDialogChange = { [weak view] in
+            func redraw(_ v: NSView) { v.needsDisplay = true; v.subviews.forEach(redraw) }
+            view.map(redraw)
+        }
         list.setHotKey(true)
         if let trackerObserver { NotificationCenter.default.removeObserver(trackerObserver) }
         trackerObserver = NotificationCenter.default.addObserver(forName: .minimizedWindowsChanged, object: nil, queue: .main) { [weak self] _ in

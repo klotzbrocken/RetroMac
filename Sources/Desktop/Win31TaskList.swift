@@ -138,20 +138,57 @@ final class Win31TaskList {
         }
     }
 
+    /// 3.0's list: the programs in the order their windows lie on screen, front first, those with
+    /// none showing after them by name, the Program Manager last; "Notepad - README.TXT".
+    static func tasks30(apps: [NSRunningApplication] = NSWorkspace.shared.runningApplications,
+                        windows: [MinimizedWindowTracker.Entry] = MinimizedWindowTracker.shared.allWindows,
+                        stacking: [pid_t] = onScreenOrder(), own: String? = Bundle.main.bundleIdentifier) -> [Task] {
+        let byName = tasks(apps: apps, windows: windows, own: own).dropFirst().map {
+            Task(title: $0.title.replacingOccurrences(of: " – ", with: " - "), pid: $0.pid, bundleID: $0.bundleID)
+        }
+        let rank = { (t: Task) in t.pid.flatMap { stacking.firstIndex(of: $0) } ?? Int.max }
+        return byName.enumerated().sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.map(\.element)
+            + [Task(title: "Program Manager", pid: nil, bundleID: nil)]
+    }
+
+    /// The owners of the normal windows on screen, front to back.
+    static func onScreenOrder() -> [pid_t] {
+        let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        var seen: [pid_t] = []
+        for w in info where (w[kCGWindowLayer as String] as? Int) == 0 {
+            if let pid = w[kCGWindowOwnerPID as String] as? pid_t, !seen.contains(pid) { seen.append(pid) }
+        }
+        return seen
+    }
+
     func show() {
         if let panel, panel.isVisible { panel.makeKeyAndOrderFront(nil); return }
         let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
-        let list = Self.tasks()
-        let view = Win31TaskListView(tasks: list, selected: list.firstIndex { $0.pid != nil && $0.pid == front }
-                                     ?? (list.count > 1 ? 1 : 0))
-        view.onSwitch = { [weak self] t in self?.close(); self?.switchTo(t) }
-        view.onEndTask = { [weak self] t in self?.close(); self?.endTask(t) }
-        view.onClose = { [weak self] in self?.close() }
-        view.onCascade = { [weak self] in self?.close(); Self.arrange(tile: false) }
-        view.onTile = { [weak self] in self?.close(); Self.arrange(tile: true) }
-        view.onArrangeIcons = { [weak self] in self?.close(); self?.onArrangeIcons?() }
-
-        let p = Win31DialogView.present(view)
+        let p: Win31DialogPanel
+        if Win30.isActive {
+            // 3.0: the order of the windows on screen, the Program Manager behind them all.
+            let list = Self.tasks30()
+            let view = Win30TaskListView(tasks: list, selected: list.firstIndex { $0.pid != nil && $0.pid == front } ?? 0)
+            view.onSwitch = { [weak self] t in self?.close(); self?.switchTo(t) }
+            view.onEndTask = { [weak self] t in self?.close(); self?.endTask(t) }
+            view.onClose = { [weak self] in self?.close() }
+            view.onCascade = { [weak self] in self?.close(); Self.arrange(tile: false) }
+            view.onTile = { [weak self] in self?.close(); Self.arrange(tile: true) }
+            view.onArrangeIcons = { [weak self] in self?.close(); self?.onArrangeIcons?() }
+            p = Win30DialogView.present(view)
+            Win30.dialogOpen = true
+        } else {
+            let list = Self.tasks()
+            let view = Win31TaskListView(tasks: list, selected: list.firstIndex { $0.pid != nil && $0.pid == front }
+                                         ?? (list.count > 1 ? 1 : 0))
+            view.onSwitch = { [weak self] t in self?.close(); self?.switchTo(t) }
+            view.onEndTask = { [weak self] t in self?.close(); self?.endTask(t) }
+            view.onClose = { [weak self] in self?.close() }
+            view.onCascade = { [weak self] in self?.close(); Self.arrange(tile: false) }
+            view.onTile = { [weak self] in self?.close(); Self.arrange(tile: true) }
+            view.onArrangeIcons = { [weak self] in self?.close(); self?.onArrangeIcons?() }
+            p = Win31DialogView.present(view)
+        }
         panel = p
         // Like a click beside a menu: going to another program closes it.
         resignToken = NotificationCenter.default.addObserver(forName: NSWindow.didResignKeyNotification, object: p, queue: .main) { [weak self] _ in
@@ -172,6 +209,7 @@ final class Win31TaskList {
         clickMonitor = nil
         panel?.orderOut(nil)
         panel = nil
+        if Win30.dialogOpen { Win30.dialogOpen = false }
     }
 
     /// The theme is going: the dialog, the key and the hooks go with it.
@@ -183,8 +221,16 @@ final class Win31TaskList {
 
     // MARK: Commands
 
+    /// The chosen program has gone since the list opened: never another one in its place, the list again.
+    private func gone(_ t: Task) -> Bool {
+        guard let pid = t.pid, NSRunningApplication(processIdentifier: pid)?.isTerminated ?? true else { return false }
+        NSSound.beep(); show()
+        return true
+    }
+
     private func switchTo(_ t: Task) {
         guard let pid = t.pid else { onSwitchToManager?(); return }
+        guard !gone(t) else { return }
         guard let bid = t.bundleID else { NSRunningApplication(processIdentifier: pid)?.activate(); return }
         Win31TaskList.restore(bundleID: bid)
     }
@@ -200,6 +246,15 @@ final class Win31TaskList {
 
     private func endTask(_ t: Task) {
         guard let pid = t.pid else { onExitWindows?(); return }
+        guard !gone(t) else { return }
+        if Win30.isActive {   // 3.0 (Lastenheft 65, 6): a program as a whole only after asking, by its name
+            let name = NSRunningApplication(processIdentifier: pid)?.localizedName ?? t.title
+            let a = NSAlert()
+            a.messageText = "End Task"
+            a.informativeText = String(format: L("Quit %@? It asks about unsaved documents itself."), name)
+            a.addButton(withTitle: "OK"); a.addButton(withTitle: "Cancel")
+            guard a.runModal() == .alertFirstButtonReturn else { return }
+        }
         // The normal quit: the program asks about unsaved documents itself.
         NSRunningApplication(processIdentifier: pid)?.terminate()
     }

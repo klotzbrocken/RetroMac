@@ -14,6 +14,10 @@ enum Win30 {
     }
     /// The unit the Program Manager was laid out with, the icon slider applied once.
     static var u: CGFloat = 1.5
+    /// A 3.0 dialog (Task List, Run) holds the focus: the Program Manager's titles go white and
+    /// its chosen label plain, as the templates show.
+    static var dialogOpen = false { didSet { if dialogOpen != oldValue { onDialogChange?() } } }
+    static var onDialogChange: (() -> Void)?
 
     static let navy = NSColor(red: 0, green: 0, blue: 128 / 255, alpha: 1)
     static let teal = NSColor(red: 0, green: 128 / 255, blue: 128 / 255, alpha: 1)

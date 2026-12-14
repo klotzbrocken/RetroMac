@@ -58,7 +58,7 @@ final class ProgramItemView: NSView {
         if win30 {   // the label 2 reference pixels under the icon, chosen on the title's checkerboard
             let top = iconSize + 2 * Win30.u
             Win30.drawLabel(entry.name, in: NSRect(x: 0, y: top, width: bounds.width, height: bounds.height - top),
-                            selected: selected, dimmed: isUnavailable, view: self)
+                            selected: selected && !Win30.dialogOpen, dimmed: isUnavailable, view: self)
             return
         }
 

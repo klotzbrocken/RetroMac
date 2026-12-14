@@ -89,6 +89,8 @@ final class P120 {
                 else if what.hasPrefix("flip"), let n = Int(what.dropFirst(4)) { CoolSwitch.shared.showForQA(count: n, style: .flip) }
                 else if what == "flip3d" || what == "flip3dsticky" { CoolSwitch.shared.showForQA(count: 0, style: .flip3D, sticky: what == "flip3dsticky") }
                 else if what == "pmapps" { ProgramManagerController.shared.qaApplications() }
+                else if what == "tasklist" { Win31TaskList.shared.show() }
+                else if what == "run" { Win30Run.show(entries: []) }
                 else if what.hasPrefix("tilemenu:") { DockController.shared.tileQAMenu(String(what.dropFirst(9))) }
                 else if what == "barmenu" || what == "clockmenu" { DockController.shared.taskbarQAMenu(clock: what == "clockmenu") }
                 else if what == "restart" { P120Windows.shared.askRestart() }
