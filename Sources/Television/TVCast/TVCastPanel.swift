@@ -1,4 +1,3 @@
-#if DEBUG
 import AppKit
 import CoreImage.CIFilterBuiltins
 
@@ -471,4 +470,3 @@ private final class FlippedView: NSView { override var isFlipped: Bool { true } 
 private extension NSLayoutConstraint {
     func withPriority(_ p: NSLayoutConstraint.Priority) -> NSLayoutConstraint { priority = p; return self }
 }
-#endif

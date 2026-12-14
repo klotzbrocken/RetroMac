@@ -118,77 +118,61 @@ struct WelcomeFlowView: View {
             VStack(spacing: 8) {
                 Image(systemName: "sparkles").font(.system(size: 40)).foregroundStyle(.yellow).padding(.top, 24)
                 Text("What's New in RetroMac \(whatsNewVersion)").font(.title2.bold())
-                Text("A gaming PC from 1999, Aero Glass in sixteen colours, and one page that dresses it all")
+                Text("Two more Windows, Retro TV on your iPad, and one page that dresses it all")
                     .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }.padding(.horizontal, 24).padding(.bottom, 12)
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    feature("ipad.and.iphone", .pink, "Remote Play (Premium)",
+                            "Retro TV on your iPhone or iPad, with the CRT shader. Scan the QR code, same Wi-Fi.")
+                    feature("w.square.fill", .teal, "Windows 3.0",
+                            "May 1990, as on first start. Program Manager, Task List, Run.")
                     feature("gamecontroller.fill", .green, "Windows Gaming PC 99",
-                            "Windows 98 SE as it stood under many desks in December 1999, with the games and tools of the time on the desktop. Click through Norton Utilities, Nero and GameSpy 3D. Enter the PC you had, and SiSoft Sandra, Norton Utilities and Regedit report it.")
+                            "98 SE with the games and tools of 1999.")
+                    feature("cpu", .orange, "Windows 95 on a PC of 1995",
+                            "Pick processor, memory and disk. It boots and loads as slowly as back then.")
+                    feature("rectangle.stack.fill", .blue, "Alt+Tab as Windows had it",
+                            "The classic panel, Vista\u{2019}s Flip and Flip 3D.")
                     feature("square.on.square.fill", .cyan, "Aero Glass, in your colour",
-                            "Windows 7 in sixteen glass colours, Vista in eight, with transparency, intensity and a colour mixer. Or go Basic. Windows XP gets Luna in blue, olive green and silver.")
-                    feature("menubar.dock.rectangle.badge.record", .blue, "Windows 7, overhauled",
-                            "The Superbar with live previews and jump lists, 7\u{2019}s own Start menu and an Explorer that opens on Libraries. Now the glass tints the taskbar and Start menu too, and the tray shows your Mac\u{2019}s network and battery.")
+                            "Windows 7 in sixteen colours, Vista in eight, XP in blue, olive and silver.")
                     feature("paintpalette.fill", .orange, "Complete the look",
-                            "One page for everything a theme changes: desktop, dock, windows, startup and extras. A small desktop shows each choice, and nothing happens until you press Apply.")
+                            "One page for everything a theme changes. Nothing happens until Apply.")
                     feature("moon.fill", .indigo, "Aqua after dark",
-                            "Mac OS X 10.0, Snow Leopard and Mavericks in dark versions they never had. Light, Dark or Follow System.")
+                            "Dark versions of 10.0, Snow Leopard and Mavericks.")
                     feature("menubar.rectangle", .gray, "Menu bars of their own",
-                            "System 6, System 7.1, Copland, Mac OS 9 and Mac OS X draw their era\u{2019}s menu bar, with the front app\u{2019}s real menus in it.")
-                    feature("dock.rectangle", .purple, "Docks that behave like Mac OS X",
-                            "Drag an icon off and it goes in a puff of smoke. Drop a file on an app and it opens there.")
+                            "System 6 to Mac OS X draw their era\u{2019}s menu bar.")
+                    feature("dock.rectangle", .purple, "Docks like Mac OS X",
+                            "The puff of smoke, the genie and minimised windows as tiles.")
+                    feature("printer.dotmatrix.fill", .purple, "The printer at work",
+                            "An LQ-850 prints band by band, and every desktop has a printer.")
+                    feature("speaker.wave.3.fill", .blue, "Windows sounds",
+                            "The originals of 3.1 to 7, one download.")
+                    feature("flame.fill", .orange, "Firefox in the theme\u{2019}s colours",
+                            "Frame, tabs and toolbar follow the theme.")
 
                     sectionHeader("Also new")
 
-                    feature("opticaldisc.fill", .red, "Six more games",
-                            "Half-Life, Diablo, Monkey Island, X-Wing Alliance, Tiberian Sun and StarCraft in the Games tab; most need your own copy.")
-                    feature("square.grid.2x2.fill", .teal, "More apps in RetroHub",
-                            "Nimble Commander, twinc and DOpusMac in the Apps tab, and Ferramp as the Winamp of the Windows themes.")
-                    feature("leaf.fill", .green, "Shaders that rest",
-                            "Shaders without motion of their own rest while the picture stands still.")
+                    feature("square.grid.2x2.fill", .teal, "More in RetroHub",
+                            "MacAmp, Nimble Commander, twinc, DOpusMac and six games.")
+                    feature("cursorarrow.rays", .gray, "Icons and pointers",
+                            "Fifteen everyday apps in every theme\u{2019}s style. Six themes bring their pointers.")
+                    feature("sparkles.tv.fill", .pink, "Two more broken screens",
+                            "Pixel Errors and LCD Image Retention.")
+                    feature("rectangle.topthird.inset.filled", .gray, "Hide the notch",
+                            "A resolution below the camera, as on the old screens.")
+                    feature("slider.horizontal.3", .blue, "A smaller flyout",
+                            "Every switch as an icon in one row.")
+                    feature("wrench.and.screwdriver.fill", .green, "65 fixes",
+                            "Safer moves, floppies and ROM imports. A calmer dock.")
 
                     sectionHeader("Also in 3.2.1")
 
-                    feature("macwindow.on.rectangle", .cyan, "Windows Vista, all of a piece",
-                            "Computer, Documents and every folder open in the Aero Explorer, and Media Player and Notepad wear the same caption as the program windows.")
-                    feature("folder.fill", .gray, "Snow Leopard as 10.6.8",
-                            "10.6\u{2019}s Apple menu, Applications, Documents and Downloads as stacks with fan, grid and list, and a Finder of its own for Macintosh HD.")
-                    feature("cube.fill", .brown, "NeXTSTEP works like 3.3\u{2019}s Workspace",
-                            "The Dock, a File Viewer on real folders, Librarian, NeXT\u{2019}s window order and today\u{2019}s programs drawn in NeXT\u{2019}s paper, metal and wood.")
-                    feature("mountain.2.fill", .orange, "Mountain Lion speaks for 10.8.5",
-                            "About This Mac says Version 10.8.5 with this Mac\u{2019}s hardware, and windows wear the lighter title bar of 10.7 to 10.9.")
-                    feature("rectangle.bottomthird.inset.filled", .red, "OS/2 Warp 4 with its WarpCenter",
-                            "The WarpCenter along the bottom, the desktop objects and Presentation Manager\u{2019}s title bars on windows and widgets.")
-                    feature("b.circle.fill", .yellow, "BeOS R5\u{2019}s Deskbar and Be menu",
-                            "The Deskbar at the bottom left with tray and blackboard, the Be menu with Find, Recent Applications and every installed app.")
-                    feature("w.square.fill", .teal, "Windows 3.1 and IRIX 6.5",
-                            "Windows 3.1 gets its Task List, a Program Manager that reaches every program and icons for today\u{2019}s apps; IRIX gets the Toolchest at the top left.")
-
-                    sectionHeader("Also in 3.2")
-
-                    feature("apple.logo", .gray, "Apple Rhapsody DR2",
-                            "The 1998 developer release between NeXTSTEP and Mac OS X: Platinum windows, the Workspace Manager\u{2019}s menu bar and its own Apple menu, the Applications column and the About panel.")
-                    feature("macwindow", .blue, "Windows \u{201C}Longhorn\u{201D} 4051",
-                            "The 2003 preview of what became Vista: the Slate glass, the sidebar with its tiles and an Explorer of its own.")
-                    feature("opticaldiscdrive.fill", .teal, "Atari TOS 4.04, finished",
-                            "The Falcon\u{2019}s GEM desktop at twice its size, APPS, SYSTEM and TRASH, GEM\u{2019}s own window gadgets on the widgets and its menu bar over other apps.")
-                    feature("externaldrive.fill", .orange, "A floppy drive",
-                            "Drive A: on Windows 3.1 to 2000, the Atari and System 6 and 7.1: label disks in the disk box, insert one, copy files onto it as 1.44 MB allow, and hear the drive. Windows 3.1 gets its File Manager.")
-                    feature("printer.dotmatrix.fill", .purple, "A dot matrix printer (Premium)",
-                            "RetroMac Dot Matrix stands in every Print dialog: whatever you print comes out struck by nine pins, band by band and with the sound, to save as a PDF or print on paper.")
-                    feature("sparkles.tv.fill", .pink, "Six new shaders (Premium)",
-                            "Water Damage, Broken LCD, CRT Damage, Broken CRT, CRT Mattias and the CRT Beam Simulator.")
-                    feature("music.note.tv.fill", .indigo, "Streams on the desktop",
-                            "Streams sit under My Music in the Start menu and play in the theme\u{2019}s own Media Player or QuickTime.")
-                    feature("menubar.dock.rectangle", .cyan, "Windows 95 to NT 4.0 in one scale",
-                            "Taskbar size Original, Standard or Large, with the Start menu and the desktop growing along. Windows that no longer fit wait behind a \u{00BB} button.")
-                    feature("character.ja", .red, "\u{65E5}\u{672C}\u{8A9E}",
-                            "RetroMac speaks Japanese: Settings \u{203A} General \u{203A} Language.")
-
-                    sectionHeader("Also in 3.1")
-
-                    feature("k.circle.fill", .blue, "KDE 1.0, Atari TOS and OS X Mavericks",
-                            "Three desktops of their own: KDE\u{2019}s panel and K menu of 1998, the Falcon030\u{2019}s colour GEM desktop, and 10.9 of 2013 with the wave and the glass dock.")
+                    feature("macwindow.on.rectangle", .cyan, "Vista, Snow Leopard and Mountain Lion",
+                            "The Aero Explorer, 10.6\u{2019}s stacks and 10.8.5\u{2019}s About box.")
+                    feature("cube.fill", .brown, "NeXTSTEP, OS/2 and BeOS",
+                            "Workspace, WarpCenter and Deskbar as they were.")
+                    feature("rectangle.bottomthird.inset.filled", .red, "Windows 3.1 and IRIX 6.5",
+                            "The Task List, Program Manager and the Toolchest.")
 
                 }.padding(.horizontal, 24).padding(.bottom, 12)
             }

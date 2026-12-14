@@ -1,4 +1,3 @@
-#if DEBUG
 import AppKit
 import CoreImage.CIFilterBuiltins
 import Network
@@ -13,7 +12,7 @@ import Network
 /// 60 seconds after its last request. Each page reports its usable area and picks its set
 /// (Auto by the Mac's theme, one of the ten fronts, or Screen Only); the Mac composes it.
 /// The fronts come from RETROMAC_TV_BEZELS, by default Lastenheft 67's own folder.
-/// Started only by RETROMAC_TV_PROOF in debug builds.
+/// Started by Remote Play in the flyout (licensed), or by RETROMAC_TV_PROOF in debug builds.
 ///
 /// shortcut: HTTP without TLS, no PIN, the key in the address instead of an HttpOnly cookie, one
 /// source and encoder per session even for the same station; the product needs sections 7 and 10.1.
@@ -46,6 +45,7 @@ final class TVCastServer: NSObject {
 
     /// Remote Play in the flyout: starts the service if needed and brings its window forward.
     static func showRemotePlay() {
+        guard LicenseManager.shared.isLicensed else { AppDelegate.shared?.presentUnlockScreen(); return }
         if let shared { shared.ui?.bringToFront() } else { start(first: nil) }
     }
     static var isRunning: Bool { shared != nil }
@@ -57,7 +57,8 @@ final class TVCastServer: NSObject {
         let radios = [("Radio Paradise", "https://stream.radioparadise.com/aac-128"), ("SomaFM Groove Salad", "https://ice1.somafm.com/groovesalad-128-mp3"),
                       ("Radio Paradise MP3", "https://stream.radioparadise.com/mp3-128")]
         let channels = marks.compactMap { b in URL(string: b.url).map { TVCastEngine.Channel(name: b.name, url: $0) } }
-            + radios.map { TVCastEngine.Channel(name: $0.0, url: URL(string: $0.1)!) }
+            // the radios only with a visualizer: without one a phone would get sound on a black screen
+            + (env["RETROMAC_PROJECTM_LIB"] == nil ? [] : radios).map { TVCastEngine.Channel(name: $0.0, url: URL(string: $0.1)!) }
         let start = channels.firstIndex { $0.name == first } ?? channels.firstIndex { $0.name.contains("90s") } ?? 0
         guard !channels.isEmpty else { return NSLog("[TVCast] no stations") }
         let preset = marks.first { $0.presetID != nil }?.presetID ?? AppSettings.shared.defaultPreset
@@ -451,4 +452,3 @@ final class TVCastServer: NSObject {
     </script>
     """
 }
-#endif

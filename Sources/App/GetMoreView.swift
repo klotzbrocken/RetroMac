@@ -37,6 +37,9 @@ struct GetMoreView: View {
         Perk(icon: "printer.dotmatrix", tint: .gray, title: "Dot Matrix Printer",
              subtitle: "Any app's printout as a nine-pin printer struck it, from the Print dialog's PDF menu — saved as a PDF or a picture.",
              feature: "Dot Matrix Printer"),
+        Perk(icon: "ipad.and.iphone", tint: .pink, title: "Remote Play",
+             subtitle: "Retro TV with its shader on your iPhone or iPad: scan a QR code in the same Wi-Fi and it plays.",
+             feature: "Remote Play"),
         Perk(icon: "heart.fill", tint: .pink, title: "Support the developer",
              subtitle: "One payment, no subscription. It is what keeps RetroMac being worked on."),
     ]
