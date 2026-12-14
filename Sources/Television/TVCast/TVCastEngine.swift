@@ -63,6 +63,7 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
     private(set) var switches: [Switch] = []
     private var wanted = 0, switchCount = 0, playingSwitch = 0
     private(set) var status = "Starting"
+    private(set) var shader = ""
     var log: ((String) -> Void)?
 
     init(channels: [Channel], start: Int, preset: String) throws {
@@ -70,6 +71,7 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
         device = d
         renderer = try RetroRenderer(device: d)
         try renderer.loadShader(named: preset)
+        shader = preset
         renderer.intensity = AppSettings.shared.defaultIntensity
         renderer.vignetteIntensity = AppSettings.shared.vignetteIntensity
         self.channels = channels
@@ -116,11 +118,18 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
         timer = t
     }
 
+    /// Frees source, decoder, encoder and segments; the timer's queue does it, so no tick runs halfway.
     func stop() {
-        timer?.cancel(); timer = nil
-        fetcher?.stop(); fetcher = nil
-        radio?.stop(); radio = nil
-        queue.async { [writer] in writer?.cancelWriting() }
+        queue.async { [self] in
+            timer?.cancel(); timer = nil
+            generation += 1
+            fetcher?.stop(); fetcher = nil
+            radio?.stop(); radio = nil
+            decoder = nil; frames.removeAll(); sounds.removeAll()
+            writer?.cancelWriting()
+            lock.lock(); segments.removeAll(); lock.unlock()
+            status = "Stopped"
+        }
     }
 
     /// One station on or back; the latest request wins. Returns the switch's id and station.
@@ -167,6 +176,18 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
             f.start()
         }
         return (id, ch.name)
+    }
+
+    /// The next or previous shader of `list`; on a shader that fails to load the old one stays (Lastenheft 67, 3).
+    func stepShader(_ d: Int, in list: [String]) {
+        queue.async { [self] in
+            let i = list.firstIndex(of: shader) ?? -1
+            for k in 1...list.count {
+                let next = list[((i + d * k) % list.count + list.count) % list.count]
+                do { try renderer.loadShader(named: next); shader = next; log?("shader → \(next)"); return }
+                catch { log?("shader \(next) failed: \(error)") }
+            }
+        }
     }
 
     var current: String { lock.lock(); defer { lock.unlock() }; return channels[wanted].name }

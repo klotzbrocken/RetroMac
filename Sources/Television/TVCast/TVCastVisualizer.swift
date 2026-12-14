@@ -19,7 +19,7 @@ final class TVCastVisualizer {
     private typealias FPS = @convention(c) (OpaquePointer, Int32) -> Void
 
     private let pm: OpaquePointer
-    private let pcmAdd: PCM, renderFrame: Render
+    private let pcmAdd: PCM, renderFrame: Render, destroy: Render
     private let context: CGLContextObj
     private var drawFBO: GLuint = 0, drawTexture: GLuint = 0, surfaceFBO: GLuint = 0, surfaceTexture: GLuint = 0
     let pixels: CVPixelBuffer
@@ -29,7 +29,8 @@ final class TVCastVisualizer {
         func sym<T>(_ name: String, _: T.Type) -> T? { dlsym(lib, name).map { unsafeBitCast($0, to: T.self) } }
         guard let create = sym("projectm_create", Create.self), let size = sym("projectm_set_window_size", Size.self),
               let preset = sym("projectm_load_preset_data", Preset.self), let pcm = sym("projectm_pcm_add_float", PCM.self),
-              let render = sym("projectm_opengl_render_frame", Render.self), let fps = sym("projectm_set_fps", FPS.self)
+              let render = sym("projectm_opengl_render_frame", Render.self), let fps = sym("projectm_set_fps", FPS.self),
+              let destroy = sym("projectm_destroy", Render.self)
         else { log("projectM: symbols missing"); return nil }
 
         let attrs: [CGLPixelFormatAttribute] = [kCGLPFAOpenGLProfile, CGLPixelFormatAttribute(UInt32(kCGLOGLPVersion_GL4_Core.rawValue)),
@@ -73,7 +74,17 @@ final class TVCastVisualizer {
         Self.preset.withCString { preset(handle, $0, false) }
         pcmAdd = pcm
         renderFrame = render
+        self.destroy = destroy
         CGLSetCurrentContext(nil)
+    }
+
+    deinit {
+        CGLSetCurrentContext(context)
+        destroy(pm)
+        glDeleteFramebuffers(1, &drawFBO); glDeleteFramebuffers(1, &surfaceFBO)
+        glDeleteTextures(1, &drawTexture); glDeleteTextures(1, &surfaceTexture)
+        CGLSetCurrentContext(nil)
+        CGLDestroyContext(context)
     }
 
     /// The station's sound as it is played out.
