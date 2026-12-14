@@ -55,7 +55,9 @@ final class TVBrowserWindow: NSObject {
     /// This window's own choice of mode, from its context menu; nil = the global setting (F3).
     private var modeOverride: String?
     private var reframing = false
-    private var videoSize: NSSize?
+    private(set) var videoSize: NSSize?
+    /// Counts opens, so a size report from the previous station cannot reshape the next one (audit 68 P2-07).
+    private(set) var openGeneration = 0
     private var stateTimer: Timer?
     private var seekTarget: Double?       // where the newest seek goes, until it has landed
     private var seeking = false
@@ -78,6 +80,7 @@ final class TVBrowserWindow: NSObject {
     /// explicit TV-tube entries, F6); nil follows the setting.
     func open(bookmark: TVBookmark, mode: String? = nil) {
         close()
+        openGeneration += 1
         guard let url = URL(string: bookmark.url) else { return }
         modeOverride = mode
 
@@ -703,8 +706,15 @@ final class TVBrowserWindow: NSObject {
             let size = item.presentationSize
             guard size.width > 0 && size.height > 0 else { return }
             self.aspectRatioLocked = true
-            DispatchQueue.main.async { self.videoSizeKnown(size) }
+            let generation = self.openGeneration
+            DispatchQueue.main.async { self.videoSizeReported(size, generation: generation) }
         }
+    }
+
+    /// A size report, applied only if it belongs to the stream opened now.
+    func videoSizeReported(_ size: NSSize, generation: Int) {
+        guard generation == openGeneration else { return }
+        videoSizeKnown(size)
     }
 
     /// The picture's shape, once the stream reports it: the normal window keeps it; the theme
@@ -795,7 +805,8 @@ extension TVBrowserWindow: MTKViewDelegate {
         if !aspectRatioLocked && width > 0 && height > 0 {
             aspectRatioLocked = true
             let ratio = NSSize(width: width, height: height)
-            DispatchQueue.main.async { [weak self] in self?.videoSizeKnown(ratio) }
+            let generation = openGeneration
+            DispatchQueue.main.async { [weak self] in self?.videoSizeReported(ratio, generation: generation) }
         }
 
         var cvTexture: CVMetalTexture?
