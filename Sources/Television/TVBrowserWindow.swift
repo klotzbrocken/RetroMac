@@ -691,6 +691,14 @@ final class TVBrowserWindow: NSObject {
         return false
     }
 
+    /// A response the stream path plays: audio, video or an HLS playlist. A .pls playlist is
+    /// audio/x-scpls but not something AVPlayer can open.
+    static func isStreamMIME(_ mime: String?) -> Bool {
+        guard let mime = mime?.lowercased(), mime != "audio/x-scpls" else { return false }
+        return mime.hasPrefix("audio/") || mime.hasPrefix("video/")
+            || ["application/vnd.apple.mpegurl", "application/x-mpegurl"].contains(mime)
+    }
+
     // MARK: - Web Content (WKWebView)
 
     private func setupWebView(url: URL, size: NSSize, presetID: String?) {
@@ -1048,6 +1056,25 @@ extension TVBrowserWindow: StreamPlayerControls {
 // MARK: - Web pages: loading and errors for the status field
 
 extension TVBrowserWindow: WKNavigationDelegate {
+    /// An address without a media extension that answers with audio or video (an Icecast radio,
+    /// a bare HLS link) leaves the web view for the stream path (audit 68 P2-06).
+    func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse,
+                 decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+        guard navigationResponse.isForMainFrame, webView === self.webView,
+              Self.isStreamMIME(navigationResponse.response.mimeType),
+              let url = navigationResponse.response.url else { decisionHandler(.allow); return }
+        decisionHandler(.cancel)
+        webView.navigationDelegate = nil   // the cancel is not a load error
+        let generation = openGeneration
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.openGeneration == generation, self.webView === webView,
+                  let size = self.media?.bounds.size else { return }
+            let presetID = self.activePresetID   // the web overlay's preset, nil = None
+            self.webView = nil; self.webStatus = ""; self.webFailed = false; self.activePresetID = nil
+            self.setupStream(url: url, presetID: presetID, size: size)
+            self.reframe(force: true)
+        }
+    }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { webStatus = ""; webFailed = false; pushState() }
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { webLoadFailed(error) }
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { webLoadFailed(error) }
