@@ -15,6 +15,21 @@
       2.3. DO NOT add an <enclosure> here — it can't be signed with the lost key.
     -->
     <item>
+      <title>Version 3.3.1</title>
+      <pubDate>Mon, 14 Dec 2026 12:01:59 +0000</pubDate>
+      <sparkle:version>3.3.1</sparkle:version>
+      <sparkle:shortVersionString>3.3.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[
+        <h2>RetroMac 3.3.1</h2><h3>Fixes</h3><ul><li><b>The Mac's Dock no longer shows up under a theme's dock or taskbar.</b> 3.3 shrank the hidden Mac Dock to its smallest for Mission Control, and every new size brought it back out, tiny under RetroMac's dock until the pointer at the screen edge magnified it (8 of 8 launches). The Dock now keeps its own size (a Mac that still has the small one gets its size back), and RetroMac checks every two seconds whether the Dock is out anyway and puts it away, at most three times until it is hidden again, so Mission Control is left alone. In Mission Control the Mac's Dock shows at its own size again.</li></ul>
+      ]]></description>
+      <enclosure
+        url="https://github.com/klotzbrocken/RetroMac/releases/download/v3.3.1/RetroMac.dmg"
+        type="application/octet-stream"
+        sparkle:edSignature="o1MtmA8/MT+CJEB/vSodpHyzMu2WVp2UCCFow4m/YOYxvudpdnaldP/HWL4PESxDA1NfsjK4Y55rCD8f7wR4Aw==" length="198870869"
+      />
+    </item>
+    <item>
       <title>Version 3.3</title>
       <pubDate>Mon, 14 Dec 2026 09:43:32 +0000</pubDate>
       <sparkle:version>3.3.0</sparkle:version>
@@ -73,22 +88,6 @@
         url="https://github.com/klotzbrocken/RetroMac/releases/download/v3.2/RetroMac-3.2-beta.dmg"
         type="application/octet-stream"
         sparkle:edSignature="whUqjPEUMIn4zSzujFYMKWQcrgskVcWDSOWFCLYKf6zlWY59fEc08WhF3eZJ18MmjHyVXJf7LP9VMmbpQdmFCQ==" length="157723359"
-      />
-    </item>
-    <item>
-      <title>Version 3.1.1 beta</title>
-      <pubDate>Sun, 29 Nov 2026 05:21:46 +0000</pubDate>
-      <sparkle:version>3.1.1</sparkle:version>
-      <sparkle:shortVersionString>3.1.1</sparkle:shortVersionString>
-      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <sparkle:channel>beta</sparkle:channel>
-      <description><![CDATA[
-        <h2>RetroMac 3.1.1</h2><h3>Fixes</h3><ul><li><b>OS X Mavericks shows the apps of its time with their own icons.</b> iPhoto, iMovie, GarageBand, Pages, Numbers, Keynote, iBooks and Reminders now wear the icons they had in 2013, where some showed an older version's picture: Pages no longer the ink pot, Keynote no longer the wooden lectern, iMovie no longer the gold star. GarageBand 10 and iPhoto are recognised by name too.</li></ul>
-      ]]></description>
-      <enclosure
-        url="https://github.com/klotzbrocken/RetroMac/releases/download/v3.1.1/RetroMac-3.1.1-beta.dmg"
-        type="application/octet-stream"
-        sparkle:edSignature="DalZT7EenHLbJBhS0rFR1ekk5E7PwPbepLsDlpwhuGzuA/5/q4vwapivyD03G8qk1Z3QvFJ4RXSts1noEzpbAQ==" length="159813881"
       />
     </item>
     <item>
