@@ -32,6 +32,13 @@ final class DockController {
         RunLoop.main.add(t, forMode: .common)
         showDockPositionMenu(at: clock ? v.qaClockPoint : NSPoint(x: v.bounds.midX, y: v.bounds.midY))
     }
+    /// QA: the tile menu of `bundleID` as a right-click opens it, closed again after eight seconds.
+    func tileQAMenu(_ bundleID: String) {
+        guard let tile = dockView?.tileScreenRect(bundleID) else { return P120.qa("no tile " + bundleID) }
+        showContextMenu(for: bundleID, at: NSPoint(x: tile.midX, y: tile.midY))
+        P120.qa("tile menu open \(PlatinumMenuController.shared.isOpen) \(PlatinumMenuController.shared.openFrames) tile \(tile)")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { PlatinumMenuController.shared.dismissAll() }
+    }
     #endif
     func taskButtonScreenRect(for window: AXUIElement) -> NSRect? { dockView?.taskButtonScreenRect(for: window) }
     /// QA (RETROMAC_OPEN_TASK_OVERFLOW): the taskbar's » list, as its button opens it.
