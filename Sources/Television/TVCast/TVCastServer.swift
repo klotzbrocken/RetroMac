@@ -4,24 +4,36 @@ import CoreImage.CIFilterBuiltins
 import Network
 
 /// The feasibility proof's receiver side (Lastenheft 67, 6 to 8): a small HTTP server in the LAN.
-/// The QR code carries only an invitation; every browser that opens it joins as its own
-/// session with its own key and its own TVCastEngine (station, shader, output), and can steer
-/// only itself. The Mac's panel lists every session and switches each one. A session ends
+/// Pairing (section 7): "Connect Device" shows a QR code for two minutes whose address carries a
+/// one-time invitation in its fragment; the page redeems it, both sides show the same short code,
+/// and only after "Allow" on the Mac does the browser get a session: its own key and its own
+/// TVCastEngine (station, shader, output), and it can steer only itself. Other hosts and origins
+/// are turned away. The Mac's panel lists every session and switches each one. A session ends
 /// 60 seconds after its last request. Each page reports its usable area and picks its set
 /// (Auto by the Mac's theme, one of the ten fronts, or Screen Only); the Mac composes it.
 /// The fronts come from RETROMAC_TV_BEZELS, by default Lastenheft 67's own folder.
 /// Started only by RETROMAC_TV_PROOF in debug builds.
 ///
-/// shortcut: HTTP without TLS, no confirmation on the Mac and no PIN, one source and encoder
-/// per session even for the same station; the product needs sections 7 and 10.1.
+/// shortcut: HTTP without TLS, no PIN, the key in the address instead of an HttpOnly cookie, one
+/// source and encoder per session even for the same station; the product needs sections 7 and 10.1.
 final class TVCastServer: NSObject {
     private static var shared: TVCastServer?
     /// Shaders a receiver steps through; the first that loads wins.
-    static let shaders = ["crt-damage", "trinitron-tv", "crt-lottes", "crt-geom", "pvm-20l4", "vhs", "ntsc"]
+    static let shaders = ["off", "crt-damage", "trinitron-tv", "crt-lottes", "crt-geom", "pvm-20l4", "vhs", "ntsc",
+                          "pal", "s-vhs", "late-night-crt", "newsroom-1987", "bo-mx8000"]
 
     struct Session { let id: Int; let key: String; let name: String; let engine: TVCastEngine; var seen: Date }
 
-    private let invite = TVCastServer.randomKey()
+    /// A browser that redeemed an invitation and waits for the Mac's answer.
+    struct Request { let id: Int; let poll: String; let code: String; let name: String; let until: Date; var session: Int?; var denied = false }
+
+    private var invites: [String: Date] = [:]   // on `queue`: one-time tokens and how long they hold
+    private var requests: [Int: Request] = [:]
+    private var port: UInt16 = 0
+    private var hosts: Set<String> = []
+    private var qrImage: NSImageView?
+    private var qrText: NSTextField?
+    private var qrUntil = Date.distantPast
     private let makeEngine: () throws -> TVCastEngine
     private var sessions: [Int: Session] = [:]   // on `queue`
     private var nextID = 1
@@ -74,9 +86,9 @@ final class TVCastServer: NSObject {
         l.newConnectionHandler = { [weak self] c in self?.serve(c) }
         l.stateUpdateHandler = { [weak self] state in
             guard case .ready = state, let self, let port = l.port?.rawValue else { return }
-            let url = "http://\(Self.lanAddress() ?? "localhost"):\(port)/?k=\(self.invite)"
-            NSLog("[TVCast] open %@", url)
-            DispatchQueue.main.async { self.showPanel(url) }
+            self.port = port
+            self.hosts = Set(["127.0.0.1", "localhost", Self.lanAddress()].compactMap { $0.map { "\($0):\(port)" } })
+            DispatchQueue.main.async { self.showPanel(); self.connectDevice() }
         }
         l.start(queue: queue)
         listener = l
@@ -108,24 +120,33 @@ final class TVCastServer: NSObject {
     }
 
     private func endIdleSessions() {
-        for s in sessions.values where Date().timeIntervalSince(s.seen) > 60 {
-            s.engine.stop()
-            sessions[s.id] = nil
-            NSLog("[TVCast] %@ ended after 60 s without requests", s.name)
-        }
+        for s in sessions.values where Date().timeIntervalSince(s.seen) > 60 { end(s.id, "after 60 s without requests") }
+        invites = invites.filter { $0.value > Date() }
+        requests = requests.filter { $0.value.until > Date() || $0.value.session != nil }
+    }
+
+    /// Stops a session's engine and refuses its key from now on.
+    private func end(_ id: Int, _ why: String) {
+        guard let s = sessions.removeValue(forKey: id) else { return }
+        s.engine.stop()
+        NSLog("[TVCast] %@ ended %@", s.name, why)
     }
 
     // MARK: Sessions
 
     /// `touch`: the page's own word that a "Macintosh" has a touch screen, as iPadOS Safari calls itself a Mac.
-    private func join(userAgent: String, touch: Bool) throws -> Session {
+    private func deviceName(userAgent: String, touch: Bool) -> String {
         let kind = userAgent.contains("iPad") || (userAgent.contains("Macintosh") && touch) ? "iPad"
             : userAgent.contains("iPhone") ? "iPhone" : "Browser"
+        let n = sessions.values.filter { $0.name.hasPrefix(kind) }.count + requests.values.filter { $0.session == nil && $0.name.hasPrefix(kind) }.count + 1
+        return n == 1 ? kind : "\(kind) \(n)"
+    }
+
+    private func join(name: String) throws -> Session {
         let id = nextID
         nextID += 1
-        let n = sessions.values.filter { $0.name.hasPrefix(kind) }.count + 1
         let engine = try makeEngine()
-        let s = Session(id: id, key: Self.randomKey(), name: n == 1 ? kind : "\(kind) \(n)", engine: engine, seen: Date())
+        let s = Session(id: id, key: Self.randomKey(), name: name, engine: engine, seen: Date())
         engine.log = { NSLog("[TVCast] %@: %@", s.name, $0) }
         engine.setTheme(themeID)
         engine.start()
@@ -145,15 +166,33 @@ final class TVCastServer: NSObject {
             guard parts.count >= 2, let comps = URLComponents(string: String(parts[1])) else { return self.reply(c, 400, "text/plain", Data()) }
             let q = Dictionary((comps.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { a, _ in a })
             let path = comps.path
-            if path == "/" || path == "/join" {
-                guard q["k"] == self.invite else { return self.reply(c, 403, "text/plain", Data("forbidden".utf8)) }
-                if path == "/" { return self.reply(c, 200, "text/html; charset=utf-8", Data(Self.page.utf8)) }
-                let ua = lines.first { $0.lowercased().hasPrefix("user-agent:") } ?? ""
-                do {
-                    let s = try self.join(userAgent: ua, touch: q["touch"] == "1")
-                    self.json(c, ["id": s.id, "key": s.key, "name": s.name])
-                } catch { self.reply(c, 503, "text/plain", Data("\(error)".utf8)) }
-                return
+            let header = { (name: String) in lines.first { $0.lowercased().hasPrefix(name + ":") }.map { String($0.dropFirst(name.count + 1)).trimmingCharacters(in: .whitespaces) } }
+            // Only our own addresses, and no request a foreign page sends on the browser's behalf.
+            guard let host = header("host"), self.hosts.contains(host), header("origin").map({ $0 == "http://" + host }) ?? true
+            else { return self.reply(c, 403, "text/plain", Data("forbidden".utf8)) }
+            switch path {
+            case "/": return self.reply(c, 200, "text/html; charset=utf-8", Data(Self.page.utf8))
+            case "/pair":   // redeems a one-time invitation; the Mac decides
+                guard parts[0] == "POST", let t = q["i"], let until = self.invites.removeValue(forKey: t), until > Date()
+                else { return self.reply(c, 403, "text/plain", Data("invitation".utf8)) }
+                let code = String(format: "%04d", Int.random(in: 0..<10000))
+                let r = Request(id: self.nextID, poll: Self.randomKey(), code: code,
+                                name: self.deviceName(userAgent: header("user-agent") ?? "", touch: q["touch"] == "1"), until: Date().addingTimeInterval(120))
+                self.nextID += 1
+                self.requests[r.id] = r
+                NSLog("[TVCast] %@ asks to watch, code %@", r.name, code)
+                if ProcessInfo.processInfo.environment["RETROMAC_TV_AUTOALLOW"] != nil { self.answer(r.id, allow: true) }   // QA only
+                return self.json(c, ["request": r.id, "poll": r.poll, "code": code, "name": r.name])
+            case "/pair/wait":   // held until the Mac answers, at most 3 s per call
+                guard let id = q["r"].flatMap(Int.init), let r = self.requests[id], q["p"] == r.poll else { return self.reply(c, 403, "text/plain", Data("forbidden".utf8)) }
+                return self.hold { final in
+                    guard let r = self.requests[id] else { self.reply(c, 403, "text/plain", Data("denied".utf8)); return true }
+                    if r.denied { self.requests[id] = nil; self.reply(c, 403, "text/plain", Data("denied".utf8)); return true }
+                    if let sid = r.session, let s = self.sessions[sid] { self.requests[id] = nil; self.json(c, ["id": s.id, "key": s.key, "name": s.name]); return true }
+                    if final { self.json(c, ["pending": true]) }
+                    return final
+                }
+            default: break
             }
             // /r/<id>/…: a session's own media and controls, only with that session's key.
             let segs = path.split(separator: "/").map(String.init)
@@ -209,7 +248,7 @@ final class TVCastServer: NSObject {
                 e.setVolume(v)
                 self.json(c, ["ok": true])
             case "setup":   // what the page's lists offer
-                self.json(c, ["stations": e.channels.map(\.name), "shaders": Self.shaders.map { id in [id, PresetRegistry.availablePresets.first { $0.id == id }?.displayName ?? id] }])
+                self.json(c, ["stations": e.channels.map(\.name), "shaders": Self.shaders.map { id in [id, id == "off" ? "Off" : PresetRegistry.availablePresets.first { $0.id == id }?.displayName ?? id] }])
             case "status":
                 let ms = { (d: Date?) -> Any in d.map { $0.timeIntervalSince1970 * 1000 } ?? NSNull() }
                 self.json(c, ["name": s.name, "current": e.current, "station": e.wantedIndex, "status": e.status, "shader": e.shader, "intensity": e.intensity,
@@ -250,17 +289,41 @@ final class TVCastServer: NSObject {
 
     // MARK: Panel
 
-    private func showPanel(_ url: String) {
+    /// A new one-time invitation, shown as QR code and address for two minutes.
+    @objc private func connectDevice() {
+        let token = Self.randomKey(), until = Date().addingTimeInterval(120)
+        queue.sync { invites[token] = until }
+        let url = "http://\(Self.lanAddress() ?? "localhost"):\(port)/#i=\(token)"
+        NSLog("[TVCast] open %@", url)
         let f = CIFilter.qrCodeGenerator()
         f.message = Data(url.utf8)
         guard let qr = f.outputImage?.transformed(by: CGAffineTransform(scaleX: 6, y: 6)),
               let cg = CIContext().createCGImage(qr, from: qr.extent) else { return }
-        let image = NSImageView(image: NSImage(cgImage: cg, size: NSSize(width: cg.width / 2, height: cg.height / 2)))
-        let label = NSTextField(wrappingLabelWithString: "RetroMac TV · Machbarkeitsnachweis\nJedes Gerät scannt selbst (gleiches WLAN).")
+        qrImage?.image = NSImage(cgImage: cg, size: NSSize(width: cg.width / 2, height: cg.height / 2))
+        qrImage?.isHidden = false
+        qrUntil = until
+    }
+
+    @objc private func stopAll() {
+        queue.async { [self] in sessions.keys.forEach { end($0, "by Stop All") } }
+    }
+
+    private func answer(_ id: Int, allow: Bool) {
+        guard var r = requests[id], r.session == nil else { return }
+        if allow, let s = try? join(name: r.name) { r.session = s.id } else { r.denied = true }
+        requests[id] = r
+    }
+
+    private func showPanel() {
+        let image = NSImageView()
+        image.isHidden = true
+        let label = NSTextField(wrappingLabelWithString: "")
         let rows = NSStackView()
         rows.orientation = .vertical
         rows.alignment = .leading
-        let stack = NSStackView(views: [image, label, rows])
+        let connect = NSButton(title: "Connect Device", target: self, action: #selector(connectDevice))
+        let stop = NSButton(title: "Stop All", target: self, action: #selector(stopAll))
+        let stack = NSStackView(views: [image, label, rows, NSStackView(views: [connect, stop])])
         stack.orientation = .vertical
         stack.edgeInsets = NSEdgeInsets(top: 16, left: 16, bottom: 16, right: 16)
         let p = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 340, height: 400), styleMask: [.titled, .closable, .utilityWindow], backing: .buffered, defer: false)
@@ -272,21 +335,38 @@ final class TVCastServer: NSObject {
         p.orderFrontRegardless()
         panel = p
         self.rows = rows
+        qrImage = image
+        qrText = label
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.refreshRows() }
     }
 
-    /// One row per device with its station, shader and state, and ‹ › to switch it from the Mac.
+    /// One row per waiting browser (code, Allow, Deny) and per device (station, shader, set and
+    /// state, ‹ › to switch it from the Mac, Disconnect), refreshed every second.
     private func refreshRows() {
         guard let rows else { return }
+        let left = qrUntil.timeIntervalSinceNow
+        qrImage?.isHidden = left <= 0
+        qrText?.stringValue = left > 0 ? "Scannen (gleiches WLAN), noch \(Int(left)) s · http://\(Self.lanAddress() ?? "?"):\(port)\nUnverschlüsselt: nur im eigenen Netz." : "Connect Device für ein weiteres Gerät."
         let theme = ThemeManager.shared.activeTheme?.stableID
-        let list = queue.sync {
+        let (list, waiting) = queue.sync {
             themeID = theme
             sessions.values.forEach { $0.engine.setTheme(theme) }   // Auto follows the Mac's theme, a fixed front stays
-            return sessions.values.sorted { $0.id < $1.id }
+            return (sessions.values.sorted { $0.id < $1.id }, requests.values.filter { $0.session == nil && !$0.denied }.sorted { $0.id < $1.id })
         }
-        if Set(list.map(\.id)) != Set(labels.keys) {
+        let ids = Set(list.map(\.id) + waiting.map { -$0.id })
+        if ids != Set(labels.keys) {
             rows.arrangedSubviews.forEach { $0.removeFromSuperview() }
             labels.removeAll()
+            for r in waiting {
+                let text = NSTextField(labelWithString: "\(r.name) möchte zusehen · Code \(r.code)")
+                let allow = NSButton(title: "Allow", target: self, action: #selector(allowFromMac(_:)))
+                allow.tag = r.id
+                allow.keyEquivalent = "\r"
+                let deny = NSButton(title: "Deny", target: self, action: #selector(denyFromMac(_:)))
+                deny.tag = r.id
+                rows.addArrangedSubview(NSStackView(views: [text, allow, deny]))
+                labels[-r.id] = text
+            }
             for s in list {
                 let text = NSTextField(labelWithString: "")
                 text.font = .systemFont(ofSize: 11)
@@ -294,7 +374,9 @@ final class TVCastServer: NSObject {
                 back.tag = -s.id
                 let next = NSButton(title: "›", target: self, action: #selector(stepFromMac(_:)))
                 next.tag = s.id
-                rows.addArrangedSubview(NSStackView(views: [back, next, text]))
+                let off = NSButton(title: "Disconnect", target: self, action: #selector(disconnectFromMac(_:)))
+                off.tag = s.id
+                rows.addArrangedSubview(NSStackView(views: [back, next, text, off]))
                 labels[s.id] = text
             }
         }
@@ -305,6 +387,9 @@ final class TVCastServer: NSObject {
         let id = abs(sender.tag), d = sender.tag < 0 ? -1 : 1
         queue.async { [weak self] in self?.sessions[id]?.engine.step(d) }
     }
+    @objc private func allowFromMac(_ sender: NSButton) { let id = sender.tag; queue.async { [weak self] in self?.answer(id, allow: true) } }
+    @objc private func denyFromMac(_ sender: NSButton) { let id = sender.tag; queue.async { [weak self] in self?.answer(id, allow: false) } }
+    @objc private func disconnectFromMac(_ sender: NSButton) { let id = sender.tag; queue.async { [weak self] in self?.end(id, "by the Mac") } }
 
     // MARK: Page
 
@@ -325,9 +410,12 @@ final class TVCastServer: NSObject {
     @media (orientation:portrait){#st{flex-basis:100%;max-width:none}}
     #sheet{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 130px);background:rgba(28,28,30,.95);border-radius:12px;padding:12px;display:grid;gap:8px;transition:opacity .3s}
     #osd{position:fixed;top:calc(env(safe-area-inset-top) + 12px);left:calc(env(safe-area-inset-left) + 12px);background:rgba(0,0,0,.6);padding:8px 12px;border-radius:8px;transition:opacity .3s}
+    #gate{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:#000;text-align:center;padding:24px;white-space:pre-line;font-size:20px}
+    #gate.off{display:none}#gate button{font-size:22px;padding:0 28px;min-height:56px;background:#2a6;color:#fff}#code{font:600 44px ui-monospace,monospace;letter-spacing:6px}
     #info{position:fixed;top:env(safe-area-inset-top);right:env(safe-area-inset-right);font:11px ui-monospace,monospace;color:#7a7;padding:4px 8px;white-space:pre;text-align:right}</style>
     <div id=stage><video id=v playsinline muted autoplay disableRemotePlayback></video></div>
     <div id=osd class=off></div><div id=info></div>
+    <div id=gate><div id=gtext>Verbinde…</div><div id=code></div><button id=watch hidden>Tap to watch</button></div>
     <div id=bar><button id=prev aria-label="Voriger Sender">‹</button><select id=st aria-label=Sender></select><button id=next aria-label="Nächster Sender">›</button>
     <button id=pic>Picture</button><select id=tv aria-label=TV><option value=auto>TV: Auto</option><option>Compact</option><option>Platinum</option><option>Aqua</option>
     <option>Aluminium</option><option>Micro</option><option>Multiscan</option><option>Graphite</option><option>Silver</option><option>Living Room</option><option>Pocket</option>
@@ -335,13 +423,24 @@ final class TVCastServer: NSObject {
     <input id=vol type=range min=0 max=1 step=0.05 value=1 aria-label=Lautstärke><button id=fs aria-label=Vollbild>⛶</button></div>
     <div id=sheet class=off><label>Shader <select id=sh></select></label><label>Intensität <input id=inten type=range min=0 max=1 step=0.05></label></div>
     <script>
-    const k=new URLSearchParams(location.search).get('k');let s=JSON.parse(sessionStorage.getItem('tv-'+k)||'null');let pend=null,sw='',lastTouch=Date.now(),busy=0,lastSet='auto';
+    // The invitation sits in the fragment, which never reaches a server log; it leaves the history at once (Lastenheft 67, 7).
+    const inv=new URLSearchParams(location.hash.slice(1)).get('i');if(location.hash)history.replaceState(null,'',location.pathname);
+    let s=JSON.parse(sessionStorage.getItem('tv')||'null');let pend=null,sw='',lastTouch=Date.now(),busy=0,lastSet='auto';
+    function gate(t,c){gtext.textContent=t;code.textContent=c||'';watch.hidden=true;document.getElementById('gate').className='';v.pause();}
     const q=p=>'r/'+s.id+'/'+p+(p.includes('?')?'&':'?')+'k='+s.key;const post=p=>fetch(q(p),{method:'POST'});
-    async function start(){if(!s){const r=await fetch('join?k='+k+(navigator.maxTouchPoints>1?'&touch=1':''),{method:'POST'});if(!r.ok){osd.textContent='Kein Zugang';osd.className='';return}
-     s=await r.json();sessionStorage.setItem('tv-'+k,JSON.stringify(s));}
+    async function start(){
+     if(!s){if(!inv)return gate('Am Mac „Connect Device“ wählen und den QR-Code scannen.');
+      const r=await fetch('pair?i='+inv+(navigator.maxTouchPoints>1?'&touch=1':''),{method:'POST'});
+      if(!r.ok)return gate('Diese Einladung ist abgelaufen oder schon benutzt.\nAm Mac „Connect Device“ wählen und neu scannen.');
+      const p=await r.json();gate(p.name+'\nAm Mac bestätigen, wenn dort derselbe Code steht:',p.code);
+      for(;;){const w=await fetch('pair/wait?r='+p.request+'&p='+p.poll);if(!w.ok)return gate('Der Mac hat die Verbindung abgelehnt.');const j=await w.json();if(!j.pending){s=j;break}}
+      sessionStorage.setItem('tv',JSON.stringify(s));}
      const u=await (await fetch(q('setup'))).json();st.innerHTML=u.stations.map((n,i)=>'<option value='+i+'>'+n.replace(/</g,'&lt;')+'</option>').join('');
-     sh.innerHTML=u.shaders.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join('');layout();live();}
-    function live(){v.src=q('live.m3u8');v.play().catch(()=>{});pp.textContent='⏸';}
+     sh.innerHTML=u.shaders.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join('');layout();
+     gtext.textContent=s.name+' ist verbunden.';code.textContent='';watch.hidden=false;}
+    // One tap for picture and sound; if Safari still refuses, the button stays (Lastenheft 67, 2).
+    watch.onclick=()=>{v.muted=false;mute.textContent='🔊';v.src=q('live.m3u8');v.play().then(()=>{document.getElementById('gate').className='off';touch();}).catch(()=>{watch.hidden=false});};
+    function live(){v.src=q('live.m3u8');v.play().catch(()=>{watch.hidden=false;document.getElementById('gate').className=''});pp.textContent='⏸';}
     // Bar: a tap shows it, it hides 3 s after the last use or the new station's first picture, whichever is later (P19).
     function touch(){lastTouch=Date.now();bar.classList.remove('off');info.classList.remove('off');}
     setInterval(()=>{const open=!sheet.classList.contains('off')||bar.contains(document.activeElement)&&document.activeElement.tagName=='SELECT';
@@ -367,7 +466,7 @@ final class TVCastServer: NSObject {
     fs.onclick=()=>{const d=document,e=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}
      if(e.requestFullscreen&&d.fullscreenEnabled)e.requestFullscreen();else if(e.webkitRequestFullscreen&&d.webkitFullscreenEnabled)e.webkitRequestFullscreen();
      else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();};   // iPhone: only the video itself goes full screen, the set is part of it
-    setInterval(async()=>{if(!s)return;try{const r=await fetch(q('status'));if(r.status==403){sessionStorage.removeItem('tv-'+k);s=null;start();return}const j=await r.json();
+    setInterval(async()=>{if(!s)return;try{const r=await fetch(q('status'));if(r.status==403){sessionStorage.removeItem('tv');s=null;v.removeAttribute('src');gate('Die Verbindung wurde am Mac beendet.\nFür eine neue: „Connect Device“ am Mac.');return}const j=await r.json();
      if(Date.now()-busy>1500){if(document.activeElement!=st)st.value=j.station;if(document.activeElement!=sh)sh.value=j.shader;inten.value=j.intensity;vol.value=j.volume;if(document.activeElement!=tv)tv.value=j.look.startsWith('Auto')?'auto':j.look=='Screen Only'?'screen':j.look.split(' · ')[0];}
      const sd=v.getStartDate?v.getStartDate().getTime():NaN,shown=sd+v.currentTime*1000;
      if(pend){const w=j.switches.find(x=>x.id==pend.id);if(w&&w.first&&shown>=w.first){sw=w.name+': '+((Date.now()-pend.t)/1000).toFixed(1)+' s bis zum Bild';pend=null;osd.className='off';lastTouch=Math.max(lastTouch,Date.now()-0);}}

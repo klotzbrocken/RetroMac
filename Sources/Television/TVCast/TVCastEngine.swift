@@ -279,7 +279,7 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
     /// A chosen shader; one that fails to load leaves the old one (Lastenheft 67, 3).
     func setShader(_ name: String) {
         queue.async { [self] in
-            do { try renderer.loadShader(named: name); shader = name; log?("shader → \(name)") }
+            do { if name != "off" { try renderer.loadShader(named: name) }; shader = name; log?("shader → \(name)") }
             catch { log?("shader \(name) failed: \(error)") }
             if let s = lastSource { render(s) }
         }
@@ -353,10 +353,17 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
         var out: CVPixelBuffer?
         CVPixelBufferPoolCreatePixelBuffer(nil, pool, &out)
         guard let out, let media, let shaded = CIImage(mtlTexture: media, options: nil) else { return }
-        renderer.renderToTexture(sourceTexture: src, target: media, viewportSize: fit.size)
-        // Core Image counts rows from the bottom, Metal from the top.
         let h = layout.size.height
-        var image = shaded.transformed(by: CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: fit.minX, ty: h - fit.minY))
+        var image: CIImage
+        if shader == "off" {   // the station as it comes, only scaled into the opening
+            let pic = CIImage(cvPixelBuffer: source)
+            image = pic.transformed(by: CGAffineTransform(scaleX: fit.width / pic.extent.width, y: fit.height / pic.extent.height)
+                .concatenating(CGAffineTransform(translationX: fit.minX, y: h - fit.maxY)))
+        } else {
+            renderer.renderToTexture(sourceTexture: src, target: media, viewportSize: fit.size)
+            // Core Image counts rows from the bottom, Metal from the top.
+            image = shaded.transformed(by: CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: fit.minX, ty: h - fit.minY))
+        }
         if let bezel { image = bezel.composited(over: image) }
         image = image.composited(over: CIImage(color: .black).cropped(to: CGRect(origin: .zero, size: layout.size)))
         ci.render(image, to: out, bounds: CGRect(origin: .zero, size: layout.size), colorSpace: nil)
