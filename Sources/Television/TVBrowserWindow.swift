@@ -109,8 +109,7 @@ final class TVBrowserWindow: NSObject {
         currentBookmark = bookmark
 
         if Self.isStreamURL(url) {
-            if let presetID = effectivePresetID { setupStreamWithShader(url: url, presetID: presetID, size: size) }
-            else { setupStreamBasic(url: url, size: size) }
+            setupStream(url: url, presetID: effectivePresetID, size: size)
         } else {
             setupWebView(url: url, size: size, presetID: effectivePresetID)
         }
@@ -206,14 +205,15 @@ final class TVBrowserWindow: NSObject {
         return NSSize(width: (size.width * k).rounded(), height: (size.height * k).rounded())
     }
 
-    /// A new frame around the running session: the mode changed, or the theme did (F4, F5). The
-    /// window keeps its place and screen; full screen is left first and taken up again after.
-    private func reframe() {
+    /// A new frame around the running session: the mode changed, or the theme did (F4, F5), or
+    /// `force`: the media view itself was swapped. The window keeps its place and screen; full
+    /// screen is left first and taken up again after.
+    private func reframe(force: Bool = false) {
         guard let old = window, media != nil else { return }
         let wasFull = savedFrame != nil
         if wasFull { toggleTVFullscreen() }
         let wantSkin = skinType
-        if (wantSkin == nil && skin == nil) || (wantSkin != nil && type(of: skin as Any) == wantSkin.map { $0 as Any.Type }) {
+        if !force, (wantSkin == nil && skin == nil) || (wantSkin != nil && type(of: skin as Any) == wantSkin.map { $0 as Any.Type }) {
             if wasFull { toggleTVFullscreen() }
             if wantSkin == nil, let t = currentBookmark?.name { old.title = t }   // the same frame: nothing to rebuild
             return
@@ -375,8 +375,18 @@ final class TVBrowserWindow: NSObject {
                 return
             } catch { print("[TV] Shader switch failed: \(error)") }
         }
-        // No shader running (basic mode) or switching to None → reopen the stream.
-        if let bm = currentBookmark { open(bookmark: bm, mode: modeOverride) }
+        // To or from None: only the render path changes; the player keeps its item, place, volume
+        // and pause, a web page stays loaded (audit 68 P2-05).
+        guard window != nil, let size = media?.bounds.size, !(id.isEmpty && activePresetID == nil) else { return }
+        if contentMode == .webContent {
+            setWebOverlay(id)
+        } else {
+            detachShader()
+            playerView?.player = nil; playerView = nil
+            if id.isEmpty || !attachShader(presetID: id, size: size) { attachBasicView(size: size) }
+            reframe(force: true)
+        }
+        if let win = window { installContextMenu(on: win) }   // refresh checkmarks
     }
 
     /// BeOS theme: convert the TV window to a borderless window with a protruding yellow
@@ -591,11 +601,21 @@ final class TVBrowserWindow: NSObject {
 
     // MARK: - Stream with CRT Shader (AVPlayer → VideoOutput → Metal)
 
-    private func setupStreamWithShader(url: URL, presetID: String, size: NSSize) {
-        guard let device = MTLCreateSystemDefaultDevice() else {
+    /// A player for `url`, its picture through the CRT shader where one is chosen and runs.
+    private func setupStream(url: URL, presetID: String?, size: NSSize) {
+        let avPlayer = AVPlayer(url: url)
+        player = avPlayer
+        if presetID.map({ !attachShader(presetID: $0, size: size) }) ?? true { attachBasicView(size: size) }
+        avPlayer.play()
+        print("[TV] Stream \(activePresetID.map { "with CRT shader '\($0)'" } ?? "basic"): \(Self.logSafe(url))")
+    }
+
+    /// Puts the running player's picture through the shader (AVPlayerItemVideoOutput → Metal);
+    /// false where Metal or the shader is not available.
+    private func attachShader(presetID: String, size: NSSize) -> Bool {
+        guard let item = player?.currentItem, let device = MTLCreateSystemDefaultDevice() else {
             print("[TV] No Metal device — falling back to basic player")
-            setupStreamBasic(url: url, size: size)
-            return
+            return false
         }
         do {
             let r = try RetroRenderer(device: device)
@@ -605,8 +625,7 @@ final class TVBrowserWindow: NSObject {
             self.renderer = r
         } catch {
             print("[TV] Shader load failed: \(error) — falling back to basic player")
-            setupStreamBasic(url: url, size: size)
-            return
+            return false
         }
 
         self.metalDevice = device
@@ -627,34 +646,40 @@ final class TVBrowserWindow: NSObject {
         media = mv
         self.metalView = mv
 
-        let avPlayer = AVPlayer(url: url)
         let outputSettings: [String: Any] = [
             kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
         ]
         let videoOut = AVPlayerItemVideoOutput(pixelBufferAttributes: outputSettings)
-        avPlayer.currentItem?.add(videoOut)
+        item.add(videoOut)
         self.videoOutput = videoOut
-        self.player = avPlayer
-        avPlayer.play()
-        print("[TV] Stream with CRT shader '\(presetID)': \(Self.logSafe(url))")
+        return true
+    }
+
+    /// Takes the shader's Metal output off the player again (idempotent).
+    private func detachShader() {
+        metalView?.isPaused = true
+        metalView?.delegate = nil
+        if let vo = videoOutput { player?.currentItem?.remove(vo) }
+        metalView = nil
+        renderer = nil
+        videoOutput = nil
+        textureCache = nil
+        metalDevice = nil
+        activePresetID = nil
     }
 
     // MARK: - Stream Basic (AVPlayerView)
 
-    private func setupStreamBasic(url: URL, size: NSSize) {
-        let avPlayer = AVPlayer(url: url)
+    private func attachBasicView(size: NSSize) {
         let pv = AVPlayerView(frame: NSRect(origin: .zero, size: size))
         pv.autoresizingMask = [.width, .height]
-        pv.player = avPlayer
+        pv.player = player
         pv.controlsStyle = .floating
         pv.showsFullScreenToggleButton = true
         media = pv
-        avPlayer.play()
-        self.player = avPlayer
         self.playerView = pv
         self.contentMode = .streamBasic
-        observePresentationSize(item: avPlayer.currentItem)
-        print("[TV] Stream basic: \(Self.logSafe(url))")
+        observePresentationSize(item: player?.currentItem)
     }
 
     // MARK: - URL Classification
@@ -680,21 +705,27 @@ final class TVBrowserWindow: NSObject {
         let container = NSView(frame: NSRect(origin: .zero, size: size))
         container.autoresizingMask = [.width, .height]
         container.addSubview(wv)
-        // Web bookmarks can't run the real Metal CRT shader (no pixel-buffer stream like
-        // AVPlayer). The lightweight scanline + vignette OVERLAY stands in for it — but
-        // only when the resolved preset actually wants an effect ("None" = clean page).
-        if let presetID = presetID, presetID != "none" {
-            let overlay = CRTWebOverlay(frame: NSRect(origin: .zero, size: size))
-            overlay.autoresizingMask = [.width, .height]
-            overlay.alphaValue = CGFloat(max(0.2, min(1.0, AppSettings.shared.defaultIntensity)))
-            container.addSubview(overlay)
-            activePresetID = presetID
-        }
         media = container
+        setWebOverlay(presetID)
 
         self.webView = wv
         self.contentMode = .webContent
         print("[TV] Web content (overlay preset: \(presetID ?? "none")): \(Self.logSafe(url))")
+    }
+
+    /// Web bookmarks can't run the real Metal CRT shader (no pixel-buffer stream like
+    /// AVPlayer). The lightweight scanline + vignette OVERLAY stands in for it — but
+    /// only when the preset actually wants an effect (nil, "" or "none" = clean page).
+    private func setWebOverlay(_ presetID: String?) {
+        guard let container = media else { return }
+        container.subviews.filter { $0 is CRTWebOverlay }.forEach { $0.removeFromSuperview() }
+        activePresetID = nil
+        guard let presetID, !presetID.isEmpty, presetID != "none" else { return }
+        let overlay = CRTWebOverlay(frame: container.bounds)
+        overlay.autoresizingMask = [.width, .height]
+        overlay.alphaValue = CGFloat(max(0.2, min(1.0, AppSettings.shared.defaultIntensity)))
+        container.addSubview(overlay)
+        activePresetID = presetID
     }
 
     // MARK: - Aspect Ratio
@@ -739,13 +770,7 @@ final class TVBrowserWindow: NSObject {
 
     /// Shared resource teardown — safe to call multiple times (idempotent).
     private func cleanupResources() {
-        metalView?.isPaused = true
-        metalView = nil
-        renderer = nil
-        videoOutput = nil
-        textureCache = nil
-        metalDevice = nil
-        activePresetID = nil
+        detachShader()
         drawCallCount = 0
 
         presentationSizeObserver?.invalidate()
