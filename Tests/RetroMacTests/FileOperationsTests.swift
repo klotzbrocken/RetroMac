@@ -264,6 +264,32 @@ final class FileOperationsTests: XCTestCase {
         XCTAssertEqual(text(source), "theirs"); XCTAssertEqual(text(dest.appendingPathComponent("far.txt")), "mine")
     }
 
+    /// Audit 68 P1-01: a source written to while it was copied (same length, in place) or a folder
+    /// that got a new file stays, with its newest data; the copy is kept and recorded for undo.
+    func testAMoveAcrossVolumesKeepsASourceChangedDuringTheCopy() throws {
+        ops.isSameVolume = { _, _ in false }
+        let source = try file("A/far.txt", "old")
+        ops.beforePublish = { _ in
+            let handle = try? FileHandle(forWritingTo: source)
+            try? handle?.write(contentsOf: Data("new".utf8)); try? handle?.close()
+        }
+        let out = transfer(.move, source, to: try folder("B"))
+        conflict(out.failure)
+        XCTAssertEqual(text(source), "new"); XCTAssertEqual(text(root.appendingPathComponent("B/far.txt")), "old")
+        XCTAssertEqual(out.changes.count, 1)
+        if case .created? = out.changes.first {} else { XCTFail("the copy is recorded: \(out.changes)") }
+
+        let tree = try folder("A/tree"); _ = try file("A/tree/sub/one", "1")
+        ops.beforePublish = { _ in try? "late".write(to: tree.appendingPathComponent("sub/two"), atomically: false, encoding: .utf8) }
+        conflict(transfer(.move, tree, to: root.appendingPathComponent("B")).failure)
+        XCTAssertEqual(text(tree.appendingPathComponent("sub/two")), "late")
+
+        ops.beforePublish = { _ in }
+        let calm = try file("A/calm.txt", "c")
+        XCTAssertNil(transfer(.move, calm, to: root.appendingPathComponent("B")).failure)
+        XCTAssertFalse(fm.fileExists(atPath: calm.path))
+    }
+
     // MARK: D: undo and redo know the item they worked on
 
     /// D1: the copy was renamed and a file like it, to the byte, has its name.

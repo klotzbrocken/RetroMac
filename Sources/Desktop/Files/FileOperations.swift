@@ -165,6 +165,7 @@ struct FileOperations {
                        onBytes: @escaping (Int64) -> Void, changes: inout [FileChange]) -> OperationFailure? {
         let folder = target.deletingLastPathComponent()
         let renames = kind == .move && isSameVolume(item, folder)
+        let before = kind == .move && !renames ? Self.snapshot(item) : nil
         if renames {
             beforePublish(target)
             if let failure = Self.rename(item, id, to: target) { return failure }
@@ -177,7 +178,7 @@ struct FileOperations {
                 return failure
             }
         }
-        return finish(item, id, at: target, kind: kind, renamed: renames, changes: &changes)
+        return finish(item, id, at: target, kind: kind, renamed: renames, before: before, changes: &changes)
     }
 
     /// Tests only: runs just before an item takes its name, to let a rival take it first.
@@ -237,6 +238,7 @@ struct FileOperations {
         let folder = existing.deletingLastPathComponent()
         let staged = folder.appendingPathComponent(".retromac-\(UUID().uuidString)", isDirectory: false)
         let renames = kind == .move && isSameVolume(item, folder)
+        let before = kind == .move && !renames ? Self.snapshot(item) : nil
         if let failure = put(item, id, at: staged, renaming: renames, control: control, onBytes: onBytes) { return failure }
         var failure = discard(existing, existingID, changes: &changes)
         if failure == nil {
@@ -245,7 +247,7 @@ struct FileOperations {
                 failure = .conflict(existing, "Another item took the name \u{201C}\(existing.lastPathComponent)\u{201D} meanwhile. It was left alone; the one you replaced is in the Trash.")
             }
         }
-        guard let failure else { return finish(item, id, at: existing, kind: kind, renamed: renames, changes: &changes) }
+        guard let failure else { return finish(item, id, at: existing, kind: kind, renamed: renames, before: before, changes: &changes) }
         guard renames else {
             try? FileManager.default.removeItem(at: staged)
             return failure
@@ -279,14 +281,19 @@ struct FileOperations {
     }
 
     /// Records what happened; a move across volumes removes the source only now that the copy is
-    /// whole, and only if it is still the one that was copied.
+    /// whole, and only if it is still the one that was copied, unchanged (`before`, taken before the copy).
     private func finish(_ item: URL, _ id: FileID?, at target: URL, kind: FileOperationKind, renamed: Bool,
-                        changes: inout [FileChange]) -> OperationFailure? {
+                        before: [String: [Int]]? = nil, changes: inout [FileChange]) -> OperationFailure? {
         let placed = Self.identity(target)
         guard kind == .move else { changes.append(.created(target, id: placed)); return nil }
         if !renamed {
             do {
                 guard !Self.isExchanged(item, id) else { changes.append(.created(target, id: placed)); return .exchanged(item) }
+                // Audit 68 P1-01: written to meanwhile, or unreadable, it stays with its newest data.
+                guard let before, Self.snapshot(item) == before else {
+                    changes.append(.created(target, id: placed))
+                    return .conflict(item, "\u{201C}\(item.lastPathComponent)\u{201D} changed while it was copied. It was left in its place; the copy is at \(target.path).")
+                }
                 try FileManager.default.removeItem(at: item)
             } catch {
                 changes.append(.created(target, id: placed))
@@ -405,6 +412,23 @@ struct FileOperations {
         return [UInt64(truncatingIfNeeded: info.st_dev), info.st_ino,
                 UInt64(truncatingIfNeeded: info.st_birthtimespec.tv_sec), UInt64(truncatingIfNeeded: info.st_birthtimespec.tv_nsec)]
     }
+    /// Every entry of the tree by relative path, with what a write, a new name or a new child changes
+    /// (number, type, size, times of modification and change); nil when any of it can't be read.
+    static func snapshot(_ url: URL) -> [String: [Int]]? {
+        var entries: [String: [Int]] = [:]
+        func add(_ relative: String) -> Bool {
+            let path = relative.isEmpty ? url.path : url.path + "/" + relative
+            var info = stat()
+            guard lstat(path, &info) == 0 else { return false }
+            entries[relative] = [Int(bitPattern: UInt(info.st_ino)), Int(info.st_mode), Int(info.st_size),
+                                 info.st_mtimespec.tv_sec, info.st_mtimespec.tv_nsec, info.st_ctimespec.tv_sec, info.st_ctimespec.tv_nsec]
+            guard info.st_mode & S_IFMT == S_IFDIR else { return true }
+            guard let names = try? FileManager.default.contentsOfDirectory(atPath: path) else { return false }
+            return names.allSatisfy { add(relative.isEmpty ? $0 : relative + "/" + $0) }
+        }
+        return add("") ? entries : nil
+    }
+
     /// Another item than `id` is at `url` for certain; false when either can't be read.
     /// shortcut: empty files on FAT disks get a made-up number (from the top of the range) that a
     /// rename changes, so only their time of creation counts.
