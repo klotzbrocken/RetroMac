@@ -2,26 +2,23 @@ import Foundation
 
 /// One station's fetching, decoding and clock, shared by every output tuned to it (Lastenheft
 /// 67, 10.1): the station is fetched and decoded once, and all outputs play it at the same
-/// position on the same clock, each with its own shader, set, MilkDrop and encoder. An output
-/// that joins later gets the sound still waiting to be played, so a warm switch shows at once.
-/// The last output to leave stops it.
+/// position on the same clock, each with its own shader, set, MilkDrop and encoder. Pictures and
+/// sound go into one buffer that every output takes from once per frame (`take`), so an output
+/// that joins later gets what is still waiting and a warm switch shows at once. The last output
+/// to leave stops it.
 final class TVCastSource {
-    struct Listener {
-        let frame: (TVCastDecoder.Frame) -> Void
-        let sound: (TVCastDecoder.Sound) -> Void
-        let error: (String) -> Void
-    }
-
     let url: URL
     let isRadio: Bool
     private let queue = DispatchQueue(label: "RetroMac TV source")
-    private var listeners: [Int: Listener] = [:]
+    private var listeners: [Int: (String) -> Void] = [:]   // error reports
     private var fetcher: TVCastFetcher?
     private var radio: TVCastRadio?
     private var decoder: TVCastDecoder?
-    private var waiting: [TVCastDecoder.Sound] = []   // decoded, not yet due
     private var lastError: String?
-    private let lock = NSLock()
+    private let lock = NSLock()   // guards the buffer and the clock
+    private var frames: [(n: Int, f: TVCastDecoder.Frame)] = []
+    private var sounds: [(n: Int, s: TVCastDecoder.Sound)] = []
+    private var count = 0
     private var _offset: Double?
 
     /// Station seconds minus host seconds (CFAbsoluteTime), the same for every output; set once a
@@ -33,7 +30,7 @@ final class TVCastSource {
     private static let registry = NSLock()
 
     /// The running source for `url` or a new one, and a token to leave it with.
-    static func attach(_ url: URL, isRadio: Bool, _ l: Listener) -> (TVCastSource, Int) {
+    static func attach(_ url: URL, isRadio: Bool, error l: @escaping (String) -> Void) -> (TVCastSource, Int) {
         registry.lock()
         let s = all[url] ?? TVCastSource(url: url, isRadio: isRadio)
         let isNew = all[url] == nil
@@ -44,8 +41,7 @@ final class TVCastSource {
         s.queue.async {
             s.listeners[token] = l
             if isNew { s.start() }
-            s.waiting.forEach(l.sound)
-            if let e = s.lastError { l.error(e) }
+            if let e = s.lastError { l(e) }
         }
         return (s, token)
     }
@@ -58,7 +54,8 @@ final class TVCastSource {
             if Self.all[url] === self { Self.all[url] = nil }
             Self.registry.unlock()
             fetcher?.stop(); radio?.stop()
-            fetcher = nil; radio = nil; decoder = nil; waiting.removeAll()
+            fetcher = nil; radio = nil; decoder = nil
+            lock.lock(); frames.removeAll(); sounds.removeAll(); lock.unlock()
         }
     }
 
@@ -67,8 +64,19 @@ final class TVCastSource {
         queue.async { [self] in
             guard let o = offset else { return }
             decoder?.decodeVideo(until: hostNow + o + 0.4)
-            waiting.removeAll { $0.pts + Double($0.pcm.frameLength) / 48000 < hostNow + o - 0.5 }
+            lock.lock()
+            frames.removeAll { $0.f.pts < hostNow + o - 1 }
+            sounds.removeAll { $0.s.pts + Double($0.s.pcm.frameLength) / 48000 < hostNow + o - 0.5 }
+            lock.unlock()
         }
+    }
+
+    /// Everything added since `cursor`, which moves on.
+    func take(after cursor: inout Int) -> ([TVCastDecoder.Frame], [TVCastDecoder.Sound]) {
+        lock.lock(); defer { lock.unlock() }
+        let c = cursor
+        cursor = count
+        return (frames.filter { $0.n > c }.map(\.f), sounds.filter { $0.n > c }.map(\.s))
     }
 
     static var count: Int { registry.lock(); defer { registry.unlock() }; return all.count }
@@ -77,9 +85,11 @@ final class TVCastSource {
 
     private func start() {
         let sound: (TVCastDecoder.Sound) -> Void = { [weak self] s in
-            self?.queue.async { guard let self else { return }; self.waiting.append(s); self.listeners.values.forEach { $0.sound(s) }; self.settle() }
+            guard let self else { return }
+            lock.lock(); count += 1; sounds.append((count, s)); lock.unlock()
+            if isRadio { settle() }
         }
-        let failed: (String) -> Void = { [weak self] e in self?.queue.async { self?.lastError = e; self?.listeners.values.forEach { $0.error(e) } } }
+        let failed: (String) -> Void = { [weak self] e in self?.queue.async { self?.lastError = e; self?.listeners.values.forEach { $0(e) } } }
         if isRadio {
             let r = TVCastRadio(url: url)
             r.onSound = sound
@@ -89,7 +99,7 @@ final class TVCastSource {
             return
         }
         let dec = TVCastDecoder()
-        dec.onFrame = { [weak self] f in self?.queue.async { self?.listeners.values.forEach { $0.frame(f) } } }
+        dec.onFrame = { [weak self] f in guard let self else { return }; lock.lock(); count += 1; frames.append((count, f)); lock.unlock() }
         dec.onSound = sound
         decoder = dec
         let f = TVCastFetcher(url: url)
@@ -102,11 +112,13 @@ final class TVCastSource {
     }
 
     /// Fixes the clock once a second of the station waits; the decoder gets 0.3 s head start.
+    /// Radio calls it from the stream's thread, video from this queue after each segment.
     private func settle() {
         guard offset == nil else { return }
         let now = CFAbsoluteTimeGetCurrent()
         var o: Double?
-        if isRadio, let first = waiting.map(\.pts).min(), let last = waiting.map(\.pts).max(), last - first >= 1 { o = first - now }
+        lock.lock(); let pts = sounds.map(\.s.pts); lock.unlock()
+        if isRadio, let first = pts.min(), let last = pts.max(), last - first >= 1 { o = first - now }
         if !isRadio, let dec = decoder, let first = dec.videoStart, let last = dec.videoEnd, last - first >= 1 { o = first - now - 0.3 }
         guard let o else { return }
         lock.lock(); _offset = o; lock.unlock()

@@ -83,6 +83,7 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
     /// The station, shared with every other output tuned to it.
     private var source: TVCastSource?
     private var sourceToken = 0
+    private var sourceCursor = 0   // the last picture or sound taken from the source
     private var isRadio = false
     /// projectM's library; without it radio stations play sound behind the last picture.
     var projectMLibrary: String?
@@ -251,11 +252,10 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
             status = "Tuning \(ch.name)"
             log?("tune \(reason) → \(ch.name)")
             if isRadio, visualizer == nil { log?("radio without projectM") }
-            let mine = { [weak self] (work: @escaping (TVCastEngine) -> Void) in self?.queue.async { if let self, self.generation == gen { work(self) } } }
-            (source, sourceToken) = TVCastSource.attach(ch.url, isRadio: ch.isRadio, .init(
-                frame: { f in mine { $0.frames.append(f) } },
-                sound: { s in mine { $0.sounds.append(s) } },
-                error: { e in mine { $0.status = "\(ch.name): \(e)"; $0.log?("error \(ch.name): \(e)") } }))
+            sourceCursor = 0
+            (source, sourceToken) = TVCastSource.attach(ch.url, isRadio: ch.isRadio) { [weak self] e in
+                self?.queue.async { if let self, self.generation == gen { self.status = "\(ch.name): \(e)"; self.log?("error \(ch.name): \(e)") } }
+            }
         }
         return (id, ch.name)
     }
@@ -297,6 +297,8 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
         guard writer.status == .writing else { return }
         // The output's own clock: frame n is due at startHost + n / fps, picture and sound alike.
         let now = startHost + Double(frameIndex) / Self.fps
+        // Pictures and sound are taken from the shared source once per frame, not handed over one by one.
+        if let (f, s) = source?.take(after: &sourceCursor) { frames += f; sounds += s }
         frames.sort { $0.pts < $1.pts }
         sounds.sort { $0.pts < $1.pts }
         // A station starts once a second of it waits, so its first picture is not followed by a stall.
@@ -433,7 +435,15 @@ final class TVCastEngine: NSObject, AVAssetWriterDelegate {
 
     // MARK: Segments
 
+    /// Called after every part, so held playlist and part requests are answered at once.
+    var onPart: (() -> Void)?
+
     func assetWriter(_ writer: AVAssetWriter, didOutputSegmentData data: Data, segmentType: AVAssetSegmentType, segmentReport: AVAssetSegmentReport?) {
+        store(writer, data, segmentType, segmentReport)
+        onPart?()
+    }
+
+    private func store(_ writer: AVAssetWriter, _ data: Data, _ segmentType: AVAssetSegmentType, _ segmentReport: AVAssetSegmentReport?) {
         lock.lock(); defer { lock.unlock() }
         guard let map = maps[ObjectIdentifier(writer)] else { return }
         if segmentType == .initialization { inits[map] = data; return }

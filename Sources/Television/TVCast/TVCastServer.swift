@@ -99,7 +99,8 @@ final class TVCastServer: NSObject {
         sweep.resume()
         self.sweep = sweep
         let poll = DispatchSource.makeTimerSource(queue: queue)
-        poll.schedule(deadline: .now(), repeating: .milliseconds(10))
+        // Held requests are answered when a part is written (onPart); this only ends the ones that time out.
+        poll.schedule(deadline: .now(), repeating: .milliseconds(250))
         poll.setEventHandler { [weak self] in self?.answerWaiting() }
         poll.resume()
         self.poll = poll
@@ -147,6 +148,7 @@ final class TVCastServer: NSObject {
         let id = nextID
         nextID += 1
         let engine = try makeEngine()
+        engine.onPart = { [weak self] in self?.queue.async { self?.answerWaiting() } }
         let s = Session(id: id, key: Self.randomKey(), name: name, engine: engine, seen: Date())
         engine.log = { NSLog("[TVCast] %@: %@", s.name, $0) }
         engine.setTheme(themeID)
@@ -323,6 +325,7 @@ final class TVCastServer: NSObject {
         guard var r = requests[id], r.session == nil else { return }
         if allow, let s = try? join(name: r.name) { r.session = s.id } else { r.denied = true }
         requests[id] = r
+        answerWaiting()
     }
 
     private func showPanel() {
