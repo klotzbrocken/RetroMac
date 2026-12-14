@@ -93,10 +93,19 @@ final class ProgramManagerController {
         pmView?.removeFromSuperview()
 
         // Centred in the visible area at the template's share of it, so it grows with the monitor.
-        let pmW = (visible.width * 0.79).rounded()
-        let pmH = (visible.height * 0.79).rounded()
-        let originX = (visible.minX - screenFrame.minX + (visible.width - pmW) / 2).rounded()
-        let originY = (visible.minY - screenFrame.minY + (visible.height - pmH) / 2).rounded()
+        var pmW = (visible.width * 0.79).rounded()
+        var pmH = (visible.height * 0.79).rounded()
+        var originX = (visible.minX - screenFrame.minX + (visible.width - pmW) / 2).rounded()
+        var originY = (visible.minY - screenFrame.minY + (visible.height - pmH) / 2).rounded()
+        if Win30.isActive {
+            // 3.0's first picture (Lastenheft 65, 3): 512 × 336 reference pixels, centred, a tenth
+            // of the height above it; the icon slider applied once, smaller where it would not fit.
+            let u = min(Win30.unit(for: visible.size) * ProgramItemView.scale, (visible.width - 16) / 512, (visible.height - 16) / 336)
+            Win30.u = u
+            pmW = (512 * u).rounded(); pmH = (336 * u).rounded()
+            originX = (visible.minX - screenFrame.minX + (visible.width - pmW) / 2).rounded()
+            originY = (visible.maxY - screenFrame.minY - visible.height * 0.10 - pmH).rounded()
+        }
         let pmFrame = NSRect(x: originX, y: max(0, originY), width: pmW, height: pmH)
 
         let view = ProgramManagerView(config: config, themeBundle: themeBundle, frame: pmFrame)

@@ -10,10 +10,11 @@ final class ProgramItemView: NSView {
 
     /// Icon size scales with the Settings desktop-icon slider (dock slider while linked).
     static var scale: CGFloat { max(0.5, min(2.5, CGFloat(AppSettings.shared.effectiveDesktopIconScale))) }
-    static var iconSize: CGFloat { (32 * scale).rounded() }
-    // Wide enough for "Microsoft 365" and "Erinnerungen" on one line (Lastenheft 35's group view).
-    static var cellWidth: CGFloat { max(128, iconSize + 96).rounded() }
-    static var cellHeight: CGFloat { (iconSize + 48).rounded() }
+    static var iconSize: CGFloat { Win30.isActive ? 32 * Win30.u : (32 * scale).rounded() }
+    // Wide enough for "Microsoft 365" and "Erinnerungen" on one line (Lastenheft 35's group view);
+    // Windows 3.0's grid is 75 by 62 reference pixels (Lastenheft 65, 3).
+    static var cellWidth: CGFloat { Win30.isActive ? 75 * Win30.u : max(128, iconSize + 96).rounded() }
+    static var cellHeight: CGFloat { Win30.isActive ? 62 * Win30.u : (iconSize + 48).rounded() }
 
     private let iconSize: CGFloat = ProgramItemView.iconSize
 
@@ -41,12 +42,19 @@ final class ProgramItemView: NSView {
     required init?(coder: NSCoder) { fatalError() }
 
     override func draw(_ dirtyRect: NSRect) {
+        let win30 = Win30.isActive
         // Icon (top, centered). respectFlipped keeps it upright in a flipped view.
-        let iconRect = NSRect(x: (bounds.width - iconSize) / 2, y: 2, width: iconSize, height: iconSize)
+        let iconRect = NSRect(x: (bounds.width - iconSize) / 2, y: win30 ? 0 : 2, width: iconSize, height: iconSize)
         if let image = image {
             NSGraphicsContext.current?.imageInterpolation = .none
             image.draw(in: iconRect, from: .zero, operation: .sourceOver,
                        fraction: isUnavailable ? 0.4 : 1.0, respectFlipped: true, hints: nil)
+        }
+        if win30 {   // the label 2 reference pixels under the icon, chosen on the title's checkerboard
+            let top = iconSize + 2 * Win30.u
+            Win30.drawLabel(entry.name, in: NSRect(x: 0, y: top, width: bounds.width, height: bounds.height - top),
+                            selected: selected, dimmed: isUnavailable, view: self)
+            return
         }
 
         // Label

@@ -2670,7 +2670,9 @@ final class TitleBarOverlayView: NSView {
     private func drawWin31(_ b: NSRect) {
         Win31Chrome.face.setFill(); b.fill()
         let cap = NSRect(x: 0, y: 0, width: b.width, height: b.height - 2)
-        (isFront ? Win31Chrome.activeTitle : Win31Chrome.inactiveTitle).setFill(); cap.fill()
+        let win30 = Win30.isActive   // 3.0: navy and teal checkered when active, white when not (Lastenheft 65, 2)
+        if win30 && isFront { Win30.fill(cap, with: Win30.titlePattern(scale: window?.backingScaleFactor ?? 2), phase: .zero, in: self) }
+        else { (win30 ? NSColor.white : isFront ? Win31Chrome.activeTitle : Win31Chrome.inactiveTitle).setFill(); cap.fill() }
         for (k, r) in buttonRects {
             let pressed = tracker.state(for: k) == .pressed
             Win31Chrome.face.setFill(); r.fill()
@@ -2690,7 +2692,7 @@ final class TitleBarOverlayView: NSView {
             }
         }
         let font = Win31Chrome.font(size: 14)
-        let color = isFront ? Win31Chrome.titleText : Win31Chrome.inactiveTitleText
+        let color = isFront ? Win31Chrome.titleText : win30 ? .black : Win31Chrome.inactiveTitleText
         let left = (buttonRects.first { $0.0 == .close }?.1.maxX ?? 0) + 6
         let right = (buttonRects.first { $0.0 == .minimize }?.1.minX ?? b.width) - 6
         drawCentredTitle(in: NSRect(x: left, y: cap.minY, width: max(0, right - left), height: cap.height), font: font, color: color)

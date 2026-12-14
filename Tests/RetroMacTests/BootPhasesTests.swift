@@ -73,7 +73,8 @@ final class BootPhasesTests: XCTestCase {
                 XCTAssertTrue(page.contains("\(fw): {"), "Boot.html has no \(fw)")
                 seen += 1
             } else {
-                XCTAssertFalse(windows, "\(bundle.lastPathComponent) has no firmware")
+                // Windows 3.0 goes straight to its desktop until a start of its own is shown (Lastenheft 65, 8).
+                XCTAssertFalse(windows && bundle.lastPathComponent != "Windows30.retromactheme", "\(bundle.lastPathComponent) has no firmware")
             }
         }
         XCTAssertGreaterThanOrEqual(seen, 7)

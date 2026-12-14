@@ -20,6 +20,9 @@ final class ProgramGroupView: NSView {
     private let borderWidth: CGFloat = 4
     private let captionButtonW: CGFloat = 20
 
+    private let win30 = Win30.isActive
+    private var grid: Win30.Grid { Win30.Grid(bounds, scale: window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2) }
+
     private let clientContainer = FlippedClip(frame: .zero)
     private var itemViews: [ProgramItemView] = []
     private let groupIcon: NSImage?
@@ -153,7 +156,8 @@ final class ProgramGroupView: NSView {
     }
 
     private var clientFullRect: NSRect {
-        NSRect(x: borderWidth, y: borderWidth,
+        if win30 { return grid.r(4, 23, grid.w - 8, grid.h - 27) }
+        return NSRect(x: borderWidth, y: borderWidth,
                width: bounds.width - borderWidth * 2,
                height: bounds.height - titleBarHeight - borderWidth * 2)
     }
@@ -163,7 +167,8 @@ final class ProgramGroupView: NSView {
         clientContainer.isHidden = false
         let t = Win31Chrome.scrollbarThickness
         let cellW = ProgramItemView.cellWidth, cellH = ProgramItemView.cellHeight
-        let padX: CGFloat = 12, padY: CGFloat = 24   // the template's first row sits well below the title
+        // The template's first row sits well below the title; 3.0's icons start right under it.
+        let padX: CGFloat = win30 ? 1.5 * Win30.u : 12, padY: CGFloat = win30 ? 2 * Win30.u : 24
         let full = clientFullRect
 
         // Fixed "natural" column count from the group's configured width — the icon grid
@@ -171,11 +176,12 @@ final class ProgramGroupView: NSView {
         // the window is narrower than this fixed content (authentic Win 3.1 behavior).
         // Auto Arrange (Options) reflows the icons to the window's width and drops moved positions.
         let auto = ProgramManagerStore.autoArrange
-        let baseW = auto ? full.width - Win31Chrome.scrollbarThickness : CGFloat(group.width ?? 280) - borderWidth * 2
+        let baseW = auto ? full.width - Win31Chrome.scrollbarThickness
+            : win30 ? CGFloat(group.width ?? 280) * Win30.u - 8 * Win30.u : CGFloat(group.width ?? 280) - borderWidth * 2
         let cols = max(1, Int((baseW - padX) / cellW))
         let rows = Int(ceil(Double(max(1, itemViews.count)) / Double(cols)))
         contentW = CGFloat(cols) * cellW + padX * 2
-        contentH = CGFloat(rows) * cellH + padY * 2
+        contentH = CGFloat(rows) * cellH + padY * (win30 ? 1 : 2)
 
         // Decide which scrollbars are needed (each one steals space from the other axis)
         showV = contentH > full.height
@@ -188,7 +194,7 @@ final class ProgramGroupView: NSView {
         scrollX = min(max(0, scrollX), max(0, contentW - viewW))
         scrollY = min(max(0, scrollY), max(0, contentH - viewH))
 
-        clientContainer.frame = NSRect(x: borderWidth, y: full.minY + (showH ? t : 0),
+        clientContainer.frame = NSRect(x: full.minX, y: full.minY + (showH ? t : 0),
                                        width: viewW, height: viewH)
         for (i, item) in itemViews.enumerated() {
             if !auto, let pos = custom.positions[item.entry.name] {   // user-dragged free position
@@ -281,6 +287,12 @@ final class ProgramGroupView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         if isMinimized { drawMinimized(); return }
 
+        if win30 {
+            Win30.drawWindow(in: bounds, view: self, title: group.name, active: isActive, largeSystemBox: false, maximized: isMaximized)
+            NSColor.white.setFill(); clientFullRect.fill()
+            drawScrollbars()
+            return
+        }
         // White client area (Lastenheft 35's template) inside the thick raised sizing border.
         Win31Chrome.face.setFill()
         bounds.fill()
@@ -372,12 +384,17 @@ final class ProgramGroupView: NSView {
         // No window chrome — just the group icon + label sitting on the workspace.
         // Icon scales with the Settings icon-size slider, like program-item icons.
         let iconSize = ProgramItemView.iconSize
-        let iconRect = NSRect(x: (bounds.width - iconSize) / 2, y: bounds.height - iconSize - 4,
+        let iconRect = NSRect(x: (bounds.width - iconSize) / 2, y: bounds.height - iconSize - (win30 ? 0 : 4),
                               width: iconSize, height: iconSize)
         if let img = groupIcon {
             NSGraphicsContext.current?.imageInterpolation = .none
             img.draw(in: iconRect, from: .zero, operation: .sourceOver,
                      fraction: 1.0, respectFlipped: true, hints: nil)
+        }
+        if win30 {
+            Win30.drawLabel(group.name, in: NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height - 34 * Win30.u),
+                            selected: minimizedSelected, view: self)
+            return
         }
         // Label: black on transparent normally; when selected, a navy highlight box
         // behind white text (classic Win 3.1 icon-title selection).
@@ -394,6 +411,8 @@ final class ProgramGroupView: NSView {
                              color: minimizedSelected ? .white : .black, centered: true, bold: false)
     }
 
+    func selectFirstItem() { itemViews.first?.setSelected(true) }
+
     func setMinimizedSelected(_ s: Bool) {
         guard minimizedSelected != s else { return }
         minimizedSelected = s
@@ -403,19 +422,23 @@ final class ProgramGroupView: NSView {
     // MARK: - Hit rects (self coords, non-flipped → title bar at top)
 
     private var titleBarRect: NSRect {
-        NSRect(x: borderWidth, y: bounds.maxY - borderWidth - titleBarHeight,
+        if win30 { return grid.r(4, 4, grid.w - 8, 18) }
+        return NSRect(x: borderWidth, y: bounds.maxY - borderWidth - titleBarHeight,
                width: bounds.width - borderWidth * 2, height: titleBarHeight)
     }
     private var systemBoxRect: NSRect {
-        NSRect(x: titleBarRect.minX + 2, y: titleBarRect.minY + 3,
+        if win30 { return grid.r(4, 4, 18, 18) }
+        return NSRect(x: titleBarRect.minX + 2, y: titleBarRect.minY + 3,
                width: titleBarHeight - 6, height: titleBarHeight - 6)
     }
     private var maximizeButtonRect: NSRect {
-        NSRect(x: titleBarRect.maxX - captionButtonW - 2, y: titleBarRect.minY + 3,
+        if win30 { return grid.r(grid.w - 22, 4, 18, 18) }
+        return NSRect(x: titleBarRect.maxX - captionButtonW - 2, y: titleBarRect.minY + 3,
                width: captionButtonW, height: titleBarHeight - 6)
     }
     private var minimizeButtonRect: NSRect {
-        NSRect(x: maximizeButtonRect.minX - captionButtonW - 1, y: titleBarRect.minY + 3,
+        if win30 { return grid.r(grid.w - 41, 4, 18, 18) }
+        return NSRect(x: maximizeButtonRect.minX - captionButtonW - 1, y: titleBarRect.minY + 3,
                width: captionButtonW, height: titleBarHeight - 6)
     }
 

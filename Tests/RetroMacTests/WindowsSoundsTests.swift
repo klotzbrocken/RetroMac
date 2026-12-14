@@ -13,7 +13,8 @@ final class WindowsSoundsTests: XCTestCase {
             let json = try JSONSerialization.jsonObject(with: Data(contentsOf: dir.appendingPathComponent("\(name)/theme.json"))) as? [String: Any]
             if let id = json?["id"] as? String, id.hasPrefix("com.retromac.microsoft.") { ids.append(id) }
         }
-        XCTAssertEqual(Set(ids), Set(WindowsSounds.folders.keys))
+        // Windows 3.0 had no sounds but the beep; 3.x's folder is 3.1's (Lastenheft 65, 7).
+        XCTAssertEqual(Set(ids).subtracting([Win30.themeID]), Set(WindowsSounds.folders.keys))
         for folder in Set(WindowsSounds.folders.values) { XCTAssertNotNil(WindowsSounds.catalog[folder], folder) }
     }
 

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windows 3.0</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; }
+  body { background:#c0c0c0; font-family:"MS Sans Serif","Helvetica Neue",Tahoma,sans-serif; color:#000; -webkit-font-smoothing:antialiased; padding:22px 18px 40px; }
+  .win { max-width:640px; margin:0 auto; background:#c0c0c0; border-top:2px solid #fff;border-left:2px solid #fff;border-right:2px solid #808080;border-bottom:2px solid #808080; box-shadow:0 10px 34px rgba(0,0,0,.38);  }
+  .titlebar { background:repeating-conic-gradient(#000080 0 25%,#008080 0 50%) 0 0/2px 2px;color:#fff;padding:4px 8px;font-size:13px;font-weight:700;display:flex;align-items:center; }
+  .tb-dot { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+  .body { padding:22px 26px 26px; }
+  .hero { display:flex; align-items:center; gap:18px; margin-bottom:14px; }
+  .hero img { width:66px; height:66px; image-rendering:-webkit-optimize-contrast; border:2px solid #808080; }
+  .hero h1 { margin:0; font-size:29px; font-weight:700; letter-spacing:-.4px; color:#000; }
+  .hero .sub { margin:3px 0 0; font-size:13px; color:#333; font-weight:600; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:1.1px; color:#000080; margin:22px 0 8px; padding-bottom:5px; border-bottom:1px solid #808080; }
+  p { font-size:14px; line-height:1.55; margin:0 0 11px; }
+  .facts { list-style:none; margin:0; padding:0; }
+  .facts li { font-size:13px; line-height:1.5; padding:4px 0 4px 20px; position:relative; }
+  .facts li::before { content:"\25AA"; position:absolute; left:3px; top:3px; color:#000080; font-size:12px; }
+  .dyk { margin:8px 0 4px; padding:14px 16px; background:#cfcfcf; border-top:2px solid #808080;border-left:2px solid #808080;border-right:2px solid #fff;border-bottom:2px solid #fff; }
+  .dyk h3 { margin:0 0 9px; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#000080; }
+  .dyk .item { font-size:13px; line-height:1.5; margin:0 0 10px; }
+  .dyk .item:last-child { margin-bottom:0; }
+  .dyk .item b { font-weight:700; }
+  .quote { font-style:italic; border-left:3px solid #000080; padding-left:12px; margin:4px 0 0; color:#333; font-size:13px; }
+  footer { margin-top:20px; padding-top:12px; border-top:1px solid #808080; font-size:11px; color:#333; line-height:1.6; }
+  footer a { color:#000080; }
+</style></head>
+<body>
+  <div class="win">
+    <div class="titlebar"><span class="tb-title">Windows 3.0</span></div>
+    <div class="body">
+      <div class="hero">
+        <img src="appIcon.png" alt="Windows 3.0">
+        <div><h1>Windows 3.0</h1><p class="sub">Microsoft &middot; 1990年5月</p></div>
+      </div>
+      <p>Windows 3.0（1990年5月）は、Windowsが本格的に使われるきっかけになったバージョンです。古いMS-DOS Executiveに代わって<b>Program Manager</b>と<b>File Manager</b>が登場し、ウインドウはVGAの16色で描かれ、386ではDOSの制限を超えるメモリを使えました。</p><p>このテーマは初回起動時の姿を再現しています。グレーのデスクトップに<b>Main</b>を開いたProgram Managerがあり、その下に<b>Accessories</b>と<b>Games</b>のグループが並びます。</p>
+      <h2>Macでの使い方</h2>
+      <ul class="facts"><li>アイコンを<b>ダブルクリック</b>すると起動します。1回のクリックは名前を選択するだけです。</li><li><b>Main</b>：File Managerでファイルを見られます。Control Panelはシステム設定、DOS PromptはTerminal、Print Managerはプリンタのキューを開きます。</li><li><b>Accessories</b>：WriteはTextEditを開きます。Notepad、Calculator、ClockはRetroMac独自のもの、CardfileとCalendarは連絡先とカレンダーを開きます。PaintbrushとSolitaireは98.js.orgから読み込むWeb版です。</li><li>Terminal、Recorder、PIF Editor、ReversiはMacで起動できるものがないため、グレー表示のままです。</li><li>矢印ボタンで、グループはProgram Managerの中のアイコンに、Program Managerはデスクトップ上のアイコンになります。<b>Ctrl+Esc</b>か空いたデスクトップのダブルクリックでTask Listが開きます。</li><li><b>File &rsaquo; Exit Windows</b>でテーマをオフにします。ほかのプログラムは閉じません。</li></ul>
+      <div class="dyk"><h3>&#9432;&nbsp; ご存じでしたか&hellip;</h3><div class="item"><b>Solitaireの初登場。</b>SolitaireはWindows 3.0で初めて付属しました。マウスのドラッグに慣れてもらう狙いもありました。</div><div class="item"><b>Reversiは姿を消した。</b>Windows 3.0のGamesにはSolitaireとReversiがありました。Windows 3.1ではReversiの代わりにMinesweeperが入りました。</div><div class="item"><b>3つのモード。</b>Windows 3.0はプロセッサとメモリに応じて、リアル、スタンダード、386エンハンストの各モードで動きました。</div></div>
+      <footer>
+        RetroMac &middot; コンピューティングを形づくったデスクトップへのラブレター。<br>
+        Updates &amp; source on GitHub: <a href="https://github.com/klotzbrocken/RetroMac">github.com/klotzbrocken/RetroMac</a>
+      </footer>
+    </div>
+  </div>
+</body></html>

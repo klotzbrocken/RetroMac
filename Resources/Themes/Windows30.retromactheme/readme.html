@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windows 3.0</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; }
+  body { background:#c0c0c0; font-family:"MS Sans Serif","Helvetica Neue",Tahoma,sans-serif; color:#000; -webkit-font-smoothing:antialiased; padding:22px 18px 40px; }
+  .win { max-width:640px; margin:0 auto; background:#c0c0c0; border-top:2px solid #fff;border-left:2px solid #fff;border-right:2px solid #808080;border-bottom:2px solid #808080; box-shadow:0 10px 34px rgba(0,0,0,.38);  }
+  .titlebar { background:repeating-conic-gradient(#000080 0 25%,#008080 0 50%) 0 0/2px 2px;color:#fff;padding:4px 8px;font-size:13px;font-weight:700;display:flex;align-items:center; }
+  .tb-dot { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:6px; vertical-align:middle; }
+  .body { padding:22px 26px 26px; }
+  .hero { display:flex; align-items:center; gap:18px; margin-bottom:14px; }
+  .hero img { width:66px; height:66px; image-rendering:-webkit-optimize-contrast; border:2px solid #808080; }
+  .hero h1 { margin:0; font-size:29px; font-weight:700; letter-spacing:-.4px; color:#000; }
+  .hero .sub { margin:3px 0 0; font-size:13px; color:#333; font-weight:600; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:1.1px; color:#000080; margin:22px 0 8px; padding-bottom:5px; border-bottom:1px solid #808080; }
+  p { font-size:14px; line-height:1.55; margin:0 0 11px; }
+  .facts { list-style:none; margin:0; padding:0; }
+  .facts li { font-size:13px; line-height:1.5; padding:4px 0 4px 20px; position:relative; }
+  .facts li::before { content:"\25AA"; position:absolute; left:3px; top:3px; color:#000080; font-size:12px; }
+  .dyk { margin:8px 0 4px; padding:14px 16px; background:#cfcfcf; border-top:2px solid #808080;border-left:2px solid #808080;border-right:2px solid #fff;border-bottom:2px solid #fff; }
+  .dyk h3 { margin:0 0 9px; font-size:12px; text-transform:uppercase; letter-spacing:1px; color:#000080; }
+  .dyk .item { font-size:13px; line-height:1.5; margin:0 0 10px; }
+  .dyk .item:last-child { margin-bottom:0; }
+  .dyk .item b { font-weight:700; }
+  .quote { font-style:italic; border-left:3px solid #000080; padding-left:12px; margin:4px 0 0; color:#333; font-size:13px; }
+  footer { margin-top:20px; padding-top:12px; border-top:1px solid #808080; font-size:11px; color:#333; line-height:1.6; }
+  footer a { color:#000080; }
+</style></head>
+<body>
+  <div class="win">
+    <div class="titlebar"><span class="tb-title">Windows 3.0</span></div>
+    <div class="body">
+      <div class="hero">
+        <img src="appIcon.png" alt="Windows 3.0">
+        <div><h1>Windows 3.0</h1><p class="sub">Microsoft &middot; May 1990</p></div>
+      </div>
+      <p>Windows 3.0 (May 1990) is the version that made people take Windows seriously. It replaced the old MS-DOS Executive with <b>Program Manager</b> and <b>File Manager</b>, drew its windows in the 16 colours of VGA and, on a 386, could use far more memory than DOS allowed.</p><p>This theme shows it as it looked on first start: a grey desktop, Program Manager with <b>Main</b> open and the groups <b>Accessories</b> and <b>Games</b> waiting below it.</p>
+      <h2>Using it on the Mac</h2>
+      <ul class="facts"><li><b>Double-click</b> an icon to start it; a single click only selects its name.</li><li><b>Main</b>: File Manager browses your files, Control Panel opens System Settings, DOS Prompt opens the Terminal, Print Manager your printer queue.</li><li><b>Accessories</b>: Write opens TextEdit, Notepad, Calculator and Clock are RetroMac&rsquo;s own, Cardfile and Calendar open Contacts and Calendar. Paintbrush and Solitaire are web versions that load from 98.js.org.</li><li>Terminal, Recorder, PIF Editor and Reversi have nothing to start on the Mac and stay greyed.</li><li>The arrow buttons shrink a group to an icon inside Program Manager, or Program Manager to an icon on the desktop. <b>Ctrl+Esc</b> or a double-click on the free desktop opens the Task List.</li><li><b>File &rsaquo; Exit Windows</b> switches the theme off; it closes no other program.</li></ul>
+      <div class="dyk"><h3>&#9432;&nbsp; Did you know&hellip;</h3><div class="item"><b>Solitaire&rsquo;s first deal.</b> Solitaire first came with Windows 3.0, partly to teach people to drag with the mouse.</div><div class="item"><b>Reversi left again.</b> Windows 3.0&rsquo;s Games group had Solitaire and Reversi; Windows 3.1 swapped Reversi for Minesweeper.</div><div class="item"><b>Three modes.</b> Windows 3.0 ran in real, standard or 386 enhanced mode, depending on the processor and memory it found.</div></div>
+      <footer>
+        RetroMac &middot; a love letter to the desktops that shaped computing.<br>
+        Updates &amp; source on GitHub: <a href="https://github.com/klotzbrocken/RetroMac">github.com/klotzbrocken/RetroMac</a>
+      </footer>
+    </div>
+  </div>
+</body></html>

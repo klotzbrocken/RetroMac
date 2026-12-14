@@ -1,0 +1,264 @@
+{
+  "schemaVersion": 2,
+  "id": "com.retromac.microsoft.windows30",
+  "finder": "winfile",
+  "family": {
+    "id": "microsoft",
+    "name": "Microsoft Windows",
+    "order": 2
+  },
+  "release": {
+    "label": "Windows 3.0",
+    "year": 1990
+  },
+  "experienceLevel": "partial",
+  "chrome": {
+    "style": "win31"
+  },
+  "name": "Windows 3.0",
+  "version": "1.0",
+  "author": "RetroMac",
+  "wallpaper": "wallpaper-gray.png",
+  "hideMenuBarDefault": true,
+  "wallpapers": [
+    {
+      "name": "Gray (Default)",
+      "file": "wallpaper-gray.png"
+    }
+  ],
+  "dock": {
+    "height": 40,
+    "iconSize": 28,
+    "padding": 4,
+    "spacing": 4,
+    "cornerRadius": 0,
+    "backgroundColor": "#C0C0C0FF",
+    "backgroundImage": null,
+    "backgroundImageMode": "tile",
+    "borderColor": "#000000FF",
+    "borderWidth": 0,
+    "shadowEnabled": false,
+    "shadowColor": "#00000000",
+    "shadowRadius": 0,
+    "bevelTopColor": "#FFFFFFFF",
+    "bevelBottomColor": "#808080FF",
+    "bevelWidth": 2,
+    "orientation": "horizontal",
+    "position": "bottom",
+    "dockStyle": "none"
+  },
+  "icon": {
+    "renderStyle": "pixelated",
+    "reflectionEnabled": false,
+    "reflectionOpacity": 0,
+    "hoverScale": 1.0,
+    "hoverAnimationDuration": 0.05
+  },
+  "indicator": {
+    "style": "none",
+    "color": "#000080",
+    "size": 0,
+    "offset": 0
+  },
+  "fallbackIcon": "groupicon.png",
+  "defaultPreset": "lcd-sharp-lite",
+  "iconMappings": {
+    "org.mozilla.firefox": "firefox.png",
+    "Cisco-Systems.Spark": "webex.png",
+    "com.cisco.webexmeetingsapp": "webex.png",
+    "us.zoom.xos": "zoom.png",
+    "ch.sudo.cyberduck": "cyberduck.png",
+    "org.videolan.vlc": "vlc.png",
+    "org.jdownloader.launcher": "jdownloader.png",
+    "com.1password.1password": "1password.png",
+    "com.agilebits.onepassword7": "1password.png",
+    "net.whatsapp.WhatsApp": "whatsapp.png",
+    "desktop.WhatsApp": "whatsapp.png",
+    "com.spotify.client": "spotify.png",
+    "com.google.GeminiMacOS": "gemini.png",
+    "com.culturedcode.ThingsMac": "things-3.png",
+    "md.obsidian": "obsidian.png",
+    "notion.id": "notion.png",
+    "net.freemacsoft.AppCleaner": "appcleaner.png",
+    "com.macpaw.CleanMyMac5": "cleanmymac.png",
+    "com.macpaw.CleanMyMac4": "cleanmymac.png",
+    "com.macpaw.CleanMyMac": "cleanmymac.png",
+    "com.microsoft.m365copilot": "m365-32.png",
+    "com.microsoft.Outlook": "outlook-32.png",
+    "com.microsoft.onenote.mac": "onenote-32.png",
+    "com.apple.iWork.Keynote": "keynote-32.png",
+    "com.apple.iWork.Pages": "pages-32.png",
+    "com.apple.iWork.Numbers": "numbers-32.png",
+    "com.openai.chat": "chatgpt-32.png",
+    "com.openai.codex": "chatgpt-32.png",
+    "com.anthropic.claudefordesktop": "claude-32.png",
+    "com.apple.finder": "filemanager.png",
+    "com.apple.systempreferences": "controlpanel.png",
+    "com.apple.Terminal": "msdos.png",
+    "com.apple.TextEdit": "write.png",
+    "com.apple.Notes": "notepad.png",
+    "com.apple.Stickies": "notepad.png",
+    "com.apple.Preview": "paintbrush.png",
+    "com.apple.calculator": "calculator.png",
+    "com.apple.iCal": "calendar.png",
+    "com.apple.AddressBook": "cardfile.png",
+    "com.apple.clock": "clock.png",
+    "com.apple.VoiceMemos": "recorder.png",
+    "com.apple.mail": "outlook-32.png",
+    "com.apple.MobileSMS": "messages-32.png",
+    "com.apple.Chess": "reversi.png",
+    "com.apple.reminders": "reminders-32.png",
+    "com.microsoft.Word": "word-32.png",
+    "com.microsoft.Excel": "excel-32.png",
+    "com.microsoft.Powerpoint": "powerpoint-32.png",
+    "com.googlecode.iterm2": "iterm2-32.png",
+    "com.adobe.Photoshop": "photoshop-32.png"
+  },
+  "programManager": {
+    "title": "Program Manager",
+    "groups": [
+      {
+        "name": "Main",
+        "x": 0,
+        "y": 0,
+        "width": 416,
+        "height": 202,
+        "items": [
+          {
+            "name": "File Manager",
+            "icon": "filemanager.png",
+            "type": "folder",
+            "path": "/"
+          },
+          {
+            "name": "Control Panel",
+            "icon": "controlpanel.png",
+            "type": "app",
+            "bundleID": "com.apple.systempreferences"
+          },
+          {
+            "name": "Print Manager",
+            "icon": "printmanager.png",
+            "type": "printqueue"
+          },
+          {
+            "name": "Clipboard",
+            "icon": "clipboard.png",
+            "type": "clipboard"
+          },
+          {
+            "name": "DOS Prompt",
+            "icon": "msdos.png",
+            "type": "app",
+            "bundleID": "com.apple.Terminal"
+          },
+          {
+            "name": "Windows Setup",
+            "icon": "setup.png",
+            "type": "setup"
+          },
+          {
+            "name": "Read Me",
+            "icon": "notepad.png",
+            "type": "readme"
+          }
+        ]
+      },
+      {
+        "name": "Accessories",
+        "x": 12,
+        "y": 12,
+        "width": 416,
+        "height": 202,
+        "minimized": true,
+        "items": [
+          {
+            "name": "Write",
+            "icon": "write.png",
+            "type": "app",
+            "bundleID": "com.apple.TextEdit"
+          },
+          {
+            "name": "Paintbrush",
+            "icon": "paintbrush.png",
+            "type": "webapp",
+            "url": "https://98.js.org/programs/jspaint/index.html",
+            "args": [
+              "920",
+              "640"
+            ]
+          },
+          {
+            "name": "Terminal",
+            "icon": "terminal.png",
+            "type": "unavailable"
+          },
+          {
+            "name": "Notepad",
+            "icon": "notepad.png",
+            "type": "notepad"
+          },
+          {
+            "name": "Recorder",
+            "icon": "recorder.png",
+            "type": "unavailable"
+          },
+          {
+            "name": "Cardfile",
+            "icon": "cardfile.png",
+            "type": "app",
+            "bundleID": "com.apple.AddressBook"
+          },
+          {
+            "name": "Calendar",
+            "icon": "calendar.png",
+            "type": "app",
+            "bundleID": "com.apple.iCal"
+          },
+          {
+            "name": "Calculator",
+            "icon": "calculator.png",
+            "type": "calculator"
+          },
+          {
+            "name": "Clock",
+            "icon": "clock.png",
+            "type": "clock"
+          },
+          {
+            "name": "PIF Editor",
+            "icon": "pifedit.png",
+            "type": "unavailable"
+          }
+        ]
+      },
+      {
+        "name": "Games",
+        "x": 24,
+        "y": 24,
+        "width": 240,
+        "height": 120,
+        "minimized": true,
+        "items": [
+          {
+            "name": "Solitaire",
+            "icon": "solitaire.png",
+            "type": "webapp",
+            "url": "https://98.js.org/programs/js-solitaire/index.html",
+            "args": [
+              "800",
+              "600"
+            ]
+          },
+          {
+            "name": "Reversi",
+            "icon": "reversi.png",
+            "type": "unavailable"
+          }
+        ]
+      }
+    ]
+  },
+  "accentColor": "blue",
+  "appearance": "light"
+}

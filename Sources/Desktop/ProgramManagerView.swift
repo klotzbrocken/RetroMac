@@ -18,9 +18,16 @@ final class ProgramManagerView: NSView {
     private var groups: [ProgramGroupView] = []
     private weak var activeGroup: ProgramGroupView?
 
-    // Minimized group slot scales with the icon-size slider.
-    private var minIconW: CGFloat { max(103, ProgramItemView.iconSize + 28) }
-    private var minIconH: CGFloat { ProgramItemView.iconSize + 26 }
+    /// Windows 3.0's look (Lastenheft 65), in its reference pixels.
+    private let win30 = Win30.isActive
+    private var grid: Win30.Grid { Win30.Grid(bounds, scale: window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2) }
+
+    // Minimized group slot scales with the icon-size slider; 3.0's are 75 apart.
+    private var minIconW: CGFloat { win30 ? 75 * Win30.u : max(103, ProgramItemView.iconSize + 28) }
+    private var minIconH: CGFloat { win30 ? 48 * Win30.u : ProgramItemView.iconSize + 26 }
+    private var minIconTop: CGFloat { workspace.bounds.height - (win30 ? 57 * Win30.u : minIconH + 6) }   // 3.0's group icon starts 3 rows down
+    private var minIconX: CGFloat { win30 ? 1.5 * Win30.u : 8 }
+    private var minIconGap: CGFloat { win30 ? 0 : 8 }
 
     private var dragOffset: NSPoint?
     private var didPosition = false
@@ -79,7 +86,7 @@ final class ProgramManagerView: NSView {
     }
 
     private func layoutWorkspace() {
-        workspace.frame = NSRect(x: borderWidth, y: borderWidth,
+        workspace.frame = win30 ? grid.r(4, 42, grid.w - 8, grid.h - 46) : NSRect(x: borderWidth, y: borderWidth,
                                  width: bounds.width - borderWidth * 2,
                                  height: bounds.height - titleBarHeight - menuBarHeight - borderWidth * 2)
         positionGroupsIfNeeded()
@@ -89,26 +96,30 @@ final class ProgramManagerView: NSView {
         guard !didPosition, workspace.bounds.width > 0 else { return }
         didPosition = true
         var fallback: CGFloat = 12
+        let k = win30 ? Win30.u : 1   // 3.0's groups are given in reference pixels
         for (i, gv) in groups.enumerated() {
             let g = gv.group
             let w = CGFloat(g.width ?? 280), h = CGFloat(g.height ?? 180)
             let x = CGFloat(g.x ?? Int(fallback))
             let y = CGFloat(g.y ?? Int(12 + CGFloat(i) * 26))
             if g.x == nil { fallback += 28 }
-            gv.frame = NSRect(x: x, y: y, width: w, height: h)   // flipped workspace → top-left origin
+            gv.frame = NSRect(x: x * k, y: y * k, width: w * k, height: h * k)   // flipped workspace → top-left origin
             gv.relayout()
             if g.minimized == true { gv.minimize() }
         }
-        if let first = groups.first(where: { !$0.isMinimized }) ?? groups.first { activate(first) }
+        if let first = groups.first(where: { !$0.isMinimized }) ?? groups.first {
+            activate(first)
+            if win30 { first.selectFirstItem() }   // 3.0's first start: File Manager's name chosen
+        }
         layoutMinimizedIcons()
     }
 
     private func layoutMinimizedIcons() {
-        var x: CGFloat = 8
-        let y = workspace.bounds.height - minIconH - 6   // flipped → bottom
+        var x = minIconX
+        let y = minIconTop   // flipped → bottom
         for gv in groups where gv.isMinimized {
             gv.frame = NSRect(x: x, y: y, width: minIconW, height: minIconH)
-            x += minIconW + 8
+            x += minIconW + minIconGap
         }
     }
 
@@ -131,9 +142,7 @@ final class ProgramManagerView: NSView {
 
     private func nextMinimizedSlot() -> NSRect {
         let count = groups.filter { $0.isMinimized }.count
-        let x = 8 + CGFloat(count) * (minIconW + 8)
-        let y = workspace.bounds.height - minIconH - 6
-        return NSRect(x: x, y: y, width: minIconW, height: minIconH)
+        return NSRect(x: minIconX + CGFloat(count) * (minIconW + minIconGap), y: minIconTop, width: minIconW, height: minIconH)
     }
 
     private func minimizeGroup(_ grp: ProgramGroupView) {
@@ -240,6 +249,12 @@ final class ProgramManagerView: NSView {
             return
         }
 
+        if win30 {
+            let parts = Win30.drawWindow(in: bounds, view: self, title: config.title, active: true,
+                                         menu: ["File", "Options", "Window", "Help"], largeSystemBox: true, maximized: isMaximized)
+            menuRects = parts.menu
+            return
+        }
         Win31Chrome.face.setFill()
         bounds.fill()
         Win31Chrome.drawWindowFrame(bounds, border: borderWidth)
@@ -270,7 +285,8 @@ final class ProgramManagerView: NSView {
     // MARK: - Hit rects
 
     private var titleBarRect: NSRect {
-        NSRect(x: borderWidth, y: bounds.maxY - borderWidth - titleBarHeight,
+        if win30 { return grid.r(4, 4, grid.w - 8, 18) }
+        return NSRect(x: borderWidth, y: bounds.maxY - borderWidth - titleBarHeight,
                width: bounds.width - borderWidth * 2, height: titleBarHeight)
     }
     private var menuBarRect: NSRect {
@@ -278,15 +294,18 @@ final class ProgramManagerView: NSView {
                width: bounds.width - borderWidth * 2, height: menuBarHeight)
     }
     private var systemBoxRect: NSRect {
-        NSRect(x: titleBarRect.minX + 2, y: titleBarRect.minY + 3,
+        if win30 { return grid.r(4, 4, 18, 18) }
+        return NSRect(x: titleBarRect.minX + 2, y: titleBarRect.minY + 3,
                width: titleBarHeight - 6, height: titleBarHeight - 6)
     }
     private var pmMaximizeRect: NSRect {
-        NSRect(x: titleBarRect.maxX - captionButtonW - 2, y: titleBarRect.minY + 3,
+        if win30 { return grid.r(grid.w - 22, 4, 18, 18) }
+        return NSRect(x: titleBarRect.maxX - captionButtonW - 2, y: titleBarRect.minY + 3,
                width: captionButtonW, height: titleBarHeight - 6)
     }
     private var pmMinimizeRect: NSRect {
-        NSRect(x: pmMaximizeRect.minX - captionButtonW - 1, y: titleBarRect.minY + 3,
+        if win30 { return grid.r(grid.w - 41, 4, 18, 18) }
+        return NSRect(x: pmMaximizeRect.minX - captionButtonW - 1, y: titleBarRect.minY + 3,
                width: captionButtonW, height: titleBarHeight - 6)
     }
 
@@ -473,7 +492,7 @@ final class ProgramManagerView: NSView {
     @objc private func menuAbout() {
         let a = NSAlert()
         a.messageText = "Program Manager"
-        a.informativeText = "RetroMac — Windows 3.1\nMicrosoft Windows-style desktop\n\nA faithful Program Manager recreation."
+        a.informativeText = "RetroMac — \(ThemeManager.shared.activeTheme?.config.name ?? "Windows 3.1")\nMicrosoft Windows-style desktop\n\nA faithful Program Manager recreation."
         a.runModal()
     }
 }
@@ -482,6 +501,10 @@ final class ProgramManagerView: NSView {
 final class WorkspaceView: NSView {
     override var isFlipped: Bool { true }
     override func draw(_ dirtyRect: NSRect) {
+        if Win30.isActive {   // 3.0: white with yellow dots, the pattern fixed to the work area
+            Win30.fill(bounds, with: Win30.workspacePattern(scale: window?.backingScaleFactor ?? 2), phase: .zero, in: self)
+            return
+        }
         Win31Chrome.workspace.setFill()
         bounds.fill()
         Win31Chrome.drawSunkenBevel(bounds, thickness: 1)

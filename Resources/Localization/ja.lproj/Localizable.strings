@@ -574,6 +574,7 @@
 "Copland D11E4 shows no window switcher in any of its screenshots." = "Copland D11E4のスクリーンショットには、ウインドウスイッチャーはどこにも写っていません。";
 "Rhapsody DR2 switches with the application menu at the right end of the menu bar." = "Rhapsody DR2では、メニューバー右端のアプリケーションメニューで切り替えます。";
 "Windows 3.1 keeps the Task List of its Program Manager." = "Windows 3.1はProgram ManagerのTask Listのままです。";
+"Windows 3.0 keeps the Task List of its Program Manager." = "Windows 3.0はProgram ManagerのTask Listのままです。";
 "BeOS keeps its Deskbar." = "BeOSはDeskbarのままです。";
 "NeXTSTEP keeps its dock." = "NeXTSTEPはDockのままです。";
 "OS/2 keeps its WarpCenter." = "OS/2はWarpCenterのままです。";

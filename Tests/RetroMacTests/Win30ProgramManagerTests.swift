@@ -1,0 +1,46 @@
+import XCTest
+@testable import RetroMac
+
+/// Windows 3.0 (Lastenheft 65): the first start's groups and entries, the reference grid's unit
+/// per screen, and the work area's yellow dots.
+final class Win30ProgramManagerTests: XCTestCase {
+    private let bundle = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().appendingPathComponent("Resources/Themes/Windows30.retromactheme")
+
+    func testFirstStartShowsMainWithSevenEntriesAndTwoGroupsBelow() throws {
+        let theme = try ThemeBundle(url: bundle, isBuiltIn: true)
+        XCTAssertEqual(theme.config.id, Win30.themeID)
+        let g = try XCTUnwrap(theme.config.programManager?.groups)
+        XCTAssertEqual(g.map(\.name), ["Main", "Accessories", "Games"], "no StartUp, nothing of RetroMac's")
+        XCTAssertEqual(g.filter { $0.minimized != true }.map(\.name), ["Main"])
+        XCTAssertEqual(g[0].items.map(\.name), ["File Manager", "Control Panel", "Print Manager", "Clipboard",
+                                                "DOS Prompt", "Windows Setup", "Read Me"])
+        XCTAssertEqual(g[1].items.map(\.name), ["Write", "Paintbrush", "Terminal", "Notepad", "Recorder",
+                                                "Cardfile", "Calendar", "Calculator", "Clock", "PIF Editor"])
+        XCTAssertEqual(g[2].items.map(\.name), ["Solitaire", "Reversi"])
+        // Nothing on the Mac answers to these, so none opens a stand-in under their names.
+        XCTAssertEqual(g.flatMap(\.items).filter { $0.type == "unavailable" }.map(\.name), ["Terminal", "Recorder", "PIF Editor", "Reversi"])
+        for item in g.flatMap(\.items) + [.init(name: "group", icon: "groupicon.png", type: ""), .init(name: "PM", icon: "progman.png", type: "")] {
+            XCTAssertNotNil(NSImage(contentsOf: theme.iconsDirectory.appendingPathComponent(item.icon)), item.icon)
+        }
+        XCTAssertEqual(RetroFrameTheme.legacyKeyFromName(theme.config.name), "win31", "3.1's frames, title bars and menus, drawn as 3.0")
+    }
+
+    func testTheUnitFollowsTheUsableArea() {
+        XCTAssertEqual(Win30.unit(for: NSSize(width: 1920, height: 1080)), 2)
+        XCTAssertEqual(Win30.unit(for: NSSize(width: 1440, height: 900)), 1.5)
+        XCTAssertEqual(Win30.unit(for: NSSize(width: 1280, height: 800)), 1.5)
+        XCTAssertEqual(Win30.unit(for: NSSize(width: 1024, height: 700)), 1.25)
+        // At 1.5 on a Retina screen a reference pixel is three device pixels, edges on whole points or halves.
+        let g = Win30.Grid(NSRect(x: 0, y: 0, width: 768, height: 504), u: 1.5, scale: 2)
+        XCTAssertEqual(g.r(4, 42, g.w - 8, g.h - 46), NSRect(x: 6, y: 6, width: 756, height: 435))
+    }
+
+    func testTheWorkAreaDotsFollowTheTemplate() throws {
+        let t = Win30.workspacePattern(scale: 1, u: 1)
+        XCTAssertEqual(t.image.width, 8)
+        let rep = NSBitmapImageRep(cgImage: t.image)
+        let yellow = (0..<8).flatMap { y in (0..<8).compactMap { x in rep.colorAt(x: x, y: y)!.blueComponent < 0.5 ? "\(x),\(y)" : nil } }
+        XCTAssertEqual(yellow, ["0,0", "4,0", "2,2", "0,4", "4,4", "6,6"])
+    }
+}
