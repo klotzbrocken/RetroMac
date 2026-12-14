@@ -832,7 +832,9 @@ final class DesktopIconsController {
         }
 
         AquaDark.dress(menu)
+        #if DEBUG
         NSMenu.qaOpen = menu
+        #endif
         NSMenu.popUpContextMenu(menu, with: event, for: view)
     }
 

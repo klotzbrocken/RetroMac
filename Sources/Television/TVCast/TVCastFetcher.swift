@@ -36,7 +36,7 @@ final class TVCastFetcher {
     }
 
     private func get(_ u: URL, then: @escaping (String, URL) -> Void) {
-        session.dataTask(with: u) { [weak self] data, response, error in
+        session.dataTask(with: Self.secure(u)) { [weak self] data, response, error in
             guard let self, !self.stopped else { return }
             guard let data, let text = String(data: data, encoding: .utf8), text.hasPrefix("#EXTM3U") else {
                 self.onError?(error?.localizedDescription ?? "no playlist")
@@ -63,7 +63,7 @@ final class TVCastFetcher {
     private func load(_ list: [Segment], track: Int, done: Int? = nil, then: @escaping (Int?) -> Void) {
         guard let s = list.first, !stopped else { return then(done) }
         key(s.key) { [self] key in
-            session.dataTask(with: s.url) { [weak self] data, _, _ in
+            session.dataTask(with: Self.secure(s.url)) { [weak self] data, _, _ in
                 guard let self, !self.stopped else { return }
                 var next = done
                 if let data, let plain = s.key == nil ? data : key.flatMap({ Self.decrypt(data, key: $0, iv: s.iv ?? Self.iv(s.seq)) }) {
@@ -78,7 +78,7 @@ final class TVCastFetcher {
     private func key(_ u: URL?, then: @escaping (Data?) -> Void) {
         guard let u else { return then(nil) }
         if let k = keys[u] { return then(k) }
-        session.dataTask(with: u) { [weak self] data, _, _ in
+        session.dataTask(with: Self.secure(u)) { [weak self] data, _, _ in
             guard let self, !self.stopped else { return }
             if let data, data.count == 16 { self.keys[u] = data }
             then(self.keys[u])
@@ -95,6 +95,15 @@ final class TVCastFetcher {
     // MARK: Playlists
 
     /// The picture's variant (height nearest 720, else the highest bandwidth up to 4 Mbit/s) and its default sound.
+    /// App Transport Security refuses plain http here (only AVFoundation may load media without it),
+    /// so http goes as https; a station that has no https could not have loaded anyway.
+    static func secure(_ u: URL) -> URL {
+        guard u.scheme?.lowercased() == "http", var c = URLComponents(url: u, resolvingAgainstBaseURL: true) else { return u }
+        c.scheme = "https"
+        if c.port == 80 { c.port = nil }
+        return c.url ?? u
+    }
+
     static func variant(_ text: String, base: URL) -> (video: URL, audio: URL?)? {
         let lines = text.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
         typealias Variant = (url: URL, height: Int, bandwidth: Int, audio: String?)
