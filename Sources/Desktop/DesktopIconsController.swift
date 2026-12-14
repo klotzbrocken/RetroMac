@@ -832,8 +832,22 @@ final class DesktopIconsController {
         }
 
         AquaDark.dress(menu)
+        NSMenu.qaOpen = menu
         NSMenu.popUpContextMenu(menu, with: event, for: view)
     }
+
+    #if DEBUG
+    /// QA: the empty desktop's menu at `p` (points from the screen's top-left), closed after `hold` seconds.
+    func qaDesktopMenu(at p: NSPoint, hold: Double) {
+        guard let w = window, let v = w.contentView, let s = w.screen ?? NSScreen.main else { return }
+        let loc = w.convertPoint(fromScreen: NSPoint(x: s.frame.minX + p.x, y: s.frame.maxY - p.y))
+        guard let e = NSEvent.mouseEvent(with: .rightMouseDown, location: loc, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                         windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { return }
+        let t = Timer(timeInterval: hold, repeats: false) { _ in NSMenu.qaOpen?.cancelTracking() }
+        RunLoop.main.add(t, forMode: .common)
+        showDesktopMenu(at: e, in: v)
+    }
+    #endif
 
     @objc private func menuAppearance() {
         if let era = ThemeManager.shared.activeTheme.flatMap({ WindowsAppearance.Era(rawValue: $0.stableID) }) { WindowsAppearanceWindow.show(era) }

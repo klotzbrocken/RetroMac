@@ -396,6 +396,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if let dir = ProcessInfo.processInfo.environment["RETROMAC_GEM_SNAPSHOT"] {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 6) { GEMDesktopController.shared.snapshot(to: URL(fileURLWithPath: dir)) }
                 }
+                #if DEBUG
+                if ProcessInfo.processInfo.environment["RETROMAC_P120_QA"] != nil { _ = P120.shared }   // its init runs the QA steps
+                #endif
                 if ProcessInfo.processInfo.environment["RETROMAC_OPEN_APPS"] != nil {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                         CPUMonitorController.shared.show()

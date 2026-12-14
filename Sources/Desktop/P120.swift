@@ -91,6 +91,16 @@ final class P120 {
                 else if what == "pmapps" { ProgramManagerController.shared.qaApplications() }
                 else if what == "tasklist" { Win31TaskList.shared.show() }
                 else if what == "run" { Win30Run.show(entries: []) }
+                else if what.hasPrefix("flyout") {   // flyout[:x:y]: hanging from that point (from the screen's top-left)
+                    let xy = what.split(separator: ":").dropFirst().compactMap { Double($0) }
+                    if xy.count == 2, let f = NSScreen.main?.frame {
+                        LauncherController.shared.open(anchorRect: NSRect(x: f.minX + xy[0], y: f.maxY - xy[1], width: 1, height: 1))
+                    } else { LauncherController.shared.open() }
+                }
+                else if what.hasPrefix("desktopmenu:") {   // desktopmenu:x:y, points from the screen's top-left
+                    let xy = what.split(separator: ":").dropFirst().compactMap { Double($0) }
+                    if xy.count == 2 { DesktopIconsController.shared.qaDesktopMenu(at: NSPoint(x: xy[0], y: xy[1]), hold: 8) }
+                }
                 else if what.hasPrefix("tilemenu:") { DockController.shared.tileQAMenu(String(what.dropFirst(9))) }
                 else if what == "barmenu" || what == "clockmenu" { DockController.shared.taskbarQAMenu(clock: what == "clockmenu") }
                 else if what == "restart" { P120Windows.shared.askRestart() }
