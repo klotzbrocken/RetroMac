@@ -1688,10 +1688,12 @@ final class DockController {
         if let generation = MacDockGeneration.current,
            AppManager.shared.apps.first(where: { $0.bundleID == bundleID })?.isFolder != true {
             buildMacDockMenu(menu, for: bundleID, generation: generation)
-            // Snow Leopard's own: dark, pointing down at the tile (measured; a side dock keeps the
-            // Mac's menu, as no picture shows how the pointer turned there).
-            if generation == .snowLeopard, dockEdge() == "bottom", let tile = dockView?.tileScreenRect(bundleID) {
-                PlatinumMenuController.shared.showDock(PlatinumMenuItem.rows(of: menu), over: tile)
+            // Each Dock's own, pointing down at the tile: 10.0 and 10.4 a pinstriped Aqua menu
+            // (XvsXP-572), 10.6 dark (measured), 10.8 and 10.9 Lion's light one. A side dock keeps
+            // the Mac's menu, as no picture shows how the pointer turned there.
+            if dockEdge() == "bottom", let tile = dockView?.tileScreenRect(bundleID) {
+                let look: RetroMenuLook = generation == .snowLeopard ? .dock : generation == .lion ? .lion : .aqua
+                PlatinumMenuController.shared.showDock(PlatinumMenuItem.rows(of: menu), over: tile, look: look)
                 return
             }
             if let window = window {
@@ -1847,8 +1849,10 @@ final class DockController {
         let running = AppLauncher.isRunning(bundleID: bundleID)
         let pinned = AppManager.shared.apps.contains { $0.bundleID == bundleID }
         let windows = MinimizedWindowTracker.shared.allWindows.filter { $0.bundleID == bundleID && !$0.isAppLevel }
+        let tenZero = generation == .early && MacDockGeneration.isTenZero
         for w in windows {
             let mi = item(w.title, #selector(menuShowWindow(_:)), w)
+            if generation == .early { mi.image = Self.windowGlyph }   // 10.0 to 10.4 put a little window before each
             if w.isMinimized {
                 mi.state = .on
                 mi.onStateImage = NSImage(systemSymbolName: "diamond.fill", accessibilityDescription: "minimized")?
@@ -1868,7 +1872,8 @@ final class DockController {
             return pinned ? item("Remove from Dock", #selector(menuRemove(_:)), bundleID)
                           : item("Keep in Dock", #selector(menuAddToDock(_:)), bundleID)
         }
-        for row in generation.rows(running: running) {
+        let showInFinder = tenZero ? "Show In Finder" : "Show in Finder"
+        for row in generation.rows(running: running, tenZero: tenZero) {
             switch row {
             case .options:
                 let options = NSMenuItem(title: "Options", action: nil, keyEquivalent: "")
@@ -1880,15 +1885,23 @@ final class DockController {
                     login.state = LoginItems.items().contains { $0.path == app.path } ? .on : .off
                     sub.addItem(login)
                 }
-                sub.addItem(item("Show in Finder", #selector(menuShowInFinder(_:)), bundleID))
+                sub.addItem(item(showInFinder, #selector(menuShowInFinder(_:)), bundleID))
                 options.submenu = sub
                 menu.addItem(options)
                 menu.addItem(.separator())
             case .keepOrRemove:
                 menu.addItem(keepOrRemove())
+            case .keepIfLoose:
+                if !pinned { menu.addItem(item("Keep In Dock", #selector(menuAddToDock(_:)), bundleID)) }
+            case .openAtLogin:
+                if Self.pinnedPath(bundleID) == nil, let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) {
+                    let login = item("Open at Login", #selector(menuOpenAtLogin(_:)), app.path)
+                    login.state = LoginItems.items().contains { $0.path == app.path } ? .on : .off
+                    menu.addItem(login)
+                }
             case .showInFinder:
-                menu.addItem(item("Show in Finder", #selector(menuShowInFinder(_:)), bundleID))
-                menu.addItem(.separator())
+                menu.addItem(item(showInFinder, #selector(menuShowInFinder(_:)), bundleID))
+                if !tenZero { menu.addItem(.separator()) }   // 10.0 ran Show In Finder and Quit together
             case .showAllWindows:
                 menu.addItem(item("Show All Windows", #selector(menuShowAllWindows(_:)), bundleID))
             case .hide:
@@ -1921,6 +1934,17 @@ final class DockController {
         appendDockPositionItems(to: sub)
         retro.submenu = sub
         menu.addItem(retro)
+    }
+
+    /// 10.0's little document window before each title in the Dock menu (XvsXP-572): a white
+    /// page under a grey title strip in a dark line.
+    static let windowGlyph: NSImage = NSImage(size: NSSize(width: 16, height: 16), flipped: true) { _ in
+        let r = NSRect(x: 1.5, y: 2.5, width: 13, height: 11)
+        NSColor.white.setFill(); r.fill()
+        NSColor(white: 0.78, alpha: 1).setFill(); NSRect(x: 2, y: 3, width: 12, height: 3).fill()
+        NSColor(white: 0.35, alpha: 1).setStroke()
+        let p = NSBezierPath(rect: r); p.lineWidth = 1; p.stroke()
+        return true
     }
 
     @objc private func menuShowWindow(_ sender: NSMenuItem) {

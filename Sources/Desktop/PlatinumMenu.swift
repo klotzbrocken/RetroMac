@@ -79,7 +79,8 @@ struct PlatinumMenuItem {
 /// How the menus are drawn: Mac OS 8/9's Platinum (and System 7), or Mac OS X 10.0's Aqua.
 /// `lion`: Mountain Lion's white menu with a blue gradient highlight and thin rules between groups.
 /// `amiga`: AmigaOS 4.1, in the screen bar's light bands with the window bar's blue for the chosen row.
-/// `dock`: Snow Leopard's Dock menu, a dark box in a light line with a pointer to its tile.
+/// `dock`: Snow Leopard's Dock menu, a dark box in a light line with a pointer to its tile. The
+/// Aqua and Lion looks point at their tile too when `showDock` opens them.
 enum RetroMenuLook { case platinum, aqua, lion, amiga, gem, dock }
 
 final class PlatinumMenuController {
@@ -152,16 +153,17 @@ final class PlatinumMenuController {
     private(set) var pointer: CGFloat?
     static let dockPointerHeight: CGFloat = 14
 
-    /// Snow Leopard's Dock menu, centred over `tile` (screen coordinates) with its pointer at the
-    /// tile's middle, the tip 8 points above it. Kept inside the screen; the pointer stays on the tile.
-    func showDock(_ items: [PlatinumMenuItem], over tile: NSRect) {
+    /// A Dock menu over `tile` (screen coordinates) with its pointer at the tile's middle, the tip
+    /// 8 points above it: Snow Leopard's and Lion's centred, 10.0's starting at the tile with its
+    /// pointer 24 in from the left (XvsXP-572). Kept inside the screen; the pointer stays on the tile.
+    func showDock(_ items: [PlatinumMenuItem], over tile: NSRect, look: RetroMenuLook = .dock) {
         dismissAll()
-        look = .dock
+        self.look = look
         let screen = NSScreen.screens.first { $0.frame.intersects(tile) } ?? NSScreen.main!
         pointer = 0
         let width = PlatinumMenuView(items: items, level: 0, controller: self).intrinsicSize.width
         let vf = screen.frame
-        let x = max(vf.minX + 4, min(tile.midX - width / 2, vf.maxX - 4 - width))
+        let x = max(vf.minX + 4, min(tile.midX - (look == .aqua ? 24 : width / 2), vf.maxX - 4 - width))
         pointer = max(14 + 6, min(width - 14 - 6, tile.midX - x))   // clear of the rounded corners
         let panel = makePanel(items: items, level: 0)
         panel.setFrameOrigin(NSPoint(x: x, y: tile.maxY + 8))
@@ -196,10 +198,10 @@ final class PlatinumMenuController {
 
     /// A picture of a menu as it would open, hovering row `hovered` — for tests and previews;
     /// nothing is shown on screen.
-    func snapshot(_ items: [PlatinumMenuItem], look: RetroMenuLook, hovered: Int = -1) -> NSBitmapImageRep? {
-        let before = self.look
-        self.look = look
-        defer { self.look = before }
+    func snapshot(_ items: [PlatinumMenuItem], look: RetroMenuLook, hovered: Int = -1, pointer: CGFloat? = nil) -> NSBitmapImageRep? {
+        let before = self.look, pointerBefore = self.pointer
+        self.look = look; self.pointer = pointer
+        defer { self.look = before; self.pointer = pointerBefore }
         let view = PlatinumMenuView(items: items, level: 0, controller: self)
         view.frame = NSRect(origin: .zero, size: view.intrinsicSize)
         view.setHovered(hovered)
@@ -280,13 +282,13 @@ final class PlatinumMenuView: NSView {
     private lazy var gem = controller?.look == .gem
     /// Snow Leopard's Dock menu; its root points at the tile.
     private lazy var dock = controller?.look == .dock
-    private lazy var pointer: CGFloat? = level == 0 && dock ? controller?.pointer : nil
+    private lazy var pointer: CGFloat? = level == 0 ? controller?.pointer : nil
     private var rowH: CGFloat { dock ? 19 : gem ? GEMChrome.rowH : amiga ? 21 : (aqua ? PlatinumMenuController.aquaRowHeight : PlatinumMenuController.rowHeight) }
     private var sepH: CGFloat { dock ? 12 : gem ? GEMChrome.rowH : amiga ? 6 : (aqua ? PlatinumMenuController.aquaSeparatorHeight : PlatinumMenuController.separatorHeight) }
     private var menuFont: NSFont { dock ? Self.dockFont : amiga ? AmigaChrome.titleFont() : (aqua ? PlatinumMenuController.aquaFont : PlatinumMenuController.font) }
     /// Space above the first row and below the last.
     private var padTop: CGFloat { dock ? 7 : gem ? 1 : aqua ? 4 : 2 }
-    private var padBottom: CGFloat { dock ? 7 + (pointer == nil ? 0 : PlatinumMenuController.dockPointerHeight) : gem ? 1 : aqua ? 3 : 2 }
+    private var padBottom: CGFloat { (pointer == nil ? 0 : PlatinumMenuController.dockPointerHeight) + (dock ? 7 : gem ? 1 : aqua ? 3 : 2) }
     /// Measured on 10.6's Dock Exposé shot: "Hide" inks 25 × 10 pixels, Lucida Grande 12.
     static var dockFont: NSFont { NSFont(name: "LucidaGrande", size: 12) ?? .menuFont(ofSize: 12) }
     /// System 7.1 (authentic), at 256 colours: a white menu in a black line with a 1 px
@@ -457,6 +459,10 @@ final class PlatinumMenuView: NSView {
     private func drawAqua() {
         let b = bounds
         let dark = AquaDark.current
+        if pointer != nil {   // a Dock menu: the ground only inside the box and its pointer
+            NSGraphicsContext.current?.saveGraphicsState()
+            dockShape(inset: 0, corner: lion ? 5 : 0).addClip()
+        }
         if let dark {
             dark.drawMenu(b)
         } else if lion {
@@ -470,6 +476,12 @@ final class PlatinumMenuView: NSView {
                 NSColor(srgbRed: v, green: v + 0.008, blue: min(1, v + 0.02), alpha: 0.96).setFill()
                 NSRect(x: 0, y: CGFloat(y), width: b.width, height: 1).fill()
             }
+        }
+        if pointer != nil {
+            NSGraphicsContext.current?.restoreGraphicsState()
+            // 10.0's 1 px #C3C3C3 line round the box and pointer (XvsXP-572); Lion's a faint grey.
+            let line = dockShape(inset: 0.5, corner: lion ? 5 : 0); line.lineWidth = 1
+            (lion ? NSColor(white: 0, alpha: 0.18) : NSColor(white: 195 / 255, alpha: 1)).setStroke(); line.stroke()
         }
         let font = menuFont
         let blue: [NSColor] = [0x4282CA, 0x4788CC, 0x4282CA, 0x3877C6].map {
@@ -528,10 +540,10 @@ final class PlatinumMenuView: NSView {
     }
 
     /// The box and its pointer as one outline, `inset` in from the outer edge.
-    private func dockShape(inset d: CGFloat) -> NSBezierPath {
+    private func dockShape(inset d: CGFloat, corner: CGFloat = 6) -> NSBezierPath {
         let ph = pointer == nil ? 0 : PlatinumMenuController.dockPointerHeight
         let box = NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height - ph).insetBy(dx: d, dy: d)
-        let r = max(1, 6 - d)
+        let r = max(0.01, corner - d)
         let p = NSBezierPath()
         p.move(to: NSPoint(x: box.minX + r, y: box.minY))
         p.appendArc(from: NSPoint(x: box.maxX, y: box.minY), to: NSPoint(x: box.maxX, y: box.maxY), radius: r)

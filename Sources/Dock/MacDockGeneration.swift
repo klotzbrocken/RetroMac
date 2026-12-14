@@ -22,13 +22,18 @@ enum MacDockGeneration: Equatable {
     /// A held tile runs Exposé for the app (only 10.6, only while it runs); otherwise the menu opens.
     func holdRunsExpose(appRunning: Bool) -> Bool { self == .snowLeopard && appRunning }
 
-    /// The menu's rows below the window list, as each generation had them. "Options" holds the
-    /// Keep in Dock and Show in Finder rows from 10.6 on.
-    enum Row: Equatable { case options, keepOrRemove, showInFinder, showAllWindows, hide, quit, open }
-    func rows(running: Bool) -> [Row] {
+    /// The menu's rows below the window list, as each generation had them (Lastenheft 64b, M05).
+    /// 10.0 offers only what its pictures show (XvsXP-572: the windows, Show In Finder, Quit) and
+    /// Keep In Dock for a program not kept; 10.4 has Open at Login on the top level; "Options"
+    /// holds the Keep in Dock, Open at Login and Show in Finder rows from 10.6 on.
+    enum Row: Equatable { case options, keepOrRemove, keepIfLoose, openAtLogin, showInFinder, showAllWindows, hide, quit, open }
+    func rows(running: Bool, tenZero: Bool = false) -> [Row] {
         switch self {
-        case .early: return [.keepOrRemove, .showInFinder] + (running ? [.hide, .quit] : [.open])
+        case .early where tenZero: return [.keepIfLoose, .showInFinder] + (running ? [.quit] : [])
+        case .early: return [.keepOrRemove, .openAtLogin, .showInFinder] + (running ? [.hide, .quit] : [.open])
         case .snowLeopard, .lion: return [.options] + (running ? [.showAllWindows, .hide, .quit] : [.open])
         }
     }
+    /// 10.0 Cheetah, whose rows were capitalised ("Show In Finder").
+    static var isTenZero: Bool { ThemeManager.shared.activeTheme?.config.id == "com.retromac.apple.aqua-cheetah" }
 }
