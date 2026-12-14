@@ -525,9 +525,11 @@ final class ClassicMenuBarView: NSView {
             case .keyboard: picture(KeyboardInputSources.current.flatMap(KeyboardInputSources.icon), in: r, open: open)
             case .seti:
                 if open { select(r) }
-                let img = SETIController.telescopeImage()
+                // Aqua's bars tint it like their own glyphs (white while open); the classic bars show it in colour.
+                let img = SETIController.telescopeImage(ink: profile.aqua ? (open ? .white : ink) : nil)
                 img.draw(in: NSRect(x: (r.midX - img.size.width / 2).rounded(), y: ((barH - img.size.height) / 2).rounded(), width: img.size.width, height: img.size.height),
-                         from: .zero, operation: .sourceOver, fraction: SETIController.shared.telescopeDimmed ? 0.25 : 1, respectFlipped: true, hints: nil)
+                         from: .zero, operation: .sourceOver, fraction: SETIController.shared.telescopeDimmed ? 0.25 : 1, respectFlipped: true,
+                         hints: [.interpolation: NSImageInterpolation.none])
             case .help: label(helpTitle, in: r, open: open, dimmed: help == nil)
             case .balloon: picture(ApplicationMenuController.balloonImage(), in: r, open: open, x: r.midX - 9)
             case .app: picture(ApplicationMenuController.classicIcon(for: front), in: r, open: open)

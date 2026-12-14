@@ -127,3 +127,24 @@ final class SETISimulationTests: XCTestCase {
         XCTAssertLessThan(try JSONEncoder().encode(s).count, small * 2, "no growing history")
     }
 }
+
+/// The telescope as menu-bar pixel art: 16 × 16, in colour for the classic Mac, one ink for Aqua.
+final class SETITelescopeTests: XCTestCase {
+    func testTheTelescopeIsSixteenPixelsInEitherLook() throws {
+        XCTAssertEqual(SETIController.telescopePixels.count, 16)
+        XCTAssertTrue(SETIController.telescopePixels.allSatisfy { $0.count == 16 })
+        let colour = try XCTUnwrap(SETIController.telescopeImage().representations.first as? NSBitmapImageRep)
+        let glyph = try XCTUnwrap(SETIController.telescopeImage(ink: .black).representations.first as? NSBitmapImageRep)
+        XCTAssertEqual(colour.pixelsWide, 16)
+        XCTAssertGreaterThan(colour.colorAt(x: 4, y: 7)!.greenComponent, 0.5, "a green face")
+        for y in 0..<16 { for x in 0..<16 {
+            let c = glyph.colorAt(x: x, y: y)!
+            XCTAssertEqual(c.redComponent + c.greenComponent + c.blueComponent, 0, accuracy: 0.01, "one ink at \(x),\(y)")
+        } }
+        if let dir = ProcessInfo.processInfo.environment["RETROMAC_SNAPSHOT_DIR"] {
+            for (name, rep) in [("colour", colour), ("glyph", glyph)] {
+                try rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir).appendingPathComponent("telescope-\(name).png"))
+            }
+        }
+    }
+}

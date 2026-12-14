@@ -298,7 +298,12 @@ final class SETIController: NSObject, WKScriptMessageHandler {
             ClassicMenuBarController.shared.barView?.needsDisplay = true
         }
         guard let button = telescope?.button else { return }
-        if button.image == nil { button.image = Self.telescopeImage() }
+        if button.image == nil {
+            // Mac OS X drew its menu extras as glyphs the bar tints; the classic Mac in colour.
+            let glyph = RetroFrameTheme.key() == "macosx"
+            button.image = Self.telescopeImage(ink: glyph ? .black : nil)
+            button.image?.isTemplate = glyph
+        }
         button.alphaValue = telescopeDimmed ? 0.25 : 1
     }
 
@@ -331,20 +336,47 @@ final class SETIController: NSObject, WKScriptMessageHandler {
         }
     }
 
-    /// The green dish on its stand, drawn (16 pt).
-    static func telescopeImage() -> NSImage {
-        let img = NSImage(size: NSSize(width: 18, height: 16))
-        img.lockFocus()
-        let green = NSColor(srgbRed: 0, green: 0.6, blue: 0.2, alpha: 1)
-        NSColor.black.setStroke()
-        let dish = NSBezierPath(ovalIn: NSRect(x: 2, y: 6, width: 13, height: 8))
-        green.setFill(); dish.fill(); dish.lineWidth = 1; dish.stroke()
-        let stand = NSBezierPath()
-        stand.move(to: NSPoint(x: 8.5, y: 7)); stand.line(to: NSPoint(x: 5, y: 1))
-        stand.move(to: NSPoint(x: 8.5, y: 7)); stand.line(to: NSPoint(x: 12, y: 1))
-        stand.move(to: NSPoint(x: 8.5, y: 10)); stand.line(to: NSPoint(x: 14, y: 14))
-        stand.lineWidth = 1.2; stand.stroke()
-        img.unlockFocus()
+    /// The green dish on its stand as a 16 × 16 menu-bar picture of the classic Mac's kind: black
+    /// outline, the face lit towards the sky, the feed to its receiver, a grey mount.
+    static let telescopePixels = [
+        "............KKK.",
+        "...KK.......KLK.",
+        "..KGWKK....KKKK.",
+        "..KGGWWK..KK....",
+        "..KGGGWWKK......",
+        "..KgGGGKKWK.....",
+        "..KggGGGWWWK....",
+        "...KggGGGWWK....",
+        "....KggGGGWK....",
+        ".....KggGGGK....",
+        "......KKKKK.....",
+        "......KMDK......",
+        "......KMDK......",
+        "...KKKKKKKKK....",
+        "...KDMMMMMMK....",
+        "...KKKKKKKKK....",
+    ]
+
+    /// The telescope in colour (System 7 to Mac OS 9), or with `ink` as one glyph the way Mac OS X
+    /// drew its menu extras: outline and mount solid, the face's shade lighter, its lit side open.
+    static func telescopeImage(ink: NSColor? = nil) -> NSImage {
+        let colours: [Character: NSColor] = ink.map { i in
+            ["K": i, "M": i, "D": i, "g": i.withAlphaComponent(0.55), "G": i.withAlphaComponent(0.25)]
+        } ?? ["K": .black, "W": .white, "L": NSColor(white: 0.8, alpha: 1), "D": NSColor(white: 0.6, alpha: 1),
+              "M": NSColor(white: 0.4, alpha: 1), "G": NSColor(srgbRed: 0.4, green: 0.8, blue: 0.4, alpha: 1),
+              "g": NSColor(srgbRed: 0, green: 0.6, blue: 0.2, alpha: 1)]
+        let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 16, pixelsHigh: 16, bitsPerSample: 8, samplesPerPixel: 4,
+                                   hasAlpha: true, isPlanar: false, colorSpaceName: .calibratedRGB, bytesPerRow: 64, bitsPerPixel: 32)!
+        let data = rep.bitmapData!
+        for (y, row) in telescopePixels.enumerated() {
+            for (x, ch) in row.enumerated() {
+                guard let c = colours[ch]?.usingColorSpace(.sRGB) else { continue }
+                let a = c.alphaComponent, i = y * 64 + x * 4   // premultiplied, as the bitmap keeps it
+                for (k, v) in [c.redComponent * a, c.greenComponent * a, c.blueComponent * a, a].enumerated() { data[i + k] = UInt8((v * 255).rounded()) }
+            }
+        }
+        let img = NSImage(size: NSSize(width: 16, height: 16))
+        img.addRepresentation(rep)
         return img
     }
 }
