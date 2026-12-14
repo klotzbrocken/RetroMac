@@ -5,8 +5,9 @@ import Network
 
 /// The feasibility proof's receiver side (Lastenheft 67, 6 to 8): a small HTTP server in the LAN.
 /// Pairing (section 7): "Connect Device" shows a QR code for two minutes whose address carries a
-/// one-time invitation in its fragment; the page redeems it, both sides show the same short code,
-/// and only after "Allow" on the Mac does the browser get a session: its own key and its own
+/// one-time invitation in its fragment; the page redeems it and gets a session at once (by Maik's
+/// decision without the short code and the Mac's confirmation of section 2), and the panel shows
+/// the next invitation. A session has its own key and its own
 /// TVCastEngine (station, shader, output), and it can steer only itself. Other hosts and origins
 /// are turned away. The Mac's panel lists every session and switches each one. A session ends
 /// 60 seconds after its last request. Each page reports its usable area and picks its set
@@ -110,8 +111,8 @@ final class TVCastServer: NSObject {
     /// until it is written. `attempt(final)` answers and returns true, or waits; at 3 s it is final.
     private var waiting: [(until: Date, attempt: (Bool) -> Bool)] = []
 
-    private func hold(_ attempt: @escaping (Bool) -> Bool) {
-        if !attempt(false) { waiting.append((Date().addingTimeInterval(3), attempt)) }
+    private func hold(for seconds: Double = 3, _ attempt: @escaping (Bool) -> Bool) {
+        if !attempt(false) { waiting.append((Date().addingTimeInterval(seconds), attempt)) }
     }
 
     private func answerWaiting() {
@@ -181,10 +182,10 @@ final class TVCastServer: NSObject {
                 self.nextID += 1
                 self.requests[r.id] = r
                 NSLog("[TVCast] %@ asks to watch, code %@", r.name, code)
-                if ProcessInfo.processInfo.environment["RETROMAC_TV_AUTOALLOW"] != nil {   // QA only: allowed, and the next invitation ready
-                    self.answer(r.id, allow: true)
-                    DispatchQueue.main.async { self.connectDevice() }
-                }
+                // Maik 2026-12-14: no code check and no confirmation on the Mac, it starts at once; the
+                // invitation stays one-time, and the panel shows the next one right away.
+                self.answer(r.id, allow: true)
+                DispatchQueue.main.async { self.connectDevice() }
                 return self.json(c, ["request": r.id, "poll": r.poll, "code": code, "name": r.name])
             case "/pair/wait":   // held until the Mac answers, at most 3 s per call
                 guard let id = q["r"].flatMap(Int.init), let r = self.requests[id], q["p"] == r.poll else { return self.reply(c, 403, "text/plain", Data("forbidden".utf8)) }
@@ -207,7 +208,8 @@ final class TVCastServer: NSObject {
             switch segs[2...].joined(separator: "/") {
             case "live.m3u8":
                 let msn = q["_HLS_msn"].flatMap(Int.init), part = q["_HLS_part"].flatMap(Int.init)
-                self.hold { final in
+                // A new session's first playlist waits for a cold station (up to 15 s), so the page can start at once.
+                self.hold(for: msn == nil ? 15 : 3) { final in
                     guard final || msn == nil || e.has(msn: msn!, part: part) else { return false }
                     let first = e.playlist(key: s.key)   // a new session's first parts are still coming
                     guard final || first != nil else { return false }
@@ -429,7 +431,7 @@ final class TVCastServer: NSObject {
     <div id=gate><div id=gtext>Verbinde…</div><div id=code></div><button id=watch hidden>Tap to watch</button></div>
     <div id=bar><button id=prev aria-label="Voriger Sender">‹</button><select id=st aria-label=Sender></select><button id=next aria-label="Nächster Sender">›</button><span id=vn></span>
     <button id=vis aria-label=Visuals>〰</button><button id=nv aria-label="Nächstes Visual" hidden>⏭</button>
-    <button id=pic>Picture</button><select id=tv aria-label=TV><option value=auto>TV: Auto</option><option>Compact</option><option>Platinum</option><option>Aqua</option>
+    <button id=pic>Shader</button><select id=tv aria-label=TV><option value=auto>TV: Auto</option><option>Compact</option><option>Platinum</option><option>Aqua</option>
     <option>Aluminium</option><option>Micro</option><option>Multiscan</option><option>Graphite</option><option>Silver</option><option>Living Room</option><option>Pocket</option>
     <option value=screen>Screen Only</option></select><button id=pp aria-label="Pause">⏸</button><button id=mute aria-label="Ton an">🔇</button>
     <input id=vol type=range min=0 max=1 step=0.05 value=1 aria-label=Lautstärke><button id=fs aria-label=Vollbild>⛶</button></div>
@@ -439,20 +441,22 @@ final class TVCastServer: NSObject {
     <script>
     // The invitation sits in the fragment, which never reaches a server log; it leaves the history at once (Lastenheft 67, 7).
     const inv=new URLSearchParams(location.hash.slice(1)).get('i');if(location.hash)history.replaceState(null,'',location.pathname);
-    let s=JSON.parse(sessionStorage.getItem('tv')||'null');let pend=null,sw='',lastTouch=Date.now(),busy=0,lastSet='auto';
+    let s=JSON.parse(sessionStorage.getItem('tv')||'null');let pend=null,sw='',lastTouch=Date.now(),busy=0,lastSet='auto',soundAsked=false;
     function gate(t,c){gtext.textContent=t;code.textContent=c||'';watch.hidden=true;document.getElementById('gate').className='';v.pause();}
     const q=p=>'r/'+s.id+'/'+p+(p.includes('?')?'&':'?')+'k='+s.key;const post=p=>fetch(q(p),{method:'POST'});
     async function start(){
      if(!s){if(!inv)return gate('Am Mac „Connect Device“ wählen und den QR-Code scannen.');
       const r=await fetch('pair?i='+inv+(navigator.maxTouchPoints>1?'&touch=1':''),{method:'POST'});
       if(!r.ok)return gate('Diese Einladung ist abgelaufen oder schon benutzt.\\nAm Mac „Connect Device“ wählen und neu scannen.');
-      const p=await r.json();gate(p.name+'\\nAm Mac bestätigen, wenn dort derselbe Code steht:',p.code);
+      const p=await r.json();gate('Verbinde '+p.name+'…');
       for(;;){const w=await fetch('pair/wait?r='+p.request+'&p='+p.poll);if(!w.ok)return gate('Der Mac hat die Verbindung abgelehnt.');const j=await w.json();if(!j.pending){s=j;break}}
       sessionStorage.setItem('tv',JSON.stringify(s));}
      const u=await (await fetch(q('setup'))).json();st.innerHTML=u.stations.map((n,i)=>'<option value='+i+'>'+n.replace(/</g,'&lt;')+'</option>').join('');
      sh.innerHTML=u.shaders.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join('');
      vsel.innerHTML=u.visuals.map((n,i)=>'<option value='+i+'>'+n+'</option>').join('');layout();
-     gtext.textContent=s.name+' ist verbunden.';code.textContent='';watch.hidden=false;}
+     // Straight to the picture. Safari allows sound only after a touch: it starts muted, the first tap turns sound on.
+     document.getElementById('gate').className='off';v.muted=true;mute.textContent='🔇';osd.textContent='Tippen für Ton';osd.className='';
+     v.src=q('live.m3u8');v.play().catch(()=>{gate(s.name+' ist verbunden.');watch.hidden=false;});}
     // One tap for picture and sound; if Safari still refuses, the button stays (Lastenheft 67, 2).
     // Feedback at once: the gate goes, "Lade…" shows until the first picture plays; a refusal or a broken stream says so.
     watch.onclick=()=>{document.getElementById('gate').className='off';osd.textContent='Lade…';osd.className='';v.muted=false;mute.textContent='🔊';
@@ -466,7 +470,8 @@ final class TVCastServer: NSObject {
      if(!open&&!pend&&Date.now()-lastTouch>3000){bar.classList.add('off');info.classList.add('off');sheet.classList.add('off');vsheet.classList.add('off');}},200);
     bar.addEventListener('pointerdown',touch);sheet.addEventListener('pointerdown',touch);vsheet.addEventListener('pointerdown',touch);bar.addEventListener('change',touch);
     // One tap shows the bar, two taps take the set off or put it back; never both (Lastenheft 67, 2).
-    let tapT=null;stage.addEventListener('click',()=>{if(tapT){clearTimeout(tapT);tapT=null;const b=tv.value=='screen'?lastSet:'screen';if(tv.value!='screen')lastSet=tv.value;tv.value=b;post('set?b='+encodeURIComponent(b));return}
+    let tapT=null;stage.addEventListener('click',()=>{if(v.muted&&!soundAsked){soundAsked=true;v.muted=false;mute.textContent='🔊';v.play();osd.className='off';touch();return}
+     if(tapT){clearTimeout(tapT);tapT=null;const b=tv.value=='screen'?lastSet:'screen';if(tv.value!='screen')lastSet=tv.value;tv.value=b;post('set?b='+encodeURIComponent(b));return}
      tapT=setTimeout(()=>{tapT=null;bar.classList.contains('off')?touch():(lastTouch=0)},260);});
     // The usable area in device pixels, after 250 ms of stillness; in portrait the bar keeps its room.
     let last='',rt=null;function layout(){stage.style.bottom=innerHeight>innerWidth?'calc(env(safe-area-inset-bottom) + '+bar.offsetHeight+'px)':'env(safe-area-inset-bottom)';
@@ -483,7 +488,7 @@ final class TVCastServer: NSObject {
     vauto.onclick=()=>{busy=Date.now();post('visuals?auto=1');vauto.className='on';vlock.className='';};
     vlock.onclick=()=>{busy=Date.now();post('visuals?auto=0');vlock.className='on';vauto.className='';};
     vvc.onchange=()=>{busy=Date.now();post('visuals?video='+(vvc.checked?1:0));};
-    sh.onchange=()=>{busy=Date.now();post('picture?shader='+sh.value);};inten.oninput=()=>{busy=Date.now();post('picture?intensity='+inten.value);};
+    sh.onchange=()=>{busy=Date.now();post('picture?shader='+sh.value);sheet.classList.add('off');};   // a choice closes the sheetinten.oninput=()=>{busy=Date.now();post('picture?intensity='+inten.value);};
     tv.onchange=()=>{busy=Date.now();post('set?b='+encodeURIComponent(tv.value));};
     vol.oninput=()=>{busy=Date.now();post('volume?v='+vol.value);if(v.muted){v.muted=false;mute.textContent='🔊';v.play();}};
     mute.onclick=()=>{v.muted=!v.muted;mute.textContent=v.muted?'🔇':'🔊';mute.setAttribute('aria-label',v.muted?'Ton an':'Ton aus');v.play();};
