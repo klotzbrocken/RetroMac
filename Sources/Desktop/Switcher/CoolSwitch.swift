@@ -7,7 +7,8 @@ import Carbon.HIToolbox
 /// the panel showing; held, the panel comes after 150 ms. Esc cancels. No mouse, no live picture.
 /// Vista and 7 show Windows Flip (`FlipView`) with the desktop as the last target, and 7 peeks
 /// at the selected window after 500 ms (`FlipPeek`); with ⌘ added to the keys (Win+Tab) they show
-/// Flip 3D (`Flip3DView`), whose stack starts with the current window in front.
+/// Flip 3D (`Flip3DView`), whose stack starts with the current window in front; with ⌃⌘ instead
+/// (Ctrl+Win+Tab) it stays open after the keys are let go, until Return, a click or Esc.
 final class CoolSwitch {
     static let shared = CoolSwitch()
 
@@ -20,6 +21,7 @@ final class CoolSwitch {
     private var peekTimer: Timer?
     enum Style { case classic, flip, flip3D }
     private var style = Style.classic
+    private var sticky = false
     var isRunning: Bool { watch != nil }
 
     /// The desktop as Flip's last target.
@@ -32,17 +34,19 @@ final class CoolSwitch {
         t.title.isEmpty ? (NSRunningApplication(processIdentifier: t.pid)?.localizedName ?? t.bundleID) : t.title
     }
 
-    func press(backward: Bool, style: Style = .classic) {
+    func press(backward: Bool, style: Style = .classic, sticky: Bool = false) {
         if !isRunning {
+            self.sticky = sticky
             self.style = style == .flip3D && !Flip3D.available ? .flip : style
             targets = Self.ordered(MinimizedWindowTracker.shared.allWindows, zOrder: Self.zOrder())
             if self.style == .flip3D { targets.removeAll { $0.isMinimized || $0.wid == 0 } }   // only windows with a picture
             if self.style != .classic { targets.append(Self.desktop) }
             guard !targets.isEmpty else { return }
             index = 0
-            WindowSwitcher.shared.setEscape(true, extra: style == .flip3D ? UInt32(cmdKey) : 0)
+            WindowSwitcher.shared.setModeKeys(true, extra: style == .flip3D ? UInt32(cmdKey) : 0, sticky: sticky)
             let w = Timer(timeInterval: 0.02, repeats: true) { [weak self] _ in
-                if NSEvent.modifierFlags.intersection([.control, .option, .command]).isEmpty { self?.finish(commit: true) }
+                guard let self, !self.sticky else { return }   // the sticky stack waits for Return, a click or Esc
+                if NSEvent.modifierFlags.intersection([.control, .option, .command]).isEmpty { self.finish(commit: true) }
             }
             RunLoop.main.add(w, forMode: .common)
             watch = w
@@ -70,17 +74,35 @@ final class CoolSwitch {
     }
 
     func cancel() { finish(commit: false) }
+    func commit() { if isRunning { finish(commit: true) } }
 
     #if DEBUG
     /// QA: the panel with `count` made-up windows of the Mac's own programs, the second selected,
     /// gone after eight seconds; nothing is switched and no real title shows.
-    func showForQA(count: Int, style: Style = .classic) {
+    /// Sticky: the stack stays, turns once and after 5 s clicks the middle of the second card in
+    /// line, which takes that window; no key is taken meanwhile.
+    func showForQA(count: Int, style: Style = .classic, sticky: Bool = false) {
         self.style = style
         if style == .flip3D {   // only real TextEdit windows (empty documents) and the desktop
             targets = MinimizedWindowTracker.shared.allWindows.filter { $0.bundleID == "com.apple.TextEdit" && !$0.isMinimized && $0.wid != 0 } + [Self.desktop]
             index = 0
             watch = Timer(timeInterval: 3600, repeats: false) { _ in }
             show()
+            if sticky {
+                self.sticky = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in self?.press(backward: false) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+                    guard let self, let f = self.panel?.contentView as? Flip3DView, self.targets.count > 1 else { return }
+                    let n = self.targets.count, i = (self.index + 1) % n
+                    let q = Flip3DLayout(screen: f.bounds.size, count: n).outline(depth: 1, size: NSSize(width: 40, height: 40))
+                    let p = CGPoint(x: (q[0].x + q[1].x) / 2, y: (q[0].y + q[3].y) / 2)   // inside its left part, which shows
+                    P120.qa("flip3d sticky click \(f.target(at: p) == i)")
+                    f.mouseDown(with: NSEvent.mouseEvent(with: .leftMouseDown, location: f.convert(p, to: nil), modifierFlags: [], timestamp: 0,
+                                                          windowNumber: self.panel?.windowNumber ?? 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!)
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in if self?.isRunning == true { self?.cancel() } }
+                return
+            }
             for k in 1...3 { DispatchQueue.main.asyncAfter(deadline: .now() + 2.5 * Double(k)) { [weak self] in
                 guard let self, self.isRunning else { return }
                 self.index = WindowSwitcher.nextIndex(self.index, count: self.targets.count, backward: false); self.selected()
@@ -112,7 +134,8 @@ final class CoolSwitch {
         showTimer?.invalidate(); showTimer = nil
         peekTimer?.invalidate(); peekTimer = nil
         FlipPeek.shared.hide()
-        WindowSwitcher.shared.setEscape(false, extra: 0)
+        WindowSwitcher.shared.setModeKeys(false)
+        sticky = false
         panel?.orderOut(nil); panel = nil; select = nil
         if commit, targets.indices.contains(index) {
             if Self.isDesktop(targets[index]) { if !DockView.desktopShown { DockView.toggleShowDesktop() } }
@@ -128,6 +151,11 @@ final class CoolSwitch {
         if style == .flip3D {
             let f = Flip3DView(targets: targets, screen: screen)
             select = { [weak f] in f?.select($0) }
+            f.onTurn = { [weak self] back in self?.press(backward: back) }
+            f.onPick = { [weak self] i in   // a card takes its window, the bare desktop around closes
+                guard let self, self.isRunning else { return }
+                if let i { self.index = i; self.finish(commit: true) } else { self.cancel() }
+            }
             v = f; size = screen.frame.size; origin = screen.frame.origin
         } else if style == .flip {
             let era: WindowsAppearance.Era = ThemeManager.shared.activeTheme?.config.id == WindowsAppearance.Era.seven.rawValue ? .seven : .vista
@@ -147,7 +175,7 @@ final class CoolSwitch {
         p.isOpaque = style != .flip
         p.backgroundColor = style == .flip ? .clear : .windowBackgroundColor
         p.hasShadow = false
-        p.ignoresMouseEvents = true   // no hover focus (W02)
+        p.ignoresMouseEvents = style != .flip3D   // no hover focus (W02); Flip 3D takes the wheel and clicks
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
         if style == .flip, AeroLook.current?.glass ?? true {   // the blurred desktop behind Aero's glass, in the panel's round shape
             let host = NSView(frame: NSRect(origin: .zero, size: size))

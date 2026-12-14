@@ -30,6 +30,24 @@ struct Flip3DLayout {
         return (screen.width / 2 + (a.x - screen.width / 2) * f, screen.height / 2 + (a.y - screen.height / 2) * f, a.z)
     }
     static let eye: CGFloat = 0.85
+    /// The corners of a card `size` (already scaled) at `depth` as seen, turned and in perspective as
+    /// the stage draws it: what a click hits.
+    func outline(depth d: Int, size: NSSize) -> [CGPoint] {
+        let at = place(depth: d), c = cos(Self.angle), s = sin(Self.angle)
+        return [CGPoint(x: 0, y: 0), CGPoint(x: size.width, y: 0), CGPoint(x: size.width, y: size.height), CGPoint(x: 0, y: size.height)].map { q in
+            let x = at.x + q.x * c, y = at.y + q.y - size.height / 2, z = at.z - q.x * s
+            let f = 1 - z / (screen.width * Self.eye)
+            return CGPoint(x: screen.width / 2 + (x - screen.width / 2) / f, y: screen.height / 2 + (y - screen.height / 2) / f)
+        }
+    }
+    /// Whether `p` lies inside the convex `quad`.
+    static func contains(_ quad: [CGPoint], _ p: CGPoint) -> Bool {
+        let sides = quad.indices.map { i -> CGFloat in
+            let a = quad[i], b = quad[(i + 1) % quad.count]
+            return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x)
+        }
+        return sides.allSatisfy { $0 >= 0 } || sides.allSatisfy { $0 <= 0 }
+    }
     static let angle: CGFloat = 0.62   // radians about the vertical axis, the right edge further away
 }
 
@@ -57,6 +75,10 @@ final class Flip3DView: NSView {
     private var sizes: [NSSize]
     private let stage = CALayer()
     private var front = 0
+    /// A turn of the stack (true: back), and a click on a card (nil: on none).
+    var onTurn: ((Bool) -> Void)?
+    var onPick: ((Int?) -> Void)?
+    private var wheel: CGFloat = 0
 
     init(targets: [MinimizedWindowTracker.Entry], screen: NSScreen) {
         self.targets = targets
@@ -92,6 +114,21 @@ final class Flip3DView: NSView {
         arrange(animated: true)
         if targets.indices.contains(i) { NSAccessibility.post(element: self, notification: .announcementRequested,
                                                               userInfo: [.announcement: CoolSwitch.title(targets[i]), .priority: NSAccessibilityPriorityLevel.high.rawValue]) }
+    }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func mouseDown(with event: NSEvent) { onPick?(target(at: convert(event.locationInWindow, from: nil))) }
+    /// The wheel turns the stack a window a notch, a trackpad one every 20 points.
+    override func scrollWheel(with event: NSEvent) {
+        wheel += event.hasPreciseScrollingDeltas ? event.scrollingDeltaY / 20 : event.scrollingDeltaY
+        while abs(wheel) >= 1 { onTurn?(wheel > 0); wheel -= wheel > 0 ? 1 : -1 }
+    }
+    /// The frontmost card under `p`.
+    func target(at p: NSPoint) -> Int? {
+        let n = targets.count, layout = Flip3DLayout(screen: bounds.size, count: n), s = Flip3DLayout.scale(for: sizes, screen: bounds.size)
+        return (0..<n).map { (front + $0) % n }.first { i in
+            Flip3DLayout.contains(layout.outline(depth: (i - front + n) % n, size: NSSize(width: sizes[i].width * s, height: sizes[i].height * s)), p)
+        }
     }
 
     private func arrange(animated: Bool) {

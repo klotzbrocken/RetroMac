@@ -46,6 +46,12 @@ final class CoolSwitchTests: XCTestCase {
         // Behind, the point before perspective lands where it is seen once the stage's m34 applies.
         let p = l.place(depth: 19), w = 1 - p.z / (screen.width * Flip3DLayout.eye)
         XCTAssertEqual(screen.width / 2 + (p.x - screen.width / 2) / w, z.x, accuracy: 0.01)
+        // A click: the front card's left middle is on it, a point left of its left edge is not.
+        let card = NSSize(width: 400, height: 300), q = l.outline(depth: 0, size: card)
+        XCTAssertTrue(Flip3DLayout.contains(q, CGPoint(x: a.x + 5, y: a.y)))
+        XCTAssertFalse(Flip3DLayout.contains(q, CGPoint(x: a.x - 5, y: a.y)))
+        XCTAssertEqual(q[0].x, a.x, accuracy: 0.01)   // the left edge is not turned away
+        XCTAssertLessThan(q[1].x - q[0].x, card.width)   // the right edge is foreshortened
         let s = Flip3DLayout.scale(for: [NSSize(width: 2000, height: 1000), NSSize(width: 500, height: 400)], screen: screen)
         XCTAssertEqual(s, 0.36, accuracy: 0.001)
     }
