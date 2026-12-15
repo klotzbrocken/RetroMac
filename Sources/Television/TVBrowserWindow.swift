@@ -98,9 +98,9 @@ final class TVBrowserWindow: NSObject {
             effectivePresetID = bookmarkPreset.isEmpty ? nil : bookmarkPreset
         } else if let appDel = NSApp.delegate as? AppDelegate, appDel.isActive,
                   let globalPreset = appDel.currentPresetName {
-            effectivePresetID = globalPreset
+            effectivePresetID = PaperLook.forOtherRenderer(globalPreset)
         } else {
-            effectivePresetID = AppSettings.shared.defaultPreset
+            effectivePresetID = PaperLook.forOtherRenderer(AppSettings.shared.defaultPreset)
         }
 
         // Stop the global overlay — TV renders its own CRT effect inside the window.

@@ -48,6 +48,10 @@ final class PaperLook: ObservableObject {
     func addException(_ bundleID: String) { if !exceptions.contains(bundleID) { exceptions.append(bundleID) } }
     func excludes(_ bundleID: String?) -> Bool { exceptionsOn && bundleID.map(exceptions.contains) == true }
 
+    /// Paper is no shader: a renderer of its own (TV, Remote Play, a per-app rule) gets the
+    /// first built-in preset instead of a Paper ID (72b, A08).
+    static func forOtherRenderer(_ id: String) -> String { isPaper(id) ? PresetRegistry.builtinPresets.first?.id ?? "crt-lite" : id }
+
     /// Desaturation only over all displays and only in the whole-screen scope: macOS's filter
     /// has no other reach, so on one display (or on the wallpaper) Paper is the surface alone.
     static var reachesAllDisplays: Bool {

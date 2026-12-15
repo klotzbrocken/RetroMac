@@ -890,9 +890,9 @@ struct PerAppRulesTab: View {
     }
 
     private func addApp(_ app: AppInfo) {
-        settings.perAppRules[app.id] = AppSettings.PerAppRule(presetID: settings.defaultPreset, reason: nil)
+        settings.perAppRules[app.id] = AppSettings.PerAppRule(presetID: PaperLook.forOtherRenderer(settings.defaultPreset), reason: nil)
         // Keep old format in sync for backward compat
-        settings.perAppPresets[app.id] = settings.defaultPreset
+        settings.perAppPresets[app.id] = PaperLook.forOtherRenderer(settings.defaultPreset)
     }
 
     private func browseForApp() {
@@ -912,8 +912,8 @@ struct PerAppRulesTab: View {
             ?? bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
             ?? url.deletingPathExtension().lastPathComponent
 
-        settings.perAppRules[bundleID] = AppSettings.PerAppRule(presetID: settings.defaultPreset, reason: nil)
-        settings.perAppPresets[bundleID] = settings.defaultPreset
+        settings.perAppRules[bundleID] = AppSettings.PerAppRule(presetID: PaperLook.forOtherRenderer(settings.defaultPreset), reason: nil)
+        settings.perAppPresets[bundleID] = PaperLook.forOtherRenderer(settings.defaultPreset)
 
         if !installedApps.contains(where: { $0.id == bundleID }) {
             let icon = NSWorkspace.shared.icon(forFile: url.path)

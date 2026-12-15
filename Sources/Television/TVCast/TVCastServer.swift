@@ -82,7 +82,7 @@ final class TVCastServer: NSObject {
             + (env["RETROMAC_PROJECTM_LIB"] == nil ? [] : radios).map { TVCastEngine.Channel(name: $0.0, url: URL(string: $0.1)!) }
         let start = channels.firstIndex { $0.name == first } ?? channels.firstIndex { $0.name.contains("90s") } ?? 0
         if channels.isEmpty { NSLog("[TVCast] no stations, Stream Deck only") }   // the deck needs none
-        let preset = marks.first { $0.presetID != nil }?.presetID ?? AppSettings.shared.defaultPreset
+        let preset = marks.first { $0.presetID != nil }?.presetID ?? PaperLook.forOtherRenderer(AppSettings.shared.defaultPreset)
         let bezels = env["RETROMAC_TV_BEZELS"].map { URL(fileURLWithPath: $0) } ?? Bundle.main.resourceURL!.appendingPathComponent("TVBezels")
         TVCastEngine.bezelFolder = FileManager.default.fileExists(atPath: bezels.path) ? bezels : nil
         if TVCastEngine.bezelFolder == nil { NSLog("[TVCast] no fronts at %@, Screen Only", bezels.path) }

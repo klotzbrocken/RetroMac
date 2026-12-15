@@ -171,6 +171,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     } else {
                         self.statusItem.menu = menu; button.performClick(nil); self.statusItem.menu = nil
                     }
+                case ("theme", let id): ThemeManager.shared.setActiveTheme(name: id)
+                case ("camera", _): self?.toggleVirtualCamera()
+                case ("viewport", _): self?.toggleViewport()
+                case ("tv", _): self?.toggleTubeMode()
                 case ("settings", let section): self?.openShader(section == "placement" ? .placement : .effect)
                 case ("suspend", let why): PaperOverlay.shared.suspend(why, w.count < 3 || w[2] == "on")
                 case ("scope", let n): AppSettings.shared.shaderWallpaperOnly = n == "wallpaper"   // posts .shaderScopeChanged
@@ -178,7 +182,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                     let o = PaperOverlay.shared
-                    print("[PaperQA] \(w.joined(separator: " ")) → on=\(self?.paperIsOn ?? false) drawing=\(o.isDrawing) held=\(DisplayFilterHelper.isActive) blocked=\(o.filterBlocked) profile=\(paper.name) values=\(paper.current) menu=\(self?.overlayStatusKey ?? "") preset=\(self?.currentPresetName ?? "-") full=\(self?.overlayController != nil) lite=\(self?.crtLiteOverlay != nil) paperRunning=\(o.isRunning) missing=\(o.targetMissing) yielded=\(DisplayFilterHelper.yielded)")
+                    print("[PaperQA] \(w.joined(separator: " ")) → on=\(self?.paperIsOn ?? false) drawing=\(o.isDrawing) held=\(DisplayFilterHelper.isActive) blocked=\(o.filterBlocked) profile=\(paper.name) values=\(paper.current) menu=\(self?.overlayStatusKey ?? "") preset=\(self?.currentPresetName ?? "-") full=\(self?.overlayController != nil) lite=\(self?.crtLiteOverlay != nil) paperRunning=\(o.isRunning) missing=\(o.targetMissing) yielded=\(DisplayFilterHelper.yielded) theme=\(AppSettings.shared.dockTheme) camera=\(VirtualCameraManager.shared.isRunning || VirtualCameraManager.shared.activationPending) cameraShader=\(VirtualCameraManager.shared.selectedShader) viewport=\(self?.retroViewport.isActive ?? false) tv=\(self?.tvBrowser.isOpen ?? false)")
                 }
             }
         }

@@ -34,8 +34,8 @@ Status: bestanden · teilweise · offen · blockiert (fehlende Hardware).
 | A04 | Paper → crt-readable → Paper → crt-readable → Matte: jeweils „[Capture] Started“, ein Renderer; Paper beendet ihn wieder. | bestanden |
 | A05 | Ohne Aufnahmefreigabe nicht geprüft (die Dev-App hat die Freigabe). | offen |
 | A06 | B&W Lite → Classic → Amber → Green → Matte → Aus: ein Besitzer, Matte gibt frei, am Ende Ausgangszustand. | bestanden |
-| A07 | Themewechsel behält Paper (Code: applyThemePresetIfNeeded). Nicht live. | offen |
-| A08 | Einzelfenster: Hinweis vor der Aufnahme (Code). Kamera, TV, Viewport nicht live. | offen |
+| A07 | Gallery läuft, Theme Tiger → Snow Leopard → Tiger: Paper läuft durchgehend, Profil Gallery, Filter 0,35 unverändert. Settings dabei nicht offen. | bestanden |
+| A08 | Gefunden und behoben: TV, Remote Play und neue App-Regeln übernahmen die Paper-ID als Shader; jetzt das erste eingebaute Preset (PaperLook.forOtherRenderer). Live: TV öffnet mit „crt-lite“ und beendet Paper, nach dem Schließen läuft Gallery wieder; Viewport öffnet mit seinem eigenen Preset (crt-royale-lite) und beendet Paper; Kamera beendet Paper und behält ihren Shader „vhs“, startete aber nicht (Kameraerweiterung in der Dev-App nicht installiert). Einzelfenster: Hinweis vor der Aufnahme (Code). | teilweise |
 | A09 | Nicht geprüft. | offen |
 | U01 | Settings öffnen über denselben Weg wie die Menübefehle (openShader), Seite und Reiter richtig (Bildschirmfoto). Menülinks nicht geklickt. | teilweise |
 | U02 | Profile über Menüweg und Settings: ein Haken, gleicher Name, gleiche Werte (Menü-Aufnahme Gallery mit Haken). Launcher nicht. | teilweise |
