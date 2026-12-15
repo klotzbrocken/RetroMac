@@ -2270,7 +2270,7 @@
 "Crash Now (this theme has no crash)" = "今すぐクラッシュ（このテーマにはクラッシュがありません）";
 "Rescue Desktop: turn the theme and every effect off and bring back windows you cannot reach" = "デスクトップを救出：テーマとすべての効果をオフにし、届かないウインドウを戻します";
 "Remote Play" = "リモートプレイ";
-"Remote Play: watch on your phone or tablet" = "リモートプレイ：スマートフォンやタブレットで視聴";
+"Remote Play: watch on your phone or tablet, or use it as a Stream Deck" = "リモートプレイ：スマートフォンやタブレットで視聴、または Stream Deck として使用";
 "Another visual every 45 seconds; off keeps the current one" = "45秒ごとに別のビジュアル。オフにすると今のビジュアルのままです";
 "Auto" = "自動";
 "Code expired" = "コードの有効期限が切れました";
@@ -2340,3 +2340,27 @@
 "Workspace, WarpCenter and Deskbar as they were." = "Workspace、WarpCenter、Deskbarを当時のままに。";
 "The Task List, Program Manager and the Toolchest." = "タスクリスト、プログラムマネージャ、Toolchest。";
 "Retro TV in your theme’s TV set on your iPhone or iPad: scan a QR code in the same Wi-Fi and it plays." = "テーマに合ったテレビの筐体に収めたレトロTVをiPhoneやiPadで。同じWi-FiでQRコードを読み取れば再生が始まります。";
+
+/* Stream Deck (Lastenheft 69) */
+"(missing)" = "（見つかりません）";
+"Allow only if the device shows the same number. The deck may then open the apps and themes of the key layout, switch the effects and run Rescue Desktop." = "デバイスに同じ番号が表示されている場合のみ許可してください。許可すると、デッキはキー配置のアプリとテーマを開き、エフェクトを切り替え、Rescue Desktop を実行できます。";
+"Allow" = "許可";
+"Also allow Crash" = "クラッシュも許可";
+"App %d" = "アプリ %d";
+"Apps, themes, effects and Rescue Desktop. Crash is not allowed." = "アプリ、テーマ、エフェクト、Rescue Desktop。クラッシュは許可されていません。";
+"Apps, themes, effects, Rescue Desktop and Crash." = "アプリ、テーマ、エフェクト、Rescue Desktop、クラッシュ。";
+"Asks to control this Mac" = "この Mac の操作を求めています";
+"Controls this Mac" = "この Mac を操作中";
+"Denied" = "拒否済み";
+"Deny" = "拒否";
+"Key Layout" = "キー配置";
+"Key Layout…" = "キー配置…";
+"No control yet" = "まだ操作権限がありません";
+"Programs" = "プログラム";
+"Revoke Control" = "操作権限を取り消す";
+"Stream Deck" = "Stream Deck";
+"TV & Radio" = "テレビとラジオ";
+"The device asks when someone taps “Freigabe anfragen” on it." = "デバイスで「Freigabe anfragen」をタップすると要求が届きます。";
+"The device stays connected without control. It can ask again." = "デバイスは操作権限なしで接続されたままです。再度要求できます。";
+"The same keys on every Stream Deck, numbered row by row. Choosing what another key holds swaps the two. Saving a change takes the decks' control back; each asks this Mac again." = "すべての Stream Deck で同じキーを、行ごとに番号順で使います。別のキーに割り当て済みのものを選ぶと入れ替わります。変更を保存するとデッキの操作権限は取り消され、各デッキが再度この Mac に要求します。";
+"Theme %d" = "テーマ %d";

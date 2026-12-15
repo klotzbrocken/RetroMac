@@ -41,6 +41,8 @@ final class CrashDirector {
     }
 
     private var state: State = .idle
+    /// No crash staged or playing (the Stream Deck's Crash key, Lastenheft 69).
+    var isIdle: Bool { state == .idle }
     private var session: CrashSession?
     private var scenario: CrashScenario?
     /// What is on screen while the machine fails to come back up. Kept apart from `scenario`

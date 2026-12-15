@@ -3,6 +3,14 @@
 All notable changes to RetroMac are documented here. For older releases and the
 downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/RetroMac/releases).
 
+## Unreleased
+
+### New
+- **Stream Deck.** An iPhone or iPad in the same Wi-Fi can be a Stream Deck instead of a TV (Lastenheft 69): the Remote Play window, now TV & Stream Deck, starts an invitation as TV & Radio or Stream Deck, and each connected device switches between the two from the Mac or from itself, its TV's station and settings kept while it is a deck. The deck has six app keys, Shader and Live Wallpaper (one at a time), Rescue Desktop, Crash, four theme favourites, the time and a 25-minute timer that runs on the device. It controls the Mac only after the Mac allowed it: the device shows a six-digit number, the Mac's window the same number with Allow and Deny, and Crash is allowed separately, off unless ticked. Saving a new Key Layout (six apps and four themes for every deck, a pick that another key holds swaps the two), Revoke Control, locking the Mac and disconnecting take the control back. A repeated command runs only once, and a crash the deck started ends when its connection does. The deck looks like the Mac's theme in 23 designs, Windows 3.0 to 7 and System 6 to Mavericks, or neutral or any of them by choice under View. The connection is unencrypted like the TV's, so use it only on your own network.
+
+### Fixes
+- **Remote Play's intensity slider works.** Its code sat inside a comment, so the picture filter's intensity never changed from the device.
+
 ## 3.3.1
 
 ### Fixes

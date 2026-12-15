@@ -14,30 +14,51 @@ import Network
 /// The fronts come from the app's TVBezels (copied in by build.sh), or RETROMAC_TV_BEZELS.
 /// Started by Remote Play in the flyout (licensed), or by RETROMAC_TV_PROOF in debug builds.
 ///
+/// Stream Deck (Lastenheft 69, sections 11 and 12): a device is either TV (with its engine) or a
+/// deck (no engine, no stream). The deck controls the Mac only after the Mac allowed it for this
+/// session with a six-digit comparison number; Crash is allowed separately and off by default. A
+/// command carries the layout's version and a job id (once only). Saving a new layout, locking the
+/// Mac, "Revoke" and ending the session take the rights back.
+///
 /// shortcut: HTTP without TLS, no PIN, the key in the address instead of an HttpOnly cookie, one
 /// source and encoder per session even for the same station; the product needs sections 7 and 10.1.
+/// Maik 2026-12-15: the deck too runs over this HTTP, paired by the Mac's confirmation of the code,
+/// for everyone; Lastenheft 69's trusted HTTPS (section 7) is not built.
 final class TVCastServer: NSObject {
     private static var shared: TVCastServer?
     /// Shaders a receiver steps through; the first that loads wins.
     static let shaders = ["off", "crt-damage", "trinitron-tv", "crt-lottes", "crt-geom", "pvm-20l4", "vhs", "ntsc",
                           "pal", "s-vhs", "late-night-crt", "newsroom-1987", "bo-mx8000"]
 
-    struct Session { let id: Int; let key: String; let name: String; let engine: TVCastEngine; var seen: Date }
+    struct Session {
+        let id: Int; let key: String; let name: String; var engine: TVCastEngine?; var seen: Date
+        var grant = Grant.none
+        var jobs: [String] = []        // the deck's last job ids: a repeated packet runs nothing
+        var crashOurs = false          // this deck started the running crash
+        var memory: Memory?            // the TV's settings while the device is a deck
+    }
+
+    /// The deck's right to control the Mac, for this session and this layout version.
+    enum Grant: Equatable { case none, pending(code: String, until: Date), denied, granted(crash: Bool, version: Int) }
+
+    /// What a device's TV had, so going back from the deck restores it (section 12).
+    struct Memory { let station: Int, shader: String, intensity: Float, choice: String, volume: Float, visualAuto: Bool, visualsOnVideo: Bool }
 
     /// A browser that redeemed an invitation and waits for the Mac's answer.
-    struct Request { let id: Int; let poll: String; let code: String; let name: String; let until: Date; var session: Int?; var denied = false }
+    struct Request { let id: Int; let poll: String; let code: String; let deck: Bool; let name: String; let until: Date; var session: Int?; var denied = false }
 
-    private var invites: [String: Date] = [:]   // on `queue`: one-time tokens and how long they hold
+    private var invites: [String: (until: Date, deck: Bool)] = [:]   // on `queue`: one-time tokens, how long they hold, the mode they start
     private var requests: [Int: Request] = [:]
     private var port: UInt16 = 0
     private var hosts: Set<String> = []
-    private let makeEngine: () throws -> TVCastEngine
+    private let makeEngine: (Int?) throws -> TVCastEngine   // the station to start on, else the default
     private var sessions: [Int: Session] = [:]   // on `queue`
     private var nextID = 1
     private var listener: NWListener?
     private var ui: TVCastPanel?
     private let queue = DispatchQueue(label: "RetroMac TV server")
     private var themeID: String?   // on `queue`, from the main thread
+    private(set) var hasStations = true
 
     static func startFromEnvironment() {
         if let first = ProcessInfo.processInfo.environment["RETROMAC_TV_PROOF"] { start(first: first) }
@@ -60,17 +81,19 @@ final class TVCastServer: NSObject {
             // the radios only with a visualizer: without one a phone would get sound on a black screen
             + (env["RETROMAC_PROJECTM_LIB"] == nil ? [] : radios).map { TVCastEngine.Channel(name: $0.0, url: URL(string: $0.1)!) }
         let start = channels.firstIndex { $0.name == first } ?? channels.firstIndex { $0.name.contains("90s") } ?? 0
-        guard !channels.isEmpty else { return NSLog("[TVCast] no stations") }
+        if channels.isEmpty { NSLog("[TVCast] no stations, Stream Deck only") }   // the deck needs none
         let preset = marks.first { $0.presetID != nil }?.presetID ?? AppSettings.shared.defaultPreset
         let bezels = env["RETROMAC_TV_BEZELS"].map { URL(fileURLWithPath: $0) } ?? Bundle.main.resourceURL!.appendingPathComponent("TVBezels")
         TVCastEngine.bezelFolder = FileManager.default.fileExists(atPath: bezels.path) ? bezels : nil
         if TVCastEngine.bezelFolder == nil { NSLog("[TVCast] no fronts at %@, Screen Only", bezels.path) }
-        let server = TVCastServer {
-            let e = try TVCastEngine(channels: channels, start: start, preset: preset)
+        let server = TVCastServer { station in
+            guard !channels.isEmpty else { throw CocoaError(.featureUnsupported) }
+            let e = try TVCastEngine(channels: channels, start: station.flatMap { channels.indices.contains($0) ? $0 : nil } ?? start, preset: preset)
             e.projectMLibrary = env["RETROMAC_PROJECTM_LIB"]
             return e
         }
         server.themeID = ThemeManager.shared.activeTheme?.stableID
+        server.hasStations = !channels.isEmpty
         do {
             try server.listen()
             shared = server
@@ -80,7 +103,7 @@ final class TVCastServer: NSObject {
         }
     }
 
-    private init(makeEngine: @escaping () throws -> TVCastEngine) { self.makeEngine = makeEngine }
+    private init(makeEngine: @escaping (Int?) throws -> TVCastEngine) { self.makeEngine = makeEngine }
 
     private static func randomKey() -> String {
         var b = [UInt8](repeating: 0, count: 16)
@@ -99,6 +122,10 @@ final class TVCastServer: NSObject {
         }
         l.start(queue: queue)
         listener = l
+        // A locked Mac takes every deck's rights back (section 12.3); TV keeps playing.
+        lockObserver = DistributedNotificationCenter.default().addObserver(forName: .init("com.apple.screenIsLocked"), object: nil, queue: nil) { [weak self] _ in
+            self?.revokeDeck(nil, "the Mac was locked")
+        }
         let sweep = DispatchSource.makeTimerSource(queue: queue)
         sweep.schedule(deadline: .now() + 10, repeating: 10)
         sweep.setEventHandler { [weak self] in self?.endIdleSessions() }
@@ -113,6 +140,7 @@ final class TVCastServer: NSObject {
     }
     private var sweep: DispatchSourceTimer?
     private var poll: DispatchSourceTimer?
+    private var lockObserver: NSObjectProtocol?
 
     /// Held requests of Low-Latency HLS: a playlist until the asked part exists, a hinted part
     /// until it is written. `attempt(final)` answers and returns true, or waits; at 3 s it is final.
@@ -129,14 +157,15 @@ final class TVCastServer: NSObject {
 
     private func endIdleSessions() {
         for s in sessions.values where Date().timeIntervalSince(s.seen) > 60 { end(s.id, "after 60 s without requests") }
-        invites = invites.filter { $0.value > Date() }
+        invites = invites.filter { $0.value.until > Date() }
         requests = requests.filter { $0.value.until > Date() || $0.value.session != nil }
     }
 
     /// Stops a session's engine and refuses its key from now on.
     private func end(_ id: Int, _ why: String) {
         guard let s = sessions.removeValue(forKey: id) else { return }
-        s.engine.stop()
+        s.engine?.stop()
+        if s.crashOurs { DispatchQueue.main.async { if !CrashDirector.shared.isIdle { CrashDirector.shared.abort(.escape) } } }
         NSLog("[TVCast] %@ ended %@", s.name, why)
     }
 
@@ -150,18 +179,45 @@ final class TVCastServer: NSObject {
         return n == 1 ? kind : "\(kind) \(n)"
     }
 
-    private func join(name: String) throws -> Session {
+    /// A new device: TV gets its engine at once, a deck none (section 12.4, M02).
+    private func join(name: String, deck: Bool) throws -> Session {
         let id = nextID
         nextID += 1
-        let engine = try makeEngine()
+        var s = Session(id: id, key: Self.randomKey(), name: name, engine: nil, seen: Date())
+        if !deck { s.engine = try startEngine(s) }
+        sessions[id] = s
+        NSLog("[TVCast] %@ joined as %@", s.name, deck ? "Stream Deck" : "TV")
+        return s
+    }
+
+    /// The device's own engine, with what its TV had before it became a deck.
+    private func startEngine(_ s: Session) throws -> TVCastEngine {
+        let m = s.memory, engine = try makeEngine(m?.station)
         engine.onPart = { [weak self] in self?.queue.async { self?.answerWaiting() } }
-        let s = Session(id: id, key: Self.randomKey(), name: name, engine: engine, seen: Date())
         engine.log = { NSLog("[TVCast] %@: %@", s.name, $0) }
         engine.setTheme(themeID)
+        if let m {
+            engine.setShader(m.shader); engine.setIntensity(m.intensity); engine.setChoice(m.choice); engine.setVolume(m.volume)
+            engine.setVisualAuto(m.visualAuto); engine.setVisualsOnVideo(m.visualsOnVideo)
+        }
         engine.start()
+        return engine
+    }
+
+    /// TV or deck for one device. To the deck: its TV stops and its settings are kept; back: a new
+    /// engine at the live edge. The deck's rights stay for this session, unused while it is TV.
+    private func setMode(_ id: Int, deck: Bool) {
+        guard var s = sessions[id] else { return }
+        if deck, let e = s.engine {
+            s.memory = Memory(station: e.wantedIndex, shader: e.shader, intensity: e.intensity, choice: e.choice, volume: e.volume,
+                              visualAuto: e.visualAuto, visualsOnVideo: e.visualsOnVideo)
+            e.stop()
+            s.engine = nil
+            NSLog("[TVCast] %@ is a Stream Deck now", s.name)
+        } else if !deck, s.engine == nil {
+            do { s.engine = try startEngine(s); NSLog("[TVCast] %@ is TV now", s.name) } catch { NSLog("[TVCast] %@: no TV: %@", s.name, "\(error)") }
+        }
         sessions[id] = s
-        NSLog("[TVCast] %@ joined", s.name)
-        return s
     }
 
     // MARK: HTTP
@@ -181,11 +237,15 @@ final class TVCastServer: NSObject {
             else { return self.reply(c, 403, "text/plain", Data("forbidden".utf8)) }
             switch path {
             case "/": return self.reply(c, 200, "text/html; charset=utf-8", Data(Self.page.utf8))
+            case "/deck": return self.reply(c, 200, "text/html; charset=utf-8", Data(StreamDeck.page.utf8))
+            case "/deck/font.ttf":
+                let font = Bundle.main.resourceURL!.appendingPathComponent("Widgets/GamingTools/fonts/ms_sans_serif.ttf")
+                return self.reply(c, 200, "font/ttf", (try? Data(contentsOf: font)) ?? Data())
             case "/pair":   // redeems a one-time invitation; the Mac decides
-                guard parts[0] == "POST", let t = q["i"], let until = self.invites.removeValue(forKey: t), until > Date()
+                guard parts[0] == "POST", let t = q["i"], let invite = self.invites.removeValue(forKey: t), invite.until > Date()
                 else { return self.reply(c, 403, "text/plain", Data("invitation".utf8)) }
                 let code = String(format: "%04d", Int.random(in: 0..<10000))
-                let r = Request(id: self.nextID, poll: Self.randomKey(), code: code,
+                let r = Request(id: self.nextID, poll: Self.randomKey(), code: code, deck: invite.deck,
                                 name: self.deviceName(userAgent: header("user-agent") ?? "", touch: q["touch"] == "1"), until: Date().addingTimeInterval(120))
                 self.nextID += 1
                 self.requests[r.id] = r
@@ -195,7 +255,7 @@ final class TVCastServer: NSObject {
                 self.answer(r.id, allow: true)
                 let sid = self.requests[r.id]?.session
                 DispatchQueue.main.async { self.ui?.joined(sid) }
-                return self.json(c, ["request": r.id, "poll": r.poll, "code": code, "name": r.name])
+                return self.json(c, ["request": r.id, "poll": r.poll, "code": code, "name": r.name, "mode": invite.deck ? "deck" : "tv"])
             case "/pair/wait":   // held until the Mac answers, at most 3 s per call
                 guard let id = q["r"].flatMap(Int.init), let r = self.requests[id], q["p"] == r.poll else { return self.reply(c, 403, "text/plain", Data("forbidden".utf8)) }
                 return self.hold { final in
@@ -213,8 +273,16 @@ final class TVCastServer: NSObject {
             else { return self.reply(c, 403, "text/plain", Data("forbidden".utf8)) }
             s.seen = Date()
             self.sessions[id] = s
-            let e = s.engine
-            switch segs[2...].joined(separator: "/") {
+            let route = segs[2...].joined(separator: "/")
+            if route == "mode" {   // TV or Stream Deck, from the page
+                guard parts[0] == "POST" else { return self.reply(c, 405, "text/plain", Data()) }
+                self.setMode(id, deck: q["m"] == "deck")
+                DispatchQueue.main.async { self.ui?.refreshSoon() }
+                return self.json(c, ["ok": true])
+            }
+            if route.hasPrefix("deck/") { return self.deck(c, id, String(route.dropFirst(5)), q, post: parts[0] == "POST") }
+            guard let e = s.engine else { return self.json(c, ["mode": "deck"]) }   // a deck: the TV page goes over to it
+            switch route {
             case "live.m3u8":
                 let msn = q["_HLS_msn"].flatMap(Int.init), part = q["_HLS_part"].flatMap(Int.init)
                 // A new session's first playlist waits for a cold station (up to 15 s), so the page can start at once.
@@ -309,22 +377,22 @@ final class TVCastServer: NSObject {
 
     // MARK: For the Mac's window (TVCastPanel)
 
-    struct Device { let id: Int; let name: String; let engine: TVCastEngine }
+    struct Device { let id: Int; let name: String; let engine: TVCastEngine?; let grant: Grant }
 
     /// The connected devices in joining order; also hands the Mac's theme to every set on Auto.
     func devices(theme: String?) -> [Device] {
         queue.sync {
             themeID = theme
-            sessions.values.forEach { $0.engine.setTheme(theme) }   // Auto follows the Mac's theme, a fixed front stays
-            return sessions.values.sorted { $0.id < $1.id }.map { Device(id: $0.id, name: $0.name, engine: $0.engine) }
+            sessions.values.forEach { $0.engine?.setTheme(theme) }   // Auto follows the Mac's theme, a fixed front stays
+            return sessions.values.sorted { $0.id < $1.id }.map { Device(id: $0.id, name: $0.name, engine: $0.engine, grant: $0.grant) }
         }
     }
 
     /// A new one-time invitation for two minutes; older open ones are revoked.
-    func newInvite() -> (url: String, until: Date) {
+    func newInvite(deck: Bool = false) -> (url: String, until: Date) {
         let token = Self.randomKey(), until = Date().addingTimeInterval(120)
-        queue.sync { invites = [token: until] }
-        let url = "http://\(Self.lanAddress() ?? "localhost"):\(port)/#i=\(token)"
+        queue.sync { invites = [token: (until, deck)] }
+        let url = "http://\(Self.lanAddress() ?? "localhost"):\(port)/\(deck ? "deck" : "")#i=\(token)"
         // The full invitation is logged only for QA, which pairs through it.
         if ProcessInfo.processInfo.environment["RETROMAC_TV_AUTOALLOW"] != nil { NSLog("[TVCast] open %@", url) } else { NSLog("[TVCast] invitation open for 2 minutes") }
         return (url, until)
@@ -339,9 +407,109 @@ final class TVCastServer: NSObject {
         shaders.map { id in (id, id == "off" ? "Off" : PresetRegistry.availablePresets.first { $0.id == id }?.displayName ?? id) }
     }
 
+    // MARK: Stream Deck
+
+    /// `/r/<id>/deck/…`: state, asking for the Mac's permission, commands and pictures.
+    private func deck(_ c: NWConnection, _ id: Int, _ route: String, _ q: [String: String], post: Bool) {
+        guard let s = sessions[id] else { return reply(c, 403, "text/plain", Data("forbidden".utf8)) }
+        switch route {
+        case "state":
+            DispatchQueue.main.async {
+                var j = StreamDeck.state(layout: StreamDeck.layout)
+                self.queue.async {
+                    guard let s = self.sessions[id] else { return self.reply(c, 403, "text/plain", Data("forbidden".utf8)) }
+                    j["mode"] = s.engine == nil ? "deck" : "tv"
+                    switch s.grant {
+                    case .none: j["grant"] = "none"
+                    case .denied: j["grant"] = "denied"
+                    case let .pending(code, until): j["grant"] = until > Date() ? "pending" : "none"; j["code"] = code
+                    case let .granted(crash, _): j["grant"] = "granted"; j["crashOK"] = crash
+                    }
+                    j["crashOurs"] = s.crashOurs
+                    self.json(c, j)
+                }
+            }
+        case "ask":   // a deliberate tap on the device; the Mac shows the request with the same number
+            guard post else { return reply(c, 405, "text/plain", Data()) }
+            if case let .pending(code, until) = s.grant, until > Date() { return json(c, ["code": code]) }
+            if case .granted = s.grant { return json(c, ["ok": true]) }
+            let code = String(format: "%06d", Int.random(in: 0..<1_000_000))
+            sessions[id]?.grant = .pending(code: code, until: Date().addingTimeInterval(120))
+            NSLog("[TVCast] %@ asks to control the Mac", s.name)
+            // QA pairs without a click on the Mac; Crash stays off.
+            if ProcessInfo.processInfo.environment["RETROMAC_TV_AUTOALLOW"] != nil { sessions[id]?.grant = .granted(crash: false, version: StreamDeck.layout.version) }
+            DispatchQueue.main.async { self.ui?.deckRequest(id) }
+            json(c, ["code": code])
+        case "do":
+            guard post, s.engine == nil, case let .granted(crashOK, version) = s.grant,
+                  let command = StreamDeck.Command(rawValue: q["a"] ?? ""), let job = q["j"], (1...64).contains(job.count)
+            else { return reply(c, 403, "text/plain", Data("forbidden".utf8)) }
+            guard command != .crash || crashOK else { return reply(c, 403, "text/plain", Data("forbidden".utf8)) }
+            guard q["v"].flatMap(Int.init) == version else { return json(c, ["message": "Die Belegung hat sich geändert. Bitte die Seite neu laden."]) }
+            if s.jobs.contains(job) { return json(c, ["message": "Schon ausgeführt."]) }
+            sessions[id]?.jobs = Array((s.jobs + [job]).suffix(64))
+            if command == .crashEnd, !s.crashOurs { return json(c, ["message": "Diesen Crash hat nicht dieses Gerät gestartet."]) }
+            let slot = Int(q["n"] ?? "") ?? -1, on = q["s"] == "1"
+            DispatchQueue.main.async {
+                let layout = StreamDeck.layout
+                let r = layout.version == version ? StreamDeck.perform(command, slot: slot, on: on, layout: layout) : ("Die Belegung hat sich geändert.", false)
+                self.queue.async {
+                    if r.1 { self.sessions[id]?.crashOurs = true }
+                    if command == .crashEnd || command == .rescue { self.sessions[id]?.crashOurs = false }
+                    self.json(c, ["message": r.0])
+                }
+            }
+        case "icon":   // only the designs' pictures and the layout's apps and themes
+            let design = q["d"] ?? "neutral", kind = q["k"] ?? "", name = q["n"] ?? ""
+            let layout = StreamDeck.layout
+            let ok = (design == "neutral" || StreamDeck.designs.contains { $0.key == design }) && {
+                switch kind {
+                case "symbol": return StreamDeck.symbols.contains(name)
+                case "app": return layout.apps.contains(name)
+                case "badge": return layout.themes.contains(name) || StreamDeck.designs.contains { $0.id == name }
+                case "wall": return true
+                default: return false
+                }
+            }()
+            guard ok else { return reply(c, 404, "text/plain", Data()) }
+            DispatchQueue.main.async {
+                let img = StreamDeck.image(design: design, kind: kind, name: name)
+                self.queue.async { if let img { self.reply(c, 200, img.1, img.0) } else { self.reply(c, 404, "text/plain", Data()) } }
+            }
+        default: reply(c, 404, "text/plain", Data())
+        }
+    }
+
+    /// The Mac's answer to a deck's request; Crash only when ticked.
+    func answerDeck(_ id: Int, allow: Bool, crash: Bool) {
+        queue.async { [self] in
+            guard case .pending = sessions[id]?.grant else { return }
+            sessions[id]?.grant = allow ? .granted(crash: crash, version: StreamDeck.layout.version) : .denied
+            NSLog("[TVCast] %@: Stream Deck %@", sessions[id]?.name ?? "?", allow ? (crash ? "allowed with Crash" : "allowed") : "denied")
+        }
+    }
+
+    /// Takes the deck rights back: of one device, or of all (`nil`). A crash it started ends.
+    func revokeDeck(_ id: Int?, _ why: String) {
+        queue.async { [self] in
+            for key in id.map({ [$0] }) ?? Array(sessions.keys) {
+                guard let s = sessions[key], s.grant != .none else { continue }
+                sessions[key]?.grant = .none
+                if s.crashOurs {
+                    sessions[key]?.crashOurs = false
+                    DispatchQueue.main.async { if !CrashDirector.shared.isIdle { CrashDirector.shared.abort(.escape) } }
+                }
+                NSLog("[TVCast] %@: Stream Deck rights revoked, %@", s.name, why)
+            }
+        }
+    }
+
+    /// TV or deck, from the Mac's window; the page follows on its next status call.
+    func setMode(of id: Int, deck: Bool) { queue.async { [self] in setMode(id, deck: deck) } }
+
     private func answer(_ id: Int, allow: Bool) {
         guard var r = requests[id], r.session == nil else { return }
-        if allow, let s = try? join(name: r.name) { r.session = s.id } else { r.denied = true }
+        if allow, let s = try? join(name: r.name, deck: r.deck) { r.session = s.id } else { r.denied = true }
         requests[id] = r
         answerWaiting()
     }
@@ -378,7 +546,7 @@ final class TVCastServer: NSObject {
     <button id=pic>Shader</button><select id=tv aria-label=TV><option value=auto>TV: Auto</option><option>Compact</option><option>Platinum</option><option>Aqua</option>
     <option>Aluminium</option><option>Micro</option><option>Multiscan</option><option>Graphite</option><option>Silver</option><option>Living Room</option><option>Pocket</option>
     <option value=screen>Screen Only</option></select><button id=pp aria-label="Pause">⏸</button><button id=mute aria-label="Ton an">🔇</button>
-    <input id=vol type=range min=0 max=1 step=0.05 value=1 aria-label=Lautstärke><button id=fs aria-label=Vollbild>⛶</button></div>
+    <input id=vol type=range min=0 max=1 step=0.05 value=1 aria-label=Lautstärke><button id=fs aria-label=Vollbild>⛶</button><button id=deck>Stream Deck</button></div>
     <div id=vsheet class=off><label>Visual <select id=vsel></select></label><div><button id=vauto>Auto</button> <button id=vlock>Lock</button></div>
     <label id=vvid><input type=checkbox id=vvc> Musikbild statt Video</label></div>
     <div id=sheet class=off><label>Shader <select id=sh></select></label><label>Intensität <input id=inten type=range min=0 max=1 step=0.05></label></div>
@@ -394,8 +562,8 @@ final class TVCastServer: NSObject {
       if(!r.ok)return gate('Diese Einladung ist abgelaufen oder schon benutzt.\\nAm Mac „Connect Device“ wählen und neu scannen.');
       const p=await r.json();gate('Verbinde '+p.name+'…');
       for(;;){const w=await fetch('pair/wait?r='+p.request+'&p='+p.poll);if(!w.ok)return gate('Der Mac hat die Verbindung abgelehnt.');const j=await w.json();if(!j.pending){s=j;break}}
-      sessionStorage.setItem('tv',JSON.stringify(s));}
-     const u=await (await fetch(q('setup'))).json();st.innerHTML=u.stations.map((n,i)=>'<option value='+i+'>'+n.replace(/</g,'&lt;')+'</option>').join('');
+      sessionStorage.setItem('tv',JSON.stringify(s));if(p.mode=='deck')return location.replace('deck');}
+     await post('mode?m=tv');const u=await (await fetch(q('setup'))).json();st.innerHTML=u.stations.map((n,i)=>'<option value='+i+'>'+n.replace(/</g,'&lt;')+'</option>').join('');
      sh.innerHTML=u.shaders.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join('');
      vsel.innerHTML=u.visuals.map((n,i)=>'<option value='+i+'>'+n+'</option>').join('');layout();
      // Straight to the picture. Safari allows sound only after a touch: it starts muted, the first tap turns sound on.
@@ -432,15 +600,17 @@ final class TVCastServer: NSObject {
     vauto.onclick=()=>{busy=Date.now();post('visuals?auto=1');vauto.className='on';vlock.className='';};
     vlock.onclick=()=>{busy=Date.now();post('visuals?auto=0');vlock.className='on';vauto.className='';};
     vvc.onchange=()=>{busy=Date.now();post('visuals?video='+(vvc.checked?1:0));};
-    sh.onchange=()=>{busy=Date.now();post('picture?shader='+sh.value);sheet.classList.add('off');};   // a choice closes the sheetinten.oninput=()=>{busy=Date.now();post('picture?intensity='+inten.value);};
+    sh.onchange=()=>{busy=Date.now();post('picture?shader='+sh.value);sheet.classList.add('off');};   // a choice closes the sheet
+    inten.oninput=()=>{busy=Date.now();post('picture?intensity='+inten.value);};
     tv.onchange=()=>{busy=Date.now();post('set?b='+encodeURIComponent(tv.value));};
     vol.oninput=()=>{busy=Date.now();post('volume?v='+vol.value);if(v.muted){v.muted=false;mute.textContent='🔊';v.play();}};
     mute.onclick=()=>{v.muted=!v.muted;mute.textContent=v.muted?'🔇':'🔊';mute.setAttribute('aria-label',v.muted?'Ton an':'Ton aus');v.play();};
+    deck.onclick=async()=>{v.pause();await post('mode?m=deck');location.replace('deck')};
     pp.onclick=()=>{if(v.paused){live()}else{v.pause();pp.textContent='▶';}};   // back to the live edge, not to the paused second
     fs.onclick=()=>{const d=document,e=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}
      if(e.requestFullscreen&&d.fullscreenEnabled)e.requestFullscreen();else if(e.webkitRequestFullscreen&&d.webkitFullscreenEnabled)e.webkitRequestFullscreen();
      else if(v.webkitEnterFullscreen)v.webkitEnterFullscreen();};   // iPhone: only the video itself goes full screen, the set is part of it
-    setInterval(async()=>{if(!s)return;try{const r=await fetch(q('status'));if(r.status==403){sessionStorage.removeItem('tv');s=null;v.removeAttribute('src');gate('Die Verbindung wurde am Mac beendet.\\nFür eine neue: „Connect Device“ am Mac.');return}const j=await r.json();
+    setInterval(async()=>{if(!s)return;try{const r=await fetch(q('status'));if(r.status==403){sessionStorage.removeItem('tv');s=null;v.removeAttribute('src');gate('Die Verbindung wurde am Mac beendet.\\nFür eine neue: „Connect Device“ am Mac.');return}const j=await r.json();if(j.mode=='deck')return location.replace('deck');
      if(Date.now()-busy>1500){if(document.activeElement!=st)st.value=j.station;if(document.activeElement!=sh)sh.value=j.shader;inten.value=j.intensity;vol.value=j.volume;
       if(j.visual!=null&&document.activeElement!=vsel)vsel.value=vsel.options[[...vsel.options].findIndex(o=>o.text==j.visual)]?.value??0;
       vauto.className=j.visualAuto?'on':'';vlock.className=j.visualAuto?'':'on';vvc.checked=j.visualsOnVideo;}

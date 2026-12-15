@@ -5,7 +5,9 @@ import CoreImage.CIFilterBuiltins
 /// devices on the left, on the right either the selected device (preview of what it receives,
 /// station, shader, set, orientation, music pictures on radio) or the one-time invitation as QR
 /// code with countdown and copy action. Without devices it shows the invitation. Closing it
-/// changes nothing on the streams.
+/// changes nothing on the streams. Lastenheft 69, section 12: each device is TV & Radio or
+/// Stream Deck (the switch above its detail); a deck's request shows here with its comparison
+/// number for the Mac to allow (Crash separately) or deny, and "Key Layout…" edits the one layout.
 final class TVCastPanel: NSObject {
     private unowned let server: TVCastServer
     private let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 814, height: 494),
@@ -32,6 +34,20 @@ final class TVCastPanel: NSObject {
     private let visual = NSPopUpButton()
     private let visualAuto = NSButton(checkboxWithTitle: L("Auto"), target: nil, action: nil)
     private var visualRow = NSView()
+    private let mode = NSSegmentedControl(labels: [L("TV & Radio"), L("Stream Deck")], trackingMode: .selectOne, target: nil, action: nil)
+    private var tvParts: [NSView] = []
+
+    // Right: the deck of the selected device
+    private let deckBox = NSStackView()
+    private let deckState = TVCastPanel.label("", size: 15, weight: .semibold)
+    private let deckText = NSTextField(wrappingLabelWithString: "")
+    private let deckCode = TVCastPanel.label("", size: 34, weight: .bold)
+    private let allowCrash = NSButton(checkboxWithTitle: L("Also allow Crash"), target: nil, action: nil)
+    private let allow = NSButton(title: L("Allow"), target: nil, action: nil)
+    private let deny = NSButton(title: L("Deny"), target: nil, action: nil)
+    private let revoke = NSButton(title: L("Revoke Control"), target: nil, action: nil)
+    private var layoutSheet: StreamDeckLayoutSheet?
+    private let startMode = NSSegmentedControl(labels: [L("TV & Radio"), L("Stream Deck")], trackingMode: .selectOne, target: nil, action: nil)
 
     // Right: invitation
     private let pairing = NSView()
@@ -60,6 +76,15 @@ final class TVCastPanel: NSObject {
         window.makeKeyAndOrderFront(nil)
     }
 
+    func refreshSoon() { refresh() }
+
+    /// A deck asks to control the Mac: its device comes forward with the request.
+    func deckRequest(_ id: Int) {
+        refresh()
+        select(id)
+        bringToFront()
+    }
+
     /// A browser redeemed the invitation: the window shows it (in QA the next invitation waits in the background).
     func joined(_ id: Int?) {
         refresh()
@@ -77,9 +102,13 @@ final class TVCastPanel: NSObject {
             for d in list { rows.addArrangedSubview(DeviceRow(d) { [weak self] in self?.select(d.id) }) }
             if let s = selected, !list.contains(where: { $0.id == s }) { list.isEmpty ? showPairing() : select(list[0].id) }
         }
+        devices = list   // the newest state of each device (its mode and the deck's rights)
         count.stringValue = "\(list.count)"
         disconnectAll.isHidden = list.isEmpty
-        for case let row as DeviceRow in rows.arrangedSubviews { row.update(selected: row.device.id == selected) }
+        for case let row as DeviceRow in rows.arrangedSubviews {
+            if let d = list.first(where: { $0.id == row.device.id }) { row.device = d }
+            row.update(selected: row.device.id == selected)
+        }
         if let d = list.first(where: { $0.id == selected }) { update(d) }
         updateInvite()
     }
@@ -98,7 +127,7 @@ final class TVCastPanel: NSObject {
         selected = nil
         detail.isHidden = true
         pairing.isHidden = false
-        invite = server.newInvite()
+        invite = server.newInvite(deck: startMode.selectedSegment == 1)
         let f = CIFilter.qrCodeGenerator()
         f.message = Data(invite!.url.utf8)
         if let img = f.outputImage?.transformed(by: CGAffineTransform(scaleX: 8, y: 8)), let cg = CIContext().createCGImage(img, from: img.extent) {
@@ -121,8 +150,11 @@ final class TVCastPanel: NSObject {
     private var lastStations: [String] = []
 
     private func update(_ d: TVCastServer.Device) {
-        let e = d.engine
         name.stringValue = d.name
+        mode.selectedSegment = d.engine == nil ? 1 : 0
+        tvParts.forEach { $0.isHidden = d.engine == nil }
+        deckBox.isHidden = d.engine != nil
+        guard let e = d.engine else { return updateDeck(d) }
         let live = e.status.hasPrefix("Live")
         state.stringValue = live ? "● " + L("Live") : e.status.hasPrefix("Tuning") || e.status.hasPrefix("Waiting") || e.status.hasPrefix("Starting") ? L("Loading…") : e.status
         state.textColor = live ? .systemGreen : e.status.contains(":") ? .systemRed : .secondaryLabelColor
@@ -141,6 +173,33 @@ final class TVCastPanel: NSObject {
         if let cg = e.preview(width: 464) { preview.image = NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height)) }
     }
 
+    private func updateDeck(_ d: TVCastServer.Device) {
+        var pending = false, granted = false
+        switch d.grant {
+        case let .pending(code, until) where until > Date():
+            pending = true
+            deckState.stringValue = L("Asks to control this Mac")
+            deckCode.stringValue = String(code.prefix(3)) + " " + String(code.suffix(3))
+            deckText.stringValue = L("Allow only if the device shows the same number. The deck may then open the apps and themes of the key layout, switch the effects and run Rescue Desktop.")
+        case let .granted(crash, _):
+            granted = true
+            deckState.stringValue = L("Controls this Mac")
+            deckText.stringValue = crash ? L("Apps, themes, effects, Rescue Desktop and Crash.") : L("Apps, themes, effects and Rescue Desktop. Crash is not allowed.")
+        case .denied:
+            deckState.stringValue = L("Denied")
+            deckText.stringValue = L("The device stays connected without control. It can ask again.")
+        default:
+            deckState.stringValue = L("No control yet")
+            deckText.stringValue = L("The device asks when someone taps “Freigabe anfragen” on it.")
+        }
+        state.stringValue = granted ? "● " + L("Stream Deck") : L("Stream Deck")
+        state.textColor = granted ? .systemGreen : .secondaryLabelColor
+        deckCode.isHidden = !pending
+        [allowCrash, allow, deny].forEach { $0.isHidden = !pending }
+        revoke.isHidden = !granted
+        if !pending { allowCrash.state = .off }   // Crash is off by default for every request
+    }
+
     private var engine: TVCastEngine? { devices.first { $0.id == selected }?.engine }
 
     // MARK: Actions
@@ -156,6 +215,15 @@ final class TVCastPanel: NSObject {
     @objc private func pickVisual() { engine?.showVisual(visual.indexOfSelectedItem) }
     @objc private func toggleVisualAuto() { engine?.setVisualAuto(visualAuto.state == .on) }
     @objc private func disconnectSelected() { if let s = selected { server.disconnect(s) } }
+    @objc private func pickMode() { if let s = selected { server.setMode(of: s, deck: mode.selectedSegment == 1) } }
+    @objc private func allowDeck() { if let s = selected { server.answerDeck(s, allow: true, crash: allowCrash.state == .on) } }
+    @objc private func denyDeck() { if let s = selected { server.answerDeck(s, allow: false, crash: false) } }
+    @objc private func revokeDeck() { if let s = selected { server.revokeDeck(s, "by the Mac") } }
+    @objc private func renewInvite() { showPairing() }   // another start mode makes the old code invalid
+    @objc private func editLayout() {
+        layoutSheet = StreamDeckLayoutSheet { [weak self] in self?.server.revokeDeck(nil, "the key layout changed") }
+        layoutSheet?.begin(on: window)
+    }
 
     @objc private func copyOrRenew() {
         guard let invite, invite.until > Date() else { return showPairing() }
@@ -175,7 +243,7 @@ final class TVCastPanel: NSObject {
     // MARK: Building
 
     private func build() {
-        window.title = "RetroMac TV"
+        window.title = "RetroMac TV & Stream Deck"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false
@@ -186,7 +254,7 @@ final class TVCastPanel: NSObject {
         side.blendingMode = .behindWindow
         let tv = NSImageView(image: NSImage(systemSymbolName: "tv", accessibilityDescription: nil)!)
         tv.symbolConfiguration = .init(pointSize: 16, weight: .medium)
-        let title = NSStackView(views: [tv, Self.label("RetroMac TV", size: 17, weight: .bold)])
+        let title = NSStackView(views: [tv, Self.label("TV & Stream Deck", size: 17, weight: .bold)])
         let header = NSStackView(views: [Self.label(L("Connected Devices"), size: 13, weight: .semibold, color: .secondaryLabelColor), NSView(), count])
         rows.orientation = .vertical
         rows.spacing = 2
@@ -199,6 +267,8 @@ final class TVCastPanel: NSObject {
         doc.addSubview(rows)
         scroll.documentView = doc
         let connect = Self.linkButton(L("Connect Device"), symbol: "plus.circle.fill", color: .controlAccentColor, target: self, action: #selector(showPairing))
+        let keys = Self.linkButton(L("Key Layout…"), symbol: "square.grid.3x2", color: .secondaryLabelColor, target: self, action: #selector(editLayout))
+        keys.font = .systemFont(ofSize: 13, weight: .medium)
         let wifi = NSStackView(views: [NSImageView(image: NSImage(systemSymbolName: "wifi", accessibilityDescription: nil)!), Self.label(L("Local Network"), size: 12, color: .secondaryLabelColor)])
         disconnectAll.target = self
         disconnectAll.action = #selector(confirmDisconnectAll)
@@ -214,7 +284,7 @@ final class TVCastPanel: NSObject {
         buildDetail()
         buildPairing()
         let root = NSView()
-        for v in [side, title, header, scroll, line, connect, footLine, sideFooter, detail, pairing] as [NSView] { v.translatesAutoresizingMaskIntoConstraints = false; root.addSubview(v) }
+        for v in [side, title, header, scroll, line, connect, keys, footLine, sideFooter, detail, pairing] as [NSView] { v.translatesAutoresizingMaskIntoConstraints = false; root.addSubview(v) }
         rows.translatesAutoresizingMaskIntoConstraints = false
         doc.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
@@ -232,7 +302,8 @@ final class TVCastPanel: NSObject {
             line.topAnchor.constraint(equalTo: scroll.bottomAnchor, constant: 8), line.leadingAnchor.constraint(equalTo: side.leadingAnchor, constant: 20),
             line.trailingAnchor.constraint(equalTo: side.trailingAnchor, constant: -20),
             connect.topAnchor.constraint(equalTo: line.bottomAnchor, constant: 14), connect.leadingAnchor.constraint(equalTo: side.leadingAnchor, constant: 22),
-            connect.bottomAnchor.constraint(lessThanOrEqualTo: footLine.topAnchor, constant: -14),
+            keys.topAnchor.constraint(equalTo: connect.bottomAnchor, constant: 10), keys.leadingAnchor.constraint(equalTo: connect.leadingAnchor),
+            keys.bottomAnchor.constraint(lessThanOrEqualTo: footLine.topAnchor, constant: -14),
             footLine.leadingAnchor.constraint(equalTo: root.leadingAnchor), footLine.trailingAnchor.constraint(equalTo: side.trailingAnchor),
             footLine.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -52),
             sideFooter.leadingAnchor.constraint(equalTo: side.leadingAnchor, constant: 22), sideFooter.trailingAnchor.constraint(equalTo: side.trailingAnchor, constant: -22),
@@ -252,7 +323,8 @@ final class TVCastPanel: NSObject {
         let off = NSButton(title: L("Disconnect"), target: self, action: #selector(disconnectSelected))
         off.bezelStyle = .rounded
         off.controlSize = .large
-        let top = NSStackView(views: [name, state, NSView(), off])
+        mode.target = self; mode.action = #selector(pickMode)
+        let top = NSStackView(views: [name, state, NSView(), mode, off])
         top.spacing = 18
         let box = NSView()
         box.wantsLayer = true
@@ -300,7 +372,28 @@ final class TVCastPanel: NSObject {
         settings.alignment = .width
         settings.spacing = 0
 
-        let stack = NSStackView(views: [top, box, bar, settings])
+        tvParts = [box, bar, settings]
+        allowCrash.target = self; allowCrash.action = nil
+        for (b, a) in [(allow, #selector(allowDeck)), (deny, #selector(denyDeck)), (revoke, #selector(revokeDeck))] {
+            b.target = self; b.action = a; b.bezelStyle = .rounded; b.controlSize = .large
+        }
+        allow.keyEquivalent = ""   // no allowing by Return (section 3)
+        deckText.font = .systemFont(ofSize: 13)
+        deckText.textColor = .secondaryLabelColor
+        deckText.preferredMaxLayoutWidth = 440
+        deckCode.font = .monospacedDigitSystemFont(ofSize: 34, weight: .bold)
+        let buttons = NSStackView(views: [allowCrash, NSView(), deny, allow, revoke])
+        let deckIcon = NSImageView(image: NSImage(systemSymbolName: "square.grid.3x2", accessibilityDescription: nil)!)
+        deckIcon.symbolConfiguration = .init(pointSize: 18, weight: .medium)
+        let deckHead = NSStackView(views: [deckIcon, deckState])
+        [deckHead, deckCode, deckText, buttons].forEach { deckBox.addArrangedSubview($0) }
+        deckBox.orientation = .vertical
+        deckBox.alignment = .leading
+        deckBox.spacing = 12
+        deckBox.edgeInsets = NSEdgeInsets(top: 24, left: 0, bottom: 0, right: 0)
+        buttons.widthAnchor.constraint(equalTo: deckBox.widthAnchor).isActive = true
+        deckBox.isHidden = true
+        let stack = NSStackView(views: [top, box, bar, settings, deckBox, NSView()])
         stack.orientation = .vertical
         stack.alignment = .width
         stack.spacing = 12
@@ -312,6 +405,7 @@ final class TVCastPanel: NSObject {
                                      top.heightAnchor.constraint(equalToConstant: 34), bar.heightAnchor.constraint(equalToConstant: 40),
                                      bar.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -52), box.widthAnchor.constraint(equalTo: bar.widthAnchor),
                                      box.heightAnchor.constraint(greaterThanOrEqualToConstant: 150)])
+        box.setContentHuggingPriority(.defaultLow, for: .vertical)
     }
 
     private func buildPairing() {
@@ -345,7 +439,10 @@ final class TVCastPanel: NSObject {
         copy.imagePosition = .imageTrailing
         let lock = NSStackView(views: [NSImageView(image: NSImage(systemSymbolName: "lock.open", accessibilityDescription: nil)!),
                                        Self.label(L("Unencrypted. Use only on your own Wi-Fi."), size: 13, color: .secondaryLabelColor)])
-        let stack = NSStackView(views: [title, text, frame, countdown, copy, address])
+        startMode.selectedSegment = server.hasStations ? 0 : 1   // TV & Radio is the default (section 12.2); without stations only the deck
+        startMode.setEnabled(server.hasStations, forSegment: 0)
+        startMode.target = self; startMode.action = #selector(renewInvite)
+        let stack = NSStackView(views: [title, text, startMode, frame, countdown, copy, address])
         stack.orientation = .vertical
         stack.spacing = 12
         stack.setCustomSpacing(18, after: text)
@@ -405,7 +502,7 @@ final class TVCastPanel: NSObject {
 /// One connected device in the list: kind, name, station and state (waveform while it plays,
 /// a spinner while it loads, a warning with the reason on an error), selected in the accent colour.
 private final class DeviceRow: NSView {
-    let device: TVCastServer.Device
+    var device: TVCastServer.Device
     private let onClick: () -> Void
     private let icon = NSImageView(), name = NSTextField(labelWithString: ""), station = NSTextField(labelWithString: "")
     private let state = NSImageView(), spinner = NSProgressIndicator()
@@ -442,16 +539,16 @@ private final class DeviceRow: NSView {
     required init?(coder: NSCoder) { fatalError() }
 
     func update(selected: Bool) {
-        let e = device.engine, status = e.status
+        let status = device.engine?.status ?? "Live", current = device.engine?.current ?? L("Stream Deck")
         let live = status.hasPrefix("Live"), failed = status.contains(":")
         name.stringValue = device.name
-        station.stringValue = e.current
-        toolTip = "\(device.name) · \(e.current)" + (failed ? "\n\(status)" : "")
+        station.stringValue = current
+        toolTip = "\(device.name) · \(current)" + (failed ? "\n\(status)" : "")
         let what = live ? L("Playing") : failed ? status : L("Loading…")
-        setAccessibilityLabel("\(device.name), \(e.current), \(what)")
+        setAccessibilityLabel("\(device.name), \(current), \(device.engine == nil ? L("Stream Deck") : what)")
         if live || failed { spinner.stopAnimation(nil); spinner.isHidden = true } else { spinner.isHidden = false; spinner.startAnimation(nil) }
         state.isHidden = !(live || failed)
-        state.image = NSImage(systemSymbolName: failed ? "exclamationmark.triangle.fill" : "waveform", accessibilityDescription: nil)
+        state.image = NSImage(systemSymbolName: failed ? "exclamationmark.triangle.fill" : device.engine == nil ? "square.grid.3x2" : "waveform", accessibilityDescription: nil)
         state.symbolConfiguration = .init(pointSize: 15, weight: .medium)
         layer?.backgroundColor = selected ? NSColor.controlAccentColor.cgColor : NSColor.clear.cgColor
         let fg: NSColor = selected ? .white : .labelColor

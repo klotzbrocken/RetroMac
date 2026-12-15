@@ -626,7 +626,7 @@ struct LauncherView: View {
             }
             .help(String(format: L("Apple logo: %@"), L(Self.appleStyleName(style))))
             .accessibilityLabel(String(format: L("Apple logo: %@"), L(Self.appleStyleName(style))))
-            footerButton("qrcode", "Remote Play: watch on your phone or tablet", on: TVCastServer.isRunning,
+            footerButton("qrcode", "Remote Play: watch on your phone or tablet, or use it as a Stream Deck", on: TVCastServer.isRunning,
                          locked: !LicenseManager.shared.isLicensed) { onClose(); TVCastServer.showRemotePlay() }
             // Rescue Desktop stays one click away (RET-01).
             footerButton("lifepreserver", "Rescue Desktop: turn the theme and every effect off and bring back windows you cannot reach", on: false) {
