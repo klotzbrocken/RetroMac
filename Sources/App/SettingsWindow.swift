@@ -1078,7 +1078,9 @@ struct PerAppRuleRow: View {
 // MARK: - Window Controller
 
 final class SettingsWindowController {
-    private var window: NSWindow?
+    /// The open Settings window, for Paper's preview (which screen it is on).
+    static weak var current: NSWindow?
+    private var window: NSWindow? { didSet { Self.current = window } }
     private var windowDelegate: SettingsWindowDelegate?
     var updater: SPUUpdater?
 

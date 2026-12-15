@@ -2416,3 +2416,7 @@
 "When a listed app is in front, Paper pauses. It resumes automatically when you switch to another app." = "リストのアプリが前面にあると、ペーパーは一時停止します。別のアプリに切り替えると自動的に再開します。";
 "Adjust the paper texture and screen colors." = "紙の質感と画面の色を調整します。";
 "Choose where the effect applies." = "効果をかける場所を選びます。";
+"Paused · Display not connected" = "一時停止・ディスプレイが接続されていません";
+"Desaturation is off: the macOS color filter was changed outside RetroMac. Pick a profile to use it again." = "彩度低減はオフです：macOS のカラーフィルタが RetroMac の外で変更されました。もう一度使うにはプロファイルを選んでください。";
+"not installed" = "未インストール";
+"Display not connected" = "ディスプレイが接続されていません";

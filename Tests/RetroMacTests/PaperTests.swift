@@ -6,18 +6,22 @@ final class PaperTests: XCTestCase {
     private let suite = "RetroMacTests.Paper"
     private var filter = DisplayFilterState(enabled: false, type: 16, gray: 1, hue: 0.08, tint: 0.1)
     private var writes = 0
+    private var readable = true, writable = true
     private var savedBackend = DisplayFilterHelper.backend
     private var savedDefaults = DisplayFilterHelper.defaults
 
     override func setUp() {
         UserDefaults().removePersistentDomain(forName: suite)
         DisplayFilterHelper.defaults = UserDefaults(suiteName: suite)!
-        DisplayFilterHelper.backend = .init(read: { [unowned self] in self.filter },
-                                            write: { [unowned self] in self.filter = $0; self.writes += 1 })
+        DisplayFilterHelper.backend = .init(read: { [unowned self] in self.readable ? self.filter : nil },
+                                            write: { [unowned self] in if self.writable { self.filter = $0 }; self.writes += 1 })
+        DisplayFilterHelper.resume()
     }
 
     override func tearDown() {
-        DisplayFilterHelper.restoreFilter()
+        readable = true; writable = true
+        DisplayFilterHelper.restoreFilter()   // also settles a pending way back before the real backend returns
+        DisplayFilterHelper.resume()
         DisplayFilterHelper.backend = savedBackend
         DisplayFilterHelper.defaults = savedDefaults
         UserDefaults().removePersistentDomain(forName: suite)
@@ -74,6 +78,60 @@ final class PaperTests: XCTestCase {
         let theirs = filter
         DisplayFilterHelper.restoreIfNeeded()
         XCTAssertEqual(filter, theirs)
+        XCTAssertNil(DisplayFilterHelper.defaults.data(forKey: DisplayFilterHelper.recoveryKey))
+    }
+
+    // 72b F04: an outside "off" while RetroMac held the filter is never written over, until the
+    // user turns an effect on again.
+    func testAnOutsideOffIsNotTakenBackUntilTheUserResumes() {
+        DisplayFilterHelper.enableGrayscale(strength: 0.5)
+        filter.enabled = false                                       // turned off in System Settings
+        let theirs = filter
+        DisplayFilterHelper.enableGrayscale(strength: 0.5)           // a slider, the front app
+        DisplayFilterHelper.enableGrayscale(strength: 0.6)
+        XCTAssertEqual(filter, theirs)
+        XCTAssertTrue(DisplayFilterHelper.yielded)
+        DisplayFilterHelper.resume()                                 // Paper switched on again
+        XCTAssertTrue(DisplayFilterHelper.claim { var s = $0; s.gray = 0.6; return s })
+        XCTAssertTrue(filter.enabled)
+    }
+
+    // 72b F06: a write that does not take is not RetroMac's, and leaves nothing behind.
+    func testAWriteThatDoesNotTakeIsNotKept() {
+        let before = filter
+        writable = false
+        XCTAssertFalse(DisplayFilterHelper.claim { var s = $0; s.gray = 0.5; return s })
+        XCTAssertFalse(DisplayFilterHelper.isActive)
+        XCTAssertEqual(filter, before)
+        XCTAssertNil(DisplayFilterHelper.defaults.data(forKey: DisplayFilterHelper.recoveryKey))
+    }
+
+    // 72b F07: an unreadable filter keeps the way back until it can be confirmed.
+    func testTheWayBackStaysWhileTheFilterCannotBeRead() {
+        let before = filter
+        DisplayFilterHelper.enableGrayscale(strength: 0.5)
+        readable = false
+        DisplayFilterHelper.restoreFilter()
+        XCTAssertNotNil(DisplayFilterHelper.defaults.data(forKey: DisplayFilterHelper.recoveryKey))
+        readable = true
+        DisplayFilterHelper.restoreFilter()                          // tried again
+        XCTAssertEqual(filter, before)
+        XCTAssertNil(DisplayFilterHelper.defaults.data(forKey: DisplayFilterHelper.recoveryKey))
+    }
+
+    // 72b P02: the same strength again writes nothing.
+    func testTheSameTargetIsNotWrittenTwice() {
+        DisplayFilterHelper.enableGrayscale(strength: 0.5)
+        let n = writes
+        DisplayFilterHelper.enableGrayscale(strength: 0.5)
+        XCTAssertEqual(writes, n)
+    }
+
+    // 72b F09: a damaged entry never leads to a blind write.
+    func testADamagedRecoveryEntryIsDroppedWithoutAWrite() {
+        DisplayFilterHelper.defaults.set(Data("{".utf8), forKey: DisplayFilterHelper.recoveryKey)
+        DisplayFilterHelper.restoreIfNeeded()
+        XCTAssertEqual(writes, 0)
         XCTAssertNil(DisplayFilterHelper.defaults.data(forKey: DisplayFilterHelper.recoveryKey))
     }
 

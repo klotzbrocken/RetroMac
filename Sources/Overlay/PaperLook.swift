@@ -51,7 +51,9 @@ final class PaperLook: ObservableObject {
     /// Desaturation only over all displays and only in the whole-screen scope: macOS's filter
     /// has no other reach, so on one display (or on the wallpaper) Paper is the surface alone.
     static var reachesAllDisplays: Bool {
-        AppSettings.shared.targetDisplayID == 0 && !(AppSettings.shared.shaderWallpaperOnly && LicenseManager.shared.isLicensed)
+        // A stored wallpaper scope without its licence never widens silently to the global filter.
+        // The stored display, not its current id: a pinned display that is unplugged reads as 0.
+        AppSettings.shared.targetDisplayUUID.isEmpty && !AppSettings.shared.shaderWallpaperOnly
     }
     var desaturation: Int { Self.reachesAllDisplays ? current[3] : 0 }
 
@@ -70,14 +72,22 @@ final class PaperOverlay {
     private var wallpaper = false
     private var windows: [NSWindow] = []
     private var observers: [(NotificationCenter, NSObjectProtocol)] = []
-    /// Asleep, locked or another user's session: the filter goes back meanwhile.
-    private var suspended = false
+    /// Why Paper is held back by the system: asleep, screens asleep, locked, another user's
+    /// session. Each ends on its own, and Paper returns only when none is left.
+    private var suspended: Set<String> = []
+    /// The one chosen display is not connected: paused, the choice kept.
+    private(set) var targetMissing = false
     private var filterWork: DispatchWorkItem?
     private var lastProfile = -1, lastShow = false
 
     var exceptionInFront: Bool { paper.excludes(NSWorkspace.shared.frontmostApplication?.bundleIdentifier) }
     /// Drawing on screen right now.
-    var isDrawing: Bool { isRunning && !paper.original && !exceptionInFront && !suspended }
+    var isDrawing: Bool { isRunning && !paper.original && !exceptionInFront && suspended.isEmpty && !targetMissing }
+    /// Paper's surface lies over this screen (whole-screen scope, drawing, a window there).
+    func coversSurface(of screen: NSScreen?) -> Bool {
+        guard isDrawing, !wallpaper, let screen else { return false }
+        return windows.contains { $0.frame == screen.frame }
+    }
     /// The desaturation was wanted but macOS's filter is someone else's or missing.
     var filterBlocked: Bool { isDrawing && paper.desaturation > 0 && !DisplayFilterHelper.isActive }
 
@@ -104,6 +114,7 @@ final class PaperOverlay {
         windows.removeAll()
         observers.forEach { $0.0.removeObserver($0.1) }
         observers.removeAll()
+        suspended = []; targetMissing = false
         paper.original = false
         blockedChanged()
         print("[Paper] off")
@@ -130,6 +141,7 @@ final class PaperOverlay {
             guard let self, self.isRunning else { return }
             let d = self.isDrawing && !self.wallpaper ? Double(self.paper.desaturation) / 100 : 0
             let held = DisplayFilterHelper.isActive
+            if d > 0 { Self.announceScopeOnce() }
             if d > 0 { DisplayFilterHelper.enableGrayscale(strength: d) } else { DisplayFilterHelper.restoreFilter() }
             if held != DisplayFilterHelper.isActive { self.blockedChanged() }
         }
@@ -137,12 +149,26 @@ final class PaperOverlay {
         if now { work.perform() } else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: work) }
     }
 
+    /// Before the first global effect, by whichever way it comes (switch, menu, slider, launch):
+    /// the desaturation is macOS's filter and reaches every display and app.
+    static func announceScopeOnce(store: UserDefaults = .standard) {
+        guard !store.bool(forKey: "paperScopeShown") else { return }
+        store.set(true, forKey: "paperScopeShown")
+        let alert = NSAlert()
+        alert.messageText = L("Desaturation applies to all displays")
+        alert.informativeText = L("Paper's desaturation uses the macOS color filter, so it reaches every display and every app. The paper texture and tone need no permission. Set Desaturation to 0 to keep your colors.")
+        alert.runModal()
+    }
+
     private func rebuild() {
         windows.forEach { $0.orderOut(nil) }
         windows.removeAll()
-        let tid = AppSettings.shared.targetDisplayID
-        let screens = tid == 0 ? NSScreen.screens : NSScreen.screens.filter { $0.displayID == tid }
-        for screen in screens.isEmpty ? NSScreen.screens : screens {
+        // By the stored UUID: AppSettings reads an unplugged pinned display as "all displays".
+        let uuid = AppSettings.shared.targetDisplayUUID
+        let screens = uuid.isEmpty ? NSScreen.screens : NSScreen.screen(withUUID: uuid).map { [$0] } ?? []
+        let missing = !uuid.isEmpty && screens.isEmpty   // never moved to displays nobody chose
+        if missing != targetMissing { targetMissing = missing; print("[Paper] chosen display \(missing ? "missing: paused" : "back")") }
+        for screen in screens {
             let win = NSWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
             win.setFrame(screen.frame, display: false)   // global coordinates, as CRTLiteOverlay does
             win.isReleasedWhenClosed = false
@@ -169,14 +195,24 @@ final class PaperOverlay {
         on(nc, .paperStateChanged) { [weak self] in self?.refresh() }
         on(ws, NSWorkspace.didActivateApplicationNotification) { [weak self] in self?.refresh() }
         on(nc, NSApplication.didChangeScreenParametersNotification) { [weak self] in self?.rebuild() }
-        for name in [NSWorkspace.willSleepNotification, NSWorkspace.sessionDidResignActiveNotification, NSWorkspace.screensDidSleepNotification] {
-            on(ws, name) { [weak self] in self?.suspended = true; self?.refresh() }
+        let pairs: [(NotificationCenter, Notification.Name, Notification.Name, String)] = [
+            (ws, NSWorkspace.willSleepNotification, NSWorkspace.didWakeNotification, "sleep"),
+            (ws, NSWorkspace.screensDidSleepNotification, NSWorkspace.screensDidWakeNotification, "screens"),
+            (ws, NSWorkspace.sessionDidResignActiveNotification, NSWorkspace.sessionDidBecomeActiveNotification, "session"),
+            (dist, .init("com.apple.screenIsLocked"), .init("com.apple.screenIsUnlocked"), "lock"),
+        ]
+        for (c, begin, end, why) in pairs {
+            on(c, begin) { [weak self] in self?.suspend(why, true) }
+            on(c, end) { [weak self] in self?.suspend(why, false) }
         }
-        for name in [NSWorkspace.didWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification, NSWorkspace.screensDidWakeNotification] {
-            on(ws, name) { [weak self] in self?.suspended = false; self?.refresh() }
-        }
-        on(dist, .init("com.apple.screenIsLocked")) { [weak self] in self?.suspended = true; self?.refresh() }
-        on(dist, .init("com.apple.screenIsUnlocked")) { [weak self] in self?.suspended = false; self?.refresh() }
+    }
+}
+
+extension PaperOverlay {
+    /// One system reason begins or ends; Paper draws again only once none is left.
+    func suspend(_ why: String, _ on: Bool) {
+        if on { suspended.insert(why) } else { suspended.remove(why) }
+        refresh()
     }
 }
 

@@ -62,7 +62,7 @@ struct ShaderTab: View {
                     switch section {
                     case .effect where nav.showsPaper: PaperSection()
                     case .effect:      HStack { EffectKindMenu(); Spacer() }; CustomPresetsSection(); LookSection()
-                    case .placement where nav.showsPaper: PaperPlacementSection(); ScopeSection()
+                    case .placement where nav.showsPaper: PaperPlacementSection(); ScopeSection(paper: true)
                     case .placement:   ScopeSection(); PerAppRulesTab()
                     case .performance: PerformanceSection()
                     case .schedule:    WhenSection()
@@ -146,6 +146,8 @@ private struct PerformanceSection: View {
 
 /// Where the effect draws: over everything, or only on the wallpaper.
 private struct ScopeSection: View {
+    /// Paper has no Desktop scope: its surface lies over the screen or behind the windows.
+    var paper = false
     @ObservedObject private var settings = AppSettings.shared
     @ObservedObject private var license = LicenseManager.shared
 
@@ -154,7 +156,7 @@ private struct ScopeSection: View {
         Binding<Int>(
             get: {
                 guard settings.shaderWallpaperOnly, license.isLicensed else { return 0 }
-                return settings.liveWallpaperPlus ? 2 : 1
+                return settings.liveWallpaperPlus && !paper ? 2 : 1
             },
             set: { mode in
                 if mode > 0 && !license.isLicensed {
@@ -188,16 +190,18 @@ private struct ScopeSection: View {
                         divider
                         choice(1, L("Wallpaper only") + lock,
                                L("Only the desktop picture, animated, behind your icons and windows."))
-                        divider
-                        choice(2, L("Desktop: wallpaper, icons and dock") + lock,
-                               L("One pass over the picture, RetroMac's desktop icons and the retro dock. While this is on, the retro dock sits behind your application windows."))
+                        if !paper {
+                            divider
+                            choice(2, L("Desktop: wallpaper, icons and dock") + lock,
+                                   L("One pass over the picture, RetroMac's desktop icons and the retro dock. While this is on, the retro dock sits behind your application windows."))
+                        }
                     }
                     // VoiceOver: three radio buttons, which is what they are.
                     .accessibilityRepresentation {
                         Picker("Effect scope", selection: mode) {
                             Text("Whole screen").tag(0)
                             Text(L("Wallpaper only") + lock).tag(1)
-                            Text(L("Desktop: wallpaper, icons and dock") + lock).tag(2)
+                            if !paper { Text(L("Desktop: wallpaper, icons and dock") + lock).tag(2) }
                         }
                         .pickerStyle(.radioGroup)
                     }

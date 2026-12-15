@@ -55,6 +55,11 @@ enum DisplayFilterHelper {
 
     private struct Hold: Codable { var before: DisplayFilterState; var written: DisplayFilterState }
     private static var hold: Hold?
+    /// A way back that could not be confirmed yet (the filter could not be read or did not take it).
+    private static var pending: Hold?
+    /// Someone else changed the filter while RetroMac had it: no new claim until the user turns
+    /// an effect on again (`resume()`), so an outside "off" is never written over.
+    private(set) static var yielded = false
 
     /// Whether RetroMac currently holds the filter.
     static var isActive: Bool { hold != nil }
@@ -63,24 +68,36 @@ enum DisplayFilterHelper {
     /// Whether a filter RetroMac did not set is on (the user's own, or one RetroMac gave up).
     static var isForeign: Bool { hold == nil && backend.read()?.enabled == true }
 
-    /// Sets the filter to `change(current)`. False, and nothing written, when the filter is the
-    /// user's or this macOS lacks the calls.
+    /// The user turned an effect on: the filter may be taken again after an outside change.
+    static func resume() { yielded = false }
+
+    /// Sets the filter to `change(current)`. False, and the filter left as it is, when it is the
+    /// user's, someone else changed it, this macOS lacks the calls or the write did not take.
     @discardableResult
     static func claim(_ change: (DisplayFilterState) -> DisplayFilterState) -> Bool {
-        guard let now = backend.read() else { return false }
+        if let p = pending { giveBack(p) }
+        guard !yielded, pending == nil, let now = backend.read() else { return false }
         if let h = hold, !now.matches(h.written) {
-            print("[DisplayFilter] changed outside RetroMac: left as it is")
-            drop()
+            print("[DisplayFilter] changed outside RetroMac: left as it is until an effect is turned on again")
+            hold = nil; yielded = true
+            defaults.removeObject(forKey: recoveryKey)
             return false
         }
         if hold == nil, now.enabled { return false }   // the user's own filter wins
         let before = hold?.before ?? now
         var target = change(now)
         target.enabled = true
+        if let h = hold, target.matches(h.written) { return true }   // nothing to write
         persist(Hold(before: before, written: target))   // the way back first
         backend.write(target)
-        let written = backend.read() ?? target
-        hold = Hold(before: before, written: written)
+        guard let back = backend.read(), back.matches(target) else {
+            // Not taken (or not readable): never keep it as RetroMac's; undo what did change.
+            print("[DisplayFilter] write did not take: given back")
+            hold = nil
+            giveBack(Hold(before: before, written: backend.read() ?? target))
+            return false
+        }
+        hold = Hold(before: before, written: back)
         persist(hold!)
         return true
     }
@@ -96,23 +113,42 @@ enum DisplayFilterHelper {
 
     /// Puts the user's state back, unless someone changed the filter since RetroMac's last write.
     static func restoreFilter() {
-        guard let h = hold else { return }
-        if let now = backend.read(), now.matches(h.written) { backend.write(h.before) }
-        drop()
+        if let h = hold { hold = nil; giveBack(h) } else if let p = pending { giveBack(p) }
     }
 
     /// After a crash: the stored way back, while the filter still shows what RetroMac wrote.
     static func restoreIfNeeded() {
         guard hold == nil, let data = defaults.data(forKey: recoveryKey) else { return }
-        if let h = try? JSONDecoder().decode(Hold.self, from: data),
-           let now = backend.read(), now.matches(h.written) {
-            backend.write(h.before)
-            print("[DisplayFilter] restored after an unclean end")
+        guard let h = try? JSONDecoder().decode(Hold.self, from: data) else {
+            defaults.removeObject(forKey: recoveryKey)   // damaged: never a blind write
+            return
         }
-        defaults.removeObject(forKey: recoveryKey)
+        giveBack(h)
+        if pending == nil { print("[DisplayFilter] recovery checked after an unclean end") }
     }
 
-    private static func drop() { hold = nil; defaults.removeObject(forKey: recoveryKey) }
+    /// Writes `before` while the filter still shows `written`; keeps the way back (and tries again
+    /// shortly) while the filter cannot be read or does not take it; drops it after an outside change.
+    private static func giveBack(_ h: Hold) {
+        pending = nil
+        guard let now = backend.read() else { return keep(h) }
+        if now.matches(h.before) { return drop() }
+        guard now.matches(h.written) else { return drop() }   // someone else's now: theirs
+        backend.write(h.before)
+        guard backend.read()?.matches(h.before) == true else { return keep(h) }
+        drop()
+    }
+
+    private static var retries = 0
+    private static func keep(_ h: Hold) {
+        pending = h
+        persist(h)   // the watchdog and the next launch try again too
+        guard retries < 30 else { return }
+        retries += 1
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { if let p = pending, hold == nil { giveBack(p) } }
+    }
+
+    private static func drop() { retries = 0; defaults.removeObject(forKey: recoveryKey) }
 
     private static func persist(_ h: Hold) {
         defaults.set(try? JSONEncoder().encode(h), forKey: recoveryKey)

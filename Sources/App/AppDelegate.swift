@@ -157,11 +157,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 case ("except", let id): paper.addException(id)
                 case ("unexcept", let id): paper.exceptions.removeAll { $0 == id }
                 case ("display", let n): self?.selectTargetDisplay(CGDirectDisplayID(n) ?? 0)
+                case ("preset", let id): let m = NSMenuItem(); m.representedObject = id; self?.selectPreset(m)
+                case ("displayuuid", let u): AppSettings.shared.targetDisplayUUID = u; PaperLook.shared.objectWillChange.send(); NotificationCenter.default.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
+                case ("suspend", let why): PaperOverlay.shared.suspend(why, w.count < 3 || w[2] == "on")
+                case ("scope", let n): AppSettings.shared.shaderWallpaperOnly = n == "wallpaper"   // posts .shaderScopeChanged
                 default: break
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                     let o = PaperOverlay.shared
-                    print("[PaperQA] \(w.joined(separator: " ")) → on=\(self?.paperIsOn ?? false) drawing=\(o.isDrawing) held=\(DisplayFilterHelper.isActive) blocked=\(o.filterBlocked) profile=\(paper.name) values=\(paper.current) menu=\(self?.overlayStatusKey ?? "")")
+                    print("[PaperQA] \(w.joined(separator: " ")) → on=\(self?.paperIsOn ?? false) drawing=\(o.isDrawing) held=\(DisplayFilterHelper.isActive) blocked=\(o.filterBlocked) profile=\(paper.name) values=\(paper.current) menu=\(self?.overlayStatusKey ?? "") preset=\(self?.currentPresetName ?? "-") full=\(self?.overlayController != nil) lite=\(self?.crtLiteOverlay != nil) paperRunning=\(o.isRunning) missing=\(o.targetMissing) yielded=\(DisplayFilterHelper.yielded)")
                 }
             }
         }
@@ -537,7 +541,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if AppSettings.shared.enableOnLaunch && !self.isActive && !rescueAtLaunch
                 && !AppSettings.shared.shaderDisabledForActiveTheme {
                 let preset = self.currentPresetName ?? AppSettings.shared.defaultPreset
-                let needsCapture = !Self.isLitePreset(preset) && !self.isWallpaperOnlyScope
+                let needsCapture = !Self.isLitePreset(preset) && !PaperLook.isPaper(preset) && !self.isWallpaperOnlyScope
                 if !needsCapture || CGPreflightScreenCaptureAccess() {
                     self.toggleOverlay()
                 }
@@ -1251,7 +1255,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Get the current display name for the value chip
     private func currentDisplayName() -> String {
         let tid = AppSettings.shared.targetDisplayID
-        if tid == 0 { return L("All") }
+        if AppSettings.shared.targetDisplayUUID.isEmpty { return L("All") }
+        if tid == 0 { return L("Display not connected") }
         for screen in NSScreen.screens {
             if screen.displayID == tid { return screen.localizedName }
         }
@@ -1809,8 +1814,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let allDisplays = NSMenuItem(title: L("All Displays"), action: #selector(selectDisplay(_:)), keyEquivalent: "")
         allDisplays.target = self
         allDisplays.tag = 0
-        if settings.targetDisplayID == 0 { allDisplays.state = .on }
+        if settings.targetDisplayUUID.isEmpty { allDisplays.state = .on }
         displayMenu.addItem(allDisplays)
+        // A pinned display that is unplugged stays the choice (Paper pauses), as in Settings.
+        if !settings.targetDisplayUUID.isEmpty, NSScreen.screen(withUUID: settings.targetDisplayUUID) == nil {
+            let gone = NSMenuItem(title: L("Display not connected"), action: nil, keyEquivalent: "")
+            gone.state = .on
+            displayMenu.addItem(gone)
+        }
         displayMenu.addItem(NSMenuItem.separator())
         for screen in NSScreen.screens {
             let displayID = screen.displayID
@@ -2490,6 +2501,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             VirtualCameraManager.shared.stop()   // also a start still waiting for the extension
             if retroViewport.isActive { retroViewport.hide() }
 
+            DisplayFilterHelper.resume()   // the user's own switch: the filter may be taken again
             startCurrentEffect()
             rememberShaderStateForActiveTheme(on: true)
         }
@@ -2791,21 +2803,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         isActive = true
         updateMenuBarIcon()
         rebuildMenu()
-        // The first time Paper takes macOS's filter: say that it reaches every display and app.
-        if paper.desaturation > 0, !UserDefaults.standard.bool(forKey: "paperScopeShown") {
-            UserDefaults.standard.set(true, forKey: "paperScopeShown")
-            DispatchQueue.main.async {
-                let alert = NSAlert()
-                alert.messageText = L("Desaturation applies to all displays")
-                alert.informativeText = L("Paper's desaturation uses the macOS color filter, so it reaches every display and every app. The paper texture and tone need no permission. Set Desaturation to 0 to keep your colors.")
-                alert.runModal()
-            }
-        }
     }
 
     /// A profile from the menu or Settings: switches a running shader to Paper, and only
     /// changes the choice while the shader is off (the Shader switch starts it).
     func selectPaper(_ index: Int) {
+        DisplayFilterHelper.resume()   // a conscious pick takes the filter again after an outside change
         let paper = PaperLook.shared
         paper.profile = index
         paper.original = false
@@ -2843,6 +2846,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func selectPreset(_ sender: NSMenuItem) {
         guard let presetId = sender.representedObject as? String else { return }
+        DisplayFilterHelper.resume()
         if let i = PaperLook.index(of: presetId) { selectPaper(i); return }
 
         // License check: block premium presets if not licensed
@@ -3122,8 +3126,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
-        // Switching away from Lite to a full preset: tear down lite, start full
-        if crtLiteOverlay?.isActive == true {
+        // Switching away from Lite or Paper to a full preset: no full renderer runs, so start one
+        if crtLiteOverlay?.isActive == true || overlayController == nil {
             crtLiteOverlay?.stop()
             crtLiteOverlay = nil
             isActive = false

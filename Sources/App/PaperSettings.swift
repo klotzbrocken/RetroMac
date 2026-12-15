@@ -34,7 +34,7 @@ private final class PaperState: ObservableObject {
     @Published private(set) var tick = 0
     private var observers: [NSObjectProtocol] = []
     init() {
-        for name in [Notification.Name.paperStatusChanged, .overlayStateChanged, .shaderScopeChanged] {
+        for name in [Notification.Name.paperStatusChanged, .overlayStateChanged, .shaderScopeChanged, NSWindow.didChangeScreenNotification] {
             observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in self?.tick += 1 })
         }
     }
@@ -64,7 +64,8 @@ struct EffectKindMenu: View {
 
 private func paperScopeText(_ settings: AppSettings) -> String {
     if settings.shaderWallpaperOnly && LicenseManager.shared.isLicensed { return L("Wallpaper only") }
-    return L(settings.targetDisplayID == 0 ? "All displays" : "This display")
+    if settings.targetDisplayUUID.isEmpty { return L("All displays") }
+    return L(NSScreen.screen(withUUID: settings.targetDisplayUUID) == nil ? "Display not connected" : "This display")
 }
 
 private struct LinkButton: View {
@@ -119,10 +120,11 @@ struct PaperSection: View {
                 Spacer()
                 LinkButton(title: L(paper.original ? "Show Paper" : "Show original")) { paper.original.toggle() }
             }
-            // On screen, the real surface and filter lie over this page already: drawn here too,
-            // the grain and the grey would count twice.
-            PaperPreview(profile: paper.profile, values: paper.current, desaturation: desat,
-                         simulate: !paper.original && !state.isDrawing)
+            // Only what is not over this page already: on screen the real surface and filter
+            // would otherwise count twice. Off, all of it, to compare profiles.
+            PaperPreview(profile: paper.profile, values: paper.current,
+                         surface: !paper.original && !PaperOverlay.shared.coversSurface(of: SettingsWindowController.current?.screen),
+                         desaturation: paper.original || state.isDrawing ? 0 : desat)
                 .frame(height: 159)
 
             HStack {
@@ -157,14 +159,16 @@ struct PaperSection: View {
     private var enabledLabel: String {
         guard state.isOn else { return "Preview only" }
         if paper.original { return "Paused" }
+        if PaperOverlay.shared.targetMissing { return "Paused · Display not connected" }
         return PaperOverlay.shared.exceptionInFront ? "Paused · App exception" : "Enabled"
     }
 
     /// Why the desaturation is not on although it is wanted.
     private var filterNote: String? {
         guard state.isOn, PaperOverlay.shared.filterBlocked else { return nil }
-        return DisplayFilterHelper.isAvailable ? "Desaturation is off: a macOS color filter is already on."
-                                               : "Desaturation is not available on this Mac."
+        if !DisplayFilterHelper.isAvailable { return "Desaturation is not available on this Mac." }
+        return DisplayFilterHelper.yielded ? "Desaturation is off: the macOS color filter was changed outside RetroMac. Pick a profile to use it again."
+                                           : "Desaturation is off: a macOS color filter is already on."
     }
 
     private func swatch(_ i: Int) -> some View {
@@ -227,8 +231,10 @@ struct PaperSection: View {
 struct PaperPreview: View {
     let profile: Int
     let values: [Int]
+    /// Draw the tone and grain here (they are not over this page on screen).
+    let surface: Bool
+    /// The grey drawn here, 0 when the real filter does it or it does not apply.
     let desaturation: Int
-    let simulate: Bool
 
     private static let fields: [UInt32] = [0xbb3933, 0xea932b, 0xecc845, 0x418869, 0x397ebe, 0x824797]
 
@@ -254,14 +260,14 @@ struct PaperPreview: View {
             }
             .foregroundColor(Color(rgb: 0x22262a))
             .padding(.horizontal, 21).padding(.vertical, 15)
-            if simulate {
+            if surface {
                 Color(.sRGB, red: t.r, green: t.g, blue: t.b, opacity: t.a)
                 Image(decorative: PaperTexture.tile(profile), scale: 2)
                     .resizable(resizingMode: .tile)
                     .opacity(Double(values[2]) / 100)
             }
         }
-        .grayscale(simulate ? Double(desaturation) / 100 : 0)
+        .grayscale(Double(desaturation) / 100)
         .clipShape(RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.rmBorder, lineWidth: 1))
         .accessibilityElement(children: .ignore)
@@ -287,9 +293,12 @@ struct PaperPlacementSection: View {
             RMCard(bodyPadding: 0) {
                 VStack(spacing: 0) {
                     RMRow(label: "Apply Paper to") {
-                        Picker("", selection: Binding(get: { settings.targetDisplayID },
-                                                      set: { AppDelegate.shared?.selectTargetDisplay($0) })) {
+                        // An unplugged pinned display stays chosen (Paper pauses) until it is back or replaced.
+                        let missing = !settings.targetDisplayUUID.isEmpty && NSScreen.screen(withUUID: settings.targetDisplayUUID) == nil
+                        Picker("", selection: Binding(get: { missing ? CGDirectDisplayID.max : settings.targetDisplayID },
+                                                      set: { if $0 != .max { AppDelegate.shared?.selectTargetDisplay($0) } })) {
                             Text(L("All displays")).tag(CGDirectDisplayID(0))
+                            if missing { Text(L("Display not connected")).tag(CGDirectDisplayID.max) }
                             ForEach(NSScreen.screens, id: \.displayID) { Text($0.localizedName).tag($0.displayID) }
                         }
                         .labelsHidden().frame(width: 200)
@@ -318,7 +327,7 @@ struct PaperPlacementSection: View {
                 }
             }
             Text(L(!paper.exceptionsOn ? "Your list is saved. Paper stays on when you switch apps."
-                   : settings.targetDisplayID == 0 ? "When a listed app is in front, Paper pauses on all displays. It resumes automatically when you switch to another app."
+                   : settings.targetDisplayUUID.isEmpty ? "When a listed app is in front, Paper pauses on all displays. It resumes automatically when you switch to another app."
                    : "When a listed app is in front, Paper pauses. It resumes automatically when you switch to another app."))
                 .font(.rmSecondary).foregroundColor(.rmTextSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -327,7 +336,8 @@ struct PaperPlacementSection: View {
 
     private func appRow(_ id: String) -> some View {
         let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
-        let name = url.map { FileManager.default.displayName(atPath: $0.path).replacingOccurrences(of: ".app", with: "") } ?? id
+        // An app that is gone keeps its rule, named by its bundle ID, so it can still be removed.
+        let name = url.map { FileManager.default.displayName(atPath: $0.path).replacingOccurrences(of: ".app", with: "") } ?? id + " · " + L("not installed")
         return VStack(spacing: 0) {
             HStack(spacing: 10) {
                 Image(nsImage: url.map { NSWorkspace.shared.icon(forFile: $0.path) } ?? NSWorkspace.shared.icon(for: .applicationBundle))
