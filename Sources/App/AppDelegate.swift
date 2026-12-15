@@ -159,6 +159,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 case ("display", let n): self?.selectTargetDisplay(CGDirectDisplayID(n) ?? 0)
                 case ("preset", let id): let m = NSMenuItem(); m.representedObject = id; self?.selectPreset(m)
                 case ("displayuuid", let u): AppSettings.shared.targetDisplayUUID = u; PaperLook.shared.objectWillChange.send(); NotificationCenter.default.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
+                case ("menu", let sub):
+                    // Open the status menu (or Paper's submenu) for a capture, closed again after 5 s.
+                    guard let self, let button = self.statusItem.button, let menu = self.statusMenu else { break }
+                    self.rebuildMenu()
+                    let shown = sub == "paper" ? menu.items.first { $0.submenu?.items.contains { $0.action == #selector(self.openPaperSettings) } == true }?.submenu : menu
+                    let close = Timer(timeInterval: 5, repeats: false) { _ in shown?.cancelTracking() }
+                    RunLoop.main.add(close, forMode: .common)
+                    if sub == "paper", let shown, let frame = button.window?.frame {
+                        shown.popUp(positioning: nil, at: NSPoint(x: frame.minX, y: frame.minY), in: nil)
+                    } else {
+                        self.statusItem.menu = menu; button.performClick(nil); self.statusItem.menu = nil
+                    }
+                case ("settings", let section): self?.openShader(section == "placement" ? .placement : .effect)
                 case ("suspend", let why): PaperOverlay.shared.suspend(why, w.count < 3 || w[2] == "on")
                 case ("scope", let n): AppSettings.shared.shaderWallpaperOnly = n == "wallpaper"   // posts .shaderScopeChanged
                 default: break
