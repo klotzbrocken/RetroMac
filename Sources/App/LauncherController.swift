@@ -171,7 +171,7 @@ final class LauncherModel: ObservableObject {
 
     let presetGroups: [PresetGroup] = PresetRegistry.categorizedPresets.map { cat, infos in
         PresetGroup(title: cat.rawValue, items: infos.map { ($0.id, $0.displayName) })
-    }
+    } + [PresetGroup(title: "Paper", items: PaperLook.presets.map { ($0.id, "Paper · " + $0.displayName) })]
 
     /// Special themes (full retro chrome/widgets) shown in the grid; the rest go in a dropdown.
     static func isSpecial(_ name: String) -> Bool {

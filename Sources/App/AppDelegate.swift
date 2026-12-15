@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Wallpaper-only desktop effect (renders below icons/windows; no screen capture).
     private(set) var wallpaperShaderController: WallpaperShaderController?
     private var shaderScopeObserver: NSObjectProtocol?
+    private var paperObserver: NSObjectProtocol?
     private(set) var isActive = false { didSet {
         // A moment later: changing the preset turns it off and on again, and hiding the desktop
         // icons restarts the Finder.
@@ -134,11 +135,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         CursorThemeManager.shared.restoreIfNeeded()    // ditto for the themed system cursor
         TerminalThemer.restoreIfNeeded()               // ditto for the matched Terminal profile
         SystemTweaksAdapter.restoreIfNeeded()          // ditto for the "Classic Finder" defaults tweaks
+        DisplayFilterHelper.restoreIfNeeded()          // ditto for macOS's color filter (B&W, Amber, Green Lite, Paper)
         NotchHider.restore()                           // ditto for "Hide the notch"
         ThemeManager.shared.restoreWallpapersIfNeeded() // ditto for the wallpaper (else it stuck on the theme's after a Mac restart)
         Self.restoreRetroModeSystemUI()
         DockController.shared.restoreSystemDockIfNeeded()
         SystemWatchdog.launch()   // the same recovery at once if this run ends without its own
+        // QA: Paper's page in Settings (RETROMAC_OPEN_PAPER=effect or placement).
+        if let page = ProcessInfo.processInfo.environment["RETROMAC_OPEN_PAPER"] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.openShader(page == "placement" ? .placement : .effect) }
+        }
         _ = DesktopPetController.shared   // registers theme observer; auto-shows on XP/98
         CompanionController.shared.apply()
         ScreensaverController.shared.beginIdleWatch()   // works regardless of the themed dock
@@ -241,6 +247,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // Switching "Apply to: Whole screen / Wallpaper only" restarts the running effect in the
         // newly-chosen scope so the change is visible immediately.
+        paperObserver = NotificationCenter.default.addObserver(forName: .paperStatusChanged, object: nil, queue: .main) { [weak self] _ in
+            self?.rebuildMenu()
+        }
         shaderScopeObserver = NotificationCenter.default.addObserver(forName: .shaderScopeChanged, object: nil, queue: .main) { [weak self] _ in
             guard let self = self, self.isActive else { return }
             let preset = self.currentPresetName ?? AppSettings.shared.defaultPreset
@@ -1204,6 +1213,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Look up preset display name by ID
     private func presetDisplayName(for id: String?) -> String {
         guard let id = id else { return "—" }
+        if let i = PaperLook.index(of: id) { return "Paper · " + PaperLook.names[i] }
         if let preset = PresetRegistry.builtinPresets.first(where: { $0.id == id }) {
             return preset.displayName
         }
@@ -1302,7 +1312,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // ── Header strip ──
         let presetName = presetDisplayName(for: currentPresetName)
-        let overlayStatus = isActive ? "Overlay on" : "Overlay off"
+        let overlayStatus = overlayStatusKey
         let displayName = currentDisplayName()
         let statusText = "\(L(overlayStatus)) · \(displayName)"
 
@@ -1434,7 +1444,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Shader Presets submenu
         let presetsItem = NSMenuItem(title: L("Shader Presets"), action: nil, keyEquivalent: "")
         presetsItem.image = sfIcon("slider.horizontal.3")
-        presetsItem.attributedTitle = menuTitle("Shader Presets", value: presetName)
+        // Paper has its own line below; its profiles appear in the menu once.
+        presetsItem.attributedTitle = menuTitle("Shader Presets", value: PaperLook.isPaper(currentPresetName) ? "" : presetName)
         let presetsMenu = NSMenu()
 
         // Monochrome lock icon for premium presets
@@ -1544,6 +1555,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         presetsItem.submenu = presetsMenu
         menu.addItem(presetsItem)
 
+        // ── Paper (Lastenheft 72b) ──
+        let paper = PaperLook.shared
+        let paperItem = NSMenuItem(title: L("Paper"), action: nil, keyEquivalent: "")
+        paperItem.image = sfIcon("doc.text")
+        paperItem.attributedTitle = menuTitle("Paper", value: L(paper.name))
+        let paperMenu = NSMenu()
+        paperMenu.autoenablesItems = false
+        paperMenu.addItem(sectionLabel("PAPER"))
+        for (i, name) in PaperLook.names.enumerated() {
+            let item = NSMenuItem(title: L(name), action: #selector(selectPaperItem(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = i
+            item.state = i == paper.profile ? .on : .off
+            paperMenu.addItem(item)
+        }
+        paperMenu.addItem(.separator())
+        if paperIsOn {
+            let compare = NSMenuItem(title: L(paper.original ? "Resume Paper" : "Show Original"), action: #selector(togglePaperOriginal), keyEquivalent: "")
+            compare.target = self
+            paperMenu.addItem(compare)
+        }
+        for (title, action) in [("App Exceptions\u{2026}", #selector(openPaperExceptions)), ("Paper Settings\u{2026}", #selector(openPaperSettings))] {
+            let item = NSMenuItem(title: L(title), action: action, keyEquivalent: "")
+            item.target = self
+            paperMenu.addItem(item)
+        }
+        paperItem.submenu = paperMenu
+        if paperIsOn { paperItem.state = .mixed }
+        menu.addItem(paperItem)
+
         // ── Shader Options submenu (Intensity / Vignette / Bloom) ──
         let shaderOptionsItem = NSMenuItem(title: L("Shader Options"), action: nil, keyEquivalent: "")
         shaderOptionsItem.image = sfIcon("slider.horizontal.3")
@@ -1567,7 +1608,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         shaderOptionsMenu.addItem(intensityItem)
 
         // Vignette submenu with value chip (disabled for Lite presets)
-        let isLitePreset = Self.isLitePreset(currentPresetName)
+        // Paper has none of these three; its own values are under Paper Settings.
+        let isLitePreset = Self.isLitePreset(currentPresetName) || PaperLook.isPaper(currentPresetName)
+        intensityItem.isEnabled = !PaperLook.isPaper(currentPresetName)
         let vignetteItem = NSMenuItem(title: L("Vignette"), action: nil, keyEquivalent: "")
         vignetteItem.image = sfIcon("circle.circle")
         vignetteItem.title = String(format: L("Vignette — %@"), isLitePreset ? L("n/a") : vignetteValueString())
@@ -1842,7 +1885,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Called from toggle actions so the currently-visible menu popup reflects the new state immediately.
     private func updateMenuLive() {
         let presetName = presetDisplayName(for: currentPresetName)
-        let overlayStatus = isActive ? "Overlay on" : "Overlay off"
+        let overlayStatus = overlayStatusKey
         let displayName = currentDisplayName()
         let statusText = "\(L(overlayStatus)) · \(displayName)"
 
@@ -2234,6 +2277,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         crtLiteOverlay = nil
         wallpaperShaderController?.stop()
         wallpaperShaderController = nil
+        PaperOverlay.shared.stop()
         DisplayFilterHelper.restoreFilter()  // Safety net for B&W / Amber Lite
         isActive = false
         perAppBundleID = nil
@@ -2299,6 +2343,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Start (or restart) the wallpaper-only desktop effect. Tears down any whole-screen /
     /// Lite overlay first — the two scopes are mutually exclusive.
     private func startWallpaperShader(presetID: String) {
+        if PaperLook.isPaper(presetID) { startPaper(); return }
+        PaperOverlay.shared.stop()
         overlayStartTask?.cancel()
         overlayStartTask = nil
         DockController.shared.setLoweredForDesktopShader(false)
@@ -2428,7 +2474,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Metal overlay). Split out of `toggleOverlay` so a settings change can re-arm the same
     /// path without duplicating the dispatch.
     private func startCurrentEffect() {
-        if isWallpaperOnlyScope {
+        if PaperLook.isPaper(currentPresetName) {
+            startPaper()
+        } else if isWallpaperOnlyScope {
             startWallpaperShader(presetID: currentPresetName ?? AppSettings.shared.defaultPreset)
         } else if Self.isLitePreset(currentPresetName) {
             // Lite presets use transparent overlay — no screen recording needed
@@ -2472,6 +2520,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // Redirect to Lite overlay if that's the selected preset
         let effectivePreset = presetOverride ?? currentPresetName ?? ""
+
+        // Paper before any capture: it needs no permission, and its macOS filter reaches every
+        // display, so a single window never gets it.
+        if PaperLook.isPaper(effectivePreset) {
+            if case .singleWindow = mode {
+                let alert = NSAlert()
+                alert.messageText = L("Paper covers whole displays")
+                alert.informativeText = L("Choose a shader preset to apply an effect to a single window.")
+                alert.runModal()
+            } else {
+                startPaper()
+            }
+            return
+        }
+        PaperOverlay.shared.stop()
 
         // Wallpaper-only scope supersedes both full-capture and Lite for the DESKTOP modes
         // (full screen / single display). Per-window & TV overlays still capture as before.
@@ -2645,6 +2708,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         overlayController?.stop()
         overlayController = nil
         crtLiteOverlay?.stop()
+        PaperOverlay.shared.stop()
         let overlay = CRTLiteOverlay()
 
         switch mode {
@@ -2678,8 +2742,83 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         print("[RetroMac] Lite overlay started: \(preset) (mode: \(mode))")
     }
 
+    // MARK: - Paper (Lastenheft 72b)
+
+    /// Paper with its chosen profile, in place of whatever ran: the whole screen, or the
+    /// wallpaper alone in the wallpaper scope. No capture, so no permission and no capture start.
+    private func startPaper() {
+        overlayStartTask?.cancel()
+        overlayStartTask = nil
+        permissionPollTimer?.invalidate()
+        permissionPollTimer = nil
+        DockController.shared.setLoweredForDesktopShader(false)
+        ControlStripController.shared.setLoweredForDesktopShader(false)
+        overlayController?.stop()
+        overlayController = nil
+        crtLiteOverlay?.stop()
+        crtLiteOverlay = nil
+        wallpaperShaderController?.stop()
+        wallpaperShaderController = nil
+        let paper = PaperLook.shared
+        if let i = PaperLook.index(of: currentPresetName) { paper.profile = i }
+        currentPresetName = paper.id
+        PaperOverlay.shared.start(wallpaper: isWallpaperOnlyScope)
+        isActive = true
+        updateMenuBarIcon()
+        rebuildMenu()
+        // The first time Paper takes macOS's filter: say that it reaches every display and app.
+        if paper.desaturation > 0, !UserDefaults.standard.bool(forKey: "paperScopeShown") {
+            UserDefaults.standard.set(true, forKey: "paperScopeShown")
+            DispatchQueue.main.async {
+                let alert = NSAlert()
+                alert.messageText = L("Desaturation applies to all displays")
+                alert.informativeText = L("Paper's desaturation uses the macOS color filter, so it reaches every display and every app. The paper texture and tone need no permission. Set Desaturation to 0 to keep your colors.")
+                alert.runModal()
+            }
+        }
+    }
+
+    /// A profile from the menu or Settings: switches a running shader to Paper, and only
+    /// changes the choice while the shader is off (the Shader switch starts it).
+    func selectPaper(_ index: Int) {
+        let paper = PaperLook.shared
+        paper.profile = index
+        paper.original = false
+        currentPresetName = paper.id
+        AppSettings.shared.defaultPreset = paper.id
+        savedPreset = nil
+        savedWasActive = false
+        if isActive { startPaper() } else { rebuildMenu() }
+    }
+
+    /// Settings' Enabled switch: the Shader switch, for Paper.
+    func setPaper(on: Bool) {
+        if on {
+            selectPaper(PaperLook.shared.profile)
+            if !isActive { toggleOverlay() }
+        } else if paperIsOn {
+            toggleOverlay()
+        }
+    }
+
+    var paperIsOn: Bool { isActive && PaperLook.isPaper(currentPresetName) }
+    /// The header's word for the shader: paused while Paper shows the original or an excepted app.
+    private var overlayStatusKey: String {
+        !isActive ? "Overlay off" : paperIsOn && !PaperOverlay.shared.isDrawing ? "Overlay paused" : "Overlay on"
+    }
+
+    @objc private func togglePaperOriginal() { PaperLook.shared.original.toggle() }
+    @objc private func selectPaperItem(_ sender: NSMenuItem) { selectPaper(sender.tag) }
+    @objc private func openPaperSettings() { openShader(.effect) }
+    @objc private func openPaperExceptions() { openShader(.placement) }
+    private func openShader(_ section: ShaderTab.ShaderSection) {
+        ShaderNav.shared.request(section, paper: true)
+        showSettings(tab: .shader)
+    }
+
     @objc private func selectPreset(_ sender: NSMenuItem) {
         guard let presetId = sender.representedObject as? String else { return }
+        if let i = PaperLook.index(of: presetId) { selectPaper(i); return }
 
         // License check: block premium presets if not licensed
         if !LicenseManager.shared.isPresetAvailable(presetId) {
@@ -2787,8 +2926,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         rebuildMenu()
     }
 
-    @objc private func selectDisplay(_ sender: NSMenuItem) {
-        let displayID = CGDirectDisplayID(sender.tag)
+    @objc private func selectDisplay(_ sender: NSMenuItem) { selectTargetDisplay(CGDirectDisplayID(sender.tag)) }
+
+    /// The Display menu and Paper's "Apply Paper to": 0 is all displays.
+    func selectTargetDisplay(_ displayID: CGDirectDisplayID) {
         AppSettings.shared.targetDisplayID = displayID
         if isActive {
             startOverlay(mode: .fullScreen)
@@ -2894,7 +3035,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // Restore overlay if it was active before TV
         if wasActive {
-            if Self.isLitePreset(preset) {
+            if PaperLook.isPaper(preset) {
+                startPaper()
+            } else if Self.isLitePreset(preset) {
                 startCRTLite(mode: .fullScreen, presetName: preset)
             } else {
                 startOverlay(mode: .fullScreen)
@@ -2913,6 +3056,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applyPreset(_ presetID: String) {
         // Themes and per-app rules can name the beam simulator on a 60 Hz screen.
         let presetID = presetID == BeamSim.presetID && !BeamSim.isAvailableOnTarget ? BeamSim.fallbackPreset : presetID
+        if PaperLook.isPaper(presetID) { currentPresetName = presetID; startPaper(); return }
+        PaperOverlay.shared.stop()
         currentPresetName = presetID
 
         // Wallpaper scope: switch the shader in place, never restart.
@@ -3170,6 +3315,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func applyThemePresetIfNeeded() {
         let settings = AppSettings.shared
         guard settings.dockEnabled else { return }
+        if PaperLook.isPaper(currentPresetName) { rebuildMenu(); return }   // a theme change keeps Paper
         let themeName = settings.dockTheme
 
         if settings.themeShaderDisabled[themeName] == true {

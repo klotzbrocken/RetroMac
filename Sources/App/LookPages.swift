@@ -701,7 +701,7 @@ extension LookTab {
     var shaderName: String {
         if settings.themeShaderDisabled[cfg.settingsKey] == true { return L("Off with this theme") }
         let id = settings.presetForTheme(name: session.id) ?? settings.defaultPreset
-        return PresetRegistry.availablePresets.first { $0.id == id }?.displayName ?? id
+        return (PresetRegistry.availablePresets + PaperLook.presets).first { $0.id == id }?.displayName ?? id
     }
 
     @ViewBuilder private var slayerRows: some View {

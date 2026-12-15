@@ -369,13 +369,20 @@ struct SidebarStatusFooter: View {
     var collapsed = false
     @ObservedObject private var settings = AppSettings.shared
 
+    @State private var paperTick = 0
+
     private var overlayIsOn: Bool {
         (NSApp.delegate as? AppDelegate)?.isActive ?? false
     }
+    /// Paper is a still surface: no frame rate to show, but it can be paused.
+    private var paperOn: Bool { _ = paperTick; return (NSApp.delegate as? AppDelegate)?.paperIsOn ?? false }
+    private var stateWord: String { !overlayIsOn ? "off" : paperOn && !PaperOverlay.shared.isDrawing ? "paused" : "on" }
+    private var rateText: String {
+        paperOn ? L("Paper") : settings.targetFPSUserSet ? "\(settings.targetFPS) fps" : L("auto fps")
+    }
 
     private var statusText: String {
-        L(overlayIsOn ? "Overlay on" : "Overlay off")
-            + (overlayIsOn ? ", " + (settings.targetFPSUserSet ? "\(settings.targetFPS) fps" : L("auto fps")) : "")
+        L("Overlay " + stateWord) + (overlayIsOn ? ", " + rateText : "")
     }
 
     var body: some View {
@@ -402,7 +409,7 @@ struct SidebarStatusFooter: View {
                     Text("Overlay")
                         .font(.rmSecondary)
                         .foregroundColor(.rmTextSecondary)
-                    Text(L(overlayIsOn ? "on" : "off"))
+                    Text(L(stateWord))
                         .font(.system(size: 11.5, weight: .semibold))
                         .foregroundColor(overlayIsOn ? .rmTextPrimary : .rmTextTertiary)
                 }
@@ -411,7 +418,7 @@ struct SidebarStatusFooter: View {
 
                 if overlayIsOn {
                     // "Auto" rather than a stored number the effect may not be using.
-                    Text(settings.targetFPSUserSet ? "\(settings.targetFPS) fps" : L("auto fps"))
+                    Text(rateText)
                         .font(.rmMono(size: 10.5))
                         .foregroundColor(.rmTextTertiary)
                 }
@@ -424,9 +431,10 @@ struct SidebarStatusFooter: View {
             // One line for VoiceOver. Combined, the dot still came out as an unlabelled image,
             // hidden or not.
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(L(overlayIsOn ? "Overlay on" : "Overlay off"))
+            .accessibilityLabel(statusText)
             .accessibilityAddTraits(.isStaticText)
         }
+        .onReceive(NotificationCenter.default.publisher(for: .paperStatusChanged)) { _ in paperTick += 1 }
     }
 }
 
@@ -501,7 +509,7 @@ struct DetailTitleBar: View {
                         .frame(width: 1, height: 14)
                         .padding(.horizontal, 8)
 
-                    Text(subtitle)
+                    ShaderAwareSubtitle(tab: tab, fallback: subtitle)
                         .font(.system(size: 12))
                         .foregroundColor(.rmTextSecondary)
                         .lineLimit(1)

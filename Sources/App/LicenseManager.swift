@@ -100,6 +100,7 @@ final class LicenseManager: ObservableObject {
     func isPresetAvailable(_ presetID: String) -> Bool {
         if isLicensed { return true }
         if presetID.hasPrefix("custom:") { return true }  // user's own shaders are always available
+        if PaperLook.isPaper(presetID) { return true }      // Paper, like the Lite overlays it stands beside
         return Self.freePresetIDs.contains(presetID)
     }
 

@@ -9,8 +9,9 @@ import UniformTypeIdentifiers
 /// the launch behaviour sat in three other places. Hotkeys and system setup moved out to tabs of
 /// their own; what stays is the effect, from the preset down to when it runs.
 struct ShaderTab: View {
-    /// Sent here for a theme: its shader is under On & Off.
-    @State private var section: ShaderSection = SettingsThemeScope.shared.themeID == nil ? .effect : .schedule
+    /// Sent here for a theme: its shader is under On & Off; from Paper's menu, to Paper.
+    @ObservedObject private var nav = ShaderNav.shared
+    private var section: ShaderSection { nav.section }
 
     /// Four tabs, each named for what it is about. Preset and Look were one topic in two places,
     /// and so were Where and Per-App: where the effect draws, and for which app it changes.
@@ -28,7 +29,7 @@ struct ShaderTab: View {
             // "Presets & Effects", which came to more than the pane and pushed the window wider.
             HStack(spacing: 2) {
                 ForEach(ShaderSection.allCases) { s in
-                    Button { section = s } label: {
+                    Button { nav.section = s } label: {
                         Text(L(s.rawValue))
                             .font(.system(size: 12, weight: section == s ? .semibold : .regular))
                             .foregroundColor(section == s ? .white : .rmTextPrimary)
@@ -45,7 +46,7 @@ struct ShaderTab: View {
             // VoiceOver: a pop-up like the sidebar's, which the blind tester knew from 2.8 and
             // went looking for; as radio buttons he could not find the four parts.
             .accessibilityRepresentation {
-                Picker("Shader section", selection: $section) {
+                Picker("Shader section", selection: $nav.section) {
                     ForEach(ShaderSection.allCases) { Text(L($0.rawValue)).tag($0) }
                 }
                 .pickerStyle(.menu)
@@ -59,7 +60,9 @@ struct ShaderTab: View {
             ScrollView {
                 VStack(spacing: RMSpacing.section) {
                     switch section {
-                    case .effect:      CustomPresetsSection(); LookSection()
+                    case .effect where nav.showsPaper: PaperSection()
+                    case .effect:      HStack { EffectKindMenu(); Spacer() }; CustomPresetsSection(); LookSection()
+                    case .placement where nav.showsPaper: PaperPlacementSection(); ScopeSection()
                     case .placement:   ScopeSection(); PerAppRulesTab()
                     case .performance: PerformanceSection()
                     case .schedule:    WhenSection()
@@ -69,6 +72,13 @@ struct ShaderTab: View {
                 .padding(.vertical, 20)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .onAppear {
+            if !nav.requested {
+                nav.section = SettingsThemeScope.shared.themeID == nil ? .effect : .schedule
+                nav.showsPaper = PaperLook.isPaper(AppDelegate.shared?.launcherCurrentPreset)
+            }
+            nav.requested = false
         }
     }
 }
@@ -315,7 +325,7 @@ private struct WhenSection: View {
     private var themeName: String { theme?.config.name ?? "" }
     private var disabledForTheme: Bool { settings.themeShaderDisabled[themeKey] == true }
     private var presetDisplayName: String {
-        PresetRegistry.availablePresets.first(where: { $0.id == settings.defaultPreset })?.displayName
+        (PresetRegistry.availablePresets + PaperLook.presets).first(where: { $0.id == settings.defaultPreset })?.displayName
             ?? settings.defaultPreset
     }
 

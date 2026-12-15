@@ -1,186 +1,150 @@
 import Foundation
 import Darwin
 
-// MediaAccessibility framework functions — loaded dynamically
-// These manage macOS Accessibility → Display → Color Filters
-// See: https://github.com/brettferdosi/grayscale
-private typealias MAFilterGetEnabled = @convention(c) (Int32) -> Bool
-private typealias MAFilterSetEnabled = @convention(c) (Int32, Bool) -> Void
-private typealias MAFilterGetType = @convention(c) (Int32) -> Int32
-private typealias MAFilterSetType = @convention(c) (Int32, Int32) -> Void
-private typealias MAFilterGetFloat = @convention(c) (Int32) -> Float
-private typealias MAFilterSetFloat = @convention(c) (Int32, Float) -> Void
+// MediaAccessibility framework functions, loaded dynamically: macOS Accessibility → Display →
+// Color Filters. See https://github.com/brettferdosi/grayscale
+//
+// Signatures read from the framework's machine code on macOS 27.3 (Lastenheft 72b, P1): the
+// category calls take the category (1, the system filter); hue, tint strength and grayscale
+// strength take and return a Double and NO category. The old Float signatures sent a Float in the
+// lower half of the register, and macOS stored that as a Double of about 5e-315, so Amber and
+// Green Lite never set the hue they named, and the user's own tint settings came out broken.
+private typealias GetEnabled = @convention(c) (Int32) -> Bool
+private typealias SetEnabled = @convention(c) (Int32, Bool) -> Void
+private typealias GetType = @convention(c) (Int32) -> Int32
+private typealias SetType = @convention(c) (Int32, Int32) -> Void
+private typealias GetValue = @convention(c) () -> Double
+private typealias SetValue = @convention(c) (Double) -> Void
 private typealias UADStart = @convention(c) (Int32) -> Void
 
-private let SYSTEM_FILTER: Int32 = 0x1
-private let GRAYSCALE_TYPE: Int32 = 0x1
-private let COLOR_TINT_TYPE: Int32 = 0x10
-private let UNIVERSALACCESSD_MAGIC: Int32 = 0x8
+/// One reading of the system color filter: everything RetroMac may change and has to put back.
+struct DisplayFilterState: Codable, Equatable {
+    var enabled: Bool
+    var type: Int32
+    var gray: Double
+    var hue: Double
+    var tint: Double
 
-/// Which display filter mode is active
-enum DisplayFilterMode {
-    case none
-    case grayscale
-    case colorTint(hue: Float, intensity: Float)
+    static let grayscaleType: Int32 = 0x1
+    static let tintType: Int32 = 0x10
+
+    /// Equal as far as macOS keeps the values (it rounds what it stores).
+    func matches(_ o: DisplayFilterState) -> Bool {
+        enabled == o.enabled && type == o.type && abs(gray - o.gray) < 0.0001 && abs(hue - o.hue) < 0.0001 && abs(tint - o.tint) < 0.0001
+    }
 }
 
-/// Toggles macOS Accessibility display filters for Lite shaders.
-/// Uses MediaAccessibility + UniversalAccess private frameworks
-/// (same API as System Settings → Accessibility → Color Filters).
+/// The one owner of the system color filter, shared by B&W, Amber and Green Lite and Paper.
+///
+/// Before the first write it keeps the state as it was (type, strengths, hue) and keeps it across
+/// RetroMac's own changes (B&W → Paper → Amber), so off is always the user's own state. A filter
+/// the user had on is left alone, and one changed by anyone else while RetroMac had it ends
+/// RetroMac's hold without a restore: their setting wins. The way back is also stored before every
+/// write, so the watchdog (a crash) or the next launch can restore it, and only while the filter
+/// still shows what RetroMac wrote.
 enum DisplayFilterHelper {
-    // Saved state for restore
-    private static var wasFilterEnabled = false
-    private static var wasFilterType: Int32 = 0
-    private static var wasColorHue: Float = 0
-    private static var wasColorIntensity: Float = 0
-    private static var isManaging = false
-    private static var currentMode: DisplayFilterMode = .none
-
-    // Dynamically resolved function pointers
-    private static let maHandle = dlopen("/System/Library/Frameworks/MediaAccessibility.framework/MediaAccessibility", RTLD_LAZY)
-    private static let uaHandle = dlopen("/System/Library/PrivateFrameworks/UniversalAccess.framework/Versions/A/Frameworks/UniversalAccessCore.framework/UniversalAccessCore", RTLD_LAZY)
-
-    private static let _getCategoryEnabled: MAFilterGetEnabled? = {
-        guard let h = maHandle, let s = dlsym(h, "MADisplayFilterPrefGetCategoryEnabled") else { return nil }
-        return unsafeBitCast(s, to: MAFilterGetEnabled.self)
-    }()
-
-    private static let _setCategoryEnabled: MAFilterSetEnabled? = {
-        guard let h = maHandle, let s = dlsym(h, "MADisplayFilterPrefSetCategoryEnabled") else { return nil }
-        return unsafeBitCast(s, to: MAFilterSetEnabled.self)
-    }()
-
-    private static let _getType: MAFilterGetType? = {
-        guard let h = maHandle, let s = dlsym(h, "MADisplayFilterPrefGetType") else { return nil }
-        return unsafeBitCast(s, to: MAFilterGetType.self)
-    }()
-
-    private static let _setType: MAFilterSetType? = {
-        guard let h = maHandle, let s = dlsym(h, "MADisplayFilterPrefSetType") else { return nil }
-        return unsafeBitCast(s, to: MAFilterSetType.self)
-    }()
-
-    private static let _getColorHue: MAFilterGetFloat? = {
-        guard let h = maHandle, let s = dlsym(h, "MADisplayFilterPrefGetSingleColorHue") else { return nil }
-        return unsafeBitCast(s, to: MAFilterGetFloat.self)
-    }()
-
-    private static let _setColorHue: MAFilterSetFloat? = {
-        guard let h = maHandle, let s = dlsym(h, "MADisplayFilterPrefSetSingleColorHue") else { return nil }
-        return unsafeBitCast(s, to: MAFilterSetFloat.self)
-    }()
-
-    private static let _getColorIntensity: MAFilterGetFloat? = {
-        guard let h = maHandle, let s = dlsym(h, "MADisplayFilterPrefGetSingleColorIntensity") else { return nil }
-        return unsafeBitCast(s, to: MAFilterGetFloat.self)
-    }()
-
-    private static let _setColorIntensity: MAFilterSetFloat? = {
-        guard let h = maHandle, let s = dlsym(h, "MADisplayFilterPrefSetSingleColorIntensity") else { return nil }
-        return unsafeBitCast(s, to: MAFilterSetFloat.self)
-    }()
-
-    private static let _universalAccessDStart: UADStart? = {
-        if let h = uaHandle, let s = dlsym(h, "_UniversalAccessDStart") {
-            return unsafeBitCast(s, to: UADStart.self)
-        }
-        if let h = dlopen("/System/Library/PrivateFrameworks/UniversalAccess.framework/UniversalAccess", RTLD_LAZY),
-           let s = dlsym(h, "_UniversalAccessDStart") {
-            return unsafeBitCast(s, to: UADStart.self)
-        }
-        return nil
-    }()
-
-    // MARK: - Public API
-
-    /// Enable macOS grayscale filter (saves previous state for restore)
-    static func enableGrayscale() {
-        guard _setCategoryEnabled != nil, _setType != nil else {
-            print("[DisplayFilter] MediaAccessibility functions not available")
-            return
-        }
-
-        saveCurrentState()
-        isManaging = true
-        currentMode = .grayscale
-
-        if !isFilterActive(type: GRAYSCALE_TYPE) {
-            _setType?(SYSTEM_FILTER, GRAYSCALE_TYPE)
-            _setCategoryEnabled?(SYSTEM_FILTER, true)
-            applyChanges()
-            print("[DisplayFilter] Grayscale enabled")
-        } else {
-            print("[DisplayFilter] Grayscale was already active")
-        }
+    /// The filter calls, or nil when this macOS lacks one of them. Swapped in tests.
+    struct Backend {
+        var read: () -> DisplayFilterState?
+        var write: (DisplayFilterState) -> Void
     }
 
-    /// Enable macOS Color Tint filter with specified hue and intensity
-    /// - Parameters:
-    ///   - hue: Color hue 0.0–1.0 (0.0=red, 0.08=amber, 0.12=orange, 0.17=yellow, 0.33=green, 0.67=blue)
-    ///   - intensity: Tint strength 0.0–1.0
-    static func enableColorTint(hue: Float, intensity: Float) {
-        guard _setCategoryEnabled != nil, _setType != nil,
-              _setColorHue != nil, _setColorIntensity != nil else {
-            print("[DisplayFilter] Color Tint functions not available")
-            return
+    static let recoveryKey = "displayFilterRecovery"
+    static var backend: Backend = .system
+    static var defaults: UserDefaults = .standard
+
+    private struct Hold: Codable { var before: DisplayFilterState; var written: DisplayFilterState }
+    private static var hold: Hold?
+
+    /// Whether RetroMac currently holds the filter.
+    static var isActive: Bool { hold != nil }
+    /// Whether this macOS has the filter calls at all.
+    static var isAvailable: Bool { backend.read() != nil }
+    /// Whether a filter RetroMac did not set is on (the user's own, or one RetroMac gave up).
+    static var isForeign: Bool { hold == nil && backend.read()?.enabled == true }
+
+    /// Sets the filter to `change(current)`. False, and nothing written, when the filter is the
+    /// user's or this macOS lacks the calls.
+    @discardableResult
+    static func claim(_ change: (DisplayFilterState) -> DisplayFilterState) -> Bool {
+        guard let now = backend.read() else { return false }
+        if let h = hold, !now.matches(h.written) {
+            print("[DisplayFilter] changed outside RetroMac: left as it is")
+            drop()
+            return false
         }
-
-        saveCurrentState()
-        isManaging = true
-        currentMode = .colorTint(hue: hue, intensity: intensity)
-
-        _setType?(SYSTEM_FILTER, COLOR_TINT_TYPE)
-        _setColorHue?(SYSTEM_FILTER, hue)
-        _setColorIntensity?(SYSTEM_FILTER, intensity)
-        _setCategoryEnabled?(SYSTEM_FILTER, true)
-        applyChanges()
-        print("[DisplayFilter] Color Tint enabled (hue=\(hue), intensity=\(intensity))")
+        if hold == nil, now.enabled { return false }   // the user's own filter wins
+        let before = hold?.before ?? now
+        var target = change(now)
+        target.enabled = true
+        persist(Hold(before: before, written: target))   // the way back first
+        backend.write(target)
+        let written = backend.read() ?? target
+        hold = Hold(before: before, written: written)
+        persist(hold!)
+        return true
     }
 
-    /// Restore previous filter state (only changes back if we changed it)
+    static func enableGrayscale(strength: Double = 1) {
+        claim { var s = $0; s.type = DisplayFilterState.grayscaleType; s.gray = strength; return s }
+    }
+
+    /// hue 0…1 (0.08 amber, 0.33 green), intensity 0…1.
+    static func enableColorTint(hue: Double, intensity: Double) {
+        claim { var s = $0; s.type = DisplayFilterState.tintType; s.hue = hue; s.tint = intensity; return s }
+    }
+
+    /// Puts the user's state back, unless someone changed the filter since RetroMac's last write.
     static func restoreFilter() {
-        guard isManaging else { return }
-        isManaging = false
-        currentMode = .none
+        guard let h = hold else { return }
+        if let now = backend.read(), now.matches(h.written) { backend.write(h.before) }
+        drop()
+    }
 
-        if !wasFilterEnabled {
-            // Filter was off — turn it off
-            _setCategoryEnabled?(SYSTEM_FILTER, false)
-            applyChanges()
-            print("[DisplayFilter] Filter disabled — restored to off")
-        } else {
-            // Filter was on with different settings — restore them
-            _setType?(SYSTEM_FILTER, wasFilterType)
-            if wasFilterType == COLOR_TINT_TYPE {
-                _setColorHue?(SYSTEM_FILTER, wasColorHue)
-                _setColorIntensity?(SYSTEM_FILTER, wasColorIntensity)
-            }
-            _setCategoryEnabled?(SYSTEM_FILTER, true)
-            applyChanges()
-            print("[DisplayFilter] Restored previous filter (type=0x\(String(wasFilterType, radix: 16)))")
+    /// After a crash: the stored way back, while the filter still shows what RetroMac wrote.
+    static func restoreIfNeeded() {
+        guard hold == nil, let data = defaults.data(forKey: recoveryKey) else { return }
+        if let h = try? JSONDecoder().decode(Hold.self, from: data),
+           let now = backend.read(), now.matches(h.written) {
+            backend.write(h.before)
+            print("[DisplayFilter] restored after an unclean end")
         }
+        defaults.removeObject(forKey: recoveryKey)
     }
 
-    /// Whether we're currently managing a display filter
-    static var isActive: Bool { isManaging }
+    private static func drop() { hold = nil; defaults.removeObject(forKey: recoveryKey) }
 
-    // MARK: - Private
-
-    private static func saveCurrentState() {
-        wasFilterEnabled = _getCategoryEnabled?(SYSTEM_FILTER) ?? false
-        wasFilterType = _getType?(SYSTEM_FILTER) ?? 0
-        wasColorHue = _getColorHue?(SYSTEM_FILTER) ?? 0
-        wasColorIntensity = _getColorIntensity?(SYSTEM_FILTER) ?? 0
+    private static func persist(_ h: Hold) {
+        defaults.set(try? JSONEncoder().encode(h), forKey: recoveryKey)
+        defaults.synchronize()   // a crash right after the write must still find it
     }
+}
 
-    private static func isFilterActive(type: Int32) -> Bool {
-        return (_getCategoryEnabled?(SYSTEM_FILTER) ?? false) &&
-            (_getType?(SYSTEM_FILTER) ?? 0) == type
-    }
-
-    private static func applyChanges() {
-        if let start = _universalAccessDStart {
-            start(UNIVERSALACCESSD_MAGIC)
+extension DisplayFilterHelper.Backend {
+    static let system: Self = {
+        let ma = dlopen("/System/Library/Frameworks/MediaAccessibility.framework/MediaAccessibility", RTLD_LAZY)
+        func fn<T>(_ name: String, _: T.Type) -> T? {
+            ma.flatMap { dlsym($0, "MADisplayFilterPref" + name) }.map { unsafeBitCast($0, to: T.self) }
         }
-    }
+        let ua = dlopen("/System/Library/PrivateFrameworks/UniversalAccess.framework/Versions/A/Frameworks/UniversalAccessCore.framework/UniversalAccessCore", RTLD_LAZY)
+            ?? dlopen("/System/Library/PrivateFrameworks/UniversalAccess.framework/UniversalAccess", RTLD_LAZY)
+        let notify = ua.flatMap { dlsym($0, "_UniversalAccessDStart") }.map { unsafeBitCast($0, to: UADStart.self) }
+        guard let getEnabled = fn("GetCategoryEnabled", GetEnabled.self), let setEnabled = fn("SetCategoryEnabled", SetEnabled.self),
+              let getType = fn("GetType", GetType.self), let setType = fn("SetType", SetType.self),
+              let getGray = fn("GetGrayscaleCorrectionIntensity", GetValue.self), let setGray = fn("SetGrayscaleCorrectionIntensity", SetValue.self),
+              let getHue = fn("GetSingleColorHue", GetValue.self), let setHue = fn("SetSingleColorHue", SetValue.self),
+              let getTint = fn("GetSingleColorIntensity", GetValue.self), let setTint = fn("SetSingleColorIntensity", SetValue.self),
+              let notify else {
+            print("[DisplayFilter] MediaAccessibility functions not available")
+            return Self(read: { nil }, write: { _ in })
+        }
+        let c: Int32 = 0x1
+        return Self(
+            read: { DisplayFilterState(enabled: getEnabled(c), type: getType(c), gray: getGray(), hue: getHue(), tint: getTint()) },
+            write: { s in
+                setType(c, s.type); setGray(s.gray); setHue(s.hue); setTint(s.tint)
+                setEnabled(c, s.enabled)
+                notify(0x8)
+            })
+    }()
 }
