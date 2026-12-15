@@ -21,6 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private(set) var wallpaperShaderController: WallpaperShaderController?
     private var shaderScopeObserver: NSObjectProtocol?
     private var paperObserver: NSObjectProtocol?
+    private var paperQAObserver: NSObjectProtocol?
     private(set) var isActive = false { didSet {
         // A moment later: changing the preset turns it off and on again, and hiding the desktop
         // icons restarts the Finder.
@@ -141,6 +142,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Self.restoreRetroModeSystemUI()
         DockController.shared.restoreSystemDockIfNeeded()
         SystemWatchdog.launch()   // the same recovery at once if this run ends without its own
+        #if DEBUG
+        // QA (debug builds only): Paper driven by distributed notifications, for the 72b acceptance
+        // without clicks. RETROMAC_PAPER_QA=1, then e.g. `on 2`, `desat 50`, `original`, `except <id>`.
+        if ProcessInfo.processInfo.environment["RETROMAC_PAPER_QA"] != nil {
+            paperQAObserver = DistributedNotificationCenter.default().addObserver(forName: .init("com.retromac.dev.paperQA"), object: nil, queue: .main) { [weak self] note in
+                let w = (note.object as? String ?? "").split(separator: " ").map(String.init)
+                let paper = PaperLook.shared
+                switch (w.first ?? "", w.count > 1 ? w[1] : "") {
+                case ("on", let n): self?.selectPaper(Int(n) ?? paper.profile); self?.setPaper(on: true)
+                case ("off", _): self?.setPaper(on: false)
+                case ("desat", let n): paper.set(3, Int(n) ?? 0)
+                case ("original", _): paper.original.toggle()
+                case ("except", let id): paper.addException(id)
+                case ("unexcept", let id): paper.exceptions.removeAll { $0 == id }
+                case ("display", let n): self?.selectTargetDisplay(CGDirectDisplayID(n) ?? 0)
+                default: break
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    let o = PaperOverlay.shared
+                    print("[PaperQA] \(w.joined(separator: " ")) → on=\(self?.paperIsOn ?? false) drawing=\(o.isDrawing) held=\(DisplayFilterHelper.isActive) blocked=\(o.filterBlocked) profile=\(paper.name) values=\(paper.current) menu=\(self?.overlayStatusKey ?? "")")
+                }
+            }
+        }
+        #endif
         // QA: Paper's page in Settings (RETROMAC_OPEN_PAPER=effect or placement).
         if let page = ProcessInfo.processInfo.environment["RETROMAC_OPEN_PAPER"] {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.openShader(page == "placement" ? .placement : .effect) }
