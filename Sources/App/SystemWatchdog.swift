@@ -55,7 +55,11 @@ enum SystemWatchdog {
     }
 
     private static func recover(after pid: pid_t) -> Never {
-        if endedCleanly(pid) { print("[Watchdog] RetroMac \(pid) quit normally"); exit(0) }
+        if endedCleanly(pid) {
+            // Quit right after the color filter went back: the late check is this process's (P03).
+            if UserDefaults.standard.data(forKey: DisplayFilterHelper.recoveryKey) != nil { sleep(1); DisplayFilterHelper.restoreIfNeeded(unconfirmed: true) }
+            print("[Watchdog] RetroMac \(pid) quit normally"); exit(0)
+        }
         // A RetroMac started again in the meantime recovers by itself and may already have hidden
         // the Dock again; the other build (release / dev) may be hiding it right now (the recovery
         // also acts on the Dock's own fingerprint, which either build leaves): leave it to them.

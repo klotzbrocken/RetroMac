@@ -15,13 +15,16 @@ final class PaperTests: XCTestCase {
         DisplayFilterHelper.defaults = UserDefaults(suiteName: suite)!
         DisplayFilterHelper.backend = .init(read: { [unowned self] in self.readable ? self.filter : nil },
                                             write: { [unowned self] in if self.writable { self.filter = $0 }; self.writes += 1 })
+        DisplayFilterHelper.settleTime = 0   // no late check unless a test asks for it
         DisplayFilterHelper.resume()
     }
 
     override func tearDown() {
+        DisplayFilterHelper.settleTime = 0
         readable = true; writable = true
         DisplayFilterHelper.restoreFilter()   // also settles a pending way back before the real backend returns
         DisplayFilterHelper.resume()
+        DisplayFilterHelper.settleTime = 1
         DisplayFilterHelper.backend = savedBackend
         DisplayFilterHelper.defaults = savedDefaults
         UserDefaults().removePersistentDomain(forName: suite)
@@ -120,6 +123,42 @@ final class PaperTests: XCTestCase {
     }
 
     // 72b P02: the same strength again writes nothing.
+    /// 72b, P03: macOS put the older state back 0.1 s after the restore, and the screen stayed gray.
+    func testAnOlderStatePutBackByMacOSIsUndoneAndNeverTakenAsTheUsers() {
+        let before = filter
+        DisplayFilterHelper.settleTime = 0.1
+        func wait() { RunLoop.main.run(until: Date().addingTimeInterval(0.25)) }
+        DisplayFilterHelper.enableGrayscale(strength: 0.5)
+        let written = filter
+        DisplayFilterHelper.restoreFilter()
+        XCTAssertNotNil(DisplayFilterHelper.defaults.data(forKey: DisplayFilterHelper.recoveryKey))   // not confirmed yet
+        filter.enabled = true; filter.type = 1                       // macOS, late
+        wait()
+        XCTAssertEqual(filter, before)
+        wait()
+        XCTAssertNil(DisplayFilterHelper.defaults.data(forKey: DisplayFilterHelper.recoveryKey))
+
+        DisplayFilterHelper.enableGrayscale(strength: 0.5)
+        DisplayFilterHelper.restoreFilter()
+        filter.type = 1; filter.gray = 0.5                           // a mix, and Paper on again at once
+        DisplayFilterHelper.enableGrayscale(strength: 0.5)
+        XCTAssertEqual(filter, written)
+        wait()
+        DisplayFilterHelper.restoreFilter()
+        XCTAssertEqual(filter, before)
+        wait()
+
+        DisplayFilterHelper.enableGrayscale(strength: 0.5)
+        filter = before                                              // the claim undone
+        wait()
+        XCTAssertEqual(filter, written)
+        wait()
+        filter.enabled = false                                       // the user, later: stays
+        wait()
+        XCTAssertFalse(filter.enabled)
+        XCTAssertFalse(DisplayFilterHelper.claim { $0 })
+    }
+
     func testTheSameTargetIsNotWrittenTwice() {
         DisplayFilterHelper.enableGrayscale(strength: 0.5)
         let n = writes

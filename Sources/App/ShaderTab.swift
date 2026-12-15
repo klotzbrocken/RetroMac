@@ -398,7 +398,9 @@ private struct WhenSection: View {
                     }
                 }
 
-                RMCard(title: "When my Mac sleeps", bodyPadding: 0) {
+                RMCard(title: "When my Mac sleeps",
+                       subtitle: PaperLook.isPaper(settings.defaultPreset) ? "For the other effects. Paper pauses by itself and is back after you unlock." : nil,
+                       bodyPadding: 0) {
                     VStack(spacing: 0) {
                         RMRow(label: "Stop overlay on sleep or lock") {
                             Toggle("", isOn: $settings.stopOnSleep)

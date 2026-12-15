@@ -61,12 +61,22 @@ enum DisplayFilterHelper {
     /// an effect on again (`resume()`), so an outside "off" is never written over.
     private(set) static var yielded = false
 
+    /// macOS sometimes puts part of the previous state back a moment after a write, when two come
+    /// within about 0.1 s (72b, P03: off, yet the screen stayed gray). So for this long after a
+    /// write what is read counts as RetroMac's, and then it is read once more. 0 in tests.
+    static var settleTime: TimeInterval = 1
+    private static var lastWrite = Date.distantPast
+    private static var fresh: Bool { -lastWrite.timeIntervalSinceNow < settleTime }
+    /// Given back, not yet confirmed: `before` stays the user's state, whatever is read meanwhile.
+    private static var settling: Hold?
+    private static var settleWork: DispatchWorkItem?
+
     /// Whether RetroMac currently holds the filter.
     static var isActive: Bool { hold != nil }
     /// Whether this macOS has the filter calls at all.
     static var isAvailable: Bool { backend.read() != nil }
     /// Whether a filter RetroMac did not set is on (the user's own, or one RetroMac gave up).
-    static var isForeign: Bool { hold == nil && backend.read()?.enabled == true }
+    static var isForeign: Bool { hold == nil && settling == nil && backend.read()?.enabled == true }
 
     /// The user turned an effect on: the filter may be taken again after an outside change.
     static func resume() { yielded = false }
@@ -77,19 +87,19 @@ enum DisplayFilterHelper {
     static func claim(_ change: (DisplayFilterState) -> DisplayFilterState) -> Bool {
         if let p = pending { giveBack(p) }
         guard !yielded, pending == nil, let now = backend.read() else { return false }
-        if let h = hold, !now.matches(h.written) {
+        if let h = hold, !now.matches(h.written), !fresh {
             print("[DisplayFilter] changed outside RetroMac: left as it is until an effect is turned on again")
             hold = nil; yielded = true
             defaults.removeObject(forKey: recoveryKey)
             return false
         }
-        if hold == nil, now.enabled { return false }   // the user's own filter wins
-        let before = hold?.before ?? now
-        var target = change(now)
+        if hold == nil, settling == nil, now.enabled { return false }   // the user's own filter wins
+        let before = hold?.before ?? settling?.before ?? now
+        var target = change(hold?.written ?? before)
         target.enabled = true
-        if let h = hold, target.matches(h.written) { return true }   // nothing to write
+        if let h = hold, now.matches(h.written), target.matches(h.written) { return true }   // nothing to write
         persist(Hold(before: before, written: target))   // the way back first
-        backend.write(target)
+        write(target)
         guard let back = backend.read(), back.matches(target) else {
             // Not taken (or not readable): never keep it as RetroMac's; undo what did change.
             print("[DisplayFilter] write did not take: given back")
@@ -97,6 +107,7 @@ enum DisplayFilterHelper {
             giveBack(Hold(before: before, written: backend.read() ?? target))
             return false
         }
+        settling = nil
         hold = Hold(before: before, written: back)
         persist(hold!)
         return true
@@ -117,26 +128,54 @@ enum DisplayFilterHelper {
     }
 
     /// After a crash: the stored way back, while the filter still shows what RetroMac wrote.
-    static func restoreIfNeeded() {
+    /// `unconfirmed`: right after a normal quit, when only the late check is missing: what is
+    /// read now is RetroMac's last second.
+    static func restoreIfNeeded(unconfirmed: Bool = false) {
         guard hold == nil, let data = defaults.data(forKey: recoveryKey) else { return }
         guard let h = try? JSONDecoder().decode(Hold.self, from: data) else {
             defaults.removeObject(forKey: recoveryKey)   // damaged: never a blind write
             return
         }
-        giveBack(h)
+        giveBack(unconfirmed ? Hold(before: h.before, written: backend.read() ?? h.written) : h, confirm: false)
         if pending == nil { print("[DisplayFilter] recovery checked after an unclean end") }
     }
 
     /// Writes `before` while the filter still shows `written`; keeps the way back (and tries again
     /// shortly) while the filter cannot be read or does not take it; drops it after an outside change.
-    private static func giveBack(_ h: Hold) {
+    private static func giveBack(_ h: Hold, confirm: Bool = true) {
         pending = nil
         guard let now = backend.read() else { return keep(h) }
-        if now.matches(h.before) { return drop() }
-        guard now.matches(h.written) else { return drop() }   // someone else's now: theirs
-        backend.write(h.before)
-        guard backend.read()?.matches(h.before) == true else { return keep(h) }
-        drop()
+        if !now.matches(h.before) {
+            guard now.matches(h.written) || fresh else { return drop() }   // someone else's now: theirs
+            write(h.before)
+            guard backend.read()?.matches(h.before) == true else { return keep(h) }
+        }
+        if confirm, fresh { settling = h } else { drop() }   // the stored way back goes once confirmed
+    }
+
+    private static func write(_ s: DisplayFilterState) {
+        backend.write(s)
+        lastWrite = Date()
+        settle(tries: 3)
+    }
+
+    /// Reads once more after `settleTime` and writes again what macOS undid.
+    private static func settle(tries: Int) {
+        settleWork?.cancel()
+        guard settleTime > 0 else { return }
+        let work = DispatchWorkItem {
+            guard let want = hold?.written ?? settling?.before, let now = backend.read() else { return }
+            if now.matches(want) || tries == 0 {
+                if hold == nil { drop() }
+                return
+            }
+            print("[DisplayFilter] macOS put an older state back: written again")
+            backend.write(want)
+            lastWrite = Date()
+            settle(tries: tries - 1)
+        }
+        settleWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + settleTime, execute: work)
     }
 
     private static var retries = 0
@@ -148,7 +187,7 @@ enum DisplayFilterHelper {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { if let p = pending, hold == nil { giveBack(p) } }
     }
 
-    private static func drop() { retries = 0; defaults.removeObject(forKey: recoveryKey) }
+    private static func drop() { retries = 0; settling = nil; defaults.removeObject(forKey: recoveryKey) }
 
     private static func persist(_ h: Hold) {
         defaults.set(try? JSONEncoder().encode(h), forKey: recoveryKey)

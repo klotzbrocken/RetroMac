@@ -980,6 +980,7 @@
 "Switching the shader off here is remembered for this theme, and it outranks the launch switch above." = "ここでシェーダをオフにすると、このテーマに対して記憶され、上の起動時のスイッチより優先されます。";
 "Kept even while the shader is off for this theme." = "このテーマでシェーダがオフの間も保持されます。";
 "When my Mac sleeps" = "Macのスリープ時";
+"For the other effects. Paper pauses by itself and is back after you unlock." = "その他のエフェクト用です。Paperは自動的に一時停止し、ロック解除後に戻ります。";
 "Stop overlay on sleep or lock" = "スリープまたはロック時にオーバーレイを停止";
 "Resume overlay after wake" = "スリープ解除後にオーバーレイを再開";
 "Reset to default preset after wake" = "スリープ解除後にデフォルトのプリセットに戻す";

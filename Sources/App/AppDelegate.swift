@@ -157,7 +157,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 case ("except", let id): paper.addException(id)
                 case ("unexcept", let id): paper.exceptions.removeAll { $0 == id }
                 case ("display", let n): self?.selectTargetDisplay(CGDirectDisplayID(n) ?? 0)
-                case ("preset", let id): let m = NSMenuItem(); m.representedObject = id; self?.selectPreset(m)
+                case ("preset", _): let m = NSMenuItem(); m.representedObject = w.dropFirst().joined(separator: " "); self?.selectPreset(m)
                 case ("displayuuid", let u): AppSettings.shared.targetDisplayUUID = u; PaperLook.shared.objectWillChange.send(); NotificationCenter.default.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
                 case ("menu", let sub):
                     // Open the status menu (or Paper's submenu) for a capture, closed again after 5 s.
@@ -173,6 +173,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     }
                 case ("theme", let id): ThemeManager.shared.setActiveTheme(name: id)
                 case ("camera", _): self?.toggleVirtualCamera()
+                case ("set", let slot): if w.count > 2 { paper.set(Int(slot) ?? 0, Int(w[2]) ?? 0) }
+                case ("exceptions", let v): paper.exceptionsOn = v == "on"
+                case ("sleep", _): self?.handleSleep()   // the app's own path, as a notification runs it
+                case ("wake", _): self?.handleWake()
+                case ("rescue", _): self?.rescueDesktop()
                 case ("viewport", _): self?.toggleViewport()
                 case ("tv", _): self?.toggleTubeMode()
                 case ("settings", let section): self?.openShader(section == "placement" ? .placement : .effect)
@@ -2265,7 +2270,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func handleSleep() {
         Self.screensAway = true
-        guard isActive, AppSettings.shared.stopOnSleep else { return }
+        // Paper records nothing and pauses itself (PaperOverlay.suspend): stopped here it stayed off
+        // after the unlock, "resume" being off by default, and lost Show Original (72b, L01, L03).
+        guard isActive, !paperIsOn, AppSettings.shared.stopOnSleep else { return }
         print("[RetroMac] Sleep/lock → disableAll")
         wasActiveBeforeSleep = true
         disableAll()
