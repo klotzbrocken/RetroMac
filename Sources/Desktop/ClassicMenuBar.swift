@@ -104,7 +104,8 @@ final class ClassicMenuBarController {
 
     /// Whether RetroMac draws the theme's menu bar over the Mac's.
     static var wanted: Bool {
-        AppSettings.shared.dockEnabled && !AppSettings.shared.dockOnly && !AppSettings.shared.hideMenuBar && ClassicMenuBarProfile.active != nil
+        AppSettings.shared.dockEnabled && !AppSettings.shared.dockOnly && !AppSettings.shared.hideMenuBar
+            && AppSettings.shared.themeMenuBar && ClassicMenuBarProfile.active != nil
     }
 
     func update() {

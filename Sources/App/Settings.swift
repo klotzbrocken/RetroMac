@@ -663,6 +663,15 @@ final class AppSettings: ObservableObject {
     @Published var menuBarTint: Bool {
         didSet { defaults.set(menuBarTint, forKey: "menuBarTint") }
     }
+    /// The Mac themes with a menu bar of their own draw it over the Mac's, status items included
+    /// (ClassicMenuBarProfile). Off keeps the Mac's bar, with the tint above (GitHub #17).
+    @Published var themeMenuBar: Bool {
+        didSet {
+            defaults.set(themeMenuBar, forKey: "themeMenuBar")
+            ClassicMenuBarController.shared.update()
+            SETIController.shared.updateTelescope()   // from the theme's bar into the Mac's, or back
+        }
+    }
     /// Live Wallpaper reaches past the wallpaper and onto the dock and the desktop icons.
     ///
     /// Only meaningful while `shaderWallpaperOnly` is on: it is the second rung of that feature,
@@ -1511,6 +1520,7 @@ final class AppSettings: ObservableObject {
         // nothing at all for Windows", which is what it is for. `object(forKey:)` rather than
         // `bool(forKey:)`: an explicit false has to survive, and only a missing key means yes.
         menuBarTint = defaults.object(forKey: "menuBarTint") as? Bool ?? true
+        themeMenuBar = defaults.object(forKey: "themeMenuBar") as? Bool ?? true
         liveWallpaperPlus = defaults.bool(forKey: "liveWallpaperPlus")
         // Menu-bar Apple style (migrate the legacy menuBarRainbowApple bool: true → rainbow).
         if let style = defaults.object(forKey: "menuBarAppleStyle") as? Int {

@@ -67,7 +67,7 @@ struct LookOption {
 
     static let all: [LookOption] = [
         // Desktop
-        .init("themeWidgets", \.themeIncludeWidgets, .widgets), .init("menuBarTint", \.menuBarTint, .wallpaper), .init("appleLogo", \.menuBarAppleStyle),
+        .init("themeWidgets", \.themeIncludeWidgets, .widgets), .init("menuBarTint", \.menuBarTint, .wallpaper), .init("themeMenuBar", \.themeMenuBar), .init("appleLogo", \.menuBarAppleStyle),
         // Dock and taskbar
         .init("dockOnly", \.dockOnly, .dockOnly), .init("dockAutoHide", \.dockAutoHide), .init("magnification", \.dockMagnification),
         .init("transparency", \.dockTransparency), .init("windowsClear", \.dockFix), .init("indicators", \.dockShowRunningApps),

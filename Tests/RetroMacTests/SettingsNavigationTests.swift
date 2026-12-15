@@ -88,7 +88,7 @@ final class SettingsNavigationTests: XCTestCase {
             return pages.filter { re.firstMatch(in: $0.1, range: NSRange($0.1.startIndex..., in: $0.1)) != nil }.map(\.0)
         }
         let look = """
-        themeIncludeWidgets menuBarTint menuBarAppleStyle dockOnly dockAutoHide dockMagnification dockTransparency dockFix dockShowRunningApps dockBadges
+        themeIncludeWidgets menuBarTint themeMenuBar menuBarAppleStyle dockOnly dockAutoHide dockMagnification dockTransparency dockFix dockShowRunningApps dockBadges
         clockUse24Hour dockShowDownloads dockShowApplications controlStripSide controlStripScale controlStripOffsets controlStripCollapsed controlStripVisibleWidth
         macos6UseDock macos9UseDock beosUseDock win98Scheme gemResolution themeWindowBorders themeTitleBars titleBarDragMode themeTitleBarsExcludedApps
         themeAdaptAppearance xpCursorSize themeTerminalProfile themeApplySystemTweaks applySystemIcons bootPhaseMode win7Snap win7Shake win7Peek trayMessenger

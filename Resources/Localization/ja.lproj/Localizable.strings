@@ -1391,6 +1391,8 @@
 "Keep my wallpaper" = "自分の壁紙を使う";
 "Reset to the theme's default" = "テーマのデフォルトに戻す";
 "Tint the menu bar" = "メニューバーに色を付ける";
+"Theme's own menu bar" = "テーマ独自のメニューバー";
+"%@'s bar over the Mac's, which covers the Mac's status items. Off keeps the Mac's menu bar." = "%@のバーをMacのメニューバーの上に表示します。Macのステータス項目も隠れます。オフにするとMacのメニューバーのままになります。";
 "Paints a strip of %@'s bar colour into the top of the wallpaper, behind the translucent menu bar." = "半透明のメニューバーの後ろ、壁紙の上端に%@のバーの色を帯状に塗ります。";
 "Last run: %@" = "前回の実行：%@";
 "Apple logo" = "Appleロゴ";

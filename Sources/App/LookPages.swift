@@ -119,7 +119,16 @@ extension LookTab {
         }
         RMCard(title: "Menu bar", subtitle: "All compatible themes.", bodyPadding: 0) {
             VStack(spacing: 0) {
-                if ThemeManager.menuBarStyle(for: cfg) != nil {
+                // A theme that draws its own bar covers the tinted strip: the tint is offered
+                // only where it shows.
+                let ownBar = ClassicMenuBarProfile.forTheme(id: cfg.id) != nil
+                if ownBar {
+                    RMRow(label: "Theme's own menu bar",
+                          hint: hint("themeMenuBar", String(format: L("%@'s bar over the Mac's, which covers the Mac's status items. Off keeps the Mac's menu bar."), themeName))) {
+                        sw(\.themeMenuBar)
+                    }
+                }
+                if ThemeManager.menuBarStyle(for: cfg) != nil, !ownBar || !session[\.themeMenuBar] {
                     RMRow(label: "Tint the menu bar",
                           hint: hint("menuBarTint", String(format: L("Paints a strip of %@'s bar colour into the top of the wallpaper, behind the translucent menu bar."), themeName))) {
                         sw(\.menuBarTint).help("Last run: \(ThemeManager.lastMenuBarTintNote)")
