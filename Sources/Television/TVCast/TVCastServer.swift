@@ -460,7 +460,7 @@ final class TVCastServer: NSObject {
                 }
             }
         case "icon":   // only the designs' pictures and the layout's apps and themes
-            let design = q["d"] ?? "neutral", kind = q["k"] ?? "", name = q["n"] ?? ""
+            let design = q["d"] ?? "neutral", kind = q["c"] ?? "", name = q["n"] ?? ""   // "k" is the session key
             let layout = StreamDeck.layout
             let ok = (design == "neutral" || StreamDeck.designs.contains { $0.key == design }) && {
                 switch kind {

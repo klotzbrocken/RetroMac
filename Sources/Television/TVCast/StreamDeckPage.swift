@@ -230,7 +230,7 @@ const inv=new URLSearchParams(location.hash.slice(1)).get('i');if(location.hash)
 let s=JSON.parse(sessionStorage.getItem('tv')||'null'),st=null,lastOK=0,sending=false,style=localStorage.getItem('deckStyle')||'auto',design='';
 let secs=1500,duration=1500,deadline=0,task;
 const q=p=>'r/'+s.id+'/'+p+(p.includes('?')?'&':'?')+'k='+s.key,post=p=>fetch(q(p),{method:'POST'});
-const icon=(k,n,d)=>{const i=document.createElement('img');i.alt='';i.src=q('deck/icon?d='+encodeURIComponent(d||design)+'&k='+k+'&n='+encodeURIComponent(n));i.onerror=()=>i.style.visibility='hidden';return i};
+const icon=(k,n,d)=>{const i=document.createElement('img');i.alt='';i.src=q('deck/icon?d='+encodeURIComponent(d||design)+'&c='+k+'&n='+encodeURIComponent(n));i.onerror=()=>i.style.visibility='hidden';return i};
 function gate(t){$('gate').textContent=t;$('gate').hidden=!t}
 function msg(t){$('msg').textContent=t}
 function modal(title,text,ok,fn){$('title').textContent=title;$('fields').textContent=text;$('ok').textContent=ok;$('cancel').hidden=!fn;task=fn;$('dialog').showModal();if(fn)$('cancel').focus()}
@@ -257,7 +257,7 @@ function paint(){
  const want=style=='auto'?(st?st.design:'neutral'):style;if(want==design)return;design=want;
  const d=designs.find(x=>x.key==design);
  document.body.className=d?d.fam+' '+d.key+(tiles.includes(d.key)?' tile':'')+(d.key=='MacOS6-Classic'?' early':platinum.includes(d.key)?' platinum':''):'light';
- document.body.style.setProperty('--bg',d?'url('+q('deck/icon?d='+d.key+'&k=wall&n=-')+')':'none');
+ document.body.style.setProperty('--bg',d?'url('+q('deck/icon?d='+d.key+'&c=wall&n=-')+')':'none');
  $('badge').replaceChildren(...(d?[icon('badge',d.id)]:[]));
  document.querySelectorAll('[data-s]').forEach(e=>e.replaceChildren(icon('symbol',e.dataset.s)));
  built=''}
