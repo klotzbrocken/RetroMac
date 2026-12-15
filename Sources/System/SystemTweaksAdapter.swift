@@ -339,6 +339,7 @@ enum SystemTweaksAdapter {
         var kill = Set<String>()
         var menuBarChanged = false
         var transparencyChanged = false
+        var changed = false
 
         // 1. Revert any tracked key that the new target no longer includes. CRITICAL: only stop
         //    tracking a key once the restore actually reached the user's original state. If a
@@ -362,6 +363,7 @@ enum SystemTweaksAdapter {
                 else { restored = false }
             }
             if !restored { remaining.append(e); continue }   // retry later — do NOT drop the original
+            changed = true
             if isCorner(domain, key) { shared?.removeObject(forKey: cornerOwnerKey) }
             if key == reduceTransparencyKey { transparencyChanged = true }
             if key == menuBarBackground.key { menuBarChanged = true; continue }   // no app to restart
@@ -397,6 +399,7 @@ enum SystemTweaksAdapter {
         for t in target where !Self.holds(sb.readDefault(t.domain, t.key), type: t.type, value: t.value) {
             if isCorner(t.domain, t.key) { shared?.set(t.value, forKey: cornerOwnerKey); shared?.synchronize() }   // before the write: a crash in between still knows
             sb.runDefaults(["write", t.domain, t.key, flag(t.type), literal(t.type, t.value)])
+            changed = true
             if t.key == reduceTransparencyKey { transparencyChanged = true }
             if t.key == menuBarBackground.key { menuBarChanged = true; continue }
             kill.formUnion(refreshTargets(domain: t.domain, refresh: t.refresh, key: t.key))
@@ -411,7 +414,7 @@ enum SystemTweaksAdapter {
         let lagging = !transparencyChanged && target.contains { $0.key == reduceTransparencyKey }
             && sb.readDefault("com.apple.Accessibility", "EnhancedBackgroundContrastEnabled") != "1"
         if transparencyChanged || lagging { announceReduceTransparency() }
-        notifyChanged()
+        if changed { notifyChanged() }   // every app hears it: not on a pass that changed nothing (GitHub #21)
         print("[SystemTweaks] target=\(target.count) tracked=\(stored.count) refreshed=\(kill.sorted())")
     }
 

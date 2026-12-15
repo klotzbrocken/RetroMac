@@ -368,6 +368,7 @@ final class TitleBarOverlayController {
         overlays.removeAll()
         axWindows.removeAll()
         lightOffsets.removeAll()
+        staleLights.removeAll()
         lightOffsetsRetry.removeAll()
         titles.removeAll()
         zoomedFrom.removeAll()
@@ -1135,7 +1136,7 @@ final class TitleBarOverlayController {
                 remeasureTimer?.invalidate()
                 remeasureTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: false) { [weak self] _ in
                     guard let self else { return }
-                    for w in self.remeasurePending where self.overlays[w] != nil { self.lightOffsets.removeValue(forKey: w) }
+                    for w in self.remeasurePending where self.overlays[w] != nil { self.staleLights.insert(w) }
                     self.remeasurePending.removeAll()
                     self.sync()
                 }
@@ -1273,6 +1274,7 @@ final class TitleBarOverlayController {
         // autoGeometry stays: a minimised window still has to go back where it was. It goes
         // only with the window itself (pruneCaches) or once it is put back.
         lightOffsets.removeValue(forKey: wid)
+        staleLights.remove(wid)
         lightOffsetsRetry.removeValue(forKey: wid)
         titles.removeValue(forKey: wid)
         axWindows.removeValue(forKey: wid)
@@ -1338,6 +1340,9 @@ final class TitleBarOverlayController {
     /// during a drag the app answers Accessibility slowly, and a re-measure then (nine round
     /// trips at up to half a second each) was the four seconds the lights took to catch up.
     private var lightOffsets: [CGWindowID: [ChromeButtonKind: CGRect]] = [:]
+    /// Measurements to take again. The old one stays in use until the new one is in: thrown away
+    /// first, the lights went off the window for that moment after every resize (GitHub #21).
+    private var staleLights: Set<CGWindowID> = []
     /// A window that gave no answer is asked again after 1, 2, 4 … 30 s, not every sync: with
     /// a hung app each ask costs the full timeout.
     private var lightOffsetsRetry: [CGWindowID: (next: Date, failures: Int)] = [:]
@@ -1383,10 +1388,12 @@ final class TitleBarOverlayController {
     }
 
     private func lightOffsets(for info: WindowInfo) -> [ChromeButtonKind: CGRect]? {
-        if let cached = lightOffsets[info.id] { return cached }
-        if let r = lightOffsetsRetry[info.id], Date() < r.next { return nil }
-        guard !measuring.contains(info.id) else { return nil }   // one request in flight per window
+        let cached = lightOffsets[info.id]
+        if cached != nil, !staleLights.contains(info.id) { return cached }
+        if cached == nil, let r = lightOffsetsRetry[info.id], Date() < r.next { return nil }
+        guard !measuring.contains(info.id) else { return cached }   // one request in flight per window
         measuring.insert(info.id)
+        staleLights.remove(info.id)   // now, not with the answer: a resize meanwhile asks once more
         let wid = info.id, pid = info.pid, known = axWindows[wid], session = syncGeneration
         Self.axQueue(pid).async {
             let w = known ?? Self.findAXWindow(wid, pid: pid)
@@ -1400,12 +1407,13 @@ final class TitleBarOverlayController {
                     self.lightOffsets[wid] = offsets
                     self.lightOffsetsRetry.removeValue(forKey: wid)
                 } else {
+                    self.lightOffsets.removeValue(forKey: wid)   // no lights any more, or no answer: as before the first one
                     self.noteOffsetsFailure(wid)
                 }
                 self.sync()
             }
         }
-        return nil
+        return cached
     }
 
     /// The three lights relative to the window's top-left corner, the corner taken from the

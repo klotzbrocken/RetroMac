@@ -56,7 +56,11 @@ enum AppearanceAdapter {
         let iconsWanted = config.iconStyle == "tinted" ? IconStyle.tinted : original
         DispatchQueue.global(qos: .utility).async {
             let sb = SystemBridge.shared
-            if let name = config.accentColor?.lowercased(), let a = accents[name] {
+            // Only what differs is written and announced: every app hears the announcement and takes
+            // on its colours again, and this runs on each pass (a setting, a display), not only on a
+            // new theme (GitHub #21).
+            let due = due(accent: config.accentColor, style: matched) { sb.readDefault("-g", $0) }
+            if due.accent, let name = config.accentColor?.lowercased(), let a = accents[name] {
                 sb.runDefaults(["write", "-g", "AppleAccentColor", "-int", a.accent])
                 sb.runDefaults(["write", "-g", "AppleAquaColorVariant", "-int", a.aqua])
                 if let hl = a.highlight {
@@ -65,14 +69,11 @@ enum AppearanceAdapter {
                     sb.runDefaults(["delete", "-g", "AppleHighlightColor"])
                 }
             }
-            if let matched {
-                setDarkMode(matched == "dark")
-            } else {
-                // No appearance change to piggyback on: force a re-read of the accent by
-                // toggling dark mode OFF/ON around the current value is too flashy — the
-                // distributed notification at least reaches freshly launched apps.
-            }
-            notifyChanged()
+            // Without an appearance change to piggyback on, forcing a re-read of the accent by
+            // toggling dark mode OFF/ON around the current value is too flashy — the
+            // distributed notification at least reaches freshly launched apps.
+            if due.style, let matched { setDarkMode(matched == "dark") }
+            if due.accent || due.style { notifyChanged() }
             // The tint IS the accent colour on macOS 26+, read when the style is saved: so the
             // style goes last, once the accent is written, as System Settings does it. Set first,
             // the icons took the old accent (blue) and kept it.
@@ -88,6 +89,18 @@ enum AppearanceAdapter {
             print("[Appearance] Matched to theme: accent=\(config.accentColor ?? "-") appearance=\(config.appearance ?? "-")")
         }
     }
+
+    /// Which of the theme's accent and appearance the Mac (`read`: a global default, nil = unset)
+    /// does not have yet. With macOS on Auto the appearance is always due: it matches now and
+    /// would not tonight. Likewise while System Events refuses: the default says it, the apps may not.
+    static func due(accent: String?, style: String?, read: (String) -> String?) -> (accent: Bool, style: Bool) {
+        let a = accent.flatMap { accents[$0.lowercased()] }
+        return (a.map { read("AppleAccentColor") != $0.accent || read("AppleAquaColorVariant") != $0.aqua
+                        || read("AppleHighlightColor") != $0.highlight } ?? false,
+                style.map { (read("AppleInterfaceStyle")?.lowercased() == "dark") != ($0 == "dark")
+                        || read("AppleInterfaceStyleSwitchesAutomatically") == "1" || styleRefused } ?? false)
+    }
+    private static var styleRefused = false
 
     /// The macOS appearance that goes with the theme. One with a choice of its own (`AquaDark`) goes
     /// by that: Dark is dark, and Follow System leaves macOS as it is, or there would be nothing to follow.
@@ -165,6 +178,7 @@ enum AppearanceAdapter {
         OriginalSettings.remember("-g", "AppleInterfaceStyle")
         let ok = SystemUIHelper.runAppleScript(
             "tell application \"System Events\" to tell appearance preferences to set dark mode to \(dark)")
+        styleRefused = !ok
         if !ok {
             if dark { SystemBridge.shared.runDefaults(["write", "-g", "AppleInterfaceStyle", "Dark"]) }
             else { SystemBridge.shared.runDefaults(["delete", "-g", "AppleInterfaceStyle"]) }
