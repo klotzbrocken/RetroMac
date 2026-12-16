@@ -60,6 +60,8 @@ Protokoll zu Abschnitt 7 von 76, geführt von Claude am 16. Dezember 2026. Das L
 ## P2: Wallpaper und Icons (B02)
 
 - **Welle:** `wallpaper.jpg` (3840 × 2160) und `07-Welle-6K.jpg` (6016 × 3384) zeigen dasselbe Motiv im selben Ausschnitt. Auf 960 × 540 verkleinert weichen sie im Mittel um weniger als 1 von 255 ab. Beide tragen kein Farbprofil. Das vorhandene Bild bleibt.
+- **Weitere Bilder (16.12.2026, Wunsch von Maik):** Galaxy und Lion gehörten zu 10.9 und kommen aus dem Mountain-Lion-Theme. Die übrigen 41 des Inventars liegen nicht vor.
+- **Rechtsklick (16.12.2026, Befund von Maik):** Auf dem leeren Schreibtisch nahm niemand den Klick an, weil der Finder-Schreibtisch ausgeblendet ist. Jetzt liegt dort auf jedem Display die Ebene der anderen Mac-Themen, ohne Symbole.
 - **Icons:** 68 von 85 Dateien sind mit Mountain Lion gleich. Gesichtet am Kontaktbogen, ohne Originaldatei daneben:
 
 | Motiv | Datei | Ergebnis |

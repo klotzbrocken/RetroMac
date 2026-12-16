@@ -9,6 +9,7 @@ final class DesktopIconsController {
     static let shared = DesktopIconsController()
 
     private var window: NSPanel?
+    private var otherDisplays: [NSPanel] = []
     private var iconViews: [DesktopIconView] = []
     private var isVisible = false
     private var floppyObserver: NSObjectProtocol?
@@ -92,7 +93,8 @@ final class DesktopIconsController {
             }
         }
         // A theme without icons of its own (NeXT) still shows the shortcuts the user put there.
-        guard Self.hasIcons(entries: entries, saved: DesktopStore.load(theme: themeName), config: ThemeManager.shared.activeTheme?.config) else {
+        let config = ThemeManager.shared.activeTheme?.config
+        guard Self.isBareMac(config) || Self.hasIcons(entries: entries, saved: DesktopStore.load(theme: themeName), config: config) else {
             hide()
             return
         }
@@ -166,6 +168,10 @@ final class DesktopIconsController {
         return entries
     }
 
+    /// Mavericks' desktop is empty, yet it has a menu: with the Finder's icons hidden nobody else
+    /// takes a right-click there, on any display.
+    static func isBareMac(_ config: DockThemeConfig?) -> Bool { config?.family?.id == "apple" && (config?.desktopIcons ?? []).isEmpty }
+
     static func hasIcons(entries: [DockThemeConfig.DesktopIconEntry], saved: DesktopStore.ThemeCustom, config: DockThemeConfig? = nil) -> Bool {
         !entries.isEmpty || saved.added.contains { !saved.removed.contains($0.name) } || !printer(saved, config: config).isEmpty
     }
@@ -177,9 +183,11 @@ final class DesktopIconsController {
         return [printerEntry]
     }
     /// On until switched off, wherever the theme has a desktop of its own; a theme with an empty
-    /// one (NeXT, CDE, IRIX) does not get the icon layer switched on by it unasked.
+    /// one (NeXT, CDE, IRIX) does not get the icon layer switched on by it unasked. Vista and 7
+    /// start without it (Maik, 16 December 2026).
     static func printerOn(_ saved: DesktopStore.ThemeCustom, config: DockThemeConfig?) -> Bool {
-        saved.printer ?? (config?.chrome?.style == "gem" || config?.programManager != nil || !(config?.desktopIcons ?? []).isEmpty)
+        let era = config?.id.flatMap(WindowsAppearance.Era.init(rawValue:))
+        return saved.printer ?? (era != .vista && era != .seven && (config?.chrome?.style == "gem" || config?.programManager != nil || !(config?.desktopIcons ?? []).isEmpty))
     }
     static let printerEntry = DockThemeConfig.DesktopIconEntry(name: "Printer", icon: "retro-printer.png", type: "retroprinter")
 
@@ -296,6 +304,8 @@ final class DesktopIconsController {
         trashPollTimer?.invalidate(); trashPollTimer = nil
         window?.orderOut(nil)
         window = nil
+        otherDisplays.forEach { $0.orderOut(nil) }
+        otherDisplays = []
         iconViews.removeAll()
         isVisible = false
     }
@@ -335,45 +345,58 @@ final class DesktopIconsController {
         if up { window.orderFrontRegardless() }
     }
 
+    private func makePanel(_ frame: NSRect) -> NSPanel {
+        let panel = DesktopIconsPanel(
+            contentRect: frame,
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        // Sit just BELOW normal app windows (behind every app) but NOT at the desktop /
+        // desktop-icon level: at desktop level macOS Sonoma treats a click here as a
+        // "click wallpaper to reveal desktop" gesture and slides all windows off-screen.
+        // A sub-normal level keeps the icons behind apps while a click is consumed as a
+        // normal window click, so the reveal gesture no longer fires.
+        // The band under the application windows, bottom to top: this icon layer at -4, the
+        // retro dock at -3, an open start menu at -2, and the desktop-scope overlay at -1
+        // covering all of them with their shaded copy. Distinct levels rather than shared
+        // ones, so the order never depends on which window was ordered front last.
+        panel.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.normalWindow)) - 4)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.title = "Desktop"   // what VoiceOver calls it; nothing shows it
+        panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+        panel.ignoresMouseEvents = false
+        panel.isMovableByWindowBackground = false
+        panel.hidesOnDeactivate = false
+        panel.acceptsMouseMovedEvents = false
+
+        let contentView = DesktopIconsContentView(frame: NSRect(origin: .zero, size: frame.size))
+        contentView.wantsLayer = true
+        contentView.controller = self
+        panel.contentView = contentView
+        return panel
+    }
+
     private func show(entries: [DockThemeConfig.DesktopIconEntry]) {
         guard let screen = NSScreen.main else { return }
         let visibleFrame = Self.iconArea(of: screen, bar: DockController.shared.barScreenFrame)
         let screenFrame = screen.frame
 
         if window == nil {
-            let panel = DesktopIconsPanel(
-                contentRect: screenFrame,
-                styleMask: [.borderless, .nonactivatingPanel],
-                backing: .buffered,
-                defer: false
-            )
-            // Sit just BELOW normal app windows (behind every app) but NOT at the desktop /
-            // desktop-icon level: at desktop level macOS Sonoma treats a click here as a
-            // "click wallpaper to reveal desktop" gesture and slides all windows off-screen.
-            // A sub-normal level keeps the icons behind apps while a click is consumed as a
-            // normal window click, so the reveal gesture no longer fires.
-            // The band under the application windows, bottom to top: this icon layer at -4, the
-            // retro dock at -3, an open start menu at -2, and the desktop-scope overlay at -1
-            // covering all of them with their shaded copy. Distinct levels rather than shared
-            // ones, so the order never depends on which window was ordered front last.
-            panel.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.normalWindow)) - 4)
-            panel.isOpaque = false
-            panel.backgroundColor = .clear
-            panel.hasShadow = false
-            panel.title = "Desktop"   // what VoiceOver calls it; nothing shows it
-            panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
-            panel.ignoresMouseEvents = false
-            panel.isMovableByWindowBackground = false
-            panel.hidesOnDeactivate = false
-            panel.acceptsMouseMovedEvents = false
-
-            let contentView = DesktopIconsContentView(frame: NSRect(origin: .zero, size: screenFrame.size))
-            contentView.wantsLayer = true
-            contentView.controller = self
-            panel.contentView = contentView
-
-            self.window = panel
+            window = makePanel(screenFrame)
         }
+
+        // The other displays' empty desktops take the menu too; icons and dropped apps stay on this one.
+        otherDisplays.forEach { $0.orderOut(nil) }
+        otherDisplays = Self.isBareMac(ThemeManager.shared.activeTheme?.config) ? NSScreen.screens.filter { $0 != screen }.map { s in
+            let p = makePanel(s.frame)
+            p.contentView?.unregisterDraggedTypes()
+            p.setFrame(s.frame, display: false)
+            p.orderFront(nil)
+            return p
+        } : []
 
         guard let contentView = window?.contentView else { return }
         window?.setFrame(screenFrame, display: true)

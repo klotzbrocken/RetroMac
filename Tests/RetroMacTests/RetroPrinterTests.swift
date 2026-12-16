@@ -35,6 +35,12 @@ final class RetroPrinterTests: XCTestCase {
         for dir in ["NeXTSTEP", "Solaris8-CDE", "SGI-IRIX", "QNX621-Photon", "MacOSX-Mavericks"] {
             XCTAssertFalse(DesktopIconsController.printerOn(old, config: try theme(dir).config), dir)
         }
+        for dir in ["WindowsVista", "Windows7"] {   // not unasked, but there once chosen
+            let config = try theme(dir).config
+            XCTAssertFalse(DesktopIconsController.printerOn(old, config: config), dir)
+            var chosen = old; chosen.printer = true
+            XCTAssertEqual(DesktopIconsController.printer(chosen, config: config).count, 1, dir)
+        }
         var off = old; off.printer = false
         XCTAssertTrue(DesktopIconsController.printer(off, config: try theme("WindowsXP").config).isEmpty)
         XCTAssertEqual(DesktopIconsController.printerEntry.name, "Printer")

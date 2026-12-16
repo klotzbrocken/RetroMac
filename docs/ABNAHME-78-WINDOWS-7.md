@@ -35,6 +35,7 @@ Stand 16.12.2026. Geprüft mit Unit-Tests (`SevenTests`), gerenderten Bildern be
 - **Codec und Bitrate** stehen nur da, wenn der Stream sie nennt.
 - **Film in der Karte:** höchstens zehn Bilder je Sekunde, nur mit CRT-Shader aus der eigenen Ausgabe. Sonst ein Fensterbild je Sekunde.
 - **Neuer Desktop:** Programme stehen unter „All Programs ▸ Accessories“, Spiele unter „All Programs ▸ Games“.
+- **Drucker:** auf Wunsch von Maik (16.12.2026) unter Vista und 7 nicht mehr von selbst auf dem Desktop. „Complete the look ▸ Desktop“ bietet ihn an.
 
 ## Nicht geändert
 

@@ -377,4 +377,17 @@ final class MavericksTests: XCTestCase {
         XCTAssertEqual(SecondaryMenuBarCover.topBand(of: wave, screen: CGSize(width: 1920, height: 1080), height: 22)?.width, 3840, "16:9 whole")
         XCTAssertEqual(Double(SecondaryMenuBarCover.topBand(of: wave, screen: CGSize(width: 2560, height: 1600), height: 22)?.width ?? 0), 3456, accuracy: 1, "16:10 cut at the sides alone")
     }
+
+    /// Its desktop is empty, but the layer that takes the right-click is there; no other empty desktop gets it.
+    func testTheEmptyDesktopHasItsMenuAndItsPictures() throws {
+        func bundle(_ dir: String) throws -> ThemeBundle { try ThemeBundle(url: Self.resources.appendingPathComponent("Themes/\(dir).retromactheme"), isBuiltIn: true) }
+        let mavericks = try bundle("MacOSX-Mavericks")
+        XCTAssertTrue(DesktopIconsController.entries(for: mavericks).isEmpty)
+        XCTAssertTrue(DesktopIconsController.isBareMac(mavericks.config))
+        for dir in ["MacOSX-SnowLeopard", "NeXTSTEP", "AtariTOS404", "Solaris8-CDE", "Windows31"] { XCTAssertFalse(DesktopIconsController.isBareMac(try bundle(dir).config), dir) }
+        XCTAssertFalse(DesktopIconsController.isBareMac(nil))
+        let options = mavericks.wallpaperOptions()
+        XCTAssertEqual(options.count, mavericks.config.wallpapers?.count, "every picture in the list is there")
+        for o in options { XCTAssertNotNil(NSImage(contentsOf: o.url), o.name) }
+    }
 }

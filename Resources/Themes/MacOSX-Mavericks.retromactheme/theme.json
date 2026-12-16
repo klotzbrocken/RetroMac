@@ -97,6 +97,14 @@
     {
       "name": "Wave",
       "file": "wallpaper.jpg"
+    },
+    {
+      "name": "Galaxy",
+      "file": "wallpaper-galaxy.jpg"
+    },
+    {
+      "name": "Lion",
+      "file": "wallpaper-lion.jpg"
     }
   ],
   "fallbackIcon": "generic.png",
