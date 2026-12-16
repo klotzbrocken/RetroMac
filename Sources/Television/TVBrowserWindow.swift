@@ -31,6 +31,7 @@ final class TVBrowserWindow: NSObject {
     private var videoOutput: AVPlayerItemVideoOutput?
     /// The newest video picture, drawn again while a moving shader runs on a paused film.
     private var lastFrame: CVMetalTexture?
+    private var preview: (frame: CVMetalTexture, size: NSSize, image: NSImage)?
 
     // Aspect ratio lock: set once from stream's native resolution
     private var aspectRatioLocked = false
@@ -237,6 +238,11 @@ final class TVBrowserWindow: NSObject {
     /// The player's picture of the session, a few times a second (cheap: a handful of reads).
     private func pushState() {
         guard let skin else { return }
+        skin.state = playerState
+        skin.isFront = window?.isKeyWindow ?? false
+    }
+
+    var playerState: StreamPlayerState {
         var st = StreamPlayerState()
         st.title = currentBookmark?.name ?? ""
         st.isWeb = contentMode == .webContent
@@ -260,8 +266,7 @@ final class TVBrowserWindow: NSObject {
         } else {
             st.status = webStatus; st.failed = webFailed
         }
-        skin.state = st
-        skin.isFront = window?.isKeyWindow ?? false
+        return st
     }
 
     /// Space plays and pauses, the arrows wind and set the volume, Escape leaves full screen.
@@ -665,7 +670,7 @@ final class TVBrowserWindow: NSObject {
         metalView = nil
         renderer = nil
         videoOutput = nil
-        lastFrame = nil
+        lastFrame = nil; preview = nil
         textureCache = nil
         metalDevice = nil
         activePresetID = nil
@@ -1057,6 +1062,49 @@ extension TVBrowserWindow: StreamPlayerControls {
         guard let cur = currentBookmark, let i = list.firstIndex(where: { $0.url == cur.url }), list.indices.contains(i + offset) else { return nil }
         return list[i + offset]
     }
+}
+
+// MARK: - The Superbar's player card (document 78, W78.4)
+
+/// The session as the card over its Superbar button needs it.
+protocol SuperbarPlayer: AnyObject {
+    var playerState: StreamPlayerState { get }
+    /// "AAC · 128 kbit/s" once the stream has said so; nil before and where it does not.
+    var sourceFormat: String? { get }
+    /// The newest picture of the film as the player has it; nil for sound alone and without the shader.
+    func previewFrame(fitting size: NSSize, scale: CGFloat) -> NSImage?
+    func togglePlay()
+    func stop()
+    func toggleMute()
+}
+
+extension TVBrowserWindow: SuperbarPlayer {
+    var isWebPage: Bool { contentMode == .webContent }
+
+    var sourceFormat: String? {
+        guard let item = player?.currentItem, item.status == .readyToPlay,
+              let track = item.tracks.compactMap(\.assetTrack).first(where: { $0.mediaType == .audio }) else { return nil }
+        let names: [FourCharCode: String] = [kAudioFormatMPEG4AAC: "AAC", kAudioFormatMPEG4AAC_HE: "AAC", kAudioFormatMPEG4AAC_HE_V2: "AAC",
+                                             kAudioFormatMPEGLayer3: "MP3", kAudioFormatFLAC: "FLAC", kAudioFormatOpus: "Opus", kAudioFormatAppleLossless: "ALAC"]
+        let codec = (track.formatDescriptions as? [CMFormatDescription])?.first.flatMap { names[CMFormatDescriptionGetMediaSubType($0)] }
+        let rate = track.estimatedDataRate
+        let known = [codec, rate > 1000 ? "\(Int((rate / 1000).rounded())) kbit/s" : nil].compactMap { $0 }
+        return known.isEmpty ? nil : known.joined(separator: " · ")
+    }
+
+    func previewFrame(fitting size: NSSize, scale: CGFloat) -> NSImage? {
+        guard let frame = lastFrame, let texture = CVMetalTextureGetTexture(frame), texture.width > 0, texture.height > 0 else { return nil }
+        if let p = preview, p.frame === frame, p.size == size { return p.image }
+        let k = min(size.width * scale / CGFloat(texture.width), size.height * scale / CGFloat(texture.height), 1)
+        // Metal's first row is the top one, Core Image's the bottom one.
+        guard let ci = CIImage(mtlTexture: texture, options: [.colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!])?
+            .transformed(by: CGAffineTransform(scaleX: k, y: -k)) else { return nil }
+        guard let cg = Self.previewContext.createCGImage(ci, from: ci.extent) else { return nil }
+        let image = NSImage(cgImage: cg, size: NSSize(width: CGFloat(cg.width) / scale, height: CGFloat(cg.height) / scale))
+        preview = (frame, size, image)
+        return image
+    }
+    private static let previewContext = CIContext(options: [.cacheIntermediates: false])
 }
 
 // MARK: - Web pages: loading and errors for the status field

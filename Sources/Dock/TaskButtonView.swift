@@ -244,7 +244,7 @@ final class TaskButtonView: NSView {
             ctx.fill(NSRect(x: r.minX, y: r.maxY - 2 * k, width: r.width, height: k))
             NSGraphicsContext.current?.restoreGraphicsState()
             NSColor(white: 0.12, alpha: 0.75).setStroke(); path.lineWidth = 1; path.stroke()
-            NSColor.white.withAlphaComponent(0.25).setStroke()
+            NSColor.white.withAlphaComponent(lit ? 0.85 : 0.25).setStroke()
             let inner = NSBezierPath(roundedRect: r.insetBy(dx: 1.5, dy: 1.5), xRadius: 2 * k, yRadius: 2 * k)
             inner.lineWidth = 1; inner.stroke()
         }

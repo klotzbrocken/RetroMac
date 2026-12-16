@@ -1538,7 +1538,7 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
             for (i, r) in L.places.enumerated() where r.contains(p) { return .right(i) }
         }
         if L.allPrograms.contains(p) { return .allPrograms }
-        if L.search.contains(p) { return vista != nil && !query.isEmpty && p.x >= L.search.maxX - 26 ? .clearSearch : .search }
+        if L.search.contains(p) { return !query.isEmpty && p.x >= L.search.maxX - 26 ? .clearSearch : .search }
         if L.lock.contains(p) { return .lock }
         if L.shutDownArrow.contains(p) { return .shutDownArrow }
         if L.shutDown.contains(p) { return .shutDown }
@@ -1582,14 +1582,14 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
             for (i, r) in L.places.enumerated() { add(places[i].title, r, .right(i)) }
         }
         add(showingAllPrograms ? "Back" : "All Programs", L.allPrograms, .allPrograms)
+        if !query.isEmpty { add("Clear search", NSRect(x: L.search.maxX - 26, y: L.search.minY, width: 26, height: L.search.height), .clearSearch) }
         if vista != nil {
             add(query.isEmpty ? "Start Search" : "Search: \(query)", L.search, .search)
-            if !query.isEmpty { add("Clear search", NSRect(x: L.search.maxX - 26, y: L.search.minY, width: 26, height: L.search.height), .clearSearch) }
             add(mainCommand.spoken, L.shutDown, .shutDown)
             add(SessionCommand.lock.spoken, L.lock, .lock)
             add("Power options", L.shutDownArrow, .shutDownArrow)
         } else {
-            add(query.isEmpty ? "Search programs and files" : "Search: \(query), clear", L.search, .search)
+            add(query.isEmpty ? "Search programs and files" : "Search: \(query)", L.search, .search)
             add("Shut down", L.shutDown, .shutDown)
             add("Shut down options", L.shutDownArrow, .shutDownArrow)
         }
@@ -1638,9 +1638,7 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
             } else {
                 data.allProgramsAction?()
             }
-        case .search:
-            // The box's × clears it; the empty box takes what is typed, so a click only says so.
-            if vista == nil, !query.isEmpty { setQuery("") }
+        case .search: break   // the box takes what is typed; only its × clears it
         case .clearSearch: setQuery("")
         // One command for the mouse, the keyboard and VoiceOver; after the menu is gone, since it may ask.
         case .shutDown: run(mainCommand)
@@ -1959,7 +1957,7 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
         }
         out += [(.allPrograms, showingAllPrograms ? "Back" : "All Programs"),
                 (.search, vista != nil ? "Start Search" : "Search programs and files")]
-        if vista != nil, !query.isEmpty { out.append((.clearSearch, "Clear search")) }
+        if !query.isEmpty { out.append((.clearSearch, "Clear search")) }
         if let j = jumpFor, let docs = jumpDocs[j] {
             out += computeRects().jumpRows.indices.map { (.jump($0), docs[$0].title) }
         } else {

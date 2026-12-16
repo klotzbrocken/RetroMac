@@ -53,7 +53,11 @@ enum HeldKeys {
     }
 
     /// Whether any key is held right now, for the leak check (PERF-06).
-    static var isHeld: Bool { !refs.isEmpty }
+    static var isHeld: Bool { !holders.isEmpty }
+    #if DEBUG
+    /// The key as it comes from the keyboard, to whoever holds it now.
+    static func pressForTesting(_ key: NavKey) { if let h = holders.last, h.keys.contains(key) { h.handler(key) } }
+    #endif
 
     /// Lets every key go. A theme switch takes down the menus and bars that held them without
     /// closing them, and the arrows, Return and Esc then stayed RetroMac's for the whole Mac —
@@ -69,6 +73,9 @@ enum HeldKeys {
         refs.forEach { UnregisterEventHotKey($0) }
         refs.removeAll()
         guard let top = holders.last else { return }
+        #if DEBUG
+        if NSClassFromString("XCTestCase") != nil { return }   // tests leave the user's keyboard alone
+        #endif
         for key in top.keys {
             for code in key.keyCodes {
                 var ref: EventHotKeyRef?
@@ -196,8 +203,11 @@ enum MenuKeyNavigator {
 /// Wires a menu engine to the held keys: call `attach` when the menu opens and `detach` when it
 /// closes. Opened from the keyboard (the launcher shortcut), the first row starts highlighted.
 enum MenuKeyboard {
-    static func attach(_ owner: String, highlightFirst: Bool = false, levels: @escaping () -> [KeyMenuLevel], close: @escaping (Int) -> Void) {
+    /// `sideways`: the rows stand side by side, so Left and Right walk them (the Superbar's cards).
+    static func attach(_ owner: String, highlightFirst: Bool = false, sideways: @escaping () -> Bool = { false },
+                       levels: @escaping () -> [KeyMenuLevel], close: @escaping (Int) -> Void) {
         HeldKeys.hold(owner) { key in
+            let key = sideways() ? (key == .left ? .up : key == .right ? .down : key) : key
             // The menu went without saying so: give the keys back rather than swallow them.
             guard !levels().isEmpty else { HeldKeys.release(owner); return }
             if let say = MenuKeyNavigator.handle(key, levels: levels, close: close) { announce(say) }

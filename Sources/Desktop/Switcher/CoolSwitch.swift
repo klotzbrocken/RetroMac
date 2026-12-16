@@ -6,7 +6,7 @@ import Carbon.HIToolbox
 /// it forward, a minimized one restored, never minimized. A short tap switches at once without
 /// the panel showing; held, the panel comes after 150 ms. Esc cancels. No mouse, no live picture.
 /// Vista and 7 show Windows Flip (`FlipView`) with the desktop as the last target, and 7 peeks
-/// at the selected window after 500 ms (`FlipPeek`); with ⌘ added to the keys (Win+Tab) they show
+/// at the selected window after 500 ms (`AeroPeek`); with ⌘ added to the keys (Win+Tab) they show
 /// Flip 3D (`Flip3DView`), whose stack starts with the current window in front; with ⌃⌘ instead
 /// (Ctrl+Win+Tab) it stays open after the keys are let go, until Return, a click or Esc.
 final class CoolSwitch {
@@ -18,7 +18,6 @@ final class CoolSwitch {
     private var select: ((Int) -> Void)?
     private var watch: Timer?
     private var showTimer: Timer?
-    private var peekTimer: Timer?
     enum Style { case classic, flip, flip3D }
     private var style = Style.classic
     private var sticky = false
@@ -63,14 +62,12 @@ final class CoolSwitch {
     private func selected() {
         select?(index)
         guard style == .flip, panel != nil, ThemeManager.shared.activeTheme?.config.id == WindowsAppearance.Era.seven.rawValue else { return }
-        FlipPeek.shared.hide()
-        peekTimer?.invalidate()
-        let t = Timer(timeInterval: 0.5, repeats: false) { [weak self] _ in
-            guard let self, self.targets.indices.contains(self.index) else { return }
-            FlipPeek.shared.show(self.targets[self.index], among: self.targets)
-        }
-        RunLoop.main.add(t, forMode: .common)
-        peekTimer = t
+        guard targets.indices.contains(index) else { return }
+        // A window without a place on the screen has nothing to show there.
+        let t = targets[index]
+        if Self.isDesktop(t) { AeroPeek.shared.rest(on: .desktop, owner: .switcher) }
+        else if t.wid != 0, !t.isMinimized { AeroPeek.shared.rest(on: .window(t.wid), owner: .switcher) }
+        else { AeroPeek.shared.end() }
     }
 
     func cancel() { finish(commit: false) }
@@ -138,8 +135,7 @@ final class CoolSwitch {
     private func finish(commit: Bool) {
         watch?.invalidate(); watch = nil
         showTimer?.invalidate(); showTimer = nil
-        peekTimer?.invalidate(); peekTimer = nil
-        FlipPeek.shared.hide()
+        AeroPeek.shared.end(.switcher)
         WindowSwitcher.shared.setModeKeys(false)
         sticky = false
         panel?.orderOut(nil); panel = nil; select = nil

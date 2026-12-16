@@ -9,6 +9,7 @@ final class ClockWidgetController: NSObject, WKScriptMessageHandler, WKNavigatio
     static let shared = ClockWidgetController()
 
     private var panel: NSPanel?
+    var windowNumber: Int? { panel?.windowNumber }
     private var webView: WKWebView?
     /// The key-window observers that blur the Mac OS 9 widget; removed with the panel.
     private var blurTokens: [NSObjectProtocol] = []

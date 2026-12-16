@@ -1281,7 +1281,7 @@
 "%@ extras" = "%@の追加機能";
 "Drag a window by its title bar to the left or right edge for half the screen, to the top for all of it. Ctrl+Option+arrows do the same from the keyboard. Needs Accessibility." = "ウインドウのタイトルバーを左右の端にドラッグすると画面の半分に、上端にドラッグすると画面全体に広がります。キーボードではcontrol＋option＋矢印キーで同じ操作ができます。アクセシビリティが必要です。";
 "Shake a window by its title bar to hide every other app; shake it again to bring them back." = "ウインドウのタイトルバーをつかんで振ると、ほかのアプリケーションがすべて隠れます。もう一度振ると元に戻ります。";
-"Rest the pointer on the strip at the right end of the taskbar to see the desktop through the windows; click it to show the desktop." = "タスクバー右端の細い部分にポインタを置くと、ウインドウ越しにデスクトップが見えます。クリックするとデスクトップを表示します。";
+"Rest the pointer on the strip at the right end of the taskbar to see the desktop through the windows, or on a window’s picture above its taskbar button or in Alt+Tab to see that window alone where it is. A window’s view needs Screen Recording. Off, the pictures, Alt+Tab and a click on the strip still work." = "タスクバー右端の細い部分にポインタを置くと、ウインドウ越しにデスクトップが見えます。タスクバーのボタンの上に出るウインドウの縮小画像やAlt+Tabで止めると、そのウインドウだけが元の位置に表示されます。ウインドウの表示には画面収録の許可が必要です。オフでも、縮小画像、Alt+Tab、細い部分のクリックは使えます。";
 "Scheme" = "スキーム";
 "A Windows 98 Plus! desktop theme: colours, wallpaper, icons and cursors." = "Windows 98 Plus!のデスクトップテーマ：色、壁紙、アイコン、カーソル。";
 "Messenger in the tray" = "トレイのメッセンジャー";
@@ -2437,3 +2437,14 @@
 "macOS gives apps no way to lock the screen. Press Control-Command-Q." = "macOS にはアプリから画面をロックする方法がありません。Control-Command-Q を押してください。";
 "macOS gives apps no way to switch the user. Use the user menu in the Mac's menu bar." = "macOS にはアプリからユーザを切り替える方法がありません。Mac のメニューバーのユーザメニューを使ってください。";
 "not available" = "利用できません";
+
+/* Windows 7: the stream player's card in the Superbar (document 78) */
+"Connecting…" = "接続中…";
+"Not available" = "利用できません";
+"Muted" = "消音中";
+"Sound on" = "音声オン";
+"Stop %@" = "%@を停止";
+"Pause %@" = "%@を一時停止";
+"Resume %@" = "%@を再開";
+"Mute %@" = "%@を消音";
+"Unmute %@" = "%@の消音を解除";

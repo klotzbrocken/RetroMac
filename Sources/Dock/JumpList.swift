@@ -121,6 +121,9 @@ final class JumpListPanel {
         p.isReleasedWhenClosed = false
         p.contentView = view
         p.setAccessibilityRole(.menu)
+        #if DEBUG
+        if NSClassFromString("XCTestCase") != nil { p.alphaValue = 0 }   // tests leave the user's screen alone
+        #endif
         p.orderFrontRegardless()
         panel = p
         self.owner = owner

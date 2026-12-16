@@ -86,7 +86,7 @@ final class WMP7Skin: StreamPlayerSkinView {
 
     // MARK: Colours (the capture ran at 16 bits; these are the values it rounds)
 
-    private static func rgb(_ v: UInt32) -> NSColor {
+    static func rgb(_ v: UInt32) -> NSColor {
         NSColor(srgbRed: CGFloat(v >> 16 & 0xFF) / 255, green: CGFloat(v >> 8 & 0xFF) / 255, blue: CGFloat(v & 0xFF) / 255, alpha: 1)
     }
     private static let meFace = rgb(0xD4D0C8), meShadow = rgb(0x808080), meDark = rgb(0x404040)
@@ -464,7 +464,12 @@ final class WMP7Skin: StreamPlayerSkinView {
     /// A small picture from the capture: one character a pixel, its colour from `palette`
     /// (the character, then RRGGBB); a space lets the metal through.
     private struct Bitmap { let palette: String; let rows: [String] }
-    private func draw(_ b: Bitmap, x: CGFloat, y: CGFloat, alpha: CGFloat = 1) {
+    /// The speaker by itself, for the Superbar's player card.
+    static let speaker = NSImage(size: NSSize(width: speakerBits.rows[0].count, height: speakerBits.rows.count), flipped: true) { _ in
+        draw(speakerBits, x: 0, y: 0); return true
+    }
+    private func draw(_ b: Bitmap, x: CGFloat, y: CGFloat, alpha: CGFloat = 1) { Self.draw(b, x: x, y: y, alpha: alpha) }
+    private static func draw(_ b: Bitmap, x: CGFloat, y: CGFloat, alpha: CGFloat = 1) {
         var colours: [Character: NSColor] = [:]
         for entry in b.palette.split(separator: " ") {
             colours[entry.first!] = Self.rgb(UInt32(entry.dropFirst(), radix: 16) ?? 0).withAlphaComponent(alpha)

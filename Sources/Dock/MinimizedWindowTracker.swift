@@ -55,10 +55,20 @@ final class MinimizedWindowTracker {
     /// Set by tests: these windows, and no look at the Mac's own.
     private var testWindows: [Entry]?
     #if DEBUG
-    func useForTesting(_ windows: [Entry]?) { testWindows = windows; allWindows = windows ?? [] }
+    func useForTesting(_ windows: [Entry]?) { testWindows = windows; allWindows = windows ?? []; testLog = [] }
+    /// What was asked of the made-up windows, which no program gets to hear.
+    private(set) var testLog: [String] = []
     #endif
     /// The list's entry for a window, with its id as the tracker's own queue read it.
     func entry(for window: AXUIElement) -> Entry? { allWindows.first { CFEqual($0.window, window) } }
+
+    /// Whether the entry's window is still that program's: the list is up to a second behind, and
+    /// the window server knows without asking the program. Minimised windows count.
+    func isAlive(_ e: Entry) -> Bool {
+        guard testWindows == nil, e.wid != 0 else { return true }
+        let info = (CGWindowListCopyWindowInfo([.optionIncludingWindow], e.wid) as? [[String: Any]])?.first
+        return info?[kCGWindowOwnerPID as String] as? pid_t == e.pid
+    }
 
     private(set) var entries: [Entry] = []      // minimized windows only (back-compat)
     /// When each minimized window was first seen minimized, for the dock click that brings back
@@ -187,6 +197,9 @@ final class MinimizedWindowTracker {
 
     /// Bring a specific window to the front (de-minimize, make main, raise, activate the app).
     func activate(_ e: Entry) {
+        #if DEBUG
+        if testWindows != nil { testLog.append("activate \(e.wid)"); return }
+        #endif
         let app = NSRunningApplication(processIdentifier: e.pid)
         if e.isAppLevel {
             app?.unhide()
@@ -233,12 +246,18 @@ final class MinimizedWindowTracker {
     /// Closes the window with its own close button, so its program asks about unsaved work
     /// (Lastenheft 38, the preview card's close box).
     func close(_ e: Entry) {
+        #if DEBUG
+        if testWindows != nil { testLog.append("close \(e.wid)"); return }
+        #endif
         guard !e.isAppLevel else { return }
         TaskButtonMenu.press(e.window, kAXCloseButtonAttribute)
         refreshSoon()
     }
 
     func minimize(_ e: Entry) {
+        #if DEBUG
+        if testWindows != nil { testLog.append("minimize \(e.wid)"); return }
+        #endif
         if e.isAppLevel {
             NSRunningApplication(processIdentifier: e.pid)?.hide()
         } else if !TitleBarOverlayController.shared.minimizeThroughBar(e.window) {

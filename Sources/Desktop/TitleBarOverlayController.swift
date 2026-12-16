@@ -122,6 +122,11 @@ final class TitleBarOverlayController {
         guard let o = overlays[wid], o.view.isBarPanel else { return 0 }
         return barAboveHeight
     }
+    /// The panels that stand on one window, for a picture of it with its title bar (Aero Peek).
+    func windowNumbers(over wid: CGWindowID) -> Set<CGWindowID> {
+        guard let o = overlays[wid] else { return [] }
+        return Set([o.panel, o.patch, o.corner].compactMap { $0?.windowNumber }.filter { $0 > 0 }.map { CGWindowID($0) })
+    }
     private var style: Style?
     /// Displays (by UUID) showing a full-screen app's Space, as of the last sync.
     private var fullScreenDisplays: Set<String> = []

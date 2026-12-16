@@ -419,13 +419,13 @@ final class VistaTests: XCTestCase {
         config.id = "test.vista.\(UUID().uuidString)"
         let key = config.settingsKey
         defer { UserDefaults.standard.removeObject(forKey: "desktopCustom.\(key)") }
-        DesktopStore.seedVista(config)
+        DesktopStore.seedAero(config)
         let removed = DesktopStore.load(theme: key).removed
         XCTAssertEqual((config.desktopIcons ?? []).map(\.name).filter { !removed.contains($0) }, ["Recycle Bin"])
         // Somebody's own desktop is never touched, an empty record included.
         var own = DesktopStore.ThemeCustom(); own.positions = ["TV": [10, 20]]; own.removed = ["Paint"]
         DesktopStore.save(own, theme: key)
-        DesktopStore.seedVista(config)
+        DesktopStore.seedAero(config)
         XCTAssertEqual(DesktopStore.load(theme: key).removed, ["Paint"]); XCTAssertEqual(DesktopStore.load(theme: key).positions["TV"], [10, 20])
     }
 }

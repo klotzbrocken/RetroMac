@@ -83,15 +83,16 @@ enum Flip3D {
         }
     }
 
-    /// What lies under every window on `screen`: the desktop picture and the desktop icons.
+    /// What lies under every window on `screen`: the desktop picture, the desktop icons and the gadgets.
     static func ground(_ screen: NSScreen) async -> CGImage? {
         guard let content = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true),
               let display = content.displays.first(where: { $0.displayID == (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID) })
         else { return nil }
+        let gadgets = AeroPeek.gadgets
         let cfg = SCStreamConfiguration()
         cfg.width = Int(screen.frame.width * screen.backingScaleFactor); cfg.height = Int(screen.frame.height * screen.backingScaleFactor)
         cfg.showsCursor = false
-        return try? await SCScreenshotManager.captureImage(contentFilter: SCContentFilter(display: display, including: content.windows.filter { $0.windowLayer < 0 }),
+        return try? await SCScreenshotManager.captureImage(contentFilter: SCContentFilter(display: display, including: content.windows.filter { $0.windowLayer < 0 || gadgets.contains($0.windowID) }),
                                                            configuration: cfg)
     }
 }

@@ -625,7 +625,7 @@ extension LookTab {
                               hint: hint("snap", "Drag a window by its title bar to the left or right edge for half the screen, to the top for all of it. Ctrl+Option+arrows do the same from the keyboard. Needs Accessibility.")) { sw(\.win7Snap) }
                         RMRow(label: "Aero Shake", hint: hint("shake", "Shake a window by its title bar to hide every other app; shake it again to bring them back.")) { sw(\.win7Shake) }
                         RMRow(label: "Aero Peek",
-                              hint: hint("peek", "Rest the pointer on the strip at the right end of the taskbar to see the desktop through the windows; click it to show the desktop."), isLast: true) { sw(\.win7Peek) }
+                              hint: hint("peek", "Rest the pointer on the strip at the right end of the taskbar to see the desktop through the windows, or on a window’s picture above its taskbar button or in Alt+Tab to see that window alone where it is. A window’s view needs Screen Recording. Off, the pictures, Alt+Tab and a click on the strip still work."), isLast: true) { sw(\.win7Peek) }
                     }
                     if hasSandra {
                         let own = SandraController.standard.values.merging(session[\.gamingPCHardware]) { $1 }

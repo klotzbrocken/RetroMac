@@ -9,6 +9,8 @@ final class DockView: NSView {
     private var reopenOverflow = false
     private var superbarOrder: [String] = []   // Windows 7: the programs' places, kept while they run
     private var superbarHover: DispatchWorkItem?
+    private var jumpListPending: String?       // its tasks are being read; it opens when they are in
+    private static let playerID = "com.retromac.tvplayer"
     private static var qaPreviewShown = false
     private static var qaJumpListShown = false
     // Resting Y-centres of vertical-dock icons, captured at layout time. The frame-based
@@ -2236,7 +2238,8 @@ final class DockView: NSView {
                       Self.previewOwner(m) == owner else { return }
                 let entry = m.window.flatMap { MinimizedWindowTracker.shared.entry(for: $0) }
                 if m.window != nil, entry == nil { return }   // closed meanwhile
-                var card = SuperbarPreview.Card(title: entry?.title ?? m.label, icon: m.icon, axWindow: m.window, own: m.own, activate: {}, close: nil)
+                var card = SuperbarPreview.Card(id: owner, title: entry?.title ?? m.label, icon: m.icon, activate: {}, close: nil)
+                card.wid = Self.windowID(m)
                 card.minimized = entry?.isMinimized ?? (m.own?.isVisible == false)
                 preview.onHide = nil
                 preview.show([card], owner: owner, anchor: win.convertToScreen(btn.convert(btn.bounds, to: nil)),
@@ -2287,7 +2290,7 @@ final class DockView: NSView {
                 || NSWorkspace.shared.urlForApplication(withBundleIdentifier: g.bundleID) != nil
             let icon = realApp ? ThemeManager.shared.icon(for: g.bundleID, size: iconSide) : wins.first?.icon
             let btn = TaskButtonView(frame: NSRect(x: x, y: y, width: pitch - k, height: h),
-                                     title: appDisplayName(g.bundleID), icon: icon, style: .win7,
+                                     title: realApp ? appDisplayName(g.bundleID) : wins.first?.label ?? g.bundleID, icon: icon, style: .win7,
                                      isActive: wins.contains { $0.active }, maxIconSize: iconSide)
             btn.windowCount = wins.count
             btn.bundleID = g.bundleID
@@ -2297,6 +2300,7 @@ final class DockView: NSView {
             let preview = SuperbarPreview.shared
             btn.onClick = { [weak self, weak btn] in
                 guard let self, let btn else { return }
+                self.superbarHover?.cancel()
                 switch wins.count {
                 case 0:
                     preview.hide()
@@ -2304,8 +2308,10 @@ final class DockView: NSView {
                     AppLauncher.launchOrActivate(bundleID: g.bundleID)
                 case 1:
                     preview.hide()
-                    wins[0].action()
-                    for v in self.taskButtonViews { v.setActive(!wins[0].active && v === btn) }
+                    // As the window is now, not as it was when the bar was drawn.
+                    guard let now = self.current(wins[0]) else { return }
+                    now.action()
+                    for v in self.taskButtonViews { v.setActive(!now.active && v === btn) }
                 default:
                     // Several windows: the previews open and stay until a click elsewhere.
                     if preview.sticky && preview.owner == g.bundleID { preview.hide(); return }
@@ -2316,10 +2322,12 @@ final class DockView: NSView {
                 guard let self, let btn, !wins.isEmpty else { return }
                 self.superbarHover?.cancel()
                 guard inside else { preview.scheduleHide(); return }
+                // A group opened by a click stays until it is answered or closed; a jump list too.
+                guard !preview.sticky, self.jumpListPending == nil, !JumpListPanel.shared.isVisible else { return }
                 // Windows 7 waited a moment before the previews came; moving along the bar, they follow at once.
                 let open = preview.isVisible
                 let work = DispatchWorkItem { [weak self, weak btn] in
-                    guard let self, let btn, !(preview.sticky && preview.owner == g.bundleID) else { return }
+                    guard let self, let btn, !preview.sticky, self.jumpListPending == nil, !JumpListPanel.shared.isVisible else { return }
                     self.showSuperbarPreview(wins, of: g.bundleID, from: btn, sticky: false)
                 }
                 self.superbarHover = work
@@ -2353,15 +2361,45 @@ final class DockView: NSView {
             }
             x += pitch
         }
+        // A program that is not pinned takes its button, and so its cards, along with its last window.
+        let preview = SuperbarPreview.shared
+        if let o = preview.owner, !shown.contains(where: { $0.bundleID == o && !$0.items.isEmpty }) { preview.hide() }
+    }
+
+    /// The window `m` stood for as it is now; nil once it has gone, also when another has its title.
+    private func current(_ m: TaskModel) -> TaskModel? {
+        let id = Self.previewOwner(m)
+        guard let now = buildTaskModels().first(where: { Self.previewOwner($0) == id && $0.bundleID == m.bundleID }) else { return nil }
+        guard let ax = m.window else { return now }
+        guard let w = now.window, CFEqual(w, ax), let e = MinimizedWindowTracker.shared.entry(for: w), MinimizedWindowTracker.shared.isAlive(e) else { return nil }
+        return now
+    }
+
+    /// A card brings its window to the front and never minimises it, whoever is in front by now.
+    private func bringForward(_ m: TaskModel) {
+        guard let now = current(m) else { return }
+        if let w = now.window, let e = MinimizedWindowTracker.shared.entry(for: w) { MinimizedWindowTracker.shared.activate(e) }
+        else if !now.active { now.action() }
+    }
+
+    private static func windowID(_ m: TaskModel) -> CGWindowID {
+        if let own = m.own { return CGWindowID(max(0, own.windowNumber)) }
+        return m.window.flatMap { MinimizedWindowTracker.shared.entry(for: $0)?.wid } ?? 0
     }
 
     /// The Superbar's thumbnail previews of a program's windows above its button (Lastenheft 38, W02).
     private func showSuperbarPreview(_ wins: [TaskModel], of bundleID: String, from btn: TaskButtonView, sticky: Bool) {
         guard let win = btn.window else { return }
         let cards = wins.map { m in
-            SuperbarPreview.Card(title: m.label, icon: m.icon, axWindow: m.window, own: m.own,
-                                 activate: { if !m.active { m.action() } },   // the window in front stays there
-                                 close: m.close)
+            let entry = m.window.flatMap { MinimizedWindowTracker.shared.entry(for: $0) }
+            var c = SuperbarPreview.Card(id: Self.previewOwner(m), title: m.label, icon: m.icon, activate: { [weak self] in self?.bringForward(m) },
+                                         close: m.close == nil ? nil : { [weak self] in self?.current(m)?.close?() })
+            if m.bundleID == Self.playerID {
+                if let tv = AppDelegate.shared?.tvBrowser, !tv.isWebPage { c.player = tv }
+            } else { c.app = appDisplayName(m.bundleID) }
+            c.wid = Self.windowID(m)
+            c.minimized = entry?.isMinimized ?? (m.own?.isVisible == false)
+            return c
         }
         let anchor = win.convertToScreen(btn.convert(btn.bounds, to: nil))
         let barTop = win.convertToScreen(convert(dockBarRect, to: nil)).maxY
@@ -2374,7 +2412,10 @@ final class DockView: NSView {
     /// Windows 7's jump list above a Superbar button (Lastenheft 38, W03). The program's tasks
     /// are read from its menu bar off the main thread; the list opens when they are in.
     private func showJumpList(_ bundleID: String, windows wins: [TaskModel], from btn: TaskButtonView, keyboard: Bool) {
+        // The preview and any peek go first, and none that was on its way may cover the list.
+        superbarHover?.cancel()
         SuperbarPreview.shared.hide()
+        jumpListPending = bundleID
         let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first
         let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
         let realApp = bundleID == ExplorerController.finderBundleID || appURL != nil
@@ -2397,7 +2438,7 @@ final class DockView: NSView {
                                action: { pinned ? AppManager.shared.removeApp(bundleID: bundleID) : AppManager.shared.addApp(bundleID: bundleID) })
         }
         let limited = MinimizedWindowTracker.shared.isLimited
-        let closes = wins.compactMap(\.close)
+        let closes = wins.filter { $0.close != nil }.map { m in { [weak self] in self?.current(m)?.close?() } }
         var close: JumpList.Row?
         // Lastenheft 41.1: Close only what is one closable window each (a window gone meanwhile is
         // left alone, never the app); without Accessibility the only way out says that it quits.
@@ -2412,8 +2453,12 @@ final class DockView: NSView {
             guard let self, let btn, let win = btn.window else { return nil }
             return (win.convertToScreen(btn.convert(btn.bounds, to: nil)), win.convertToScreen(self.convert(self.dockBarRect, to: nil)).maxY)
         }
-        let present = { [weak btn] (tasks: [JumpList.Row]) in
+        let present = { [weak self, weak btn] (tasks: [JumpList.Row]) in
+            guard self?.jumpListPending == bundleID else { return }   // another was asked for meanwhile
+            self?.jumpListPending = nil
             guard let (rect, barTop) = anchor() else { return }
+            self?.superbarHover?.cancel()
+            SuperbarPreview.shared.hide()
             JumpListPanel.shared.onHide = { [weak btn] in btn?.isOpen = false }
             btn?.isOpen = true
             JumpListPanel.shared.show(JumpList.rows(frequent: frequent, tasks: tasks, app: appRow, pin: pin, close: close),
@@ -2531,8 +2576,9 @@ final class DockView: NSView {
         }
         // The stream player, whichever window it is in, has its button like any program.
         if let tv = AppDelegate.shared?.tvBrowser, let t = tv.task.task(tv.taskTitle) {
-            let name = ThemeManager.shared.activeTheme?.config.desktopIcons?.first(where: { $0.type == "tvfolder" })?.icon
-            models.append((t.title, name.flatMap(startMenuIcon) ?? explorerIcon, t.active, false, nil, "com.retromac.tvplayer", t.toggle, t.window, { tv.closePlayer() }, tv.task.minimize, nil))
+            // The theme's own TV, also where it is not on this desktop; else a player's sign, never the Explorer's.
+            let name = ThemeManager.shared.activeTheme?.baseConfig.desktopIcons?.first(where: { $0.type == "tvfolder" })?.icon
+            models.append((t.title, name.flatMap(startMenuIcon) ?? ThemeManager.shared.icon(for: "com.apple.Music", size: 24), t.active, false, nil, Self.playerID, t.toggle, t.window, { tv.closePlayer() }, tv.task.minimize, nil))
         }
         if let t = SandraController.taskbar.task(SandraController.title) {
             models.append((t.title, startMenuIcon("sandra.png") ?? explorerIcon, t.active, false, nil, "com.retromac.sandra", t.toggle, t.window, SandraController.close, SandraController.taskbar.minimize, nil))
@@ -6707,14 +6753,20 @@ final class DockView: NSView {
         panel.showWin7(data: data, at: pt, in: self, startButtonRect: startButtonFrame)
     }
 
-    private static let vistaGames = ["Minesweeper", "Solitaire", "3D Pinball"]
+    private static let aeroGames = ["Minesweeper", "Solitaire", "3D Pinball"]
 
-    /// Vista's Accessories: RetroMac's programs, which a new profile's desktop does not show (document 77, V07).
-    private func vistaAccessories() -> StartMenuPanel.MenuItem {
-        let elsewhere = ["Computer", "Documents", "Recycle Bin", "All Programs"] + Self.vistaGames
+    /// RetroMac's programs, which a new Vista or 7 profile's desktop does not show (documents 77 and 78).
+    private func aeroAccessories() -> StartMenuPanel.MenuItem {
+        let elsewhere = ["Computer", "Documents", "Recycle Bin", "All Programs"] + Self.aeroGames
         return .init(title: "Accessories", icon: startMenuIcon("menu-programs.png") ?? startMenuIcon("vista_programs.png"),
                      submenuItems: (ThemeManager.shared.activeTheme?.baseConfig.desktopIcons ?? []).filter { !elsewhere.contains($0.name) }
                         .map { e in .init(title: e.name, icon: startMenuIcon(e.icon), action: { DesktopLauncher.launch(e) }) })
+    }
+
+    /// The theme's games, as its desktop had them.
+    private func aeroGameItems() -> [StartMenuPanel.MenuItem] {
+        (ThemeManager.shared.activeTheme?.baseConfig.desktopIcons ?? []).filter { Self.aeroGames.contains($0.name) }
+            .map { e in .init(title: e.name, icon: startMenuIcon(e.icon), action: { DesktopLauncher.launch(e) }) }
     }
 
     /// Vista's right column in its own order. Each has a picture for the account's frame; the
@@ -6725,11 +6777,7 @@ final class DockView: NSView {
         func folder(_ u: URL) -> () -> Void { { DesktopLauncher.openFolder(u) } }
         func open(_ s: String) -> () -> Void { { if let u = URL(string: s) { NSWorkspace.shared.open(u) } } }
         func icon(_ name: String) -> NSImage? { startMenuIcon("vista_\(name).png") }
-        // The theme's games, as its desktop had them.
-        let names = Self.vistaGames
-        let games = (ThemeManager.shared.activeTheme?.baseConfig.desktopIcons ?? []).filter { names.contains($0.name) }
-            .map { e in MI(title: e.name, icon: startMenuIcon(e.icon), action: { DesktopLauncher.launch(e) }) }
-            + [MI(title: "Game Library", icon: startMenuIcon("vista_programs.png"), action: { GameLibraryWindowController.shared.show(tab: .games) })]
+        let games = aeroGameItems() + [MI(title: "Game Library", icon: startMenuIcon("vista_programs.png"), action: { GameLibraryWindowController.shared.show(tab: .games) })]
         let documents = AppleMenuController.sharedList("RecentDocuments").prefix(15).map { d in
             MI(title: d.title, icon: NSWorkspace.shared.icon(forFile: d.path), action: { NSWorkspace.shared.open(URL(fileURLWithPath: d.path)) })
         }
@@ -6843,7 +6891,11 @@ final class DockView: NSView {
     private func startMenuProgramItems() -> [StartMenuPanel.MenuItem] {
         typealias MI = StartMenuPanel.MenuItem
         // A folder of its own in front of the list; everything below it stays as it was.
-        var programItems: [MI] = [allProgramsItem()] + (RetroFrameTheme.isVista ? [vistaAccessories()] : []) + [MI(separator: true)]
+        var programItems: [MI] = [allProgramsItem()]
+        if RetroFrameTheme.isVista || RetroFrameTheme.isSeven { programItems.append(aeroAccessories()) }
+        // Vista has its games in the right column.
+        if RetroFrameTheme.isSeven { programItems.append(MI(title: "Games", icon: startMenuIcon("menu-programs.png"), submenuItems: aeroGameItems())) }
+        programItems.append(MI(separator: true))
         for app in AppManager.shared.apps {
             let bid = app.bundleID
             // Use the THEME-mapped icon (same as the dock), not the raw macOS app icon,

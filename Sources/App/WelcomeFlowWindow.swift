@@ -445,7 +445,7 @@ final class WelcomeFlowWindowController: NSObject, NSWindowDelegate {
         let needSetup = !s.onboardingComplete
         if firstRun && needSetup {
             WindowsAppearance.seedNewInstall()
-            DesktopStore.seedVista(ThemeManager.shared.theme(for: WindowsAppearance.Era.vista.rawValue)?.config)
+            for era in [WindowsAppearance.Era.vista, .seven] { DesktopStore.seedAero(ThemeManager.shared.theme(for: era.rawValue)?.config) }
         }
 
         var pages: [WelcomePage] = []

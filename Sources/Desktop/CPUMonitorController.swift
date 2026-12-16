@@ -10,6 +10,7 @@ final class CPUMonitorController: NSObject, WKScriptMessageHandler, WKNavigation
     static let shared = CPUMonitorController()
 
     private var panel: NSPanel?
+    var windowNumber: Int? { panel?.windowNumber }
     private var webView: WKWebView?
     /// The key-window observers that blur the Mac OS 9 widget; removed with the panel.
     private var blurTokens: [NSObjectProtocol] = []
