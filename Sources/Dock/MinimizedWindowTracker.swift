@@ -51,7 +51,14 @@ final class MinimizedWindowTracker {
 
     /// Whether the tracker is running on the app-level fallback because Accessibility is not
     /// granted. The dock reads this to show the hint in the taskbar.
-    var isLimited: Bool { !AXIsProcessTrusted() }
+    var isLimited: Bool { testWindows == nil && !AXIsProcessTrusted() }
+    /// Set by tests: these windows, and no look at the Mac's own.
+    private var testWindows: [Entry]?
+    #if DEBUG
+    func useForTesting(_ windows: [Entry]?) { testWindows = windows; allWindows = windows ?? [] }
+    #endif
+    /// The list's entry for a window, with its id as the tracker's own queue read it.
+    func entry(for window: AXUIElement) -> Entry? { allWindows.first { CFEqual($0.window, window) } }
 
     private(set) var entries: [Entry] = []      // minimized windows only (back-compat)
     /// When each minimized window was first seen minimized, for the dock click that brings back

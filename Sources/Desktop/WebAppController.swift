@@ -1222,9 +1222,9 @@ final class WebAppChromeView: NSView {
 
         // Caption cluster: [min][max][close]. Close is red + interactive; on a fixed web-app
         // window min/max are decorative (muted glass, no hit region) — same choice as XP.
-        let bw = cs.buttonSize.width, bh = cs.buttonSize.height
+        let bw = AeroLook.buttonSize(.minimize).width, bh = AeroLook.buttonSize(.close).height, cw = AeroLook.buttonSize(.close).width
         let by: CGFloat = look?.basic == true ? AeroLook.basicButtonTop : 0
-        let closeR = NSRect(x: b.width - cs.buttonInset - bw, y: by, width: bw, height: bh)
+        let closeR = NSRect(x: b.width - cs.buttonInset - cw, y: by, width: cw, height: bh)
         let maxR   = NSRect(x: closeR.minX - bw, y: by, width: bw, height: bh)
         let minR   = NSRect(x: maxR.minX - bw, y: by, width: bw, height: bh)
         tracker.reset()
@@ -1268,6 +1268,7 @@ final class WebAppChromeView: NSView {
 
     /// Aero caption glass (`--w7-wct-bg`): translucent white top, dark mid-band, white bottom.
     private func win7GlassFill(_ r: NSRect) {
+        if RetroFrameTheme.isVista { AeroLook.vistaButton?.draw(in: r, angle: 90); return }
         let W = { (a: CGFloat) in NSColor(srgbRed: 1, green: 1, blue: 1, alpha: a) }
         let K = { (a: CGFloat) in NSColor(srgbRed: 0, green: 0, blue: 0, alpha: a) }
         NSGradient(colorsAndLocations:

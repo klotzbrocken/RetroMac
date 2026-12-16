@@ -2561,9 +2561,10 @@ final class TitleBarOverlayView: NSView {
                 buttonRects.append((k, r))
             }
         case .aero:
-            // The glass cluster hangs from the top edge: [min][max][close], close 29x19 like the rest.
-            let bw: CGFloat = 29, bh: CGFloat = 19, y = AeroLook.current?.basic == true ? AeroLook.basicButtonTop : 0
-            let close = NSRect(x: w - 6 - bw, y: y, width: bw, height: bh)
+            // The glass cluster hangs from the top edge: [min][max][close].
+            let bw = AeroLook.buttonSize(.minimize).width, bh = AeroLook.buttonSize(.close).height, y = AeroLook.current?.basic == true ? AeroLook.basicButtonTop : 0
+            let cw = AeroLook.buttonSize(.close).width
+            let close = NSRect(x: w - 6 - cw, y: y, width: cw, height: bh)
             let max = NSRect(x: close.minX - bw, y: y, width: bw, height: bh)
             let min = NSRect(x: max.minX - bw, y: y, width: bw, height: bh)
             for (k, r) in [(ChromeButtonKind.minimize, min), (.maximize, max), (.close, close)] {
@@ -3097,7 +3098,8 @@ final class TitleBarOverlayView: NSView {
         let W = { (a: CGFloat) in NSColor(srgbRed: 1, green: 1, blue: 1, alpha: a) }
         let K = { (a: CGFloat) in NSColor(srgbRed: 0, green: 0, blue: 0, alpha: a) }
         let glassR = NSRect(x: minR.minX, y: 0, width: maxR.maxX - minR.minX, height: close.height)
-        NSGradient(colorsAndLocations: (W(0.5), 0), (W(0.3), 0.45), (K(0.1), 0.5), (K(0.1), 0.75), (W(0.5), 1))?.draw(in: glassR, angle: -90)
+        if RetroFrameTheme.isVista { AeroLook.vistaButton?.draw(in: glassR, angle: 90) }
+        else { NSGradient(colorsAndLocations: (W(0.5), 0), (W(0.3), 0.45), (K(0.1), 0.5), (K(0.1), 0.75), (W(0.5), 1))?.draw(in: glassR, angle: -90) }
         for k in [ChromeButtonKind.minimize, .maximize] where tracker.state(for: k) == .hovered {
             NSColor(srgbRed: 0.6, green: 0.85, blue: 1, alpha: 0.35).setFill(); (k == .minimize ? minR : maxR).fill()
         }

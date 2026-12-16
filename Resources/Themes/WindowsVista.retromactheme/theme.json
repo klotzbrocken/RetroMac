@@ -58,8 +58,8 @@
     }
   ],
   "dock": {
-    "height": 40,
-    "iconSize": 24,
+    "height": 30,
+    "iconSize": 20,
     "padding": 6,
     "spacing": 4,
     "cornerRadius": 0,
@@ -85,6 +85,7 @@
     "magnification": false,
     "showTrash": false,
     "startMenuStyle": "xp",
+    "startMenuPins": ["com.apple.Safari", "com.apple.mail"],
     "gradientTop": "#3E444BFF",
     "gradientBottom": "#050607FF",
     "startButtonImage": "startvista.png"
@@ -97,7 +98,7 @@
     "hoverAnimationDuration": 0.08
   },
   "indicator": {
-    "style": "highlight",
+    "style": "none",
     "color": "#5B9BD5",
     "size": 3,
     "offset": 2

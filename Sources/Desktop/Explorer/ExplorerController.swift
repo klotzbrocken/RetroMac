@@ -114,6 +114,8 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     private var title = "Explorer"
     private var minimized = false
     private var keyObservers: [NSObjectProtocol] = []
+    private var mountObservers: [NSObjectProtocol] = []
+    private var gone = ""   // why this window is back at Computer, until it goes somewhere else
     private var treeOpened: Set<String> = [], treeClosed: Set<String> = []   // folders opened or closed by hand in 95's tree
 
     private init(dialog: Dialog?, fileManager: Bool = false) { self.dialog = dialog; self.fileManager = fileManager; super.init(); _ = Self.observer }
@@ -174,9 +176,27 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         keyObservers = [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification].map {
             nc.addObserver(forName: $0, object: p, queue: .main) { _ in Self.changed() }
         }
+        let wnc = NSWorkspace.shared.notificationCenter
+        mountObservers = [
+            wnc.addObserver(forName: NSWorkspace.didMountNotification, object: nil, queue: .main) { [weak self] _ in self?.render() },
+            wnc.addObserver(forName: NSWorkspace.didUnmountNotification, object: nil, queue: .main) { [weak self] n in
+                (n.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL).map { self?.lost($0, name: n.userInfo?[NSWorkspace.localizedVolumeNameUserInfoKey] as? String) }
+            }]
         NSApp.activate(ignoringOtherApps: true)
         p.makeKeyAndOrderFront(nil)
         Self.changed()
+    }
+
+    /// A disk went away: a window on it is back at Computer and says why, and no way back leads there.
+    private func lost(_ volume: URL, name: String?) {
+        func on(_ u: URL?) -> Bool { ExplorerListing.isOn(u, volume: volume) }
+        back.removeAll(where: on); forward.removeAll(where: on)
+        if on(searchBase) { searchBase = nil }
+        if on(current) {
+            current = fileManager ? URL(fileURLWithPath: "/") : nil
+            gone = "\u{201C}\(name ?? volume.lastPathComponent)\u{201D} was removed. These are the drives that are connected now."
+        }
+        render()
     }
 
     /// Into its taskbar button: a borderless panel cannot miniaturise, so it is put away.
@@ -196,6 +216,8 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         webView?.configuration.userContentController.removeScriptMessageHandler(forName: "explorer")
         keyObservers.forEach(NotificationCenter.default.removeObserver)
         keyObservers = []
+        mountObservers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
+        mountObservers = []
         panel?.orderOut(nil)
         panel = nil; webView = nil
         query?.stop(); query = nil
@@ -270,15 +292,24 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
             current = fileManager ? URL(fileURLWithPath: "/") : nil
         }
         let at = current, own = dialog?.extensions
+        let vista = Self.isVista && dialog == nil && !fileManager
         let tree = Self.is95 && dialog == nil, opened = treeOpened, closed = treeClosed
         let seven = Self.isAero && dialog == nil && !fileManager, libraries = Self.isSeven, found = found
         let searchIn = searchBase.map(ExplorerListing.placeTitle) ?? "Computer"
+        let folders = UserDefaults.standard.bool(forKey: "explorerFolders")
         renderSerial += 1
         let serial = renderSerial, wait = navigation ? p120Wait(at) : nil
         DispatchQueue.global(qos: .userInitiated).async {
             var listing = ExplorerListing.placeName(at).map { ExplorerListing.placePage($0, found: found, searchIn: searchIn) }
                 ?? ExplorerListing.build(at, onlyExtensions: own)
             if seven { listing.merge(ExplorerListing.seven(at, searchIn: searchIn, libraries: libraries)) { _, new in new } }
+            if vista {
+                if at == nil { listing.merge(ExplorerListing.vistaComputer(listing)) { _, new in new } }
+                if folders {
+                    listing["tree"] = ExplorerListing.tree95(for: at, opened: opened, closed: closed).filter { $0["special"] as? String != "control" }
+                        .map { $0["name"] as? String == "My Computer" ? $0.merging(["name": "Computer"]) { _, new in new } : $0 }
+                }
+            }
             if tree {
                 listing["tree"] = ExplorerListing.tree95(for: at, opened: opened, closed: closed)
                 listing["title"] = "Exploring - " + (at.map(ExplorerListing.toWindows) ?? "My Computer")
@@ -299,6 +330,11 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
                 page["p120"] = P120.shared.active && self.dialog == nil
                 page["canForward"] = !self.forward.isEmpty
                 page["canUp"] = at?.isFileURL == true
+                // Back, Forward and the list beside them: the newest first, 0 is where the window is.
+                let trail: [URL?] = self.forward + [at] + self.back.reversed()
+                page["history"] = trail.enumerated().map { ["name": ExplorerListing.placeTitle($1), "step": self.forward.count - $0] as [String: Any] }
+                if at == nil { page["gone"] = self.gone }
+                page["folders"] = folders
                 page["undo"] = ["can": ops.canUndo, "title": ops.undoTitle]
                 page["canPaste"] = at?.isFileURL == true && !FileOps.pasteboardFiles().isEmpty
                 page["cut"] = self.cut.map(\.path)
@@ -326,6 +362,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     }
 
     private func go(_ url: URL?, record: Bool = true) {
+        gone = ""
         let url = fileManager ? (url ?? URL(fileURLWithPath: "/")) : url   // File Manager always shows a drive
         if record, url != current { back.append(current); forward.removeAll() }
         // Into a folder on the floppy: the head reads its directory first, as a drive took a moment.
@@ -349,15 +386,29 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         let searching = ExplorerListing.placeName(current) == "search"
         if t.isEmpty { if searching { go(searchBase, record: false) }; return }
         if !searching { searchBase = current }
+        find(NSPredicate(format: "%K CONTAINS[cd] %@", NSMetadataItemFSNameKey, t), in: ExplorerListing.searchScopes(searchBase), place: "search")
+    }
+
+    /// Vista's Recently Changed: the last 30 days' files in the user's own folders, the newest first.
+    private func recentlyChanged() {
+        query?.stop(); query = nil
+        if let o = queryObserver { NotificationCenter.default.removeObserver(o); queryObserver = nil }
+        let since = Date().addingTimeInterval(-30 * 86400) as NSDate
+        find(NSPredicate(format: "%K >= %@ && %K != 'public.folder'", NSMetadataItemFSContentChangeDateKey, since, NSMetadataItemContentTypeKey),
+             in: ExplorerListing.searchScopes(ExplorerListing.place("libraries")), place: "changed")
+    }
+
+    private func find(_ what: NSPredicate, in scopes: [Any], place: String) {
         let q = NSMetadataQuery()
-        q.predicate = NSPredicate(format: "%K CONTAINS[cd] %@", NSMetadataItemFSNameKey, t)
-        q.searchScopes = ExplorerListing.searchScopes(searchBase)
+        q.predicate = what
+        q.searchScopes = scopes
+        q.sortDescriptors = [NSSortDescriptor(key: NSMetadataItemFSContentChangeDateKey, ascending: false)]
         queryObserver = NotificationCenter.default.addObserver(forName: .NSMetadataQueryDidFinishGathering, object: q, queue: .main) { [weak self, weak q] _ in
             guard let self, let q, q === self.query else { return }
             q.stop()
             self.found = (0..<min(q.resultCount, 300)).compactMap { (q.result(at: $0) as? NSMetadataItem)?.value(forAttribute: NSMetadataItemPathKey) as? String }
                 .map { URL(fileURLWithPath: $0) }
-            self.go(ExplorerListing.place("search"), record: ExplorerListing.placeName(self.current) != "search")
+            self.go(ExplorerListing.place(place), record: ExplorerListing.placeName(self.current) != place)
         }
         query = q
         q.start()
@@ -387,6 +438,18 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
             }
         case "back": if let u = back.popLast() { forward.append(current); go(u, record: false) }
         case "forward": if let u = forward.popLast() { back.append(current); go(u, record: false) }
+        case "history":   // several steps at once; negative is back
+            var n = b["step"] as? Int ?? 0, to = current
+            while n < 0, let u = back.popLast() { forward.append(to); to = u; n += 1 }
+            while n > 0, let u = forward.popLast() { back.append(to); to = u; n -= 1 }
+            go(to, record: false)
+        case "folders":
+            UserDefaults.standard.set(b["open"] as? Bool == true, forKey: "explorerFolders")
+            render()
+        case "system": NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.SystemProfiler.AboutExtension")!)
+        case "programs": go(URL(fileURLWithPath: "/Applications"))
+        case "public": go(FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Public"))
+        case "changed": recentlyChanged()
         case "address":
             let text = b["text"] as? String ?? ""
             if let u = ExplorerListing.fromWindows(text) { go(u) }
@@ -682,7 +745,7 @@ enum ExplorerListing {
     static let libraries: [(key: String, title: String, folder: String)] = [
         ("documents", "Documents", "Documents"), ("music", "Music", "Music"), ("pictures", "Pictures", "Pictures"), ("videos", "Videos", "Movies")]
     static let scheme = "explorer"
-    private static let placeTitles = ["libraries": "Libraries", "favorites": "Favorites", "recent": "Recent Places", "homegroup": "Homegroup", "network": "Network"]
+    private static let placeTitles = ["libraries": "Libraries", "favorites": "Favorites", "recent": "Recent Places", "homegroup": "Homegroup", "network": "Network", "changed": "Recently Changed"]
     static func place(_ name: String) -> URL { URL(string: "\(scheme)://\(name)")! }
     static func placeName(_ u: URL?) -> String? { u?.scheme == scheme ? u?.host : nil }
     static func placeNamed(_ text: String) -> URL? {
@@ -744,12 +807,13 @@ enum ExplorerListing {
                               "size": -1, "type": "Network Drive", "mod": 0])
             }
             note = "No network locations are connected."
+        case "changed": tiles = false; items = found.map { item($0) }; note = "No files were changed in the last 30 days."
         case "search": tiles = false; items = found.map { item($0) }; note = "No items match your search."
         default: break
         }
         let title = name == "search" ? "Search Results in \(searchIn)" : placeTitles[name] ?? name
         var page: [String: Any] = ["title": title, "address": title, "path": "", "items": items, "place": name,
-                                   "links": name != "search", "note": note, "free": ""]
+                                   "links": !["search", "changed"].contains(name), "note": note, "free": ""]
         if tiles { page["view"] = "tiles" }
         return page
     }
@@ -764,7 +828,7 @@ enum ExplorerListing {
             return c
         }
         guard let at else {
-            return ["crumbs": [crumb("Computer")], "placeIcon": "computer", "detIcon": "computer", "nav": "mycomputer", "searchIn": "Computer", "view": "tiles"]
+            return ["title": "Computer", "address": "Computer", "crumbs": [crumb("Computer")], "placeIcon": "computer", "detIcon": "computer", "nav": "mycomputer", "searchIn": "Computer", "view": "tiles"]
         }
         if let n = placeName(at) {
             let icon = ["libraries": "library", "favorites": "star", "homegroup": "homegroup", "network": "network", "recent": "recent7"][n] ?? "folder"
@@ -781,7 +845,8 @@ enum ExplorerListing {
             base = driveRoot(of: at).standardizedFileURL
             crumbs = [crumb("Computer"), crumb(title(base), path: base.path)]
             placeIcon = "computer"
-            nav = [home + "/Desktop": "desktop", home + "/Downloads": "downloads"][p] ?? ""
+            nav = ["Desktop": "desktop", "Downloads": "downloads", "Documents": "documents", "Pictures": "pictures", "Music": "music", "Public": "public"]
+                .first { home + "/" + $0.key == p }?.value ?? ""
         }
         var walk = base
         for part in p.dropFirst(base.path.count).split(separator: "/") {
@@ -805,10 +870,34 @@ enum ExplorerListing {
                                          isRemovable: r?.volumeIsRemovable == true || r?.volumeIsEjectable == true)
             items.append(["name": "\(r?.volumeName ?? v.lastPathComponent) (\(letter):)", "path": v.path, "folder": true,
                           "icon": icon, "size": -1, "type": type,
-                          "mod": 0, "total": Int64(r?.volumeTotalCapacity ?? 0), "freeBytes": Int64(r?.volumeAvailableCapacity ?? 0)])
+                          "mod": 0, "total": r?.volumeAvailableCapacity == nil ? 0 : Int64(r?.volumeTotalCapacity ?? 0), "freeBytes": Int64(r?.volumeAvailableCapacity ?? 0)])
         }
         items.append(["name": "Control Panel", "path": "", "special": "control", "folder": false, "icon": "control", "size": -1, "type": "System Folder", "mod": 0])
         return ["title": "My Computer", "address": "My Computer", "path": "", "items": items, "free": ""]
+    }
+
+    /// Vista's Computer: the drives by kind, only the kinds there are, and the machine in the details pane.
+    static func vistaComputer(_ page: [String: Any]) -> [String: Any] {
+        let kinds = ["drive": "Hard Disk Drives", "removable": "Devices with Removable Storage", "cd": "Devices with Removable Storage",
+                     "floppy": "Devices with Removable Storage", "netdrive": "Network Location"]
+        let order = ["Hard Disk Drives", "Devices with Removable Storage", "Network Location"]
+        let items = (page["items"] as? [[String: Any]] ?? []).compactMap { it in
+            kinds[it["icon"] as? String ?? ""].map { kind in it.merging(["group": kind]) { _, new in new } }
+        }
+        var size = 0
+        sysctlbyname("machdep.cpu.brand_string", nil, &size, nil, 0)
+        var cpu = [CChar](repeating: 0, count: max(size, 1))
+        sysctlbyname("machdep.cpu.brand_string", &cpu, &size, nil, 0)
+        return ["items": order.flatMap { g in items.filter { $0["group"] as? String == g } },
+                "machine": ["name": Host.current().localizedName ?? "Computer",
+                            "lines": ["Processor: \(String(cString: cpu))",
+                                      "Memory: \(ByteCountFormatter.string(fromByteCount: Int64(ProcessInfo.processInfo.physicalMemory), countStyle: .memory))"]] as [String: Any]]
+    }
+
+    static func isOn(_ u: URL?, volume: URL) -> Bool {
+        guard let u, u.isFileURL else { return false }
+        let p = u.standardizedFileURL.path, v = volume.standardizedFileURL.path
+        return v != "/" && (p == v || p.hasPrefix(v + "/"))
     }
 
     // MARK: Windows 3.1 File Manager

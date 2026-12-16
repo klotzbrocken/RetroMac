@@ -25,4 +25,11 @@ enum DesktopStore {
             UserDefaults.standard.set(data, forKey: key(theme))
         }
     }
+
+    /// A new installation's Vista desktop has the Recycle Bin alone, as Vista's had; the rest is in
+    /// Start. Anything already kept for this theme is the user's and stays (document 77, V07).
+    static func seedVista(_ config: DockThemeConfig?) {
+        guard let config, UserDefaults.standard.data(forKey: key(config.settingsKey)) == nil else { return }
+        save(ThemeCustom(removed: (config.desktopIcons ?? []).map(\.name).filter { $0 != "Recycle Bin" }), theme: config.settingsKey)
+    }
 }

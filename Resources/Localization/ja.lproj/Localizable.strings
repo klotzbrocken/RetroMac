@@ -2424,3 +2424,16 @@
 "Desaturation is off: the macOS color filter was changed outside RetroMac. Pick a profile to use it again." = "彩度低減はオフです：macOS のカラーフィルタが RetroMac の外で変更されました。もう一度使うにはプロファイルを選んでください。";
 "not installed" = "未インストール";
 "Display not connected" = "ディスプレイが接続されていません";
+"Close window" = "ウインドウを閉じる";
+"Log out %@?" = "%@ をログアウトしますか？";
+"More programs" = "ほかのプログラム";
+"Restart “%@”?" = "“%@”を再起動しますか？";
+"Shut Down" = "シャットダウン";
+"Shut down “%@”?" = "“%@”をシャットダウンしますか？";
+"This Mac cannot sleep at the moment." = "この Mac は現在スリープできません。";
+"This ends your session on the real Mac, not only RetroMac's desktop. All apps quit, and changes that were not saved can be lost." = "RetroMac のデスクトップだけでなく、実際の Mac のセッションを終了します。すべてのアプリが終了し、保存していない変更は失われることがあります。";
+"This restarts the real Mac, not only RetroMac's desktop. All apps quit, and changes that were not saved can be lost." = "RetroMac のデスクトップだけでなく、実際の Mac を再起動します。すべてのアプリが終了し、保存していない変更は失われることがあります。";
+"This shuts down the real Mac, not only RetroMac's desktop. All apps quit, and changes that were not saved can be lost." = "RetroMac のデスクトップだけでなく、実際の Mac をシャットダウンします。すべてのアプリが終了し、保存していない変更は失われることがあります。";
+"macOS gives apps no way to lock the screen. Press Control-Command-Q." = "macOS にはアプリから画面をロックする方法がありません。Control-Command-Q を押してください。";
+"macOS gives apps no way to switch the user. Use the user menu in the Mac's menu bar." = "macOS にはアプリからユーザを切り替える方法がありません。Mac のメニューバーのユーザメニューを使ってください。";
+"not available" = "利用できません";

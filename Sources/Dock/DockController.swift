@@ -11,12 +11,17 @@ final class DockController {
     /// the taskbar.
     var barScreenFrame: NSRect? {
         guard let w = window, w.isVisible else { return nil }
-        return w.frame
+        return vistaBar ?? w.frame
+    }
+    /// Vista's bar without the strip its orb stands over: only the bar keeps others out (document 77).
+    private var vistaBar: NSRect? {
+        guard VistaTaskbar.isOn, let w = window, let v = dockView else { return nil }
+        return Self.barFrame(window: w.frame, screen: (w.screen ?? NSScreen.main)?.frame ?? w.frame, mag: v.magnificationOverflow, ends: 0)
     }
 
     private var window: DockWindow?
     /// The taskbar's frame, for the free area its menu arranges windows in.
-    var dockWindowFrame: NSRect? { window?.frame }
+    var dockWindowFrame: NSRect? { vistaBar ?? window?.frame }
     /// Back on top of a full-screen panel at the dock's own level (Launchpad).
     func raiseWindow() { window?.orderFrontRegardless() }
     private var dockView: DockView?
@@ -277,6 +282,9 @@ final class DockController {
     /// (Mac OS 9 (authentic), System 7.1) took over.
     private func tearDownWindow() {
         window?.orderOut(nil)
+        // Windows 7's Peek and a window's picture do not outlive their bar (document 77, A10).
+        AeroPeek.shared.hover(false)
+        SuperbarPreview.shared.hide()
         for case let w as DockWindow in NSApp.windows where w !== window && w.isVisible { w.orderOut(nil) }
         window = nil
         dockView = nil
@@ -326,6 +334,7 @@ final class DockController {
             container.addSubview(glass)
             container.addSubview(dockView)
             win.contentView = container
+            fitGlass(in: container, overhang: magOverflow)
         }
 
         // A theme switch rebuilds this window, so the lowered level has to be re-applied here
@@ -334,6 +343,13 @@ final class DockController {
 
         self.window = win
         self.dockView = dockView
+    }
+
+    /// The glass is the bar's: above it only Vista's orb is drawn, over the windows below.
+    private func fitGlass(in container: NSView?, overhang: CGFloat) {
+        guard let container, let glass = container.subviews.first(where: { $0 is AeroGlassView }) else { return }
+        glass.autoresizingMask = [.width]
+        glass.frame = NSRect(x: 0, y: 0, width: container.bounds.width, height: container.bounds.height - (VistaTaskbar.isOn ? overhang : 0))
     }
 
     private func recreateWindow() {
@@ -438,6 +454,7 @@ final class DockController {
         dockView.horizontalMagOverflow = hMagOverflow
         dockView.frame = NSRect(origin: .zero, size: onScreen.size)
         dockView.magnificationOverflow = magOverflow
+        fitGlass(in: window.contentView, overhang: magOverflow)
         dockView.relayoutItems()
     }
 
@@ -511,8 +528,8 @@ final class DockController {
         // gap, or 10.6's plate.
         let labelRoom: CGFloat = (theme?.dock.showLabels == true && theme?.isVertical != true)
             ? (theme?.dock.labelStyle == "outlined" ? 36 : 28) : 0
-        let magOverflow: CGFloat = hasMag
-            ? effectiveIconSize * (maxScale - 1.0) + labelRoom
+        let magOverflow: CGFloat = VistaTaskbar.isOn ? (VistaTaskbar.overhangs ? VistaTaskbar.overhang * scale : 0)
+            : hasMag ? effectiveIconSize * (maxScale - 1.0) + labelRoom
             : max(0, effectiveIconSize * (hoverScale - 1.0) * 1.5)   // headroom up for the hover pop
         let effectiveHMagOverflow = hMagOverflow * dynScale
         let shortAxis = dockBarHeight * dynScale + magOverflow + (theme?.rimRoom ?? 0)
@@ -1659,7 +1676,7 @@ final class DockController {
 
     func currentDockFrame() -> NSRect? {
         guard isVisible else { return nil }
-        return window?.frame
+        return vistaBar ?? window?.frame
     }
 
     /// The bar itself: the dock's window less the room it keeps above the shelf for magnified
@@ -1667,6 +1684,7 @@ final class DockController {
     /// a shelf of about 60). What a window has to stay clear of.
     func currentBarFrame() -> NSRect? {
         guard let f = currentDockFrame(), let v = dockView else { return nil }
+        if vistaBar != nil { return f }
         return Self.barFrame(window: f, screen: (window?.screen ?? NSScreen.main)?.frame ?? f,
                              mag: v.magnificationOverflow, ends: v.horizontalMagOverflow)
     }

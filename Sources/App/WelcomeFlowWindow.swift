@@ -443,7 +443,10 @@ final class WelcomeFlowWindowController: NSObject, NSWindowDelegate {
         let newVersion = !s.lastSeenVersion.isEmpty && s.lastSeenVersion != currentVersion
         let firstRun = s.lastSeenVersion.isEmpty
         let needSetup = !s.onboardingComplete
-        if firstRun && needSetup { WindowsAppearance.seedNewInstall() }
+        if firstRun && needSetup {
+            WindowsAppearance.seedNewInstall()
+            DesktopStore.seedVista(ThemeManager.shared.theme(for: WindowsAppearance.Era.vista.rawValue)?.config)
+        }
 
         var pages: [WelcomePage] = []
         if newVersion || firstRun { pages.append(.whatsNew) }

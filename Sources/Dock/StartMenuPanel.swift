@@ -25,6 +25,9 @@ final class StartMenuPanel: NSPanel {
         var isChecked = false
         /// Greyed and not chosen: what the Mac cannot do (Windows 7's Switch user and Lock).
         var isEnabled = true
+        /// Why it is greyed: its tooltip, and what VoiceOver adds to the name.
+        var note: String?
+        var spoken: String { isEnabled ? title : "\(title), \(L("not available"))" + (note.map { ". " + $0 } ?? "") }
 
         init(title: String, icon: NSImage? = nil, action: (() -> Void)? = nil, submenuItems: [MenuItem]? = nil, isBold: Bool = false, bundleID: String? = nil) {
             self.title = title
@@ -69,6 +72,9 @@ final class StartMenuPanel: NSPanel {
         let shutDownIcon: NSImage?
         /// Windows 7 and Vista: what the arrow beside Shut down offers (Switch user, Log off, ...).
         var shutDownOptions: [MenuItem]? = nil
+        /// Vista: the taskbar's factor and its orb, which stands over the menu's foot.
+        struct Vista { let unit: CGFloat, orb: NSImage? }
+        var vista: Vista? = nil
     }
 
     // MARK: - macOS account picture (for the XP start-menu avatar)
@@ -159,15 +165,16 @@ final class StartMenuPanel: NSPanel {
     /// The taskbar's » list (Audit 30): one row per window without a button, in the classic
     /// menu style, its bottom right corner on the top right of `anchor` (parentView coordinates).
     /// Taller than the screen, it scrolls; the arrow keys keep the selection in view.
-    func showTaskOverflow(items: [MenuItem], anchor: NSRect, in parentView: NSView) {
+    func showTaskOverflow(items: [MenuItem], anchor: NSRect, in parentView: NSView, light: Bool = false) {
         guard let window = parentView.window else { return }
         keyName = "taskOverflow"
         var width: CGFloat = 0
         for it in items { width = max(width, 28 + classicLabelWidth(it.title) + 25) }
         width = min(360, ceil(width))
-        let content = SubmenuContentView(items: items, itemHeight: 22, menuWidth: width, bevelWidth: 2, iconSize: 16)
+        let row: CGFloat = light ? 24 : 22   // Vista's is the light list its other menus use
+        let content = SubmenuContentView(items: items, itemHeight: row, menuWidth: width, bevelWidth: light ? 1 : 2, iconSize: 16, style: light ? .xp : .classic)
         content.onDismiss = { [weak self] in self?.dismiss() }
-        let full = NSSize(width: width + 4, height: 6 + CGFloat(items.count) * 22).scaled(content.menuScale)
+        let full = NSSize(width: width + 4, height: (light ? 4 : 6) + CGFloat(items.count) * row).scaled(content.menuScale)
         content.frame = NSRect(origin: .zero, size: full)
         self.menuContentView = content
 
@@ -239,7 +246,9 @@ final class StartMenuPanel: NSPanel {
 
     /// Windows 7 Aero two-column menu (frosted glass behind translucent content).
     func showWin7(data: XPMenuData, at point: NSPoint, in parentView: NSView, startButtonRect: NSRect = .zero) {
-        let content = Win7StartMenuContentView(data: data)
+        let visible = (parentView.window?.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let foot = parentView.window?.convertPoint(toScreen: parentView.convert(point, to: nil)).y ?? 0
+        let content = Win7StartMenuContentView(data: data, room: visible.maxY - foot)
         content.onDismiss = { [weak self] in self?.dismiss() }
         // Typing goes into the search box while the menu is open, as on Vista and 7.
         StartMenuTyping.shared.attach(onText: { [weak content] in content?.type($0) },
@@ -250,7 +259,7 @@ final class StartMenuPanel: NSPanel {
         let size = content.fittingSize
         let container = NSView(frame: NSRect(origin: .zero, size: size))
         let blur = AeroGlassView(frame: container.bounds)
-        blur.maskImage = Win7StartMenuContentView.bodyMask(size: size)   // only the body, not the avatar overhang
+        blur.maskImage = Win7StartMenuContentView.bodyMask(size: size, overhang: content.overhang)   // only the body, not the avatar overhang
         container.addSubview(blur)
         content.frame = container.bounds
         content.autoresizingMask = [.width, .height]
@@ -313,6 +322,10 @@ final class StartMenuPanel: NSPanel {
         // The arrow keys, Return and Esc while it is open: the menu, and the flyout hanging off it.
         MenuKeyboard.attach(keyName, levels: { [weak self] in self?.keyLevels ?? [] }, close: { [weak self] level in
             guard let self else { return }
+            // Escape in Vista's and 7's menu closes what hangs off it first.
+            if level == 0, self.menuContentView is Win7StartMenuContentView, let open = self.hostChain.last(where: { $0.submenuPanel != nil }) {
+                open.dismissSubmenu(); return
+            }
             if level == 0 { self.dismiss() } else if level - 1 < self.hostChain.count { self.hostChain[level - 1].dismissSubmenu() }
         })
     }
@@ -369,6 +382,7 @@ private func makeProgramsFlyout(items: [StartMenuPanel.MenuItem],
                                 bottomLeft: NSPoint,
                                 in view: NSView,
                                 topAligned: Bool = false,
+                                title: String = "All Programs",
                                 onDismiss: (() -> Void)?) -> StartMenuPanel? {
     guard !items.isEmpty, let window = view.window else { return nil }
     let itemHeight: CGFloat = Win9xText.isActive ? 22 : 24
@@ -399,7 +413,7 @@ private func makeProgramsFlyout(items: [StartMenuPanel.MenuItem],
     let size = NSSize(width: width, height: height).scaled(content.menuScale)
     content.frame = NSRect(origin: .zero, size: size)
     let panel = StartMenuPanel()
-    panel.title = "All Programs"
+    panel.title = title
     panel.contentView = content
 
     // The corner the caller nominated: over the menu, sitting on the All Programs row.
@@ -1161,17 +1175,58 @@ enum Win7StartMenu {
     }
 }
 
+#if DEBUG
+extension StartMenuPanel {
+    /// The Aero menu's view alone, for tests: no panel on the screen and no keys held. `type` is the keyboard's way in.
+    static func aeroViewForTesting(_ data: XPMenuData, room: CGFloat, onDismiss: @escaping () -> Void) -> (view: NSView, type: (String) -> Void) {
+        let v = Win7StartMenuContentView(data: data, room: room)
+        v.onDismiss = onDismiss
+        v.frame = NSRect(origin: .zero, size: v.fittingSize)
+        return (v, { v.type($0) })
+    }
+}
+#endif
+
+/// Vista's Start menu (document 77, V05), in points: the body 406 x 514 with eleven programs, the
+/// light list 251 wide from 8, the right column 139 from 261, search and the buttons 13 over the bar.
+enum VistaStartMenu {
+    static let width: CGFloat = 406, body: CGFloat = 514, overhang: CGFloat = 24
+    static let rows = 11, row: CGFloat = 38, compact: CGFloat = 19, separator: CGFloat = 5
+    static let allPrograms: CGFloat = 29, search: CGFloat = 25, foot: CGFloat = 13, searchGap: CGFloat = 10
+    static let listX: CGFloat = 8, listWidth: CGFloat = 251, placesX: CGFloat = 261, placesWidth: CGFloat = 139
+    static let place: CGFloat = 35, minPlace: CGFloat = 22
+    static let power = NSSize(width: 52, height: 25), arrow: CGFloat = 22
+
+    /// Where things stand for a bar at `unit` with `room` points over it: the foot keeps 3 clear of
+    /// the orb, and a low screen takes rows from the list, never the search or the buttons.
+    static func measure(unit: CGFloat, room: CGFloat) -> (rows: Int, foot: CGFloat, gap: CGFloat, body: CGFloat) {
+        let foot = max(Self.foot, VistaTaskbar.overhang * unit + VistaTaskbar.orbAir)
+        let gap = max(4, searchGap - (foot - Self.foot))
+        // What is not the list: glass 8, panel edge 3, the line, All Programs, 2, the gap, search.
+        let rest = 8 + 3 + separator + 1 + allPrograms + 2 + gap + search + foot
+        let fit = Int((room - overhang - 4 - rest) / row)
+        let rows = min(Self.rows, max(2, fit))
+        return (rows, foot, gap, rest + CGFloat(rows) * row)
+    }
+}
+
 private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
     private let data: StartMenuPanel.XPMenuData
     var onDismiss: (() -> Void)?
 
-    private let menuWidth: CGFloat = 420
+    /// Vista's own measures; nil is Windows 7.
+    private let vista: (rows: Int, foot: CGFloat, gap: CGFloat, body: CGFloat)?
+    /// The left list, shortened where a low screen has no room for all of Vista's rows.
+    private let startList: [StartMenuPanel.MenuItem]
+    /// What the main button does: Vista's sleeps, 7's shuts down.
+    private var mainCommand: SessionCommand { vista != nil ? .sleep : .shutDown }
+    private var menuWidth: CGFloat { vista != nil ? VistaStartMenu.width : 420 }
     private let leftColW: CGFloat = 244
     private let topPad: CGFloat = 12
     private let progH: CGFloat = 38
     /// All Programs and search results: Windows 7's small rows with 16 icons.
-    private let compactH: CGFloat = 24
-    private let sepH: CGFloat = 9
+    private var compactH: CGFloat { vista != nil ? VistaStartMenu.compact : 24 }
+    private var sepH: CGFloat { vista != nil ? VistaStartMenu.separator : 9 }
     private let arrowW: CGFloat = 22
     private let placeH: CGFloat = 26
     private let avatarSize: CGFloat = 48
@@ -1180,11 +1235,11 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
     private let allProgH: CGFloat = 30
     private let shutH: CGFloat = 28
     private var radius: CGFloat { Self.radiusConst }
-    private var overhang: CGFloat { Self.overhangConst }   // account picture sticks out above the top edge
+    var overhang: CGFloat { vista != nil ? VistaStartMenu.overhang : Self.overhangConst }   // account picture sticks out above the top edge
     private let frameGutter: CGFloat = 8                    // dark glass border around the inset white panel
     private var rightColW: CGFloat { menuWidth - leftColW }
 
-    fileprivate enum Hover: Equatable { case left(Int), arrow(Int), right(Int), jump(Int), allPrograms, search, shutDown, shutDownArrow }
+    fileprivate enum Hover: Equatable { case left(Int), arrow(Int), right(Int), jump(Int), allPrograms, search, clearSearch, shutDown, lock, shutDownArrow }
     private var hovered: Hover?
     private var tracking: NSTrackingArea?
 
@@ -1202,10 +1257,19 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
     /// The left row whose documents the right column shows.
     private var jumpFor: Int? { didSet { if jumpFor != oldValue { needsDisplay = true } } }
 
-    init(data: StartMenuPanel.XPMenuData) {
+    init(data: StartMenuPanel.XPMenuData, room: CGFloat) {
         self.data = data
+        vista = data.vista.map { VistaStartMenu.measure(unit: $0.unit, room: room) }
+        var list = data.leftItems
+        if let vista {   // the rows that fit; a line left at the end goes too
+            var n = 0
+            list = list.filter { it in if !it.isSeparator { n += 1 }; return n <= vista.rows }
+            while list.last?.isSeparator == true { list.removeLast() }
+        }
+        startList = list
         var docs: [Int: [(title: String, path: String)]] = [:]
-        for (i, it) in data.leftItems.enumerated() {
+        // Vista's programs have no lists of their own: documents come from Recent Items and the search.
+        for (i, it) in (data.vista == nil ? data.leftItems : []).enumerated() {
             if let bid = it.bundleID {
                 let d = JumpList.recentDocuments(bundleID: bid)
                 if !d.isEmpty { docs[i] = d }
@@ -1294,20 +1358,22 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
         if showingAllPrograms {
             return Win7StartMenu.flatten(data.allProgramsItems ?? [], expanded: expanded).map { Row(item: $0.item, depth: $0.depth, key: $0.key) }
         }
-        return data.leftItems.map { Row(item: $0) }
+        return startList.map { Row(item: $0) }
     }
 
     private func height(of r: Row) -> CGFloat { r.item.isSeparator ? sepH : compact ? compactH : progH }
 
     /// The pane keeps the height it opened with, like the real one: the start list's.
     private var listHeight: CGFloat {
-        max(4 * progH, data.leftItems.map { $0.isSeparator ? sepH : progH }.reduce(0, +))
+        if let vista { return VistaStartMenu.separator + CGFloat(vista.rows) * progH }
+        return max(4 * progH, data.leftItems.map { $0.isSeparator ? sepH : progH }.reduce(0, +))
     }
     private var visibleCount: Int { max(1, Int(listHeight / compactH)) }
 
     private var places: [StartMenuPanel.MenuItem] { data.rightItems.filter { !$0.isSeparator } }
 
     private var bodyHeight: CGFloat {
+        if let vista { return vista.body }
         let left = topPad + listHeight + 8 + 1 + allProgH + 8 + searchH + 10
         let right = topPad + avatarSize * 0.55 + 6 + nameH + 10 + CGFloat(places.count) * placeH + 12 + shutH + 10
         return ceil(max(left, right))
@@ -1319,11 +1385,11 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
     static let radiusConst: CGFloat = 8
     /// Blur mask covering only the rounded menu body — the top `overhang` strip (where the account
     /// picture sticks out over the desktop) stays clear.
-    static func bodyMask(size: NSSize) -> NSImage {
+    static func bodyMask(size: NSSize, overhang: CGFloat) -> NSImage {
         let img = NSImage(size: size)
         img.lockFocus()
         NSColor.black.setFill()
-        NSBezierPath(roundedRect: NSRect(x: 0, y: 0, width: size.width, height: size.height - overhangConst),
+        NSBezierPath(roundedRect: NSRect(x: 0, y: 0, width: size.width, height: size.height - overhang),
                      xRadius: radiusConst, yRadius: radiusConst).fill()
         img.unlockFocus()
         return img
@@ -1336,9 +1402,39 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
         var jump = NSRect.zero
         var jumpRows: [NSRect] = []
         var avatar = NSRect.zero, name = NSRect.zero
-        var allPrograms = NSRect.zero, search = NSRect.zero, shutDown = NSRect.zero, shutDownArrow = NSRect.zero
+        var allPrograms = NSRect.zero, search = NSRect.zero, shutDown = NSRect.zero, lock = NSRect.zero, shutDownArrow = NSRect.zero
     }
+    private func vistaRects(_ v: (rows: Int, foot: CGFloat, gap: CGFloat, body: CGFloat)) -> Layout {
+        typealias V = VistaStartMenu
+        var L = Layout()
+        L.body = NSRect(x: 0, y: 0, width: menuWidth, height: v.body)
+        L.search = NSRect(x: V.listX, y: v.foot, width: V.listWidth, height: V.search)
+        L.white = NSRect(x: V.listX, y: L.search.maxY + v.gap, width: V.listWidth, height: v.body - 8 - L.search.maxY - v.gap)
+        L.allPrograms = NSRect(x: L.white.minX, y: L.white.minY + 2, width: L.white.width, height: V.allPrograms)
+        L.list = NSRect(x: L.white.minX, y: L.allPrograms.maxY + 1, width: L.white.width, height: listHeight)
+        let all = rows
+        var y = L.list.maxY
+        for i in compact ? scroll..<min(all.count, scroll + visibleCount) : 0..<all.count {
+            let h = height(of: all[i])
+            L.rows.append((i, NSRect(x: L.white.minX, y: y - h, width: L.white.width, height: h)))
+            y -= h
+        }
+        L.avatar = NSRect(x: V.placesX + (V.placesWidth - avatarSize) / 2, y: v.body + V.overhang - 5 - avatarSize, width: avatarSize, height: avatarSize)
+        // The buttons end level with the search: sleep, lock, the arrow.
+        let w = V.power.width * 2 + V.arrow + 2
+        L.shutDown = NSRect(x: V.placesX + (V.placesWidth - w) / 2, y: v.foot, width: V.power.width, height: V.power.height)
+        L.lock = L.shutDown.offsetBy(dx: V.power.width + 1, dy: 0)
+        L.shutDownArrow = NSRect(x: L.lock.maxX + 1, y: v.foot, width: V.arrow, height: V.power.height)
+        let top = L.avatar.minY - 9, free = top - L.shutDown.maxY - 8
+        let h = min(V.place, max(V.minPlace, free / CGFloat(max(1, places.count))))
+        for i in places.indices where CGFloat(i + 1) * h <= free + 0.5 {   // the last places go first
+            L.places.append(NSRect(x: V.placesX, y: top - CGFloat(i + 1) * h, width: V.placesWidth, height: h))
+        }
+        return L
+    }
+
     private func computeRects() -> Layout {
+        if let vista { return vistaRects(vista) }
         var L = Layout()
         // The menu body sits below the transparent overhang strip; the avatar straddles its top edge.
         let body = NSRect(x: bounds.minX, y: bounds.minY, width: menuWidth, height: bounds.height - overhang)
@@ -1365,12 +1461,11 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
         L.name = NSRect(x: body.minX + leftColW, y: avY - nameH - 2, width: rightColW, height: nameH)
         var ry = L.name.minY - 10
         for _ in places { L.places.append(NSRect(x: body.minX + leftColW, y: ry - placeH, width: rightColW, height: placeH)); ry -= placeH }
-        let vista = RetroFrameTheme.isVista
         let font = font(12, false)
-        let buttonW = vista ? 38 : max(80, ("Shut down" as NSString).size(withAttributes: [.font: font]).width + 22)
+        let buttonW = max(80, ("Shut down" as NSString).size(withAttributes: [.font: font]).width + 22)
         let sd = Win7StartMenu.shutDownRects(button: NSRect(x: body.minX + leftColW + 12, y: body.minY + 8, width: buttonW, height: shutH))
         L.shutDown = sd.button
-        L.shutDownArrow = vista ? NSRect(x: sd.button.maxX + 4, y: sd.button.minY, width: 20, height: shutH) : sd.arrow
+        L.shutDownArrow = sd.arrow
         // A program's documents take the right column's place, from under the picture to above Shut down.
         L.jump = NSRect(x: body.minX + leftColW + 4, y: L.shutDown.maxY + 8,
                         width: rightColW - 4 - frameGutter, height: white.maxY - 4 - (L.shutDown.maxY + 8))
@@ -1386,6 +1481,12 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
         if let t = tracking { removeTrackingArea(t) }
         let t = NSTrackingArea(rect: bounds, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways], owner: self, userInfo: nil)
         addTrackingArea(t); tracking = t
+        removeAllToolTips()
+        guard vista != nil else { return }
+        let L = computeRects()
+        addToolTip(L.shutDown, owner: mainCommand.spoken as NSString, userData: nil)
+        addToolTip(L.lock, owner: SessionCommand.lock.spoken as NSString, userData: nil)
+        addToolTip(L.shutDownArrow, owner: "Power options" as NSString, userData: nil)
     }
     override func mouseMoved(with event: NSEvent) {
         let h = sectionAt(convert(event.locationInWindow, from: nil))
@@ -1406,7 +1507,7 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
         dismissSubmenu()
         let r = computeRects().places[i]
         submenuPanel = makeProgramsFlyout(items: places[i].submenuItems ?? [], style: .xp, bottomLeft: NSPoint(x: r.maxX - 4, y: r.maxY),
-                                          in: self, topAligned: true, onDismiss: { [weak self] in self?.onDismiss?() })
+                                          in: self, topAligned: true, title: places[i].title, onDismiss: { [weak self] in self?.onDismiss?() })
         flyoutFor = submenuPanel == nil ? nil : i
     }
     override func mouseExited(with event: NSEvent) { hovered = nil; needsDisplay = true }
@@ -1437,14 +1538,22 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
             for (i, r) in L.places.enumerated() where r.contains(p) { return .right(i) }
         }
         if L.allPrograms.contains(p) { return .allPrograms }
-        if L.search.contains(p) { return .search }
+        if L.search.contains(p) { return vista != nil && !query.isEmpty && p.x >= L.search.maxX - 26 ? .clearSearch : .search }
+        if L.lock.contains(p) { return .lock }
         if L.shutDownArrow.contains(p) { return .shutDownArrow }
         if L.shutDown.contains(p) { return .shutDown }
         return nil
     }
     override func mouseDown(with event: NSEvent) {
-        guard let h = sectionAt(convert(event.locationInWindow, from: nil)) else { return }
+        let p = convert(event.locationInWindow, from: nil)
+        if let orb = orbRect, VistaTaskbar.onOrb(p, orb) { onDismiss?(); return }   // the orb closes what it opened
+        guard let h = sectionAt(p) else { return }
         choose(h)
+    }
+    /// The taskbar's orb in this view: the menu lies over the bar's window and shows its upper part.
+    private var orbRect: NSRect? {
+        guard let u = data.vista?.unit, VistaTaskbar.overhangs else { return nil }
+        return NSRect(x: VistaTaskbar.orbLeft * u, y: -VistaTaskbar.bar * u, width: VistaTaskbar.orb * u, height: VistaTaskbar.orb * u)
     }
 
     /// VoiceOver gets the program list (or All Programs, when it is showing), the places,
@@ -1473,10 +1582,17 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
             for (i, r) in L.places.enumerated() { add(places[i].title, r, .right(i)) }
         }
         add(showingAllPrograms ? "Back" : "All Programs", L.allPrograms, .allPrograms)
-        add(query.isEmpty ? (RetroFrameTheme.isVista ? "Start Search" : "Search programs and files") : "Search: \(query), clear",
-            L.search, .search)
-        add("Shut down", L.shutDown, .shutDown)
-        add("Shut down options", L.shutDownArrow, .shutDownArrow)
+        if vista != nil {
+            add(query.isEmpty ? "Start Search" : "Search: \(query)", L.search, .search)
+            if !query.isEmpty { add("Clear search", NSRect(x: L.search.maxX - 26, y: L.search.minY, width: 26, height: L.search.height), .clearSearch) }
+            add(mainCommand.spoken, L.shutDown, .shutDown)
+            add(SessionCommand.lock.spoken, L.lock, .lock)
+            add("Power options", L.shutDownArrow, .shutDownArrow)
+        } else {
+            add(query.isEmpty ? "Search programs and files" : "Search: \(query), clear", L.search, .search)
+            add("Shut down", L.shutDown, .shutDown)
+            add("Shut down options", L.shutDownArrow, .shutDownArrow)
+        }
         axParts = parts
         return parts
     }
@@ -1517,23 +1633,32 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
             if let items = data.allProgramsItems, !items.isEmpty {
                 showingAllPrograms.toggle()
                 expanded = []; scroll = 0; jumpFor = nil
-                hovered = nil
+                hovered = vista != nil ? .allPrograms : nil
                 needsDisplay = true
             } else {
                 data.allProgramsAction?()
             }
         case .search:
             // The box's × clears it; the empty box takes what is typed, so a click only says so.
-            if !query.isEmpty { setQuery("") }
-        case .shutDown: data.shutDownAction?(); onDismiss?()
+            if vista == nil, !query.isEmpty { setQuery("") }
+        case .clearSearch: setQuery("")
+        // One command for the mouse, the keyboard and VoiceOver; after the menu is gone, since it may ask.
+        case .shutDown: run(mainCommand)
+        case .lock: run(.lock)
         case .shutDownArrow:
             // Only the options open here; none of them runs before it is chosen.
             if submenuPanel != nil, flyoutFor == nil { dismissSubmenu(); return }
             dismissSubmenu()
             let r = computeRects().shutDownArrow
             submenuPanel = makeProgramsFlyout(items: data.shutDownOptions ?? [], style: .xp, bottomLeft: NSPoint(x: r.maxX, y: r.minY),
-                                              in: self, onDismiss: { [weak self] in self?.onDismiss?() })
+                                              in: self, title: vista != nil ? "Power options" : "Shut down options", onDismiss: { [weak self] in self?.onDismiss?() })
         }
+    }
+    /// What this Mac cannot do stays where it is, with its reason; nothing else runs for it.
+    private func run(_ command: SessionCommand) {
+        if command.unavailable != nil { MenuKeyboard.announce(command.spoken); return }
+        onDismiss?()
+        DispatchQueue.main.async { command.run() }
     }
     override func rightMouseDown(with event: NSEvent) {
         let p = convert(event.locationInWindow, from: nil)
@@ -1549,7 +1674,8 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
     }
 
     private func font(_ sz: CGFloat, _ bold: Bool) -> NSFont {
-        NSFont(name: bold ? "Segoe UI Bold" : "Segoe UI", size: sz)
+        if vista != nil { return VistaTaskbar.font(sz, bold: bold) }
+        return NSFont(name: bold ? "Segoe UI Bold" : "Segoe UI", size: sz)
             ?? NSFont(name: bold ? "Tahoma Bold" : "Tahoma", size: sz)
             ?? NSFont.systemFont(ofSize: sz, weight: bold ? .semibold : .regular)
     }
@@ -1615,7 +1741,7 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
                 NSColor(white: 0.3, alpha: 1).setFill(); t.fill()
             }
             let indent = CGFloat(row.depth) * 16
-            let iconSide: CGFloat = compact ? 16 : 26
+            let iconSide: CGFloat = compact ? 16 : vista != nil ? 32 : 26
             let iconX = r.minX + (compact ? 8 : 8) + indent
             if let icon = row.item.icon { icon.draw(in: NSRect(x: iconX, y: r.midY - iconSide / 2, width: iconSide, height: iconSide)) }
             let tx = iconX + iconSide + (compact ? 8 : 8)
@@ -1632,9 +1758,13 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
             let top = track.maxY - (track.height - thumbH) * CGFloat(scroll) / CGFloat(max(1, all.count - visibleCount))
             NSColor(white: 0.66, alpha: 1).setFill(); rr(NSRect(x: track.minX, y: top - thumbH, width: track.width, height: thumbH), 2.5).fill()
         }
+        if vista != nil {   // Vista's foot of the list, a shade darker
+            NSColor.fromHex("#F3F7FA").setFill()
+            NSRect(x: white.minX + 1, y: white.minY + 1, width: white.width - 2, height: L.allPrograms.maxY - white.minY - 1).fill()
+        }
         // All Programs + separator
         NSColor(white: 0.82, alpha: 1).setFill(); NSRect(x: white.minX + 6, y: L.allPrograms.maxY, width: white.width - 12, height: 1).fill()
-        if hovered == .allPrograms { hoverFill.setFill(); rr(L.allPrograms.insetBy(dx: 2, dy: 1), 3).fill() }
+        if hovered == .allPrograms { if vista != nil { highlight(L.allPrograms.insetBy(dx: 2, dy: 1)) } else { hoverFill.setFill(); rr(L.allPrograms.insetBy(dx: 2, dy: 1), 3).fill() } }
         // The triangle points into the list on the way in and back out on the way home, and the
         // label changes with it: in Windows 7 this row IS the navigation.
         let ar = NSBezierPath()
@@ -1648,7 +1778,7 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
             ar.line(to: NSPoint(x: white.minX + 8, y: L.allPrograms.midY + 5))
         }
         ar.close()
-        NSColor(srgbRed: 0.30, green: 0.60, blue: 0.20, alpha: 1).setFill(); ar.fill()
+        (vista != nil ? darkText : NSColor(srgbRed: 0.30, green: 0.60, blue: 0.20, alpha: 1)).setFill(); ar.fill()
         text(showingAllPrograms ? "Back" : "All Programs",
              NSPoint(x: white.minX + 24, y: L.allPrograms.midY - 8), font(12, true), darkText)
 
@@ -1657,9 +1787,12 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
         NSColor.white.setFill(); sp.fill()
         NSColor(white: 0.55, alpha: 1).setStroke(); sp.lineWidth = 1; sp.stroke()
         if query.isEmpty {
-            text(RetroFrameTheme.isVista ? "Start Search" : "Search programs and files", NSPoint(x: L.search.minX + 8, y: L.search.midY - 7), font(11, false), NSColor(white: 0.5, alpha: 1))
+            let f = vista != nil ? NSFontManager.shared.convert(font(12, false), toHaveTrait: .italicFontMask) : font(11, false)
+            text(vista != nil ? "Start Search" : "Search programs and files", NSPoint(x: L.search.minX + 8, y: L.search.midY - 7), f, NSColor(white: 0.5, alpha: 1))
             NSColor(srgbRed: 0.20, green: 0.45, blue: 0.75, alpha: 1).setStroke()
-            let mp = NSBezierPath(ovalIn: NSRect(x: L.search.maxX - 19, y: L.search.midY - 5, width: 9, height: 9)); mp.lineWidth = 1.5; mp.stroke()
+            let mp = NSBezierPath(ovalIn: NSRect(x: L.search.maxX - 19, y: L.search.midY - 5, width: 9, height: 9)); mp.lineWidth = 1.5
+            if vista != nil { mp.move(to: NSPoint(x: L.search.maxX - 17.5, y: L.search.midY - 3.5)); mp.line(to: NSPoint(x: L.search.maxX - 21.5, y: L.search.midY - 7.5)) }
+            mp.stroke()
         } else {
             // The typed text with a caret, and the × that clears it in place of the magnifier.
             let f = font(11, false)
@@ -1690,39 +1823,65 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
         } else {
             // Right: user name + places (text only, white; hover = translucent white pill)
             let nm = data.userName
-            let nmW = (nm as NSString).size(withAttributes: [.font: font(13, false)]).width
-            text(nm, NSPoint(x: body.minX + leftColW + (rightColW - nmW) / 2, y: L.name.minY), font(13, false), ink)
+            if vista == nil {   // Vista's is the first of the places
+                let nmW = (nm as NSString).size(withAttributes: [.font: font(13, false)]).width
+                text(nm, NSPoint(x: body.minX + leftColW + (rightColW - nmW) / 2, y: L.name.minY), font(13, false), ink)
+            }
             for (i, r) in L.places.enumerated() {
                 if hovered == .right(i) {
                     NSColor(white: 1, alpha: 0.16).setFill(); rr(r.insetBy(dx: 6, dy: 1), 3).fill()
                     NSColor(white: 1, alpha: 0.30).setStroke(); let hp = rr(r.insetBy(dx: 6, dy: 1), 3); hp.lineWidth = 1; hp.stroke()
                 }
-                text(places[i].title, NSPoint(x: r.minX + 16, y: r.midY - 8), font(12, places[i].isBold), ink)
+                if vista != nil { text(places[i].title, in: NSRect(x: r.minX + 12, y: r.midY - 8, width: r.width - 34, height: 17), font(12, false), ink) }
+                else { text(places[i].title, NSPoint(x: r.minX + 16, y: r.midY - 8), font(12, places[i].isBold), ink) }
                 if places[i].submenuItems?.isEmpty == false {   // shown as a menu: 7's small arrow at the right
                     let a = NSBezierPath(); a.move(to: NSPoint(x: r.maxX - 20, y: r.midY + 4))
                     a.line(to: NSPoint(x: r.maxX - 16, y: r.midY)); a.line(to: NSPoint(x: r.maxX - 20, y: r.midY - 4)); a.close()
                     ink.setFill(); a.fill()
                 }
-                if i < places.count - 1 { NSColor(white: 1, alpha: 0.08).setFill(); NSRect(x: r.minX + 12, y: r.minY, width: rightColW - 24, height: 1).fill() }
+                if vista != nil {   // Vista's two lines: after the folders, and after the machine
+                    if ["Games", "Network"].contains(places[i].title) {
+                        NSColor(white: 0, alpha: 0.35).setFill(); NSRect(x: r.minX + 8, y: r.minY, width: r.width - 16, height: 1).fill()
+                        NSColor(white: 1, alpha: 0.18).setFill(); NSRect(x: r.minX + 8, y: r.minY - 1, width: r.width - 16, height: 1).fill()
+                    }
+                } else if i < places.count - 1 { NSColor(white: 1, alpha: 0.08).setFill(); NSRect(x: r.minX + 12, y: r.minY, width: rightColW - 24, height: 1).fill() }
             }
         }
 
         // Shut down and its arrow, two buttons; Vista has a round-cornered orange power button and an arrow instead.
-        // ponytail: Vista's lock button is left out — macOS has no public "lock now" call.
         let sd = L.shutDown, ab = L.shutDownArrow
-        let arrowLit = hovered == .shutDownArrow || submenuPanel != nil
-        if RetroFrameTheme.isVista {
-            let lit = hovered == .shutDown
-            NSGradient(colors: [NSColor(srgbRed: lit ? 1 : 0.96, green: lit ? 0.62 : 0.52, blue: 0.22, alpha: 1),
-                                NSColor(srgbRed: 0.78, green: 0.27, blue: 0.05, alpha: 1)])!.draw(in: rr(sd, 3), angle: -90)
-            NSColor(white: 0, alpha: 0.6).setStroke(); let pp = rr(sd, 3); pp.lineWidth = 1; pp.stroke()
-            if let g = NSImage(systemSymbolName: "power", accessibilityDescription: nil)?
-                .withSymbolConfiguration(.init(pointSize: 12, weight: .bold)) {
-                let t = NSImage(size: g.size, flipped: false) { r in
-                    g.draw(in: r); NSColor.white.set(); r.fill(using: .sourceAtop); return true }
-                t.draw(in: NSRect(x: sd.midX - g.size.width / 2, y: sd.midY - g.size.height / 2, width: g.size.width, height: g.size.height))
+        let arrowLit = hovered == .shutDownArrow || (submenuPanel != nil && flyoutFor == nil)
+        if vista != nil {
+            func glassy(_ r: NSRect, _ top: NSColor, _ foot: NSColor, dim: Bool = false) {
+                let p = rr(r.insetBy(dx: 0.5, dy: 0.5), 3)
+                NSGradient(starting: top, ending: foot)?.draw(in: p, angle: -90)
+                NSGraphicsContext.current?.saveGraphicsState(); p.addClip()
+                NSColor(white: 1, alpha: dim ? 0.08 : 0.22).setFill(); NSRect(x: r.minX, y: r.midY, width: r.width, height: r.height / 2).fill()
+                NSGraphicsContext.current?.restoreGraphicsState()
+                NSColor(white: 0, alpha: 0.65).setStroke(); p.lineWidth = 1; p.stroke()
+                NSColor(white: 1, alpha: dim ? 0.12 : 0.3).setStroke(); let q = rr(r.insetBy(dx: 1.5, dy: 1.5), 2); q.lineWidth = 1; q.stroke()
             }
-            NSColor(white: 1, alpha: arrowLit ? 0.28 : 0.12).setFill(); rr(ab, 3).fill()
+            func symbol(_ name: String, in r: NSRect, alpha: CGFloat) {
+                guard let g = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+                    .withSymbolConfiguration(.init(pointSize: 12, weight: .bold)) else { return }
+                let t = NSImage(size: g.size, flipped: false) { r in g.draw(in: r); NSColor.white.set(); r.fill(using: .sourceAtop); return true }
+                t.draw(in: NSRect(x: r.midX - g.size.width / 2, y: r.midY - g.size.height / 2, width: g.size.width, height: g.size.height),
+                       from: .zero, operation: .sourceOver, fraction: alpha)
+            }
+            let grey = (top: NSColor(white: 0.55, alpha: 0.35), foot: NSColor(white: 0.1, alpha: 0.45))
+            let sleeps = mainCommand.unavailable == nil
+            let lit = hovered == .shutDown
+            if sleeps { glassy(sd, .fromHex(lit ? "#FFB35C" : "#F0913A"), .fromHex(lit ? "#D9520F" : "#B83E06")) }
+            else { glassy(sd, grey.top, grey.foot, dim: true) }
+            symbol("power", in: sd, alpha: sleeps ? 1 : 0.4)
+            // Focus shows on a button that cannot be used as well: its reason is read there.
+            let canLock = SessionCommand.lock.unavailable == nil
+            glassy(L.lock, grey.top, grey.foot, dim: !canLock)
+            symbol("lock.fill", in: L.lock, alpha: canLock ? 1 : 0.4)
+            glassy(ab, arrowLit ? NSColor(white: 0.85, alpha: 0.55) : NSColor(white: 0.6, alpha: 0.4), arrowLit ? NSColor(white: 0.4, alpha: 0.55) : grey.foot)
+            for (h, r) in [(Hover.shutDown, sd), (.lock, L.lock), (.shutDownArrow, ab)] where hovered == h {
+                NSColor(white: 1, alpha: 0.8).setStroke(); let p = rr(r.insetBy(dx: 1.5, dy: 1.5), 2); p.lineWidth = 1; p.stroke()
+            }
         } else {
             // Aero glass as measured on 7's own button: a gloss fading to the middle, a dip under it,
             // a light line at the foot, a white rim inside a dark one.
@@ -1748,13 +1907,22 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
         sar.move(to: NSPoint(x: ab.midX - 2, y: ab.midY - 4))
         sar.line(to: NSPoint(x: ab.midX + 2, y: ab.midY))
         sar.line(to: NSPoint(x: ab.midX - 2, y: ab.midY + 4)); sar.close()
-        if !RetroFrameTheme.isVista { NSColor(white: 0, alpha: 0.55).setStroke(); sar.lineWidth = 1; sar.stroke() }
+        if vista == nil { NSColor(white: 0, alpha: 0.55).setStroke(); sar.lineWidth = 1; sar.stroke() }
         NSColor.white.setFill(); sar.fill()
 
         NSGraphicsContext.current?.restoreGraphicsState()
 
+        // The menu's window lies over the bar's: the orb stands before it all the same.
+        if let orb = data.vista?.orb, let r = orbRect {
+            orb.draw(in: r, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: [.interpolation: NSImageInterpolation.high.rawValue])
+        }
         // Avatar LAST, outside the body clip so it straddles (sticks out above) the top edge.
         let av = L.avatar
+        // Vista: what the pointer is on takes the account picture's place, bare.
+        if vista != nil, case .right(let i)? = hovered, places.indices.contains(i), let icon = places[i].icon {
+            icon.draw(in: av.insetBy(dx: -4, dy: -4), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: [.interpolation: NSImageInterpolation.high.rawValue])
+            return
+        }
         // 7's glass frame, domed: white gloss on top, clear sides, a cyan glow at the foot, a dark rim outside and in.
         let frame = av.insetBy(dx: -5, dy: -5)
         NSGradient(colorsAndLocations: (NSColor(srgbRed: 0.62, green: 0.90, blue: 1, alpha: 0.85), 0),
@@ -1790,13 +1958,15 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
             if !compact, jumpDocs[i] != nil { out.append((.arrow(i), "\(r.item.title) recent items")) }
         }
         out += [(.allPrograms, showingAllPrograms ? "Back" : "All Programs"),
-                (.search, RetroFrameTheme.isVista ? "Start Search" : "Search programs and files")]
+                (.search, vista != nil ? "Start Search" : "Search programs and files")]
+        if vista != nil, !query.isEmpty { out.append((.clearSearch, "Clear search")) }
         if let j = jumpFor, let docs = jumpDocs[j] {
             out += computeRects().jumpRows.indices.map { (.jump($0), docs[$0].title) }
         } else {
-            out += places.indices.map { (.right($0), places[$0].submenuItems?.isEmpty == false ? places[$0].title + " menu" : places[$0].title) }
+            out += computeRects().places.indices.map { (.right($0), places[$0].submenuItems?.isEmpty == false ? places[$0].title + " menu" : places[$0].title) }
         }
-        out += [(.shutDown, "Shut down"), (.shutDownArrow, "Shut down options")]
+        out += vista != nil ? [(.shutDown, mainCommand.spoken), (.lock, SessionCommand.lock.spoken), (.shutDownArrow, "Power options")]
+            : [(.shutDown, "Shut down"), (.shutDownArrow, "Shut down options")]
         return out
     }
     fileprivate func keyHighlight(_ h: Hover) {
@@ -1811,6 +1981,7 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
     fileprivate func keyChoose(_ h: Hover) {
         choose(h)
         // All Programs swaps the list in place: the keyboard carries on at its first entry.
+        if h == .allPrograms, vista != nil, !showingAllPrograms { return }   // Back: on All Programs again
         if h == .allPrograms, data.allProgramsItems?.isEmpty == false, let first = rows.firstIndex(where: \.selectable) {
             hovered = .left(first); needsDisplay = true
         }
@@ -2453,6 +2624,12 @@ private final class SubmenuContentView: NSView {
         items[idx].action?()
         onDismiss?()
     }
+    private func tip(_ i: Int) -> String? { items.indices.contains(i) ? items[i].note : nil }
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        removeAllToolTips()
+        for (i, it) in items.enumerated() where it.note != nil { addToolTip(rowRect(i), owner: tip(i)! as NSString, userData: nil) }
+    }
     private let programDrag = ProgramDrag()
     override func mouseDragged(with event: NSEvent) { programDrag.dragged(event, from: self) { [weak self] in self?.onDismiss?() } }
     override func mouseUp(with event: NSEvent) {
@@ -2473,8 +2650,10 @@ private final class SubmenuContentView: NSView {
             let h = item.isSeparator ? 9.0 : itemHeight
             y -= h
             guard !item.isSeparator else { continue }
-            parts.append(AccessibleHotspot.make(in: self, label: item.isChecked ? "\(item.title) ✓" : item.title, rect: NSRect(x: bevelWidth, y: y, width: bounds.width - bevelWidth * 2, height: h),
-                                           role: .menuItem) { [weak self] in item.action?(); self?.onDismiss?() })
+            parts.append(AccessibleHotspot.make(in: self, label: item.isChecked ? "\(item.title) ✓" : item.spoken, rect: NSRect(x: bevelWidth, y: y, width: bounds.width - bevelWidth * 2, height: h),
+                                           role: .menuItem) { [weak self] in
+                                               guard item.isEnabled else { return }
+                                               item.action?(); self?.onDismiss?() })
         }
         axParts = parts
         return parts
@@ -2504,11 +2683,12 @@ private final class SubmenuContentView: NSView {
     /// selection bar, in each era's own blue.
     private func drawModern() {
         // Longhorn's Slate: a graphite edge and its amber selection with black text.
-        let slate = RetroFrameTheme.isLonghorn, luna = LunaPalette.current
+        let slate = RetroFrameTheme.isLonghorn, luna = LunaPalette.current, vista = RetroFrameTheme.isVista
         let border = slate ? NSColor.fromHex("#383E40") : luna.map { .fromRGB($0.menuBorder) } ?? NSColor(red: 0.51, green: 0.58, blue: 0.71, alpha: 1)
-        let selection = slate ? NSColor.fromHex("#EFB27B") : luna.map { .fromRGB($0.selection) } ?? NSColor(red: 0.19, green: 0.42, blue: 0.77, alpha: 1)
-        let selectedText = slate ? NSColor.black : luna.map { .fromRGB($0.selectionText) } ?? NSColor.white
-        let textFont = NSFont(name: "Tahoma", size: 12) ?? NSFont.systemFont(ofSize: 12)
+        let selection = slate ? NSColor.fromHex("#EFB27B") : vista ? NSColor.fromHex("#D6EAFB") : luna.map { .fromRGB($0.selection) } ?? NSColor(red: 0.19, green: 0.42, blue: 0.77, alpha: 1)
+        let selectedText = slate || vista ? NSColor.black : luna.map { .fromRGB($0.selectionText) } ?? NSColor.white
+        let plain = NSFont(name: "Tahoma", size: 12) ?? NSFont.systemFont(ofSize: 12)
+        let bold = NSFont(name: "Tahoma-Bold", size: 12) ?? NSFont.boldSystemFont(ofSize: 12)
 
         let body = bounds.insetBy(dx: 0.5, dy: 0.5)
         let path = NSBezierPath(rect: body)
@@ -2537,7 +2717,7 @@ private final class SubmenuContentView: NSView {
                                      width: iconSize, height: iconSize))
             }
             let attrs: [NSAttributedString.Key: Any] = [
-                .font: textFont,
+                .font: item.isChecked ? bold : plain,   // the window in front, in Vista's lists
                 .foregroundColor: !item.isEnabled ? NSColor(white: 0.55, alpha: 1) : hoveredIndex == i ? selectedText : NSColor.black]
             let size = (item.title as NSString).size(withAttributes: attrs)
             (item.title as NSString).draw(at: NSPoint(x: r.minX + 6 + iconSize + 8,

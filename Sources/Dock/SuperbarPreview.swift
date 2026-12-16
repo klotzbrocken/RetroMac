@@ -15,6 +15,8 @@ final class SuperbarPreview {
         let own: NSWindow?
         let activate: () -> Void
         let close: (() -> Void)?
+        /// Vista: not on the screen, so only the picture taken while it was can be shown.
+        var minimized = false
     }
 
     static let shared = SuperbarPreview()
@@ -25,6 +27,9 @@ final class SuperbarPreview {
     private var monitors: [Any] = []
     private var hideWork: DispatchWorkItem?
     private var generation = 0
+    /// Vista: each window's last picture, for while it is minimised; gone with the window.
+    private var last: [String: NSImage] = [:]
+    private var single = false
     /// The program whose windows are shown, and whether a click opened it (it then stays until a
     /// click elsewhere) rather than the pointer resting on the button.
     private(set) var owner: String?
@@ -61,15 +66,18 @@ final class SuperbarPreview {
         return (NSSize(width: 2 * pad + n * card.width + (n - 1) * gap, height: pad + card.height + bottomPad), card)
     }
 
-    func show(_ cards: [Card], owner: String, anchor: NSRect, barTop: CGFloat, sticky: Bool) {
+    func show(_ cards: [Card], owner: String, anchor: NSRect, barTop: CGFloat, sticky: Bool, single: Bool = false) {
         cancelHide()
+        timer?.invalidate(); timer = nil
         guard !cards.isEmpty, let screen = NSScreen.screens.first(where: { $0.frame.intersects(anchor) }) ?? NSScreen.main else { return }
         self.owner = owner
         self.sticky = sticky
         generation += 1
         let area = screen.visibleFrame
         let asList = !Self.cardsFit(count: cards.count, maxWidth: area.width - 26)
-        let pictures = !asList && CGPreflightScreenCaptureAccess()
+        self.single = single
+        let kept = single && cards[0].minimized ? last[owner] : nil
+        let pictures = !asList && CGPreflightScreenCaptureAccess() && (!single || !cards[0].minimized || kept != nil)
         let (cardsSize, cardSize) = Self.panelSize(count: cards.count, pictures: pictures, maxWidth: area.width - 26)
         let size = asList ? Self.listSize(count: cards.count, maxHeight: area.maxY - barTop - 16) : cardsSize
         var x = (anchor.midX - size.width / 2).rounded()
@@ -81,7 +89,7 @@ final class SuperbarPreview {
         box.onExit = { [weak self] in self?.scheduleHide() }
         box.onEnter = { [weak self] in self?.cancelHide() }
         // Lastenheft 41.8: the pictures are Screen Recording's, apart from choosing a window.
-        if !asList && !pictures { box.toolTip = "Allow Screen Recording access to see a picture of each window." }
+        if !asList && !pictures && !single { box.toolTip = "Allow Screen Recording access to see a picture of each window." }
         MenuKeyboard.detach("superbarList")
         listView = nil
         if asList {
@@ -106,13 +114,20 @@ final class SuperbarPreview {
         } }
         p.contentView = box
         p.setAccessibilityLabel(cards.first.map { _ in owner })
+        p.ignoresMouseEvents = single   // Vista's is only looked at
         p.orderFrontRegardless()
         panel = p
-        if pictures { capture(); startRefresh() }
+        if let kept { cardViews.first?.picture = kept } else if pictures { capture(); startRefresh() }
         if sticky { watchOutsideClicks() }
         if let list = listView, sticky {
             MenuKeyboard.attach("superbarList", levels: { [weak list] in list.map { [$0] } ?? [] }, close: { [weak self] _ in self?.hide() })
         }
+    }
+
+    /// Vista's pictures belong to one window each: a window that went takes its own along.
+    func keep(owners: Set<String>) {
+        last = last.filter { owners.contains($0.key) }
+        if let owner, owner.hasPrefix("window:"), !owners.contains(owner) { hide() }
     }
 
     func hide() {
@@ -150,6 +165,9 @@ final class SuperbarPreview {
         p.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         p.hidesOnDeactivate = false
         p.isReleasedWhenClosed = false
+        #if DEBUG
+        if NSClassFromString("XCTestCase") != nil { p.alphaValue = 0 }   // tests leave the user's screen alone
+        #endif
         return p
     }
 
@@ -194,7 +212,10 @@ final class SuperbarPreview {
             for (view, wid) in targets {
                 guard gen == self.generation, let w = content.windows.first(where: { $0.windowID == wid }) else { continue }
                 let img = await ScreenCaptureManager.captureThumbnail(w, points: view.pictureRect.size, scale: scale)
-                if gen == self.generation, let img { view.picture = img }
+                if gen == self.generation, let img {
+                    view.picture = img
+                    if self.single, let owner = self.owner { self.last[owner] = img }
+                }
             }
         }
     }

@@ -126,7 +126,7 @@ struct WindowsAppearance: Equatable {
     static var active: WindowsAppearance? {
         if let forced { return forced }
         guard AppSettings.shared.dockEnabled, let era = ThemeManager.shared.activeTheme.flatMap({ Era(rawValue: $0.stableID) }) else { return nil }
-        return chosen(era)
+        return chosen(era) ?? (era == .vista ? WindowsAppearance(.vista) : nil)   // a fresh Vista is its own Default glass
     }
 
     // MARK: Taking effect
@@ -371,7 +371,7 @@ struct AeroLook {
         intensity = a.intensity
     }
 
-    /// Nil under every other theme, and under Vista and 7 until a choice was made there.
+    /// Nil under every other theme, and under 7 until a choice was made there.
     static var current: AeroLook? { WindowsAppearance.active.flatMap { $0.era == .xp ? nil : AeroLook($0) } }
 
     static let basicCaption = ColorRun((0, 0x98B4D0), (6, 0x9DB8D4), (14, 0xAAC4DE), (20, 0xB2CBE5), (26, 0xB9D1EA))
@@ -396,6 +396,10 @@ struct AeroLook {
         if basic { (active ? Self.basicCaption : Self.basicCaptionInactive).draw(in: r, flipped: flipped); return }
         frame(active: active).setFill(); r.fill(using: .sourceOver)
         if dark(zoomed) { NSColor(white: 0.04, alpha: glass ? 0.78 : 0.86).setFill(); r.fill(using: .sourceOver) }
+        if vista {   // a plain sheen from the top; the band across is 7's
+            NSGradient(starting: NSColor.white.withAlphaComponent(dark(zoomed) ? 0.06 : 0.28), ending: NSColor.white.withAlphaComponent(0))?.draw(in: r, angle: flipped ? 90 : -90)
+            return
+        }
         ChromeStyleFactory.win7().captionGradient?.draw(in: r)
         let light: CGFloat = dark(zoomed) ? 0.12 : 0.55
         NSGradient(colorsAndLocations: (NSColor.white.withAlphaComponent(0), 0), (NSColor.white.withAlphaComponent(light), 0.5), (NSColor.white.withAlphaComponent(0), 1))?
@@ -405,9 +409,9 @@ struct AeroLook {
     func titleAttributes(_ font: NSFont, active: Bool, zoomed: Bool = false) -> [NSAttributedString.Key: Any] {
         let white = dark(zoomed)
         var a: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: white ? NSColor(white: active ? 1 : 0.75, alpha: 1)
-                                                                                      : NSColor(white: active ? 0 : 0.35, alpha: 1)]
+                                                                                      : vista && !active && !basic ? .fromRGB(0x434E54) : NSColor(white: active ? 0 : 0.35, alpha: 1)]
         if !white, !basic {
-            let g = NSShadow(); g.shadowColor = NSColor.white.withAlphaComponent(0.95); g.shadowOffset = .zero; g.shadowBlurRadius = 4
+            let g = NSShadow(); g.shadowColor = NSColor.white.withAlphaComponent(0.95); g.shadowOffset = .zero; g.shadowBlurRadius = vista ? 12 : 4
             a[.shadow] = g
         }
         return a
@@ -422,6 +426,15 @@ struct AeroLook {
             if q.width > 0, q.height > 0 { NSBezierPath(roundedRect: q, xRadius: q.height / 2, yRadius: q.height / 2).fill() }
         }
     }
+
+    /// 7's three buttons are alike; Vista's Close is the wide one.
+    static func buttonSize(_ k: ChromeButtonKind) -> NSSize {
+        guard RetroFrameTheme.isVista else { return NSSize(width: 29, height: 19) }
+        return NSSize(width: k == .close ? 47 : 27, height: 18)
+    }
+
+    /// Vista's Minimize and Maximize: blue-grey glass, the same on a light and on a maximised window's dark bar.
+    static let vistaButton = NSGradient(starting: .fromRGB(0xC0D2E2, 0.85), ending: .fromRGB(0x6F879F, 0.85))
 
     /// Basic's caption buttons stand apart below the top edge; Aero's hang from it as one group.
     static let basicButtonTop: CGFloat = 5
@@ -592,13 +605,22 @@ extension WindowsAppearance {
         let front = l.frame(active: true).css, back = l.frame(active: false).css
         let sheen = "linear-gradient(180deg,transparent 5px,rgba(255,255,255,.55) 9px,transparent 13px) no-repeat 0 0/100% 30px,linear-gradient(90deg,rgba(255,255,255,.4),rgba(0,0,0,.1) 50%,rgba(255,255,255,.2)),"
         let halo = l.basic ? "none" : "0 0 4px #fff,0 0 4px #fff,0 0 3px #fff"
-        let win = l.basic ? front : sheen + front, winBack = l.basic ? back : "linear-gradient(90deg,rgba(255,255,255,.4),rgba(0,0,0,.1) 50%,rgba(255,255,255,.2)),\(back)"
+        let win = l.basic ? front : l.vista ? "linear-gradient(180deg,rgba(255,255,255,.28),transparent 70px),\(front)" : sheen + front
+        let winBack = l.basic ? back : l.vista ? "linear-gradient(180deg,rgba(255,255,255,.28),transparent 70px),\(back)" : "linear-gradient(90deg,rgba(255,255,255,.4),rgba(0,0,0,.1) 50%,rgba(255,255,255,.2)),\(back)"
         var css = """
         body.theme-winxp #win,body.theme-winxp .window{background:\(win)!important;}
         body.theme-winxp.inactive #win{background:\(winBack)!important;}
         body.theme-winxp .xp-title{background:\(l.basic ? AeroLook.basicCaption.css : "none")!important;box-shadow:none!important;}
         body.theme-winxp .xp-cap,body.theme-winxp .xp-caption{color:#0b1a2e!important;text-shadow:\(halo)!important;}
         """
+        if l.vista, !l.basic {   // maximised, Vista's frame is dark to the screen's edge
+            css += """
+            body.theme-winxp.max #win{background:linear-gradient(180deg,rgba(255,255,255,.06),transparent 64px),rgba(10,14,15,\(l.glass ? ".86" : "1"))!important;}
+            body.theme-winxp.max .w7hist{color:#dfe8ec!important;}
+            body.theme-winxp.max .xp-cap,body.theme-winxp.max .xp-caption{color:#fff!important;text-shadow:none!important;}
+            body.theme-winxp.inactive:not(.max) .xp-cap,body.theme-winxp.inactive:not(.max) .xp-caption{color:#434E54!important;}
+            """
+        }
         // Task Manager's page has one look, paints its frame as a shadow and has no glass behind it.
         let plain = l.solid(active: true).css, plainBack = l.solid(active: false).css
         css += """

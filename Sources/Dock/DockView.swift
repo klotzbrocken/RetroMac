@@ -308,6 +308,9 @@ final class DockView: NSView {
         return NSRect(x: x, y: y, width: (r.maxX * s).rounded() / s - x, height: (r.maxY * s).rounded() / s - y)
     }
 
+    /// Vista's bar: the dock's factor, once (document 77); nil under every other theme.
+    private var vistaUnit: CGFloat? { VistaTaskbar.isOn && !isControlStrip ? dockBarRect.height / VistaTaskbar.bar : nil }
+
     /// The dotted focus frame inside the pressed Start button of 95, NT 4.0, 98 and Me, 3 pixels in;
     /// 2000 hides it until the keyboard is used.
     private func drawFocusDots(in r: NSRect, unit u: CGFloat) {
@@ -754,7 +757,9 @@ final class DockView: NSView {
     /// Over the bar as drawn or an icon where it stands now (an icon may stand above the bar);
     /// the gaps between icons above a short 3D shelf and its slanted ends are not the dock's.
     private func listens(at p: NSPoint) -> Bool {
-        onDrawnBar(p, currentBarRect.insetBy(dx: -2, dy: -2))
+        // Vista: the bar to the pixel and the orb's round over it; what lies beside the orb is the window below's.
+        if vistaUnit != nil { return dockBarRect.contains(p) || onStart(p) }
+        return onDrawnBar(p, currentBarRect.insetBy(dx: -2, dy: -2))
             || itemViews.contains { ((($0.layer?.presentation() ?? $0.layer)?.frame ?? $0.frame).insetBy(dx: -2, dy: -2)).contains(p) }
     }
 
@@ -1086,7 +1091,9 @@ final class DockView: NSView {
                 let btnWidth: CGFloat
                 let btnY: CGFloat
 
-                if isXP, let imgs = startButtonImages {
+                if let v = vistaUnit {   // the orb, over the bar's top edge
+                    btnHeight = VistaTaskbar.overhangs ? VistaTaskbar.orb * v : barRect.height; btnWidth = btnHeight; btnY = 0
+                } else if isXP, let imgs = startButtonImages {
                     // XP Luna bitmap start button: fills the full bar height (no top/bottom
                     // margin), width follows the sprite's aspect ratio, drawn 1:1.
                     btnHeight = barRect.height
@@ -1146,8 +1153,8 @@ final class DockView: NSView {
                 }
 
                 let isSunkenLayout = theme.dock.startButtonStyle == "sunken"
-                startButtonFrame = onPixels(NSRect(x: barRect.minX + (win9xUnit.map { 2 * $0 } ?? (isXP || isSunkenLayout ? 0 : 3)), y: btnY, width: btnWidth, height: btnHeight))
-                x = startButtonFrame.maxX + spacing
+                startButtonFrame = onPixels(NSRect(x: barRect.minX + (vistaUnit.map { VistaTaskbar.orbLeft * $0 } ?? win9xUnit.map { 2 * $0 } ?? (isXP || isSunkenLayout ? 0 : 3)), y: btnY, width: btnWidth, height: btnHeight))
+                x = vistaUnit.map { barRect.minX + VistaTaskbar.quickLeft * $0 } ?? startButtonFrame.maxX + spacing
                 if let u = win9xUnit {
                     // 98: an etched line 2 after Start, its grip, the first Quick Launch button at +11.
                     // 95 had no bands at all: its first task button sits 4 after Start.
@@ -1164,7 +1171,7 @@ final class DockView: NSView {
 
             // Right-side trays: clock + tray icon + disk free, positioned from right edge
             var rightEdge = barRect.maxX
-            if RetroFrameTheme.key() == "win7" && !isVertical {
+            if RetroFrameTheme.isSeven && !isVertical {
                 peekFrame = NSRect(x: rightEdge - 15, y: barRect.minY, width: 15, height: barRect.height)
                 rightEdge -= 15
             } else {
@@ -1181,7 +1188,7 @@ final class DockView: NSView {
             // theme saved under a new name keeps its tray.
             if ["win98", "winxp", "win7"].contains(RetroFrameTheme.key()) {
                 hasTrayIcon = true
-                traySize = win9xUnit.map { 16 * $0 } ?? max(14, iconSize * 0.55)
+                traySize = (win9xUnit ?? vistaUnit).map { 16 * $0 } ?? max(14, iconSize * 0.55)
             } else {
                 hasTrayIcon = false
                 traySize = 0
@@ -1236,6 +1243,7 @@ final class DockView: NSView {
                         clockWidth += (traySize + ClassicTrayLayout.gap) * Self.statusSlots(hasBattery: hasBattery)
                     }
                 }
+                if let v = vistaUnit { clockWidth = vistaTrayWidth(v) }
                 let isSunkenClock = theme.dock.startButtonStyle == "sunken"
                 if isXP || isSunkenClock {
                     clockFrame = NSRect(x: rightEdge - clockWidth, y: barRect.minY, width: clockWidth, height: barRect.height)
@@ -1329,6 +1337,8 @@ final class DockView: NSView {
                 // Windows 7 has no Quick Launch: a program's pin and its windows share one button.
                 let chevron = max(14, iconSize * 0.55) * 0.9 + 4
                 addSuperbarGroups(startX: x, rightEdge: rightEdge - 2 - chevron, barRect: barRect, themePins: theme.dock.apps ?? [])
+            } else if winTaskbar, let v = vistaUnit {
+                addVistaStrip(startX: x, rightEdge: rightEdge, barRect: barRect, theme: theme, unit: v)
             } else if winTaskbar {
                 // Authentic Win98/XP layout: Start | Quick Launch (pinned apps as small icon
                 // tiles) | separator | task buttons (one elongated button per open window).
@@ -1347,11 +1357,6 @@ final class DockView: NSView {
                     for app in apps { addItem(bundleID: app.bundleID, frame: slot(), theme: theme, iconSize: 16 * u + 4) }
                     if quickLaunchRoom { x += 23 * u }
                 } else if theme.showQuickLaunch && !SidebarController.shared.holdsQuickLaunch {
-                    if theme.id == WindowsAppearance.Era.vista.rawValue {   // Vista's Switch between windows leads
-                        addFlip3DItem(frame: NSRect(x: x, y: barRect.minY + (barRect.height - iconSize) / 2, width: iconSize, height: iconSize),
-                                      theme: theme, iconSize: iconSize)
-                        x += iconSize + spacing
-                    }
                     if hasShowDesktop {
                         addShowDesktopItem(frame: NSRect(x: x, y: barRect.minY + (barRect.height - iconSize) / 2,
                                                          width: iconSize, height: iconSize),
@@ -1513,7 +1518,9 @@ final class DockView: NSView {
                 let btnWidth: CGFloat
                 let btnY: CGFloat
 
-                if isXP, let imgs = startButtonImages {
+                if let v = vistaUnit {   // the orb, over the bar's top edge
+                    btnHeight = VistaTaskbar.overhangs ? VistaTaskbar.orb * v : barRect.height; btnWidth = btnHeight; btnY = 0
+                } else if isXP, let imgs = startButtonImages {
                     btnHeight = barRect.height
                     let sliceW = imgs.normal.size.width
                     let sliceH = imgs.normal.size.height
@@ -1562,8 +1569,8 @@ final class DockView: NSView {
                 }
 
                 let isSunkenLayout = theme.dock.startButtonStyle == "sunken"
-                startButtonFrame = onPixels(NSRect(x: barRect.minX + (win9xUnit.map { 2 * $0 } ?? (isXP || isSunkenLayout ? 0 : 3)), y: btnY, width: btnWidth, height: btnHeight))
-                x = startButtonFrame.maxX + spacing
+                startButtonFrame = onPixels(NSRect(x: barRect.minX + (vistaUnit.map { VistaTaskbar.orbLeft * $0 } ?? win9xUnit.map { 2 * $0 } ?? (isXP || isSunkenLayout ? 0 : 3)), y: btnY, width: btnWidth, height: btnHeight))
+                x = vistaUnit.map { barRect.minX + VistaTaskbar.quickLeft * $0 } ?? startButtonFrame.maxX + spacing
                 if let u = win9xUnit {
                     // 98: an etched line 2 after Start, its grip, the first Quick Launch button at +11.
                     // 95 had no bands at all: its first task button sits 4 after Start.
@@ -1580,7 +1587,7 @@ final class DockView: NSView {
 
             // Right-side trays: clock + tray icon + disk free, positioned from right edge
             var rightEdge = barRect.maxX
-            if RetroFrameTheme.key() == "win7" && !isVertical {
+            if RetroFrameTheme.isSeven && !isVertical {
                 peekFrame = NSRect(x: rightEdge - 15, y: barRect.minY, width: 15, height: barRect.height)
                 rightEdge -= 15
             } else {
@@ -1597,7 +1604,7 @@ final class DockView: NSView {
             // theme saved under a new name keeps its tray.
             if ["win98", "winxp", "win7"].contains(RetroFrameTheme.key()) {
                 hasTrayIcon = true
-                traySize = win9xUnit.map { 16 * $0 } ?? max(14, iconSize * 0.55)
+                traySize = (win9xUnit ?? vistaUnit).map { 16 * $0 } ?? max(14, iconSize * 0.55)
             } else {
                 hasTrayIcon = false
                 traySize = 0
@@ -1652,6 +1659,7 @@ final class DockView: NSView {
                         clockWidth += (traySize + ClassicTrayLayout.gap) * Self.statusSlots(hasBattery: hasBattery)
                     }
                 }
+                if let v = vistaUnit { clockWidth = vistaTrayWidth(v) }
                 let isSunkenClock = theme.dock.startButtonStyle == "sunken"
                 if isXP || isSunkenClock {
                     clockFrame = NSRect(x: rightEdge - clockWidth, y: barRect.minY, width: clockWidth, height: barRect.height)
@@ -2050,36 +2058,192 @@ final class DockView: NSView {
         }
         for m in shownModels {
             if x + bw > rightEdge { break }   // don't draw under the trays
-            let btn = TaskButtonView(frame: onPixels(NSRect(x: x, y: y, width: bw, height: h)),
-                                     title: m.label, icon: m.icon, style: style, isActive: m.active,
-                                     // Quick Launch icons render inset by 2px (DockItemView) → their
-                                     // visible size is iconSize-4; cap tab icons to that, never larger.
-                                     maxIconSize: max(0, iconSize - 4),
-                                     enlargeIcon: m.system)
-            btn.unit = u
-            btn.axWindow = m.window
-            if let own = m.own { btn.own = .init(window: own, restore: m.action, minimize: m.minimize, maximize: m.maximize, close: m.close) }
-            btn.bundleID = m.bundleID
-            btn.badge = DockBadges.shared.badge(for: m.bundleID)
-            if limited {
-                btn.toolTip = "\(m.label) — the program, not a window. Grant Accessibility for one button per window."
-            }
-            let wasActive = m.active
-            btn.onClick = { [weak self, weak btn] in
-                m.action()
-                // Immediate feedback: clicking an active window minimizes it (→ inactive);
-                // clicking any other window raises it (→ active, others cleared). The 1.5s
-                // tracker poll reconciles the real state afterwards.
-                guard let self = self, let btn = btn else { return }
-                if wasActive {
-                    btn.setActive(false)
-                } else {
-                    for v in self.taskButtonViews { v.setActive(v === btn) }
-                }
-            }
+            let btn = windowButton(m, frame: onPixels(NSRect(x: x, y: y, width: bw, height: h)), style: style,
+                                   // Quick Launch icons render inset by 2px (DockItemView) → their
+                                   // visible size is iconSize-4; cap tab icons to that, never larger.
+                                   maxIcon: max(0, iconSize - 4), unit: u)
             addSubview(btn)
             taskButtonViews.append(btn)
             x += bw + gap
+        }
+    }
+
+    /// One window's button, 95 to Vista.
+    private func windowButton(_ m: TaskModel, frame: NSRect, style: TaskButtonView.Style, maxIcon: CGFloat, unit u: CGFloat?) -> TaskButtonView {
+        let btn = TaskButtonView(frame: frame, title: m.label, icon: m.icon, style: style, isActive: m.active,
+                                 maxIconSize: maxIcon, enlargeIcon: m.system)
+        btn.unit = u
+        btn.axWindow = m.window
+        if let own = m.own { btn.own = .init(window: own, restore: m.action, minimize: m.minimize, maximize: m.maximize, close: m.close) }
+        btn.bundleID = m.bundleID
+        btn.badge = DockBadges.shared.badge(for: m.bundleID)
+        if MinimizedWindowTracker.shared.isLimited {
+            btn.toolTip = "\(m.label) — the program, not a window. Grant Accessibility for one button per window."
+        }
+        let wasActive = m.active
+        btn.onClick = { [weak self, weak btn] in
+            m.action()
+            // Immediate feedback: clicking an active window minimizes it (→ inactive);
+            // clicking any other window raises it (→ active, others cleared). The 1.5s
+            // tracker poll reconciles the real state afterwards.
+            guard let self = self, let btn = btn else { return }
+            if wasActive {
+                btn.setActive(false)
+            } else {
+                for v in self.taskButtonViews { v.setActive(v === btn) }
+            }
+        }
+        return btn
+    }
+
+    /// Vista's Quick Launch and window buttons (document 77, V01 and V02): who gets the room is
+    /// `VistaTaskbar.strip`'s. A starter never changes when its program runs.
+    private func addVistaStrip(startX: CGFloat, rightEdge: CGFloat, barRect: NSRect, theme: DockThemeConfig, unit u: CGFloat) {
+        let px = window?.backingScaleFactor ?? 2
+        func snap(_ r: NSRect) -> NSRect { VistaTaskbar.snap(r, scale: px) }
+        let quick = theme.showQuickLaunch && !SidebarController.shared.holdsQuickLaunch
+        let apps = quick ? AppManager.shared.apps : []
+        let models = buildTaskModels()
+        let limited = MinimizedWindowTracker.shared.isLimited
+        var x = startX
+        let side = VistaTaskbar.button * u, y = barRect.minY + VistaTaskbar.buttonInset * u
+        let notice: CGFloat = limited ? VistaTaskbar.button + VistaTaskbar.gap : 0
+        var room = max(0, (rightEdge - startX) / u - VistaTaskbar.gap - notice)
+        if quickLaunchRoom { room -= VistaTaskbar.quickCell }
+        if let w = Double(ProcessInfo.processInfo.environment["RETROMAC_TASK_STRIP_WIDTH"] ?? "") { room = min(room, CGFloat(w)) }
+        let system = quick ? 2 : 0
+        let strip = VistaTaskbar.strip(room: room, quick: system + apps.count, kept: system, apps: models.map(\.bundleID))
+
+        let itemSide = VistaTaskbar.icon * u + 4   // the item view draws its picture 2 in
+        for i in 0..<strip.quick {
+            let frame = snap(NSRect(x: x + (VistaTaskbar.quickCell * u - itemSide) / 2, y: barRect.midY - itemSide / 2, width: itemSide, height: itemSide))
+            switch i {
+            case 0: addFlip3DItem(frame: frame, theme: theme, iconSize: itemSide)
+            case 1: addShowDesktopItem(frame: frame, theme: theme, iconSize: itemSide)
+            default: addItem(bundleID: apps[i - 2].bundleID, frame: frame, theme: theme, iconSize: itemSide)
+            }
+            x += VistaTaskbar.quickCell * u
+        }
+        if quickLaunchRoom { x += VistaTaskbar.quickCell * u }
+        if strip.quick < system + apps.count {
+            let own: [StartMenuPanel.MenuItem] = [
+                .init(title: "Switch between windows", icon: Flip3D.quickLaunchIcon(size: 16), action: { Flip3D.openSticky() }),
+                .init(title: "Show Desktop", icon: VistaTaskbar.showDesktopIcon(size: 16), action: { DockView.toggleShowDesktop() })]
+            let starters = own + apps.map { app in
+                StartMenuPanel.MenuItem(title: app.displayName, icon: ThemeManager.shared.icon(for: app.bundleID, size: 16),
+                                        action: {
+                    if let path = app.folderPath {
+                        guard FileManager.default.fileExists(atPath: path) else { Self.offerRemoval(of: path); return }
+                        NSWorkspace.shared.open(URL(fileURLWithPath: path)); return
+                    }
+                    MinimizedWindowTracker.shared.restoreForDockClick(bundleID: app.bundleID)
+                    AppLauncher.launchOrActivate(bundleID: app.bundleID)
+                })
+            }
+            let btn = moreButton(L("More programs"), frame: snap(NSRect(x: x, y: y, width: VistaTaskbar.more * u, height: side)), unit: u,
+                                 items: Array(starters.dropFirst(strip.quick)))
+            addSubview(btn)
+            taskButtonViews.append(btn)
+            x += VistaTaskbar.more * u
+        }
+        if quick, x > startX {
+            quickLaunchFrame = NSRect(x: startX - 4, y: barRect.minY, width: x - startX + 4, height: barRect.height)
+            x += VistaTaskbar.groupGap * u
+        }
+        if limited {
+            let note = TaskbarNoticeView(frame: snap(NSRect(x: x, y: y, width: side, height: side)), style: .win7)
+            note.toolTip = "Showing programs, not windows: RetroMac has no Accessibility permission. Click to grant it and get a button per window, minimised ones included."
+            note.onClick = { TaskbarNoticeView.requestAccessibility() }
+            addSubview(note)
+            x += notice * u
+        }
+        for place in strip.places {
+            let wins = place.windows.map { models[$0] }
+            let frame = snap(NSRect(x: x, y: y, width: strip.width * u, height: side))
+            let btn: TaskButtonView
+            if wins.count == 1 {
+                btn = windowButton(wins[0], frame: frame, style: .win7, maxIcon: VistaTaskbar.icon * u, unit: u)
+                addVistaPreview(of: wins[0], to: btn)
+            } else {
+                btn = TaskButtonView(frame: frame, title: "\(wins.count) \(appDisplayName(wins[0].bundleID))", icon: wins[0].icon, style: .win7,
+                                     isActive: wins.contains { $0.active }, maxIconSize: VistaTaskbar.icon * u)
+                btn.unit = u
+                btn.bundleID = wins[0].bundleID
+                btn.badge = DockBadges.shared.badge(for: wins[0].bundleID)
+                btn.axWindows = wins.compactMap(\.window)
+                btn.isGroup = true
+                openList(windowListItems(wins), from: btn)
+            }
+            addSubview(btn)
+            taskButtonViews.append(btn)
+            x += (strip.width + VistaTaskbar.gap) * u
+        }
+        if !strip.rest.isEmpty {
+            let rest = strip.rest.map { models[$0] }
+            let btn = moreButton(String(format: L("More windows (%d)"), rest.count),
+                                 frame: snap(NSRect(x: x, y: y, width: VistaTaskbar.more * u, height: side)), unit: u, items: windowListItems(rest))
+            addSubview(btn)
+            overflowButton = btn
+            if reopenOverflow { reopenOverflow = false; btn.onClick?() }
+        }
+        SuperbarPreview.shared.keep(owners: Set(strip.places.filter { $0.windows.count == 1 }.map { Self.previewOwner(models[$0.windows[0]]) }))
+    }
+
+    /// Vista's double arrow: what had no room, in a light list over it.
+    private func moreButton(_ label: String, frame: NSRect, unit u: CGFloat, items: [StartMenuPanel.MenuItem]) -> TaskButtonView {
+        let btn = TaskButtonView(frame: frame, title: label, icon: nil, style: .win7, isActive: false, maxIconSize: 0)
+        btn.isOverflow = true
+        btn.unit = u
+        btn.toolTip = label
+        openList(items, from: btn)
+        return btn
+    }
+
+    private func openList(_ items: [StartMenuPanel.MenuItem], from btn: TaskButtonView) {
+        btn.onClick = { [weak self, weak btn] in
+            guard let self, let btn else { return }
+            let mine = btn.isOpen
+            self.overflowPanel?.dismiss()
+            if !mine { self.showOverflowList(items, from: btn) }
+        }
+    }
+
+    /// Which window a picture belongs to: the bar is rebuilt while it is open.
+    private static func previewOwner(_ m: TaskModel) -> String {
+        if let own = m.own { return "window:own:\(own.windowNumber)" }
+        if let ax = m.window, let wid = MinimizedWindowTracker.shared.entry(for: ax)?.wid, wid != 0 { return "window:\(wid)" }
+        return "window:\(m.bundleID):\(m.label)"
+    }
+
+    /// V02: after 400 ms on a window's button its picture stands over it, this one window's and
+    /// nothing else's. A click, another button or leaving ends it.
+    private func addVistaPreview(of m: TaskModel, to btn: TaskButtonView) {
+        let preview = SuperbarPreview.shared, owner = Self.previewOwner(m)
+        let click = btn.onClick
+        btn.onClick = { [weak self] in
+            self?.superbarHover?.cancel(); preview.hide()
+            click?()
+        }
+        btn.onHover = { [weak self, weak btn] inside in
+            guard let self else { return }
+            self.superbarHover?.cancel()
+            guard inside else { if preview.owner == owner { preview.hide() }; return }
+            if preview.owner != owner { preview.hide() }
+            let work = DispatchWorkItem { [weak self, weak btn] in
+                // Still there, and still the window this button stood for?
+                guard let self, let btn, let win = btn.window, self.taskButtonViews.contains(where: { $0 === btn }),
+                      self.overflowPanel?.isVisible != true, self.startMenuPanel?.isVisible != true,
+                      Self.previewOwner(m) == owner else { return }
+                let entry = m.window.flatMap { MinimizedWindowTracker.shared.entry(for: $0) }
+                if m.window != nil, entry == nil { return }   // closed meanwhile
+                var card = SuperbarPreview.Card(title: entry?.title ?? m.label, icon: m.icon, axWindow: m.window, own: m.own, activate: {}, close: nil)
+                card.minimized = entry?.isMinimized ?? (m.own?.isVisible == false)
+                preview.onHide = nil
+                preview.show([card], owner: owner, anchor: win.convertToScreen(btn.convert(btn.bounds, to: nil)),
+                             barTop: win.convertToScreen(self.convert(self.dockBarRect, to: nil)).maxY, sticky: false, single: true)
+            }
+            self.superbarHover = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
         }
     }
 
@@ -2340,7 +2504,7 @@ final class DockView: NSView {
         // Above the bar, not over its top edge: the anchor runs from the button up to the bar's top.
         var anchor = btn.frame
         anchor.size.height = max(anchor.height, dockBarRect.maxY - anchor.minY)
-        panel.showTaskOverflow(items: items, anchor: anchor, in: self)
+        panel.showTaskOverflow(items: items, anchor: anchor, in: self, light: RetroFrameTheme.isVista)
     }
 
     /// Opens the » list, for QA screenshots (RETROMAC_OPEN_TASK_OVERFLOW).
@@ -2722,7 +2886,7 @@ final class DockView: NSView {
            let img = NSImage(contentsOf: dir.appendingPathComponent("showdesktop.png")) {
             img.size = NSSize(width: iconSize, height: iconSize)
             item.updateIcon(img)
-        }
+        } else if RetroFrameTheme.isVista { item.updateIcon(VistaTaskbar.showDesktopIcon(size: iconSize)) }
         item.updateTheme(theme)
         item.toolTip = "Show Desktop"
         item.onLeftClick = { _ in DockView.toggleShowDesktop() }
@@ -4739,8 +4903,15 @@ final class DockView: NSView {
 
     // MARK: - Hit testing (pass through clicks outside items)
 
+    /// On the Start button as drawn: Vista's orb is round and stands over the bar.
+    private func onStart(_ p: NSPoint) -> Bool {
+        guard hasStartButton, startButtonFrame.contains(p) else { return false }
+        return vistaUnit == nil || VistaTaskbar.onOrb(p, startButtonFrame)
+    }
+
     override func hitTest(_ point: NSPoint) -> NSView? {
         let local = convert(point, from: superview)
+        if vistaUnit != nil, !listens(at: local) { return nil }
         // Control Strip: left cap is clickable (collapse/expand)
         if isControlStrip {
             let leftCapW = controlStripLeftCapWidth
@@ -4749,7 +4920,7 @@ final class DockView: NSView {
             // When collapsed, the entire strip IS the left cap
             if controlStripCollapsed { return nil }
         }
-        if hasStartButton && startButtonFrame.contains(local) {
+        if onStart(local) {
             return self
         }
         // ICQ tray icon
@@ -4943,7 +5114,7 @@ final class DockView: NSView {
             return
         }
 
-        if hasStartButton && startButtonFrame.contains(local) {
+        if onStart(local) {
             toggleStartMenu()   // shown, or dismissed when it is
             return
         }
@@ -5311,7 +5482,7 @@ final class DockView: NSView {
         if let ta = magnificationTrackingArea { removeTrackingArea(ta) }
         magnificationTrackingArea = nil
         // Windows 7's Show Desktop strip needs the pointer too (Aero Peek).
-        let peekStrip = RetroFrameTheme.key() == "win7" && !isVertical
+        let peekStrip = RetroFrameTheme.isSeven && !isVertical
         guard hasMagnification || needsStartButtonTracking || peekStrip else { return }
         let ta = NSTrackingArea(
             rect: bounds,
@@ -5392,10 +5563,10 @@ final class DockView: NSView {
 
         // Track start button hover state
         if needsStartButtonTracking {
-            let hovered = startButtonFrame.contains(local)
+            let hovered = onStart(local)
             if hovered != startButtonHovered {
                 startButtonHovered = hovered
-                needsDisplay = true
+                if vistaUnit != nil { setNeedsDisplay(startButtonFrame.insetBy(dx: -2, dy: -2)) } else { needsDisplay = true }
             }
         }
 
@@ -6165,16 +6336,30 @@ final class DockView: NSView {
     /// network, the speaker and the battery at 16 px, on whole pixels.
     private func drawAeroTray(_ profile: String, more: NSImage, clockFrame: NSRect) {
         let status = MenuHardwareStatus.current
+        let u = vistaUnit ?? 1, gap = 6 * u
         func place(_ img: NSImage, at x: CGFloat) -> NSRect {
-            let r = NSRect(x: x.rounded(), y: (clockFrame.midY - img.size.height / 2).rounded(), width: img.size.width, height: img.size.height)
+            let size = NSSize(width: img.size.width * u, height: img.size.height * u)
+            if u != 1 {   // Vista's bar at another size: the picture grows with it, on device pixels
+                let r = VistaTaskbar.snap(NSRect(x: x, y: clockFrame.midY - size.height / 2, width: size.width, height: size.height), scale: window?.backingScaleFactor ?? 2)
+                img.draw(in: r, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: [.interpolation: NSImageInterpolation.high.rawValue])
+                return r
+            }
+            let r = NSRect(x: x.rounded(), y: (clockFrame.midY - size.height / 2).rounded(), width: size.width, height: size.height)
             drawTrayArt(img, in: r)
             return r
         }
-        var x = place(more, at: clockFrame.minX + 4).maxX + 6
+        var x = place(more, at: clockFrame.minX + 4 * u).maxX + gap
         win7NetFrame = .zero; win7VolFrame = .zero; trayBatteryFrame = .zero
-        if let net = TrayArt.network(profile, status) { win7NetFrame = place(net, at: x); x = win7NetFrame.maxX + 6 }
-        if let vol = TrayArt.speaker(profile, level: status.volume, muted: status.muted) { win7VolFrame = place(vol, at: x); x = win7VolFrame.maxX + 6 }
+        if let net = TrayArt.network(profile, status) { win7NetFrame = place(net, at: x); x = win7NetFrame.maxX + gap }
+        if let vol = TrayArt.speaker(profile, level: status.volume, muted: status.muted) { win7VolFrame = place(vol, at: x); x = win7VolFrame.maxX + gap }
         if let f = status.battery, let bat = TrayArt.battery(profile, fraction: f, charging: status.charging) { trayBatteryFrame = place(bat, at: x) }
+    }
+
+    /// Vista's tray: the arrow, its 16 px pictures 6 apart and the one-line clock 8 from the edge.
+    private func vistaTrayWidth(_ u: CGFloat) -> CGFloat {
+        let pictures: CGFloat = MenuHardwareStatus.current.battery == nil ? 2 : 3
+        let time = (clockString as NSString).size(withAttributes: [.font: VistaTaskbar.font(VistaTaskbar.font * u)]).width
+        return (4 + 16 + 6 + pictures * (VistaTaskbar.icon + 6) + 4 + 8) * u + ceil(time)
     }
 
     private func drawTrayArt(_ image: NSImage, in rect: NSRect) {
@@ -6228,11 +6413,12 @@ final class DockView: NSView {
         }
         }
         if vista {
-            let f = NSFont.systemFont(ofSize: max(10, theme.dock.iconSize * scale * 0.36))
+            let u = vistaUnit ?? 1
+            let f = VistaTaskbar.font(VistaTaskbar.font * u)
             var a: [NSAttributedString.Key: Any] = [.font: f, .foregroundColor: ink]
             a[.shadow] = AeroLook.current.map { _ in AeroLook.trayShadow }
             let sz = (clockString as NSString).size(withAttributes: a)
-            (clockString as NSString).draw(at: NSPoint(x: clockFrame.maxX - 8 - sz.width, y: cy - sz.height / 2), withAttributes: a)
+            (clockString as NSString).draw(at: NSPoint(x: clockFrame.maxX - 8 * u - sz.width, y: cy - sz.height / 2), withAttributes: a)
             return
         }
         // Two-line time / date clock, right-aligned, the date in the Mac's own order (05.06.2012 in German).
@@ -6472,14 +6658,13 @@ final class DockView: NSView {
             if recent.isEmpty { recent = Win7StartMenu.lastUsedApps() }
             recent.removeAll { $0 == own || $0.hasPrefix("com.retromac.") }
             let installed = { (ids: [String]) in ids.filter { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil } }
-            let col = Win7StartMenu.leftColumn(pins: installed(startPins), recent: installed(recent))
+            let col = Win7StartMenu.leftColumn(pins: installed(startPins), recent: installed(recent), limit: RetroFrameTheme.isVista ? VistaStartMenu.rows : 10)
             leftItems = col.pins.compactMap(program)
             if !col.frequent.isEmpty {
                 if !leftItems.isEmpty { leftItems.append(MI(separator: true)) }
                 leftItems += col.frequent.compactMap(program)
             }
         } else {
-            // Vista: the dock's pinned apps (max 10).
             leftItems = dockPins.prefix(10).compactMap(program)
         }
 
@@ -6498,41 +6683,83 @@ final class DockView: NSView {
             MI(title: "Default Programs", action: { NSApp.sendAction(Selector(("openSettings")), to: nil, from: nil) }),
             MI(title: "Help and Support", action: { if let u = URL(string: "https://support.microsoft.com/windows") { NSWorkspace.shared.open(u) } }),
         ]
-        if SidebarController.shared.isAvailable {   // Vista: open (or close) the Sidebar from here
-            rightItems.insert(MI(title: "Windows Sidebar", action: { SidebarController.shared.toggle() }), at: rightItems.count - 1)
-        }
+        if RetroFrameTheme.isVista { rightItems = vistaPlaces() }
 
         let data = StartMenuPanel.XPMenuData(
             leftItems: leftItems,
             rightItems: rightItems,
             allProgramsItems: startMenuProgramItems(),
             allProgramsAction: open(URL(fileURLWithPath: "/Applications")),
-            logOffAction: { NSAppleScript(source: "tell application \"System Events\" to log out")?.executeAndReturnError(nil) },
-            shutDownAction: { NSAppleScript(source: "tell application \"System Events\" to shut down")?.executeAndReturnError(nil) },
+            logOffAction: nil,
+            shutDownAction: nil,   // the menu runs its SessionCommand
             userName: NSFullUserName(),
             logOffIcon: nil,
             shutDownIcon: nil,
-            shutDownOptions: win7ShutDownOptions()
+            shutDownOptions: win7ShutDownOptions(),
+            vista: vistaUnit.map { .init(unit: $0, orb: startButtonImages?.pressed) }
         )
 
         let panel = StartMenuPanel()
         startMenuPanel = panel
         panel.onClose = { [weak self] in self?.needsDisplay = true }
-        let pt = NSPoint(x: startButtonFrame.minX, y: startButtonFrame.maxY + 2)
+        // Vista's stands on the bar at the screen's edge and the orb over its foot (document 77, V05).
+        let pt = vistaUnit != nil ? NSPoint(x: dockBarRect.minX, y: dockBarRect.maxY) : NSPoint(x: startButtonFrame.minX, y: startButtonFrame.maxY + 2)
         panel.showWin7(data: data, at: pt, in: self, startButtonRect: startButtonFrame)
     }
 
-    /// The arrow beside Windows 7's and Vista's Shut down: the other ways out. The Mac has no
-    /// public call to switch user or lock the screen, so those two are greyed.
-    private func win7ShutDownOptions() -> [StartMenuPanel.MenuItem] {
+    private static let vistaGames = ["Minesweeper", "Solitaire", "3D Pinball"]
+
+    /// Vista's Accessories: RetroMac's programs, which a new profile's desktop does not show (document 77, V07).
+    private func vistaAccessories() -> StartMenuPanel.MenuItem {
+        let elsewhere = ["Computer", "Documents", "Recycle Bin", "All Programs"] + Self.vistaGames
+        return .init(title: "Accessories", icon: startMenuIcon("menu-programs.png") ?? startMenuIcon("vista_programs.png"),
+                     submenuItems: (ThemeManager.shared.activeTheme?.baseConfig.desktopIcons ?? []).filter { !elsewhere.contains($0.name) }
+                        .map { e in .init(title: e.name, icon: startMenuIcon(e.icon), action: { DesktopLauncher.launch(e) }) })
+    }
+
+    /// Vista's right column in its own order. Each has a picture for the account's frame; the
+    /// list itself shows names only.
+    private func vistaPlaces() -> [StartMenuPanel.MenuItem] {
         typealias MI = StartMenuPanel.MenuItem
-        func events(_ command: String) -> () -> Void {
-            { NSAppleScript(source: "tell application \"System Events\" to \(command)")?.executeAndReturnError(nil) }
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        func folder(_ u: URL) -> () -> Void { { DesktopLauncher.openFolder(u) } }
+        func open(_ s: String) -> () -> Void { { if let u = URL(string: s) { NSWorkspace.shared.open(u) } } }
+        func icon(_ name: String) -> NSImage? { startMenuIcon("vista_\(name).png") }
+        // The theme's games, as its desktop had them.
+        let names = Self.vistaGames
+        let games = (ThemeManager.shared.activeTheme?.baseConfig.desktopIcons ?? []).filter { names.contains($0.name) }
+            .map { e in MI(title: e.name, icon: startMenuIcon(e.icon), action: { DesktopLauncher.launch(e) }) }
+            + [MI(title: "Game Library", icon: startMenuIcon("vista_programs.png"), action: { GameLibraryWindowController.shared.show(tab: .games) })]
+        let documents = AppleMenuController.sharedList("RecentDocuments").prefix(15).map { d in
+            MI(title: d.title, icon: NSWorkspace.shared.icon(forFile: d.path), action: { NSWorkspace.shared.open(URL(fileURLWithPath: d.path)) })
         }
-        var switchUser = MI(title: "Switch user"); switchUser.isEnabled = false
-        var lock = MI(title: "Lock"); lock.isEnabled = false
-        return [switchUser, MI(title: "Log off", action: events("log out")), lock, MI(separator: true),
-                MI(title: "Restart", action: events("restart")), MI(title: "Sleep", action: events("sleep"))]
+        // The Mac's list is not always readable: then the last 30 days' files in a window.
+        let recent = documents.isEmpty ? MI(title: "Recent Items", icon: icon("documents"), action: { DockView.openRecentDocuments() })
+            : MI(title: "Recent Items", icon: icon("documents"), submenuItems: Array(documents))
+        var items = [
+            MI(title: NSFullUserName(), action: folder(home)),   // keeps the account picture
+            MI(title: "Documents", icon: icon("documents"), action: folder(home.appendingPathComponent("Documents"))),
+            MI(title: "Pictures", icon: icon("photos"), action: folder(home.appendingPathComponent("Pictures"))),
+            MI(title: "Music", icon: icon("music"), submenuItems: Self.musicStreams(icon: icon("music"))),
+            MI(title: "Games", icon: startMenuIcon("win7_solitaire.png"), submenuItems: games),
+            recent,
+            MI(title: "Computer", icon: icon("computer"), action: folder(URL(fileURLWithPath: "/"))),
+            MI(title: "Network", icon: icon("explorer"), action: { ExplorerController.show(ExplorerListing.place("network")) }),
+            MI(title: "Control Panel", icon: icon("controlpanel"), action: open("x-apple.systempreferences:")),
+            MI(title: "Default Programs", icon: icon("programs"), action: { NSApp.sendAction(Selector(("openSettings")), to: nil, from: nil) }),
+            MI(title: "Help and Support", icon: icon("generic"), action: open("https://support.microsoft.com/windows")),
+        ]
+        if SidebarController.shared.isAvailable {
+            items.insert(MI(title: "Windows Sidebar", icon: icon("clock"), action: { SidebarController.shared.toggle() }), at: items.count - 1)
+        }
+        return items
+    }
+
+    /// The arrow beside Windows 7's Shut down and Vista's lock: the other ways out, the session
+    /// first, then the power. Vista's orange button sleeps, so its list ends with Shut down.
+    private func win7ShutDownOptions() -> [StartMenuPanel.MenuItem] {
+        let power: [SessionCommand] = RetroFrameTheme.isVista ? [.restart, .sleep, .shutDown] : [.restart, .sleep]
+        return [SessionCommand.switchUser, .logOff, .lock].map(\.menuItem) + [.init(separator: true)] + power.map(\.menuItem)
     }
 
     /// The Programs list — every dock app, then whatever else is running, then Ferramp.
@@ -6616,7 +6843,7 @@ final class DockView: NSView {
     private func startMenuProgramItems() -> [StartMenuPanel.MenuItem] {
         typealias MI = StartMenuPanel.MenuItem
         // A folder of its own in front of the list; everything below it stays as it was.
-        var programItems: [MI] = [allProgramsItem(), MI(separator: true)]
+        var programItems: [MI] = [allProgramsItem()] + (RetroFrameTheme.isVista ? [vistaAccessories()] : []) + [MI(separator: true)]
         for app in AppManager.shared.apps {
             let bid = app.bundleID
             // Use the THEME-mapped icon (same as the dock), not the raw macOS app icon,

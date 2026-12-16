@@ -92,7 +92,11 @@ enum RetroFrameTheme {
     /// the same. Ask this only where Vista looks different — the black glass taskbar, the Start
     /// menu's foot and the one-line clock.
     static var isVista: Bool {
-        key() == "win7" && ThemeManager.shared.activeTheme?.config.name == "Windows Vista"
+        ThemeManager.shared.activeTheme?.config.id == WindowsAppearance.Era.vista.rawValue
+    }
+    /// Windows 7 itself, by its stable id: the Superbar's Peek and the Libraries are only its own.
+    static var isSeven: Bool {
+        ThemeManager.shared.activeTheme?.config.id == WindowsAppearance.Era.seven.rawValue
     }
 
     /// Longhorn 4051 declares XP's chrome key ("winxp"): taskbar, tray, task buttons, Start menu

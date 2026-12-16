@@ -271,7 +271,44 @@
   .nv:hover{background:linear-gradient(#f5fafd,#e8f3fd);border-color:#d8f0fa;}
   .nv.cur{background:linear-gradient(#fafafb,#e5e5e5);border-color:#d9d9d9;}
   #w7side .gap{height:21px;}
-  body.vista #w7side .w7only{display:none;}   /* Vista had neither Libraries nor Homegroup: its Favorite Links run straight on */
+  .w7hist:hover{color:#1b5fb5;} .w7hist:active{color:#0b2a52;} .w7hist.dis{color:#8fa0b0;}
+  .w7round:active:not(.dis){filter:brightness(.82);}
+  .vonly{display:none!important;}
+  /* ===== Windows Vista (Lastenheft 77, V04), measured off Vista-Computer-normal.png: the blue-green command bar,
+     Favorite Links over the folder tree that opens from the foot, drives in groups, the 51 px details pane. ===== */
+  body.vista .vonly{display:block!important;}
+  body.vista .w7cmd .vonly.w7c,body.vista .w7cmd .vonly.m{display:block!important;}
+  body.vista #w7side .w7only,body.vista #w7side .nv,body.vista #w7side .gap,body.vista #w7new,body.vista .w7cmd .w7views,body.vista .w7cmd .w7pane{display:none!important;}
+  body.vista .w7cmd{background:linear-gradient(180deg,#619498,#28525B);border-bottom-color:#568084;}
+  body.vista .w7cmd>.m,body.vista .w7cmd>.w7c{color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.45);}
+  body.vista .w7cmd>.m:hover,body.vista .w7cmd>.m.open,body.vista .w7cmd>.w7c:hover:not(.dis){border-color:rgba(255,255,255,.45);background:linear-gradient(rgba(255,255,255,.38),rgba(255,255,255,.12) 50%,rgba(255,255,255,.04) 51%);}
+  body.vista .w7cmd>.w7c.dis{color:rgba(255,255,255,.5);}
+  body.vista .w7cmd .menu{text-shadow:none;}
+  body.vista #w7side{display:flex!important;flex-direction:column;width:var(--side,168px);flex:0 0 var(--side,168px);background:#fff;border-right:1px solid #c4d8de;padding:0;overflow:hidden;position:relative;}
+  #vlinks{overflow:auto;flex:0 1 auto;padding:10px 0 8px;}
+  #vlinks h2{margin:0 0 8px 12px;font:15px "Segoe UI",Tahoma,sans-serif;color:#1E5B77;}
+  #vlinks .vl{height:24px;display:flex;align-items:center;padding-left:15px;color:#000;white-space:nowrap;}
+  #vlinks .vl .ico16{margin-right:8px;} #vlinks .vl:hover{text-decoration:underline;color:#0b5a86;} #vlinks .vl.cur{background:linear-gradient(#f4f9fb,#dcebf0);}
+  #vfold{margin-top:auto;flex:0 0 26px;height:26px;display:flex;align-items:center;padding-left:14px;color:#1e395b;border-top:1px solid #B0C1CE;background:linear-gradient(180deg,#FBFCFD,#DFE8EB);}
+  #vfold{line-height:26px;} #vfold::before{content:"\25B2";font-size:8px;width:21px;display:inline-block;} #vfold.open::before{content:"\25BC";} #vfold.open{margin-top:0;} #vfold:hover{background:linear-gradient(180deg,#fff,#cfe3ea);}
+  #vtree{display:none!important;flex:1 1 0;min-height:60px;overflow:auto;padding:3px 0;} body.vista #vfold.open+#vtree{display:block!important;}
+  .vt{height:20px;display:flex;align-items:center;white-space:nowrap;color:#000;} .vt .ico16{margin-right:4px;} .vt:hover{background:#eaf4f8;} .vt.cur{background:linear-gradient(#dcebfc,#c1dcfc);}
+  .vt i{width:14px;flex:0 0 14px;font:8px/20px sans-serif;color:#555;text-align:center;}
+  #vsplit{position:absolute;right:0;top:0;bottom:0;width:4px;cursor:col-resize;}
+  #list .grp{flex:0 0 100%;width:100%;display:flex;align-items:center;height:24px;margin:8px 0 8px;font:14px "Segoe UI",Tahoma,sans-serif;color:#1E5B77;white-space:nowrap;}
+  #list .grp::before{content:"\25BC";font-size:8px;width:22px;} #list .grp.shut::before{content:"\25B6";}
+  #list .grp i{flex:1;height:1px;margin:3px 17px 0 14px;background:#BFD5DC;}
+  body.vista .tiles .it{height:60px;padding-top:2px;} body.vista .tiles .tx{gap:3px;padding-top:2px;}
+  body.vista .tiles .bar7{width:165px;height:9px;border-color:#AAB4BA;background:#E6EAED;}
+  body.vista .tiles .bar7 i{background:linear-gradient(#69ABCF,#8BCAF2 12%,#3E8FC5);} body.vista .tiles .sub{color:#4d5a62;font-size:11px;}
+  body.vista #w7det{background:linear-gradient(180deg,#EBF4F7,#CEE0EA);border-top-color:#B0C1CE;}
+  body.vista #w7det .dt{display:flex;gap:60px;padding-top:4px;}
+  body.vista #w7head .gone{color:#1E5B77;margin:0;white-space:normal;}
+  /* Vista's caption buttons: two of 26 and a wide Close. */
+  body.vista .w7nav{height:36px;} body.vista .xp-b{width:27px;height:18px;} body.vista #xpclose{width:47px;} body.vista #xpmin::before{left:9px;} body.vista #xpmax::before{left:8px;top:4px;}
+  body.vista #xpmin,body.vista #xpmax{background-image:linear-gradient(rgba(192,210,226,.85),rgba(111,135,159,.85));}
+  /* Restore: one window before another. */
+  body.w7.max #xpmax::before{left:7px;top:7px;width:7px;height:4px;} body.w7.max #xpmax::after{content:"";position:absolute;left:10px;top:3px;width:7px;height:3px;border:1px solid rgba(0,0,0,.72);border-width:2px 1px 0 1px;box-sizing:content-box;}
   body.w7 .main{border:0;}
   body.w7 #w7head{display:block!important;padding:7px 25px 4px;background:linear-gradient(180deg,#fff,#f4f8fb);}
   body.w7 #w7head:empty{display:none!important;}
@@ -372,17 +409,20 @@
 <div id="win">
   <div class="w98-title" id="w98title"><span class="ico16" id="tico98"></span><span class="w98-cap" id="cap98">Explorer</span><span class="w98-btn" id="w98min"></span><span class="w98-btn" id="w98max"></span><span class="w98-btn" id="w98close"></span></div>
   <div class="xp-title" id="xptitle"><span class="ico16" id="ticoxp"></span><span class="xp-cap" id="capxp">Explorer</span><span class="xp-b" id="xpmin"></span><span class="xp-b" id="xpmax"></span><span class="xp-b" id="xpclose"></span></div>
-  <div class="w7nav"><span class="w7round" data-c="back" id="w7back" title="Back"></span><span class="w7round" data-c="forward" id="w7fwd" title="Forward"></span><span class="w7hist">&#9660;</span>
-    <div class="w7addr" id="w7addr"><span class="ico16" id="w7aico"></span><div id="crumbs"></div><input id="w7addrin" spellcheck="false"><span class="w7dd">&#9660;</span><span class="w7ref" data-c="refresh" title="Refresh"></span></div>
+  <div class="w7nav"><span class="w7round" data-c="back" id="w7back" title="Back"></span><span class="w7round" data-c="forward" id="w7fwd" title="Forward"></span><span class="w7hist" id="w7hist" title="Recent pages" role="button" aria-label="Recent pages" aria-haspopup="menu">&#9660;</span>
+    <div class="w7addr" id="w7addr"><span class="ico16" id="w7aico"></span><div id="crumbs"></div><input id="w7addrin" spellcheck="false"><span class="w7dd" id="w7dd" title="Previous locations">&#9660;</span><span class="w7ref" data-c="refresh" title="Refresh"></span></div>
     <div class="w7search"><input id="w7q" spellcheck="false"><span class="w7lupe"></span></div></div>
   <div class="frame">
     <div class="bar menubar w7cmd" id="w7cmd">
       <div class="m dd">Organize<div class="menu">
         <div class="mi" data-c="cut" data-need="sel">Cut</div><div class="mi" data-c="copy" data-need="sel">Copy</div><div class="mi" data-c="paste" id="w7paste">Paste</div>
         <div class="mi" data-c="undo" id="w7undo">Undo</div><div class="mi" data-c="redo">Redo</div><div class="msep"></div>
-        <div class="mi" data-c="selectAll">Select all</div><div class="msep"></div>
+        <div class="mi" data-c="selectAll">Select all</div><div class="mi vonly" data-c="preview">Preview pane</div><div class="msep"></div>
         <div class="mi" data-c="delete" data-need="sel">Delete</div><div class="mi" data-c="rename" data-need="one">Rename</div>
         <div class="mi" data-c="props" data-need="one">Properties</div><div class="msep"></div><div class="mi" data-c="close">Close</div></div></div>
+      <div class="m dd vonly">Views<div class="menu">
+        <div class="mi" data-c="view:tiles">Tiles</div><div class="mi" data-c="view:icons">Large Icons</div><div class="mi" data-c="view:small">Small Icons</div><div class="mi" data-c="view:list">List</div><div class="mi" data-c="view:details">Details</div></div></div>
+      <div class="w7c vonly" id="v1" data-c=""></div><div class="w7c vonly" id="v2" data-c=""></div>
       <div class="w7c" id="w7new" data-c="newFolder">New folder</div>
       <span class="sp"></span>
       <div class="w7c w7ico w7views dd" data-c="views" title="Change your view."></div>
@@ -427,6 +467,11 @@
     <div class="bar addr"><span>A<u>d</u>dress</span><input id="addr" spellcheck="false"><button id="go" style="min-width:40px">Go</button></div>
     <div class="body">
       <div id="w7side">
+        <div id="vlinks" class="vonly"><h2>Favorite Links</h2>
+          <div class="vl" data-c="documents"><span class="ico16" data-i="documents"></span>Documents</div><div class="vl" data-c="pictures"><span class="ico16" data-i="pictures"></span>Pictures</div>
+          <div class="vl" data-c="music"><span class="ico16" data-i="music"></span>Music</div><div class="vl" data-c="changed"><span class="ico16" data-i="recent7"></span>Recently Changed</div>
+          <div class="vl" data-c="public"><span class="ico16" data-i="folder"></span>Public</div></div>
+        <div id="vfold" class="vonly" role="button" tabindex="0" aria-expanded="false">Folders</div><div id="vtree" class="vonly" role="tree"></div><div id="vsplit" class="vonly"></div>
         <div class="nv top" data-c="favorites" id="nvfav"><span class="ico16" data-i="star"></span>Favorites</div>
         <div class="nv" data-c="desktop"><span class="ico16" data-i="desktop7"></span>Desktop</div>
         <div class="nv" data-c="downloads"><span class="ico16" data-i="downloads7"></span>Downloads</div>
@@ -541,11 +586,11 @@ let sortKey='name', sortAsc=true;
 const fmtSize=n=>n<0?'':n<1024?n+' bytes':n<1048576?Math.ceil(n/1024)+'KB':n<1073741824?(n/1048576).toFixed(1)+'MB':(n/1073741824).toFixed(1)+'GB';
 const fmtDate=t=>t?new Date(t*1000).toLocaleString([], {year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
 
-window.setTheme=function(k){ theme=(k==='winxp'||k==='win7')?'winxp':'win98'; document.body.className='theme-'+theme+(dialog?' dialog':'')+(era95?' w95':'')+(exploring?' exploring':'')+(w7?' w7':'')+(isMax?' max':''); paintChrome(); };
+window.setTheme=function(k){ theme=(k==='winxp'||k==='win7')?'winxp':'win98'; document.body.className='theme-'+theme+(dialog?' dialog':'')+(era95?' w95':'')+(exploring?' exploring':'')+(w7?' w7':'')+(vista?' vista':'')+(isMax?' max':''); paintChrome(); };
 /* Windows 7 alone (Vista keeps the XP look): its own Explorer, and the frame without its edges when maximised. */
-let w7=false, isMax=false, place='', viewOverride=null, links=false, crumbs=[], detIcon='folder', preview=false;
-window.setSeven=function(on,vista){ w7=on; document.body.classList.toggle('w7',on); document.body.classList.toggle('vista',!!(on&&vista));
-  $('nvfav').lastChild.nodeValue=on&&vista?'Favorite Links':'Favorites'; paintChrome(); };
+let w7=false, vista=false, history7=[], machine=null, shutGroups=new Set(), isMax=false, place='', viewOverride=null, links=false, crumbs=[], detIcon='folder', preview=false;
+window.setSeven=function(on,v){ w7=on; vista=!!(on&&v); document.body.classList.toggle('w7',on); document.body.classList.toggle('vista',vista);
+  paintChrome(); };
 /* strip: how much of the maximised window lies beside the camera housing; the title's colour fills it, its buttons stay below. */
 window.setMax=function(on,strip){ isMax=on; document.body.classList.toggle('max',on); document.body.style.setProperty('--strip',(strip||0)+'px'); };
 let era95=false, exploring=false;
@@ -589,7 +634,7 @@ window.render=function(p){
   const keep=new Set((p.select&&p.select.length)?p.select:[...sel].filter(x=>items.some(i=>i.path===x)));
   sel=keep;
   if(!dialog){ $('cap98').textContent=$('capxp').textContent=p.title; }
-  if(p.tree){ drawTree(p.tree); fillGo95(p.tree); }
+  if(p.tree&&vista) drawTreeV(p.tree); else if(p.tree){ drawTree(p.tree); fillGo95(p.tree); }
   $('conthead').textContent='Contents of \''+(cur?p.address:'My Computer')+'\'';
   $('addr').value=p.address;
   const role=!cur?'computer':cur==='/'?'drive':(p.role||'folderopen');
@@ -620,8 +665,39 @@ function render7(p){
   else { nb.textContent='New folder'; nb.dataset.c='newFolder'; nb.classList.toggle('dis',!cur); }
   $('w7head').innerHTML=place==='libraries'?'<h1>Libraries</h1><p>Open a library to see your files and arrange them by folder, date, and other properties.</p>':'';
   note=p.note||(cur?'This folder is empty.':'');
+  history7=p.history||[]; setDis('w7hist',history7.length<2);
+  if(vista) renderV(p);
 }
 let note='';
+/* Vista: the folder tree under its own heading, what the place offers in the command bar, the disk that went. */
+function renderV(p){
+  machine=p.machine||null;
+  const two=!cur&&!place?[['System properties','system'],['Uninstall or change a program','programs']]:cur?[['New folder','newFolder']]:[];
+  ['v1','v2'].forEach((id,i)=>{ const e=$(id), c=two[i]; e.textContent=c?c[0]:''; e.dataset.c=c?c[1]:''; e.classList.toggle('vonly',!!c); e.style.display=c?'':'none'; });
+  document.querySelectorAll('#vlinks .vl').forEach(n=>n.classList.toggle('cur',n.dataset.c===p.nav||n.dataset.c===place));
+  $('vfold').classList.toggle('open',!!p.folders); $('vfold').setAttribute('aria-expanded',!!p.folders);
+  if(p.gone) $('w7head').innerHTML='<p class="gone" role="status">'+esc(p.gone)+'</p>'; }
+function drawTreeV(rows){
+  $('vtree').innerHTML=rows.map(r=>'<div class="vt'+(r.cur?' cur':'')+'" role="treeitem" aria-level="'+(r.depth+1)+'"'+(r.kids?' aria-expanded="'+!!r.open+'"':'')+' data-p="'+esc(r.path)+'"'+(r.special?' data-special="'+r.special+'"':'')+' style="padding-left:'+(r.depth*12+2)+'px">'
+    +'<i'+(r.kids?' data-t="'+esc(r.path)+'" data-o="'+(r.open?1:0)+'"':'')+'>'+(r.kids?(r.open?'&#9698;':'&#9655;'):'')+'</i><span class="ico16">'+iconHTML(r.icon==='desktop'?'desktop7':r.icon,true)+'</span>'+esc(r.name)+'</div>').join('');
+  const c=document.querySelector('.vt.cur'); c&&c.scrollIntoView({block:'nearest'}); }
+function toggleFolders(){ post({a:'folders',open:!$('vfold').classList.contains('open')}); }
+$('vfold').addEventListener('click',toggleFolders);
+$('vfold').addEventListener('keydown',e=>{ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); toggleFolders(); } });
+$('vtree').addEventListener('click',e=>{
+  const t=e.target.closest('[data-t]'); if(t){ post({a:'tree',path:t.dataset.t,open:t.dataset.o==='1'}); return; }
+  const r=e.target.closest('.vt'); if(!r) return;
+  if(r.dataset.special) post({a:r.dataset.special}); else post({a:'nav',path:r.dataset.p}); });
+$('vsplit').addEventListener('mousedown',e=>{ e.preventDefault();
+  const move=m=>document.body.style.setProperty('--side',Math.max(120,Math.min(innerWidth/2,m.clientX-$('w7side').getBoundingClientRect().left))+'px');
+  document.addEventListener('mousemove',move); document.addEventListener('mouseup',()=>document.removeEventListener('mousemove',move),{once:true}); });
+/* Where Back and Forward lead, as a list: the newest on top, the place shown ticked. */
+function historyMenu(e){ e.stopPropagation(); if(history7.length<2) return;
+  const c=$('ctx'), r=e.currentTarget.getBoundingClientRect(); closeMenus();
+  c.innerHTML=history7.slice(0,20).map(h=>'<div class="mi" data-h="'+h.step+'">'+(h.step?'':'<span class="chk">&#10003;</span>')+esc(h.name)+'</div>').join('');
+  c.querySelectorAll('.mi').forEach(m=>m.onclick=()=>{ closeMenus(); if(+m.dataset.h) post({a:'history',step:+m.dataset.h}); });
+  c.style.display='block'; c.style.left=Math.min(r.left,innerWidth-c.offsetWidth-4)+'px'; c.style.top=r.bottom+'px'; }
+$('w7hist').addEventListener('mousedown',historyMenu); $('w7dd').addEventListener('mousedown',historyMenu);
 const VIEWS7={icons:'list',list:'details',details:'tiles',tiles:'icons'};
 function effView(){ return w7&&viewOverride?viewOverride:view; }
 function setDis(id,d){ const e=$(id); if(e) e.classList.toggle('dis',d); }
@@ -633,7 +709,8 @@ function paintChrome(){ for(const [k,[label,cell]] of Object.entries(TB)){ docum
 function sorted(){ if(!cur&&sortKey==='name'&&sortAsc) return [...items];   // My Computer: C:, D:… in order
   const f=(a,b)=>{ if(a.folder!==b.folder) return a.folder?-1:1;
     let r= sortKey==='size'?(a.size-b.size): sortKey==='type'?a.type.localeCompare(b.type): sortKey==='mod'?(a.mod-b.mod): a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'});
-    return sortAsc?r:-r; }; return [...items].sort(f); }
+    return sortAsc?r:-r; }; const kinds=[...new Set(items.map(i=>i.group))];
+  return [...items].sort(f).sort((a,b)=>kinds.indexOf(a.group)-kinds.indexOf(b.group)); }   // Vista's groups stay together
 function draw(){
   const v=effView(), list=$('list'); list.className=v;
   document.querySelectorAll('.tb95[data-c^="view:"]').forEach(b=>b.classList.toggle('on',b.dataset.c==='view:'+view));
@@ -641,14 +718,20 @@ function draw(){
   if(w7&&!rows.length){ list.innerHTML=note?'<div class="note">'+esc(note)+'</div>':''; status(); return; }
   const head=v==='details'?'<div class="dhead"><span class="c0" data-s="name">Name</span><span class="c1" data-s="size">Size</span><span class="c2" data-s="type">Type</span><span class="c3" data-s="mod">Modified</span><span class="cf"></span></div>':'';
   list.style.setProperty('--c0','220px');
+  let group='';
   list.innerHTML=head+rows.map(it=>{
+    let title='';
+    if(it.group&&v!=='list'&&it.group!==group){ group=it.group;
+      title='<div class="grp'+(shutGroups.has(group)?' shut':'')+'" role="button" aria-expanded="'+!shutGroups.has(group)+'" data-g="'+esc(group)+'">'+esc(group)+' ('+rows.filter(x=>x.group===group).length+')<i></i></div>'; }
+    if(it.group&&v!=='list'&&shutGroups.has(it.group)) return title;
     const meta=cur?'<span class="c1">'+fmtSize(it.size)+'</span><span class="c2">'+esc(it.type)+'</span><span class="c3">'+fmtDate(it.mod)+'</span>'
       :'<span class="c1">'+(it.total?fmtSize(it.freeBytes)+' free':'')+'</span><span class="c2">'+esc(it.type)+'</span><span class="c3"></span>';
-    const open='<div class="it'+(sel.has(it.path||it.special)?' selected':'')+(cutSet.has(it.path)?' cut':'')+'" draggable="'+(!!cur)+'" data-p="'+esc(it.path)+'"'+(it.special?' data-special="'+it.special+'"':'')+'>';
+    const open=title+'<div class="it'+(sel.has(it.path||it.special)?' selected':'')+(cutSet.has(it.path)?' cut':'')+'" draggable="'+(!!cur)+'" data-p="'+esc(it.path)+'"'+(it.special?' data-special="'+it.special+'"':'')+'>';
     if(v==='tiles') return open+iconHTML(it.icon,false,true)+'<span class="tx"><span class="nm">'+esc(it.name)+'</span>'
       +(it.total?'<span class="bar7"><i style="width:'+Math.round(100*(1-it.freeBytes/it.total))+'%"></i></span><span class="sub">'+fmtSize(it.freeBytes)+' free of '+fmtSize(it.total)+'</span>'
         :'<span class="sub">'+esc(it.sub||it.type)+'</span>')+'</span></div>';
     return open+iconHTML(it.icon,v!=='icons',w7)+'<span class="nm">'+esc(it.name)+'</span><span class="meta">'+meta+'</span></div>'; }).join('');
+  list.querySelectorAll('.grp').forEach(g=>g.onmousedown=e=>{ e.stopPropagation(); const k=g.dataset.g; shutGroups.has(k)?shutGroups.delete(k):shutGroups.add(k); draw(); });
   list.querySelectorAll('.dhead span[data-s]').forEach(s=>s.onclick=()=>{ if(sortKey===s.dataset.s) sortAsc=!sortAsc; else { sortKey=s.dataset.s; sortAsc=true; } draw(); });
   status();
 }
@@ -665,8 +748,10 @@ function status(){
   $('xpdet').innerHTML=one?'<b>'+esc(one.name)+'</b><br>'+esc(one.type)+(one.mod?'<br>Date Modified: '+fmtDate(one.mod):'')+(one.size>=0?'<br>Size: '+fmtSize(one.size):''):'<b>'+esc($('sidetitle').textContent)+'</b>';
   if(dialog&&one&&!one.folder) $('fname').value=one.name;
   if(w7){ const n=items.length;
-    $('w7det').innerHTML=one?iconHTML(one.icon,false,true)+'<div class="dt"><b>'+esc(one.name)+'</b><br>'+esc(one.type)
-        +(one.mod?'&nbsp;&nbsp;&nbsp;Date modified: '+fmtDate(one.mod):'')+(one.size>=0?'<br>Size: '+fmtSize(one.size):'')+'</div>'
+    const space=one&&one.group?(one.total?'Space free: '+fmtSize(one.freeBytes)+'<br>Total size: '+fmtSize(one.total):'Space free: Unknown<br>Total size: Unknown'):'';
+    $('w7det').innerHTML=one?iconHTML(one.icon,false,true)+'<div class="dt"><span><b>'+esc(one.name)+'</b><br>'+esc(one.type)
+        +(one.mod?'&nbsp;&nbsp;&nbsp;Date modified: '+fmtDate(one.mod):'')+(one.size>=0?'<br>Size: '+fmtSize(one.size):'')+'</span><span>'+space+'</span></div>'
+      :machine&&!s.length?iconHTML('computer',false,true)+'<div class="dt"><span><b>'+esc(machine.name)+'</b></span><span>'+machine.lines.map(esc).join('<br>')+'</span></div>'
       :iconHTML(detIcon,false,true)+'<div class="dt">'+(s.length>1?s.length+' items selected':n+(n===1?' item':' items'))+'</div>';
     $('w7prev').innerHTML=one?iconHTML(one.icon,false,true)+'<div>No preview available.</div>':'<div>Select a file to preview.</div>'; }
 }
@@ -674,7 +759,7 @@ function status(){
 /* ---- commands ---- */
 function cmd(c){
   const s=selected(), paths=s.map(i=>i.path);
-  if(c.startsWith('view:')){ view=c.slice(5); post({a:'view',mode:view}); draw(); return; }
+  if(c.startsWith('view:')){ view=c.slice(5); viewOverride=null; post({a:'view',mode:view}); draw(); return; }
   switch(c){
     case 'views': view=(w7?VIEWS7:{icons:'list',list:'details',details:'icons'})[effView()]||'icons'; viewOverride=null; post({a:'view',mode:view}); draw(); break;
     case 'refresh': post(w7?{a:'refresh'}:{a:'nav',path:cur}); break;

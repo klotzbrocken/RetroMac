@@ -33,6 +33,8 @@ final class TaskButtonView: NSView {
     /// Set, this is the » button for the windows that had no room (Audit 30): two chevrons instead
     /// of icon and title, which is read out as its name.
     var isOverflow = false
+    /// Vista: this one stands for a program's windows together and opens their list.
+    var isGroup = false
     /// Windows 7's Superbar (Lastenheft 38): set, the button is a program's icon alone, standing for
     /// this many windows. 0 is a pin at rest, without glass until the pointer is on it.
     var windowCount: Int?
@@ -115,7 +117,7 @@ final class TaskButtonView: NSView {
 
     /// The right-click menu (`TaskButtonMenu`), as each Windows had it.
     override func rightMouseDown(with event: NSEvent) {
-        guard !isOverflow else { return }
+        guard !isOverflow, !isGroup else { return }
         if let onJumpList { onJumpList(false); return }
         TaskButtonMenu.make(style: style, window: axWindow, bundleID: bundleID, windows: axWindows, own: own).popUp(
             positioning: nil, at: convert(event.locationInWindow, from: nil), in: self)
@@ -203,6 +205,7 @@ final class TaskButtonView: NSView {
             NSColor(srgbRed: r, green: g, blue: bl, alpha: a)
         }
         // Translucent glass panel; brighter when the window is open (sunken) or hovered.
+        if vista && isOverflow && !sunken && !hovered { return }   // the double arrow at rest stands on the bar alone
         let top: NSColor, bot: NSColor, border: NSColor
         if vista {                        // Vista: smoky glass on the black bar, the active one lit grey
             top = c(1, 1, 1, sunken ? 0.34 : hovered ? 0.24 : 0.12)
@@ -313,7 +316,9 @@ final class TaskButtonView: NSView {
             iconSz = 16 * u
             if enlargeIcon { iconSz = min(b.height - 2, iconSz * 1.15) }
         }
-        let iconX = u.map { 4 * $0 + off } ?? (style == .win98 ? 6 : 6) + off
+        let v = vista ? unit : nil   // Vista's bar: 16 and 12 at its own factor
+        if let v { iconSz = 16 * v }
+        let iconX = v.map { 6 * $0 + off } ?? u.map { 4 * $0 + off } ?? (style == .win98 ? 6 : 6) + off
         let iconY = (b.height - iconSz) / 2 - off
         var textX = iconX
         if let icon = icon {
@@ -328,9 +333,9 @@ final class TaskButtonView: NSView {
         let darkText = style == .win98 || (style == .win7 && !vista && !onColour)   // Win7 Superbar is light glass → dark text
         let luna = style == .winxp ? LunaPalette.current.map { sunken ? $0.taskActive.text : $0.task.text } : nil
         let color: NSColor = darkText ? .black : luna.map { .fromRGB($0) } ?? .white
-        let fsize: CGFloat = u.map { 11 * $0 } ?? (isWin98 ? 13 : 12)
+        let fsize: CGFloat = v.map { 12 * $0 } ?? u.map { 11 * $0 } ?? (isWin98 ? 13 : 12)
         let fontName = (style == .win7) ? "Segoe UI" : "Tahoma"   // Win7 uses Segoe UI
-        let font = NSFont(name: fontName, size: fsize)
+        let font = v != nil ? VistaTaskbar.font(fsize) : NSFont(name: fontName, size: fsize)
             ?? NSFont.systemFont(ofSize: fsize, weight: isWin98 ? .regular : .semibold)
         let p = NSMutableParagraphStyle(); p.lineBreakMode = .byTruncatingTail
         var attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color, .paragraphStyle: p]
@@ -338,6 +343,7 @@ final class TaskButtonView: NSView {
             let sh = NSShadow(); sh.shadowColor = NSColor.black.withAlphaComponent(0.5)
             sh.shadowOffset = NSSize(width: 0, height: -1); attrs[.shadow] = sh
         }
+        if vista { attrs[.shadow] = AeroLook.trayShadow }
         if onColour { attrs[.shadow] = AeroLook.trayShadow }
         if let u {
             // 98: the label's baseline 15 below the button's top, cut with "..." before the bevel; bold when active.
@@ -348,9 +354,14 @@ final class TaskButtonView: NSView {
             return
         }
         let th = font.ascender - font.descender
-        let textRect = NSRect(x: textX, y: (b.height - th) / 2 - off,
-                              width: max(0, b.width - textX - 5 - off), height: th + 2)
+        let textRect = NSRect(x: textX, y: v != nil ? b.midY - font.capHeight / 2 + font.ascender - th - 2 - off : (b.height - th) / 2 - off,
+                              width: max(0, b.width - textX - 5 - off - (isGroup ? 12 : 0)), height: th + 2)
         (title as NSString).draw(in: textRect, withAttributes: attrs)
+        if isGroup {   // the small arrow of a program's windows together
+            let a = NSBezierPath(), x = b.maxX - 10 - off, y = b.midY - off
+            a.move(to: NSPoint(x: x - 3.5, y: y + 2)); a.line(to: NSPoint(x: x + 3.5, y: y + 2)); a.line(to: NSPoint(x: x, y: y - 2)); a.close()
+            color.setFill(); a.fill()
+        }
     }
 
     /// », two dark chevrons 2 Windows pixels thick and 7 tall, centred, one pixel down-right when pressed.
@@ -360,7 +371,7 @@ final class TaskButtonView: NSView {
         let p = Win9xText.devicePixel(u, scale: scale)
         func snap(_ v: CGFloat) -> CGFloat { (v * scale).rounded() / scale }
         let x0 = snap((bounds.width - 9 * p) / 2 + off), top = snap((bounds.height + 7 * p) / 2 - off)
-        NSColor.black.setFill()
+        (vista ? NSColor.white : .black).setFill()
         for chevron in 0..<2 {
             for r in 0..<7 {
                 let d = CGFloat(3 - abs(r - 3)) + CGFloat(chevron * 4)
