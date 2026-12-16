@@ -3335,9 +3335,11 @@ enum BuiltinShaders {
 
     // MARK: - Macintosh Glass — a compact Mac's tube glass, nothing else (concept 79)
 
-    /// The last 4 % of the shorter side grow 2 % darker, 4 % where two edges meet, and a broad
-    /// off-centre sheen under 1 % lies in the upper part. No raster, tint, flicker or distortion;
-    /// the rest of the picture stays as it is. The dither is below one 8-bit step: it keeps these
+    /// The glass falls off in two steps: slowly over the outer 22 % of the shorter side, then
+    /// steeply over the last 5 %, 27 % darker at an edge and 54 % where two meet; a broad
+    /// off-centre sheen of 5 % lies in the upper part. The concept's first values (2 % and 1 %)
+    /// could not be seen (Maik, 16 December 2026); Intensity makes it fainter. No raster, tint,
+    /// flicker or distortion; the middle of the picture stays as it is. The dither is below one 8-bit step: it keeps these
     /// shallow ramps from showing as bands on white.
     private static let macGlassShader = """
     fragment float4 fragment_main(
@@ -3349,10 +3351,10 @@ enum BuiltinShaders {
         float2 uv = in.texCoord;
         float2 size = uniforms.outputSize.xy;
 
-        float2 edge = min(uv, 1.0 - uv) * size / (0.04 * min(size.x, size.y));
-        float2 rim = 1.0 - smoothstep(0.0, 1.0, edge);
-        float dark = 0.02 * (rim.x + rim.y);
-        float sheen = 0.008 * (1.0 - smoothstep(0.0, 1.0, length((uv - float2(0.36, 0.0)) / float2(0.75, 0.35))));
+        float2 edge = min(uv, 1.0 - uv) * size / min(size.x, size.y);
+        float2 fall = 0.18 * (1.0 - smoothstep(0.0, 0.05, edge)) + 0.09 * (1.0 - smoothstep(0.0, 0.22, edge));
+        float dark = fall.x + fall.y;
+        float sheen = 0.05 * (1.0 - smoothstep(0.0, 1.0, length((uv - float2(0.36, 0.0)) / float2(0.75, 0.45))));
 
         float grain = (fract(sin(dot(floor(uv * size), float2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
         dark = dark > 0.0 ? max(dark + grain, 0.0) : 0.0;

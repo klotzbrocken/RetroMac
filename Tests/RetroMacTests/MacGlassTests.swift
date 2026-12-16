@@ -2,7 +2,7 @@ import XCTest
 import Metal
 @testable import RetroMac
 
-/// Macintosh Glass (concept 79): the rim and the sheen stay as faint as promised, the middle of a
+/// Macintosh Glass (concept 79): the rim and the sheen can be seen, the middle of a
 /// white page is untouched, nothing moves, and the two gray patterns give the same light.
 final class MacGlassTests: XCTestCase {
     private let w = 1200, h = 800
@@ -34,16 +34,16 @@ final class MacGlassTests: XCTestCase {
         let white = try render("mac-glass-lite", flat(255), w, h)
         XCTAssertFalse(renderer.isAnimated, "drawn once, not 30 times a second")
         func at(_ x: Int, _ y: Int) -> Int { Int(white[(y * w + x) * 4]) }
-        let rim = h * 4 / 100 + 1
+        let rim = h * 22 / 100 + 1
         for y in stride(from: rim, to: h - rim, by: 7) {
             for x in stride(from: rim, to: w - rim, by: 7) where at(x, y) != 255 { return XCTFail("white touched at \(x), \(y)") }
         }
-        for (x, y) in [(0, h / 2), (w - 1, h / 2), (w / 2, h - 1)] { XCTAssertEqual(at(x, y), 250, accuracy: 1) }   // 2 %
-        XCTAssertGreaterThanOrEqual(white.min() ?? 0, 244, "never more than 4 %, in the corners")
+        for (x, y) in [(0, h / 2), (w - 1, h / 2), (w / 2, h - 1)] { XCTAssertEqual(at(x, y), 186, accuracy: 2) }   // 27 %
+        XCTAssertEqual(Int(white.min() ?? 0), 117, accuracy: 3, "54 % in the corners, no more")
         XCTAssertEqual(white, try render("mac-glass-bw-lite", flat(255), w, h), "the gray one is the same glass")
 
         let black = try render("mac-glass-lite", flat(0), w, h)
-        XCTAssertLessThanOrEqual((0..<w * h).map { black[$0 * 4] }.max() ?? 9, 3, "the sheen stays under 1 %")
+        XCTAssertEqual(Int((0..<w * h).map { black[$0 * 4] }.max() ?? 0), 11, accuracy: 3, "the sheen")
         XCTAssertEqual(black[((h / 2) * w + w / 2) * 4], 0, "and in the upper part")
         XCTAssertEqual(try render("mac-glass-lite", flat(90), w, h, intensity: 0), flat(90))
     }
