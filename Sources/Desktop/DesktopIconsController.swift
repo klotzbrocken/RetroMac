@@ -526,9 +526,13 @@ final class DesktopIconsController {
         // Where an icon with no grid position goes. `index` was the old answer, and it put the
         // sixteenth icon on row sixteen — below the bottom of any screen. Added shortcuts now
         // take the first cell nothing else claims, walking down column 0 and then across.
-        var taken = Set<[Int]>()
+        // A row counted from the bottom (the Trash's -1) is the same cell as one counted from the
+        // top: with four more disks the Printer took the last row and lay on the Trash.
+        var taken = Set<[Int]>(), fromBottom = Set<[Int]>()
         for e in effective {
-            if let y = e.gridY { taken.insert([e.gridX ?? 0, e.anchor == "middle" ? 1000 + y : y]) }
+            guard let y = e.gridY else { continue }
+            if e.anchor != "middle", y < 0 { fromBottom.insert([e.gridX ?? 0, rowsPerColumn + y]) }
+            taken.insert([e.gridX ?? 0, e.anchor == "middle" ? 1000 + y : y < 0 ? rowsPerColumn + y : y])
         }
         func firstFreeCell() -> (Int, Int) {
             var col = 0
@@ -578,10 +582,10 @@ final class DesktopIconsController {
                         frame = cellFrame(free.0, free.1)
                     }
                 }
-            } else if let y = entry.gridY, middle || y < rowsPerColumn {
+            } else if let y = entry.gridY, middle || (y < rowsPerColumn && !fromBottom.contains([entry.gridX ?? 0, y])) {
                 frame = cellFrame(entry.gridX ?? 0, y, middle: middle)
             } else {
-                // Below the last row that fits this screen, or without a place of its own: into the
+                // Below the last row that fits this screen, on the Trash's, or without a place of its own: into the
                 // first free cell, the way the Finder wrapped icons that did not fit.
                 let free = firstFreeCell()
                 frame = cellFrame(free.0, free.1, middle: middle)

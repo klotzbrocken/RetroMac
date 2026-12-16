@@ -64,6 +64,27 @@ final class RetroPrinterTests: XCTestCase {
         XCTAssertEqual(moved.last?.frame.origin, NSPoint(x: 700, y: 400))
     }
 
+    /// System 7.1 with more and more disks: the column fills up to the Trash, and nothing lies on it.
+    func testNothingLandsOnTheTrashHoweverManyDisks() throws {
+        let seven = try theme("MacOS7-Authentic"), grid = DesktopIconsController.Grid(seven.config, scale: 1)
+        let area = NSRect(x: 0, y: 0, width: 1440, height: grid.cellHeight * 8 + 40)
+        for disks in 0...12 {
+            var entries = (seven.config.desktopIcons ?? []).filter { $0.type != "volumes" && $0.type != "appfolder" }
+            for (row, name) in ((0..<disks).map { "Disk \($0)" } + ["Applications", "Read Me"]).enumerated() {
+                var e = DockThemeConfig.DesktopIconEntry(name: name, icon: "folder.png", type: "folder")
+                e.gridX = 0; e.gridY = row + 1
+                entries.append(e)
+            }
+            let placed = DesktopIconsController.layout(entries, custom: .init(), config: seven.config, grid: grid, area: area)
+            XCTAssertEqual(placed.count, entries.count + 1, "the Printer is there too")
+            for (i, a) in placed.enumerated() {
+                for b in placed.dropFirst(i + 1) {
+                    XCTAssertFalse(a.frame.insetBy(dx: 8, dy: 8).intersects(b.frame.insetBy(dx: 8, dy: 8)), "\(disks) disks: \(a.entry.name) on \(b.entry.name)")
+                }
+            }
+        }
+    }
+
     /// An empty list (NeXT) shows the layer for it; GEM and Program Manager keep it themselves (D08).
     func testWhereTheLayerShowsIt() throws {
         var custom = DesktopStore.ThemeCustom(); custom.printer = true
