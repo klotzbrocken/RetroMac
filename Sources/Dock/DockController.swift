@@ -255,6 +255,7 @@ final class DockController {
         settingsObservers.removeAll()
         manualToggle = nil
         isStarted = false
+        updatePull()
     }
 
     func toggle() {
@@ -285,6 +286,7 @@ final class DockController {
 
     private func createWindow() {
         tearDownWindow()   // never two: a window already there would be orphaned by this one
+        updatePull()
         let screen = targetScreen()
         let dockView = DockView(frame: NSRect(x: 0, y: 0, width: 400, height: 400))
         dockView.onContextMenu = { [weak self] bundleID, point in
@@ -414,6 +416,7 @@ final class DockController {
     }
 
     private func repositionWindow() {
+        updatePull()
         guard let window = window, let dockView = dockView else { return }
         let screen = targetScreen()
 
@@ -598,10 +601,67 @@ final class DockController {
         if !uuid.isEmpty, let screen = NSScreen.screen(withUUID: uuid) {
             return screen
         }
+        if uuid.isEmpty, MavericksLook.spansDisplays, dockEdge() == "bottom",
+           let pulled = pulledTo, let screen = NSScreen.screen(withUUID: pulled) { return screen }
         // The stable hardware primary — NOT NSScreen.main, which flips to whichever screen
         // holds the key window (e.g. a TV Tube fullscreen on an external display would otherwise
         // drag the dock off the primary and behind the Tube).
         return NSScreen.primaryDisplay ?? NSScreen.screens.first!
+    }
+
+    // MARK: - Mavericks: the dock follows a push at another display's lower edge
+
+    /// The display the dock was last pulled to; gone with a quit, and unused while it is unplugged.
+    private var pulledTo: String?
+    private var pull = DockPull()
+    private var pullPoll: Timer?
+    private var pullMonitors: [Any] = []
+
+    /// Runs only under Mavericks, with separate Spaces, two displays and the display left to
+    /// "Automatic". A poll for the place, as for auto-hide, and the mouse's own movement only while
+    /// the pointer lies on such an edge: a standing monitor made the magnification judder.
+    private func updatePull() {
+        let on = isStarted && MavericksLook.spansDisplays && dockEdge() == "bottom" && AppSettings.shared.dockTargetDisplayUUID.isEmpty
+        guard on else { pullPoll?.invalidate(); pullPoll = nil; watchPush(false); return }
+        guard pullPoll == nil else { return }
+        let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            guard self.isStarted, MavericksLook.spansDisplays else { return self.updatePull() }
+            self.watchPush(self.pushEdge() != nil)
+        }
+        RunLoop.main.add(t, forMode: .common)
+        pullPoll = t
+    }
+
+    /// The display, other than the dock's, at whose outer lower edge the pointer lies.
+    private func pushEdge() -> String? {
+        let dock = targetScreen().displayUUID
+        let displays = NSScreen.screens.compactMap { s in s.displayUUID.map { (id: $0, frame: s.frame) } }
+        return DockPull.edge(at: NSEvent.mouseLocation, displays: displays).flatMap { $0 == dock ? nil : $0 }
+    }
+
+    private func watchPush(_ on: Bool) {
+        guard on != !pullMonitors.isEmpty else { return }
+        pullMonitors.forEach(NSEvent.removeMonitor); pullMonitors = []
+        pull = DockPull()
+        guard on else { return }
+        _ = pull.move(down: 0, on: pushEdge(), now: CACurrentMediaTime())
+        let moved: (NSEvent) -> Void = { [weak self] event in
+            guard let self else { return }
+            let edge = self.pushEdge()
+            let down = CGFloat(event.cgEvent?.getIntegerValueField(.mouseEventDeltaY) ?? 0)
+            guard self.pull.move(down: down, on: edge, now: CACurrentMediaTime()), let edge else { return }
+            self.watchPush(false)
+            self.pulledTo = edge
+            DockStackController.shared.hide()
+            DockPreviewController.shared.hide()
+            self.repositionWindow()
+            self.evaluateVisibility()
+        }
+        pullMonitors = [
+            NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved, handler: moved),
+            NSEvent.addLocalMonitorForEvents(matching: .mouseMoved) { moved($0); return $0 },
+        ].compactMap { $0 }
     }
 
     // MARK: - Visibility
@@ -1069,7 +1129,8 @@ final class DockController {
             self?.dockView?.needsDisplay = true
         }.store(in: &settingsObservers)
 
-        s.$dockTargetDisplayUUID.dropFirst().sink { [weak self] _ in
+        // On the next turn: announced before it is stored, the dock went to the display chosen before.
+        s.$dockTargetDisplayUUID.dropFirst().receive(on: DispatchQueue.main).sink { [weak self] _ in
             self?.repositionWindow()
         }.store(in: &settingsObservers)
 

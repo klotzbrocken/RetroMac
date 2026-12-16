@@ -226,4 +226,155 @@ final class MavericksTests: XCTestCase {
             }
         }
     }
+
+    // MARK: P2 — M7, M8: stacks
+
+    private func folder(_ colours: [NSColor]) throws -> URL {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("stack-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        for (i, c) in colours.enumerated() {
+            let png = try bitmap(NSSize(width: 64, height: 64), 1) { c.setFill(); NSRect(x: 0, y: 0, width: 64, height: 64).fill() }
+            let url = dir.appendingPathComponent(String(format: "%02d.png", i))
+            try XCTUnwrap(png.representation(using: .png, properties: [:])).write(to: url)
+            // Names run forwards, dates backwards: the last name is the newest.
+            try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: Double(i * 60 - 3600))], ofItemAtPath: url.path)
+        }
+        return dir
+    }
+    private func forget(_ dir: URL) {
+        var all = UserDefaults.standard.dictionary(forKey: "dockStackOptions") ?? [:]
+        all[dir.path] = nil
+        UserDefaults.standard.set(all, forKey: "dockStackOptions")
+        try? FileManager.default.removeItem(at: dir)
+        StackPreview.shared.keep(only: [])
+    }
+    /// The pile's middle, once its previews are there: the front thing's colour.
+    private func front(_ dir: URL, is colour: (NSColor) -> Bool) -> Bool {
+        let until = Date().addingTimeInterval(8)
+        repeat {
+            if let pile = StackPreview.shared.icon(for: dir.path, size: 52, density: 2, zoom: 1.8),
+               let rep = pile.representations.first as? NSBitmapImageRep,
+               let c = rep.colorAt(x: rep.pixelsWide / 2, y: rep.pixelsHigh / 2)?.usingColorSpace(.sRGB), c.alphaComponent > 0.9, colour(c) { return true }
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        } while Date() < until
+        return false
+    }
+    private let red: (NSColor) -> Bool = { $0.redComponent > 0.8 && $0.greenComponent < 0.35 && $0.blueComponent < 0.35 }
+    private let blue: (NSColor) -> Bool = { $0.blueComponent > 0.8 && $0.redComponent < 0.35 && $0.greenComponent < 0.35 }
+
+    func testTheClosedStackLeadsWithWhatItsSortPutsFirst() throws {
+        let srgb = { NSColor(srgbRed: $0, green: $1, blue: $2, alpha: 1) }
+        for n in [1, 3, 4, 20] {
+            let dir = try folder((0..<n).map { $0 == 0 ? srgb(1, 0, 0) : $0 == n - 1 ? srgb(0, 0, 1) : srgb(0, 1, 0) })
+            defer { forget(dir) }
+            StackOptions.save(StackOptions(sort: .name), for: dir.path)
+            XCTAssertTrue(front(dir, is: red), "\(n) by name")
+            StackOptions.save(StackOptions(sort: .dateModified), for: dir.path)
+            XCTAssertTrue(front(dir, is: n == 1 ? red : blue), "\(n) by date")
+        }
+        let empty = try folder([]); defer { forget(empty) }
+        XCTAssertNil(StackPreview.shared.icon(for: empty.path, size: 52), "an empty folder is shown as the folder")
+    }
+
+    func testAPileIsPaintedOnceAndLetGo() throws {
+        let dir = try folder([.red, .green, .blue, .yellow]); defer { forget(dir) }
+        XCTAssertTrue(front(dir) { _ in true })
+        RunLoop.main.run(until: Date().addingTimeInterval(1.5))   // the last preview is in
+        for density in [1, 2] as [CGFloat] {
+            let first = try XCTUnwrap(StackPreview.shared.icon(for: dir.path, size: 52, density: density, zoom: 1.8))
+            if density == 1 { RunLoop.main.run(until: Date().addingTimeInterval(1.5)) }
+            let ready = StackPreview.shared.icon(for: dir.path, size: 52, density: density, zoom: 1.8)
+            for _ in 0..<20 { XCTAssertTrue(StackPreview.shared.icon(for: dir.path, size: 52, density: density, zoom: 1.8) === ready) }
+            XCTAssertEqual(first.representations.map(\.pixelsWide).sorted(), [Int(52 * density), Int((52 * 1.8 * density).rounded())],
+                           "one picture at rest, one for the full zoom")
+        }
+        for _ in 0..<10 {
+            StackPreview.shared.keep(only: [])
+            XCTAssertTrue(StackPreview.shared.watchedFolders.isEmpty)
+            _ = StackPreview.shared.icon(for: dir.path, size: 52)
+            XCTAssertEqual(StackPreview.shared.watchedFolders, [dir.path])
+        }
+    }
+
+    func testASideDocksGridStandsBesideItsTileOnItsDisplay() throws {
+        let visible = NSRect(x: 1470, y: 0, width: 1920, height: 1055), size = NSSize(width: 500, height: 400)
+        for y in [10, 500, 1000] as [CGFloat] {
+            let l = NSRect(x: 1474, y: y, width: 52, height: 52), r = NSRect(x: 3334, y: y, width: 52, height: 52)
+            let left = DockStackController.gridBeside(l, size: size, dock: "left", visible: visible)
+            let right = DockStackController.gridBeside(r, size: size, dock: "right", visible: visible)
+            XCTAssertEqual(left.minX, l.maxX + 6); XCTAssertEqual(right.maxX, r.minX - 6)
+            XCTAssertTrue(visible.contains(left) && visible.contains(right))
+        }
+        for (edge, name) in [(NSRectEdge.minX, "left"), (.maxX, "right"), (.minY, "bottom")] {
+            let grid = DockStackView(frame: .zero)
+            grid.chrome = "snowleopard"; grid.openTile = true; grid.canGoBack = true
+            grid.folderURL = URL(fileURLWithPath: "/Library"); grid.files = (0..<20).map { URL(fileURLWithPath: "/Library/Item \($0)") }
+            grid.iconSize = 56; grid.cols = 6; grid.gap = 8; grid.labelH = 14; grid.headerH = 24; grid.footerH = 0; grid.pad = 12
+            grid.cellW = 98; grid.cellH = 76; grid.contentRows = 4
+            grid.noseH = 13; grid.noseEdge = edge; grid.noseCenter = 120
+            let side = edge != .minY
+            grid.frame = NSRect(x: 0, y: 0, width: 24 + 6 * 98 + 40 + (side ? 13 : 0), height: 24 + 24 + 2 * 76 + 8 + (side ? 0 : 13))
+            // The place in the grid is kept for the way back, as far as there is something to scroll.
+            grid.place = DockStackView.Place(scroll: 90, hovered: 9)
+            XCTAssertEqual(grid.place.scroll, 90); XCTAssertEqual(grid.place.hovered, 9)
+            let rep = try bitmap(grid.bounds.size, 2) {}
+            grid.cacheDisplay(in: grid.bounds, to: rep)
+            try save(rep, "mavericks-stack-\(name).png")
+            // The nose is drawn on its edge, at its height, and nowhere else.
+            func alpha(_ x: CGFloat, _ y: CGFloat) -> CGFloat { rep.colorAt(x: Int(x * 2), y: Int(y * 2))?.alphaComponent ?? 0 }
+            let w = grid.frame.width, h = grid.frame.height
+            XCTAssertTrue(alpha(6, 120) > 0.5)
+            XCTAssertEqual(alpha(6, 30) > 0.5, edge != .minX)
+            XCTAssertEqual(alpha(w - 6, 30) > 0.5, edge != .maxX)
+            XCTAssertTrue(alpha(w - 8, 120) > 0.5)
+            XCTAssertTrue(alpha(120, h - 8) > 0.5)
+            XCTAssertEqual(alpha(300, h - 6) > 0.5, edge != .minY)
+        }
+    }
+
+    // MARK: M10, M13: displays and the wave
+
+    func testTheDockComesOnlyForASecondPushAtAnOuterLowerEdge() {
+        let displays = [(id: "main", frame: CGRect(x: 0, y: 0, width: 1470, height: 956)),
+                        (id: "right", frame: CGRect(x: 1470, y: 100, width: 1920, height: 1080)),
+                        (id: "above", frame: CGRect(x: 0, y: 956, width: 1470, height: 900))]
+        XCTAssertEqual(DockPull.edge(at: CGPoint(x: 2000, y: 100.5), displays: displays), "right")
+        XCTAssertNil(DockPull.edge(at: CGPoint(x: 2000, y: 300), displays: displays))
+        XCTAssertNil(DockPull.edge(at: CGPoint(x: 700, y: 956.5), displays: displays), "the pointer goes on to the display below")
+        var pull = DockPull()
+        XCTAssertFalse(pull.move(down: 400, on: "right", now: 0), "arriving with a swing")
+        XCTAssertFalse(pull.move(down: 0, on: "right", now: 1))
+        XCTAssertFalse(pull.move(down: 40, on: "right", now: 1.1))
+        XCTAssertFalse(pull.move(down: 0, on: nil, now: 1.2), "left the edge: counted anew")
+        XCTAssertFalse(pull.move(down: 40, on: "right", now: 1.3))
+        XCTAssertFalse(pull.move(down: 40, on: "right", now: 1.7))
+        XCTAssertTrue(pull.move(down: 40, on: "right", now: 1.8), "a deliberate push")
+    }
+
+    func testTheOtherDisplaysBarShowsTheSameTitlesFaintly() throws {
+        XCTAssertTrue(ClassicMenuBarController.dims("AB-1", active: "AB-2"))
+        XCTAssertFalse(ClassicMenuBarController.dims("AB-1", active: "ab-1"))
+        XCTAssertFalse(ClassicMenuBarController.dims("AB-1", active: nil), "unknown: none is dimmed")
+        // The active display lies left of and above the main one: the titles count from its corner.
+        let app = AXUIElementCreateSystemWide()
+        let raw = [0, 1, 2].map { RealMenu(slot: $0, title: ["Apple", "Finder", "File"][$0], frame: CGRect(x: -1910 + $0 * 60, y: -300, width: 50, height: 24), element: app) }
+        let shown = RealMenu.onBar(raw, display: CGRect(x: -1920, y: -300, width: 1920, height: 1080))
+        XCTAssertEqual(shown.map(\.title), ["Finder", "File"]); XCTAssertEqual(shown.first?.frame.minX, 70)
+        XCTAssertTrue(RealMenu.onBar(raw, display: CGRect(x: 0, y: 0, width: 1470, height: 956)).isEmpty)
+        var darkest: [CGFloat] = []
+        for dimmed in [false, true] {
+            let v = ClassicMenuBarView(frame: NSRect(x: 0, y: 0, width: 1200, height: 24)); v.appMenus = shown; v.dimmed = dimmed
+            let rep = try bitmap(v.bounds.size, 2) { v.displayIgnoringOpacity(v.bounds, in: NSGraphicsContext.current!) }
+            try save(rep, "mavericks-bar-\(dimmed ? "dimmed" : "active").png")
+            darkest.append((130..<400).flatMap { x in (8..<40).map { rep.colorAt(x: x, y: $0)?.usingColorSpace(.sRGB)?.brightnessComponent ?? 1 } }.min() ?? 1)
+            XCTAssertEqual(rep.colorAt(x: 1000, y: 44)?.alphaComponent ?? 0, 1, accuracy: 0.01, "the bar itself stays solid")
+        }
+        XCTAssertLessThan(darkest[0], 0.2); XCTAssertGreaterThan(darkest[1], 0.35)
+    }
+
+    func testTheWaveFillsWideAndTallerScreensEvenly() throws {
+        let wave = Self.resources.appendingPathComponent("Themes/MacOSX-Mavericks.retromactheme/wallpaper.jpg")
+        XCTAssertEqual(SecondaryMenuBarCover.topBand(of: wave, screen: CGSize(width: 1920, height: 1080), height: 22)?.width, 3840, "16:9 whole")
+        XCTAssertEqual(Double(SecondaryMenuBarCover.topBand(of: wave, screen: CGSize(width: 2560, height: 1600), height: 22)?.width ?? 0), 3456, accuracy: 1, "16:10 cut at the sides alone")
+    }
 }

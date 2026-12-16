@@ -315,6 +315,13 @@ bool skb_display_shows_fullscreen_space(CFStringRef display_uuid) {
 // "Current Space" and all "Spaces", each carrying the "uuid" that survives a restart.
 SKB_WEAK extern CFArrayRef SLSCopyManagedDisplaySpaces(int cid);
 
+SKB_WEAK extern CFStringRef SLSCopyActiveMenuBarDisplayIdentifier(int cid);
+
+CFStringRef skb_copy_active_menu_bar_display(void) {
+    if (!HAVE(SLSMainConnectionID) || !HAVE(SLSCopyActiveMenuBarDisplayIdentifier)) return NULL;
+    return SLSCopyActiveMenuBarDisplayIdentifier(SLSMainConnectionID());
+}
+
 CFStringRef skb_copy_current_space_uuid(CFStringRef display_uuid) {
     if (!HAVE(SLSMainConnectionID) || !HAVE(SLSCopyManagedDisplaySpaces)) return NULL;
     if (!display_uuid) return NULL;

@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import Carbon
+import SkyLightBridge
 
 /// Which classic Mac menu bar a theme draws over the Mac's, and what sits at its right end.
 enum ClassicMenuBarProfile: Equatable {
@@ -83,6 +84,7 @@ final class ClassicMenuBarController {
     private let mirror = RealMenuMirror("classicbar")
     private var observers: [NSObjectProtocol] = []
     private var inputObserver: NSObjectProtocol?
+    private var displayObserver: NSObjectProtocol?
     /// The app whose menus the bar shows: the front app, or the Finder for the desktop.
     private(set) var menuPID: pid_t?
     /// The Mac's bar is shown on request: the bar stays away until the pointer has left it.
@@ -101,6 +103,14 @@ final class ClassicMenuBarController {
     private var lastMenus: [RealMenu] = []
 
     var barView: ClassicMenuBarView? { bar?.contentView as? ClassicMenuBarView }
+    /// Mavericks with separate Spaces: the bars of the other displays, by display UUID.
+    private var otherBars: [String: NSPanel] = [:]
+    private var bars: [NSPanel] { [bar].compactMap { $0 } + otherBars.values }
+    private var views: [ClassicMenuBarView] { bars.compactMap { $0.contentView as? ClassicMenuBarView } }
+    /// The display whose bar is the active one; the others are dimmed.
+    private static var activeDisplay: String? { skb_copy_active_menu_bar_display() as String? }
+    /// Each bar drawn again.
+    func redraw() { views.forEach { $0.needsDisplay = true } }
 
     /// Whether RetroMac draws the theme's menu bar over the Mac's.
     static var wanted: Bool {
@@ -121,21 +131,33 @@ final class ClassicMenuBarController {
         revealTimer?.invalidate(); revealTimer = nil; revealed = false
         clockTimer?.invalidate(); clockTimer = nil
         autoHideTimer?.invalidate(); autoHideTimer = nil; autoHides = false
+        if let displayObserver { NSWorkspace.shared.notificationCenter.removeObserver(displayObserver) }
+        displayObserver = nil
+        otherBars.values.forEach { $0.orderOut(nil) }; otherBars = [:]
         if bar?.isVisible == true, PlatinumMenuController.shared.isOpen { PlatinumMenuController.shared.dismissAll() }
         bar?.orderOut(nil); bar = nil
         menuPID = nil
     }
 
+    private static func makeBar() -> TopEdgePanel {
+        let b = TopEdgePanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        b.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 2)   // over the Mac's menu bar and the apple cover
+        b.isOpaque = true; b.hasShadow = false; b.hidesOnDeactivate = false
+        b.acceptsMouseMovedEvents = true
+        b.collectionBehavior = [.canJoinAllSpaces, .transient, .ignoresCycle]   // transient: Mission Control leaves it out, its Spaces row in view
+        b.title = "Menu Bar"   // what VoiceOver calls it
+        b.contentView = ClassicMenuBarView(frame: .zero)
+        return b
+    }
+
     private func show() {
         if bar == nil {
-            let b = TopEdgePanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-            b.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 2)   // over the Mac's menu bar and the apple cover
-            b.isOpaque = true; b.hasShadow = false; b.hidesOnDeactivate = false
-            b.acceptsMouseMovedEvents = true
-            b.collectionBehavior = [.canJoinAllSpaces, .transient, .ignoresCycle]   // transient: Mission Control leaves it out, its Spaces row in view
-            b.title = "Menu Bar"   // what VoiceOver calls it
-            b.contentView = ClassicMenuBarView(frame: .zero)
-            bar = b
+            bar = Self.makeBar()
+            // Another display has become the active one (macOS posts it, no header names it).
+            displayObserver = NSWorkspace.shared.notificationCenter.addObserver(
+                forName: NSNotification.Name("NSWorkspaceActiveDisplayDidChangeNotification"), object: nil, queue: .main) { [weak self] _ in
+                if MavericksLook.spansDisplays { self?.followFront() }
+            }
             observers = [
                 NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
                     self?.followAutoHide(); self?.layout(); self?.followFront()
@@ -143,12 +165,12 @@ final class ClassicMenuBarController {
             ]
             inputObserver = DistributedNotificationCenter.default().addObserver(
                 forName: NSNotification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String), object: nil, queue: .main) { [weak self] _ in
-                self?.barView?.needsDisplay = true
+                self?.redraw()
             }
-            mirror.openChanged = { [weak self] slot in self?.barView?.realOpen = slot }
+            mirror.openChanged = { [weak self] slot in self?.views.forEach { $0.realOpen = $0.dimmed ? nil : slot } }
             mirror.start { [weak self] in self?.followFront() }
             clockTimer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in
-                if ClassicMenuBarProfile.active?.parts.contains(.clock) == true { self?.barView?.needsDisplay = true }
+                if ClassicMenuBarProfile.active?.parts.contains(.clock) == true { self?.redraw() }
             }
             if let finder = Self.finder?.processIdentifier {
                 mirror.read(pid: finder) { [weak self] menus in
@@ -165,11 +187,25 @@ final class ClassicMenuBarController {
 
     private func layout() {
         guard let bar, let screen = NSScreen.screens.first else { return }
+        place(bar, on: screen)
+        // The other displays' bars: made for a display that came, taken away with one that went.
+        let others = MavericksLook.spansDisplays ? NSScreen.screens.dropFirst().compactMap { s in s.displayUUID.map { ($0, s) } } : []
+        for (id, panel) in otherBars where !others.contains(where: { $0.0 == id }) {
+            panel.orderOut(nil); otherBars[id] = nil
+        }
+        for (id, s) in others {
+            let panel = otherBars[id] ?? Self.makeBar()
+            otherBars[id] = panel
+            place(panel, on: s)
+        }
+        redraw()
+        if bar.isVisible, others.isEmpty, barView?.overflows == true { setBar(false) }
+    }
+
+    private func place(_ bar: NSPanel, on screen: NSScreen) {
         let h = ThemeManager.macMenuBarCover(on: screen)
         let frame = NSRect(x: screen.frame.minX, y: screen.frame.maxY - h, width: screen.frame.width, height: h)
         if bar.frame != frame { bar.setFrame(frame, display: true) }
-        barView?.needsDisplay = true
-        if bar.isVisible, barView?.overflows == true { setBar(false) }
     }
 
     static var finder: NSRunningApplication? {
@@ -188,12 +224,13 @@ final class ClassicMenuBarController {
             barView?.appMenus = []; barView?.help = nil; barView?.ownTitles = CoplandMenus.titles
             return setBar(true)
         }
-        mirror.follow(ownDesktopKey: key == nil || key === bar) { [weak self] shown in
+        let every = MavericksLook.spansDisplays
+        mirror.follow(ownDesktopKey: key == nil || bars.contains { $0 === key }, everyDisplay: every) { [weak self] shown in
             guard let self else { return }
             switch shown {
             case .desktop:
                 guard let finder = Self.finder?.processIdentifier else { return self.setBar(false) }
-                self.mirror.read(pid: finder) { [weak self] menus in
+                self.mirror.read(pid: finder, everyDisplay: every) { [weak self] menus in
                     guard let self, self.bar != nil else { return }
                     if menus.isEmpty { return self.setBar(false) }
                     self.show(menus, of: finder)
@@ -210,10 +247,12 @@ final class ClassicMenuBarController {
         menuPID = pid
         lastMenus = menus
         let split = ClassicMenuBarProfile.active?.movesHelpRight == true ? Self.split(menus, helpTitles: helpTitles) : (titles: menus, help: nil)
-        barView?.ownTitles = []
-        barView?.appMenus = split.titles
-        barView?.help = split.help
-        setBar(barView?.overflows == false)
+        for v in views {
+            v.ownTitles = []
+            v.appMenus = split.titles
+            v.help = split.help
+        }
+        setBar(true)
     }
 
     /// The Help menu moves to the right end: it is the last title, under the system's name for
@@ -230,8 +269,9 @@ final class ClassicMenuBarController {
         guard autoHides else { autoHideTimer?.invalidate(); autoHideTimer = nil; autoHideDown = false; return }
         guard autoHideTimer == nil else { return }
         let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
-            guard let self, let screen = NSScreen.screens.first else { return }
+            guard let self, let first = NSScreen.screens.first else { return }
             let p = NSEvent.mouseLocation
+            let screen = MavericksLook.spansDisplays ? NSScreen.screens.first { NSMouseInRect(p, $0.frame, false) } ?? first : first
             let down = RainbowAppleController.barRevealed(
                 was: self.autoHideDown, pointerY: p.x >= screen.frame.minX && p.x <= screen.frame.maxX ? p.y : -.greatestFiniteMagnitude,
                 screenTop: screen.frame.maxY, barHeight: 22,
@@ -247,10 +287,31 @@ final class ClassicMenuBarController {
     private func setBar(_ up: Bool) {
         guard let bar else { return }
         let up = up && (!autoHides || autoHideDown)
-        if up { bar.orderFrontRegardless(); barView?.needsDisplay = true } else {
-            if bar.isVisible, PlatinumMenuController.shared.isOpen { PlatinumMenuController.shared.dismissAll() }
-            bar.orderOut(nil)
+        let every = MavericksLook.spansDisplays
+        let active = every ? Self.activeDisplay : nil
+        for panel in bars {
+            guard let view = panel.contentView as? ClassicMenuBarView else { continue }
+            let id = panel === bar ? NSScreen.screens.first?.displayUUID : otherBars.first { $0.value === panel }?.key
+            view.dimmed = Self.dims(id, active: active)
+            // A click on a dimmed bar goes through to the Mac's, which makes that display the active
+            // one and drops the menu itself: no other app can ask for that.
+            // shortcut: the right end's items lie elsewhere on the Mac's bar, so that first click may
+            // meet another of them; split the bar in two windows if it matters.
+            panel.ignoresMouseEvents = view.dimmed
+            let full = every && id.map { skb_display_shows_fullscreen_space($0 as CFString) } ?? false
+            // With the Mac's bar hiding itself, only the display the pointer is on shows its own.
+            let here = !every || !autoHides || NSMouseInRect(NSEvent.mouseLocation, panel.frame.insetBy(dx: 0, dy: -2), false)
+            if up, !full, here, !view.overflows { panel.orderFrontRegardless(); view.needsDisplay = true } else {
+                if panel.isVisible, !view.dimmed, PlatinumMenuController.shared.isOpen { PlatinumMenuController.shared.dismissAll() }
+                panel.orderOut(nil)
+            }
         }
+    }
+
+    /// Whether the bar of display `id` is drawn dimmed: another one is the active.
+    static func dims(_ id: String?, active: String?) -> Bool {
+        guard let id, let active else { return false }
+        return id.caseInsensitiveCompare(active) != .orderedSame
     }
 
     // MARK: - Pressing
@@ -273,7 +334,7 @@ final class ClassicMenuBarController {
     /// The bar's button: away until the pointer has left the menu bar for a moment and no menu
     /// is open (the pointer may be in a status item's menu below the bar), then back.
     func revealMac() {
-        guard let bar else { return }
+        guard let bar = bars.first(where: { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }) ?? bar else { return }
         revealed = true
         setBar(false)
         let barBottom = bar.frame.minY
@@ -340,6 +401,8 @@ final class ClassicMenuBarView: NSView {
     var help: RealMenu? { didSet { needsDisplay = true } }
     /// The real menu bar slot whose menu is open (0 the Apple menu), drawn selected.
     var realOpen: Int? { didSet { if realOpen != oldValue { needsDisplay = true } } }
+    /// Another display has the active bar (10.9): what stands on this one is faint.
+    var dimmed = false { didSet { if dimmed != oldValue { needsDisplay = true } } }
     override var isFlipped: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
@@ -511,6 +574,11 @@ final class ClassicMenuBarView: NSView {
             NSColor.white.setFill(); bounds.fill()
         }
         if !profile.aqua { NSColor.black.setFill(); NSRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1).fill() }
+        // The bar itself stays solid, or the Mac's own would show through it.
+        let faded = dimmed ? NSGraphicsContext.current?.cgContext : nil
+        faded?.setAlpha(0.45)
+        faded?.beginTransparencyLayer(auxiliaryInfo: nil)
+        defer { faded?.endTransparencyLayer() }
 
         if realOpen == 0 || openOwn == .apple { select(appleRect) }
         let apple = profile == .system6 ? RainbowAppleController.shared.monoApple() : RainbowAppleController.shared.appleImage()

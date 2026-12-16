@@ -279,7 +279,7 @@ struct StackOptions: Codable, Equatable {
 final class DockStackController {
     static let shared = DockStackController()
     private var panel: NSPanel?
-    private var clickMonitor: Any?
+    private var clickMonitors: [Any] = []
     private weak var view: DockStackView?
     /// The dock folder this stack belongs to, where it hangs, and the folders stepped into.
     private var rootPath = ""
@@ -314,6 +314,7 @@ final class DockStackController {
         let url = URL(fileURLWithPath: folderPath)
         let opts = StackOptions.load(folderPath)
         let items = StackOptions.contents(of: url, sort: opts.sort)
+        StackPreview.shared.show(items, sort: opts.sort, of: folderPath)
         switch forceGrid ? .grid : opts.view {
         case .list:
             hide()
@@ -350,7 +351,7 @@ final class DockStackController {
         panel?.orderOut(nil)
         openPath = nil
         HeldKeys.release("dockStack")
-        if let m = clickMonitor { NSEvent.removeMonitor(m); clickMonitor = nil }
+        clickMonitors.forEach(NSEvent.removeMonitor); clickMonitors = []
     }
 
     /// Fan is Aqua's (10.5 to 10.8, the "snowleopard" chrome) and needs the dock at the bottom.
@@ -440,7 +441,12 @@ final class DockStackController {
         let width = pad * 2 + CGFloat(cols) * cellW + CGFloat(cols - 1) * gap
         let height = headerH + pad + CGFloat(shownRows) * cellH + CGFloat(shownRows - 1) * gap + footerH + pad + noseH
         // The nose fills most of the old gap, so the tip ends up where the panel edge used to be.
-        let frame = clampedAbove(anchor, size: NSSize(width: width, height: height), gap: noseH > 0 ? 6 : 10)
+        let dock = cfg?.effectiveDockPosition ?? "bottom"
+        // 10.9 on a side dock: beside the tile, the nose on the side that faces it.
+        let beside = MavericksLook.isActive && (dock == "left" || dock == "right")
+        let frame = beside
+            ? Self.gridBeside(anchor, size: NSSize(width: width + noseH, height: height - noseH), dock: dock, visible: screen?.visibleFrame ?? .zero)
+            : clampedAbove(anchor, size: NSSize(width: width, height: height), gap: noseH > 0 ? 6 : 10)
 
         view.files = items
         view.iconSize = iconSize
@@ -451,9 +457,17 @@ final class DockStackController {
         view.contentRows = rows
         // No room above means the panel sat below the icon instead, and a nose would then point
         // away from what it is supposed to be attached to.
-        view.noseH = frame.minY >= anchor.maxY ? noseH : 0
-        view.noseCenterX = anchor.midX - frame.minX
+        view.noseH = beside || frame.minY >= anchor.maxY ? noseH : 0
+        view.noseEdge = !beside ? .minY : dock == "left" ? .minX : .maxX
+        view.noseCenter = beside ? frame.maxY - anchor.midY : anchor.midX - frame.minX
         return frame
+    }
+
+    /// Beside a side dock's tile, centred on it and kept on its display.
+    static func gridBeside(_ anchor: NSRect, size: NSSize, dock: String, visible: NSRect) -> NSRect {
+        let x = dock == "left" ? anchor.maxX + 6 : anchor.minX - 6 - size.width
+        let y = max(min(anchor.midY - size.height / 2, visible.maxY - size.height - 4), visible.minY + 4)
+        return NSRect(x: x, y: y, width: size.width, height: size.height)
     }
 
     /// The fan: the first entry just above the dock, each one higher bending a little further
@@ -515,10 +529,18 @@ final class DockStackController {
     }
 
     private func installDismissMonitor() {
-        if let m = clickMonitor { NSEvent.removeMonitor(m) }
-        clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
-            self?.hide()
-        }
+        clickMonitors.forEach(NSEvent.removeMonitor)
+        let clicks: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown]
+        clickMonitors = [
+            NSEvent.addGlobalMonitorForEvents(matching: clicks) { [weak self] _ in self?.hide() },
+            // A global monitor hears nothing of clicks into RetroMac's own windows (the dock, the
+            // theme's menu bar, its desktop). The stack's own tile closes it by its click.
+            NSEvent.addLocalMonitorForEvents(matching: clicks) { [weak self] event in
+                guard let self, event.window !== self.panel else { return event }
+                if event.type == .rightMouseDown || !self.anchor.contains(NSEvent.mouseLocation) { self.hide() }
+                return event
+            },
+        ].compactMap { $0 }
     }
 }
 
@@ -566,8 +588,13 @@ final class DockStackView: NSView, NSDraggingSource {
     var iconSize: CGFloat = 56
     /// How far the callout nose hangs below the slab. 0 draws none.
     var noseH: CGFloat = 0
-    /// Where the nose points, in this view's coordinates — the centre of the dock icon.
-    var noseCenterX: CGFloat = 0
+    /// The screen edge of the slab it hangs off: the bottom, or the side facing a side dock.
+    var noseEdge: NSRectEdge = .minY {
+        // On the left the slab starts right of the nose; the view's own 0 stays the slab's edge.
+        didSet { setBoundsOrigin(NSPoint(x: noseEdge == .minX ? -noseH : 0, y: 0)) }
+    }
+    /// Where the nose points along that edge, in this view's coordinates: the dock icon's centre.
+    var noseCenter: CGFloat = 0
     var cols = 4
     var gap: CGFloat = 10
     var labelH: CGFloat = 13
@@ -681,7 +708,7 @@ final class DockStackView: NSView, NSDraggingSource {
         return NSRect(x: icon.minX - labelRoom, y: icon.minY, width: labelRoom + icon.width, height: icon.height)
     }
     /// The part of the grid between header and footer; cells scroll under its edges.
-    private var gridClip: NSRect { NSRect(x: 0, y: headerH, width: bounds.width, height: slab.height - headerH - footerH) }
+    private var gridClip: NSRect { NSRect(x: 0, y: headerH, width: slab.width, height: slab.height - headerH - footerH) }
     private var maxScroll: CGFloat {
         let content = CGFloat(contentRows) * cellH + CGFloat(contentRows - 1) * gap
         return max(0, content - (gridClip.height - pad * 2))
@@ -691,13 +718,16 @@ final class DockStackView: NSView, NSDraggingSource {
         return (0..<entryCount).first { hitRect($0).contains(p) }
     }
     /// The slab proper, without the strip the nose hangs down into.
-    private var slab: NSRect { NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height - noseH) }
-    private var footerRect: NSRect { NSRect(x: 0, y: slab.height - footerH, width: bounds.width, height: footerH) }
+    private var slab: NSRect {
+        let side = noseEdge != .minY
+        return NSRect(x: 0, y: 0, width: bounds.width - (side ? noseH : 0), height: bounds.height - (side ? 0 : noseH))
+    }
+    private var footerRect: NSRect { NSRect(x: 0, y: slab.height - footerH, width: slab.width, height: footerH) }
     private var backRect: NSRect {
         NSRect(x: chrome == "maiksfav" ? 58 : 6, y: 3, width: 24, height: headerH - 6)
     }
 
-    /// A rounded slab with a triangular nose on its bottom edge, as one path — filling a rect and
+    /// A rounded slab with a triangular nose on one edge, as one path — filling a rect and
     /// then a triangle separately leaves the outline drawing a line straight across the nose's base.
     private func slabPath(_ r: NSRect, radius rad: CGFloat) -> NSBezierPath {
         let p = NSBezierPath()
@@ -705,12 +735,18 @@ final class DockStackView: NSView, NSDraggingSource {
         p.appendArc(from: NSPoint(x: r.minX, y: r.minY), to: NSPoint(x: r.minX + rad, y: r.minY), radius: rad)
         p.line(to: NSPoint(x: r.maxX - rad, y: r.minY))
         p.appendArc(from: NSPoint(x: r.maxX, y: r.minY), to: NSPoint(x: r.maxX, y: r.minY + rad), radius: rad)
+        // Measured off the 10.6 reference: about twice as wide as it is tall, tip softened.
+        let half = noseH
+        let cy = min(max(noseCenter, r.minY + rad + half + 2), r.maxY - rad - half - 2)
+        if noseH > 0, noseEdge == .maxX {
+            p.line(to: NSPoint(x: r.maxX, y: cy - half))
+            p.appendArc(from: NSPoint(x: r.maxX + noseH, y: cy), to: NSPoint(x: r.maxX, y: cy + half), radius: 2.5)
+            p.line(to: NSPoint(x: r.maxX, y: cy + half))
+        }
         p.line(to: NSPoint(x: r.maxX, y: r.maxY - rad))
         p.appendArc(from: NSPoint(x: r.maxX, y: r.maxY), to: NSPoint(x: r.maxX - rad, y: r.maxY), radius: rad)
-        if noseH > 0 {
-            // Measured off the 10.6 reference: about twice as wide as it is tall, tip softened.
-            let half = noseH
-            let cx = min(max(noseCenterX, r.minX + rad + half + 2), r.maxX - rad - half - 2)
+        if noseH > 0, noseEdge == .minY {
+            let cx = min(max(noseCenter, r.minX + rad + half + 2), r.maxX - rad - half - 2)
             p.line(to: NSPoint(x: cx + half, y: r.maxY))
             p.appendArc(from: NSPoint(x: cx, y: r.maxY + noseH),
                         to: NSPoint(x: cx - half, y: r.maxY), radius: 2.5)
@@ -718,6 +754,11 @@ final class DockStackView: NSView, NSDraggingSource {
         }
         p.line(to: NSPoint(x: r.minX + rad, y: r.maxY))
         p.appendArc(from: NSPoint(x: r.minX, y: r.maxY), to: NSPoint(x: r.minX, y: r.maxY - rad), radius: rad)
+        if noseH > 0, noseEdge == .minX {
+            p.line(to: NSPoint(x: r.minX, y: cy + half))
+            p.appendArc(from: NSPoint(x: r.minX - noseH, y: cy), to: NSPoint(x: r.minX, y: cy - half), radius: 2.5)
+            p.line(to: NSPoint(x: r.minX, y: cy - half))
+        }
         p.close()
         return p
     }
@@ -817,7 +858,7 @@ final class DockStackView: NSView, NSDraggingSource {
                 .font: NSFont(name: "Lucida Grande Bold", size: 11) ?? .systemFont(ofSize: 11, weight: .bold),
                 .foregroundColor: NSColor(calibratedWhite: 1, alpha: 0.92)]
             let ts = title.size(withAttributes: hAttrs)
-            title.draw(at: NSPoint(x: bounds.width / 2 - ts.width / 2, y: 5), withAttributes: hAttrs)
+            title.draw(at: NSPoint(x: slab.width / 2 - ts.width / 2, y: 5), withAttributes: hAttrs)
         } else if chrome == "maiksfav" {
             // Pixel-art macOS window (matches the CPU widget / App Folder in this theme).
             NSColor(calibratedWhite: 0.925, alpha: 1).setFill(); bounds.fill()   // #ECECEC
@@ -928,7 +969,7 @@ final class DockStackView: NSView, NSDraggingSource {
     private func drawBack(ink: NSColor, plate: Bool) {
         let r = backRect
         if plate {
-            NSColor(calibratedWhite: 1, alpha: 0.16).setFill()
+            NSColor(calibratedWhite: 1, alpha: backPressed ? 0.4 : 0.16).setFill()
             NSBezierPath(roundedRect: r, xRadius: 4, yRadius: 4).fill()
         }
         let p = NSBezierPath()
@@ -947,7 +988,7 @@ final class DockStackView: NSView, NSDraggingSource {
         let h = max(24, track.height * visible / (visible + maxScroll))
         let y = track.minY + (track.height - h) * scrollY / maxScroll
         (light ? NSColor(calibratedWhite: 1, alpha: 0.35) : NSColor(calibratedWhite: 0, alpha: 0.3)).setFill()
-        NSBezierPath(roundedRect: NSRect(x: bounds.width - 7, y: y, width: 4, height: h), xRadius: 2, yRadius: 2).fill()
+        NSBezierPath(roundedRect: NSRect(x: slab.width - 7, y: y, width: 4, height: h), xRadius: 2, yRadius: 2).fill()
     }
 
     private func drawFan() {
@@ -1012,12 +1053,14 @@ final class DockStackView: NSView, NSDraggingSource {
     override func mouseDown(with event: NSEvent) {
         let p = convert(event.locationInWindow, from: nil)
         didDrag = false; pressIndex = -1
-        if canGoBack, backRect.contains(p) { onBack?(); return }
+        if canGoBack, backRect.contains(p) { backPressed = true; return }
         if !openTile, footerRect.contains(p) { onOpenFolder?(); return }
         guard let i = entry(at: p) else { return }
         if i == files.count { onOpenFolder?(); return }
         pressIndex = i; pressPoint = p
     }
+    /// The back arrow is held down: lighter, and it steps back when let go on it.
+    private var backPressed = false { didSet { needsDisplay = true } }
     override func mouseDragged(with event: NSEvent) {
         guard pressIndex >= 0, !didDrag, pressIndex < files.count else { return }
         let p = convert(event.locationInWindow, from: nil)
@@ -1030,6 +1073,11 @@ final class DockStackView: NSView, NSDraggingSource {
         }
     }
     override func mouseUp(with event: NSEvent) {
+        if backPressed {
+            backPressed = false
+            if backRect.contains(convert(event.locationInWindow, from: nil)) { onBack?() }
+            return
+        }
         if pressIndex >= 0, !didDrag, pressIndex < files.count { onPick?(files[pressIndex]) }
         pressIndex = -1; didDrag = false
     }

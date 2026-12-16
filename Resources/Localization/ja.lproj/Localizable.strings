@@ -306,6 +306,7 @@
 "Right" = "右";
 "Auto-Hide Dock" = "Dockを自動的に隠す";
 "RetroMac Settings…" = "RetroMacの設定…";
+"“%@” can’t be opened because the original item can’t be found." = "元の項目が見つからないため、“%@”を開けません。";
 "Quit RetroMac?" = "RetroMacを終了しますか？";
 "The theme, the dock and the shader go away, and the Mac returns to its usual look." = "テーマ、Dock、シェーダが消え、Macはいつもの見た目に戻ります。";
 "Force Quit \"%@\"?" = "「%@」を強制終了しますか？";

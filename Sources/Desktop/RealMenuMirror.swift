@@ -75,20 +75,22 @@ final class RealMenuMirror {
 
     /// What the bar should show now; `apply` runs at once for the desktop and the Mac's bar, and
     /// once the menus are read for an app (dropped if another app came to the front meanwhile).
-    func follow(ownDesktopKey: Bool, apply: @escaping (Shown) -> Void) {
+    /// `everyDisplay`: the theme has a bar on each display, so the menus are read on whichever is
+    /// active, and a full-screen Space is the caller's to leave out, display by display.
+    func follow(ownDesktopKey: Bool, everyDisplay: Bool = false, apply: @escaping (Shown) -> Void) {
         // Right after a quit macOS can still name the program that has gone as the one in front.
         let front = NSWorkspace.shared.frontmostApplication.flatMap { $0.isTerminated ? nil : $0 }
         let kind = Self.classify(front: front?.processIdentifier, own: getpid(), ownDesktopKey: ownDesktopKey,
                                  isFinder: front?.bundleIdentifier == "com.apple.finder",
                                  finderWindowInFront: Self.windowInFront(of: front?.processIdentifier ?? 0),
-                                 fullScreen: NSScreen.screens.first?.displayUUID.map { skb_display_shows_fullscreen_space($0 as CFString) } ?? false)
+                                 fullScreen: !everyDisplay && NSScreen.screens.first?.displayUUID.map { skb_display_shows_fullscreen_space($0 as CFString) } ?? false)
         switch kind {
         case .desktop: apply(.desktop)
         case .macBar: apply(.macBar)
         case .app(let pid):
-            let width = NSScreen.screens.first?.frame.width ?? 0
+            let displays = Self.displays(every: everyDisplay)
             axQueue.async {
-                let menus = Self.readMenus(pid: pid, barWidth: width)
+                let menus = Self.readMenus(pid: pid, displays: displays)
                 DispatchQueue.main.async {
                     guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return }
                     apply(menus.isEmpty ? .macBar : .menus(menus))   // no menus, or no Accessibility: the Mac's own bar
@@ -98,11 +100,19 @@ final class RealMenuMirror {
     }
 
     /// `pid`'s menus, read on the queue, handed over on main: Copland's desktop shows the Finder's.
-    func read(pid: pid_t, apply: @escaping ([RealMenu]) -> Void) {
-        let width = NSScreen.screens.first?.frame.width ?? 0
+    func read(pid: pid_t, everyDisplay: Bool = false, apply: @escaping ([RealMenu]) -> Void) {
+        let displays = Self.displays(every: everyDisplay)
         axQueue.async {
-            let menus = Self.readMenus(pid: pid, barWidth: width)
+            let menus = Self.readMenus(pid: pid, displays: displays)
             DispatchQueue.main.async { apply(menus) }
+        }
+    }
+
+    /// The main display, or all of them, in Accessibility's coordinates (top-left of the main one).
+    private static func displays(every: Bool) -> [CGRect] {
+        let screens = NSScreen.screens, top = screens.first?.frame.maxY ?? 0
+        return (every ? screens : Array(screens.prefix(1))).map {
+            CGRect(x: $0.frame.minX, y: top - $0.frame.maxY, width: $0.frame.width, height: $0.frame.height)
         }
     }
 
@@ -119,7 +129,7 @@ final class RealMenuMirror {
     // MARK: - The real menus
 
     /// The front app's menu titles (`AXMenuBar`'s children) with where they sit on the bar.
-    private static func readMenus(pid: pid_t, barWidth: CGFloat) -> [RealMenu] {
+    private static func readMenus(pid: pid_t, displays: [CGRect]) -> [RealMenu] {
         guard AXIsProcessTrusted(), let items = menuBarItems(pid: pid) else { return [] }
         let raw = items.enumerated().map { slot, item -> RealMenu in
             var t: CFTypeRef?, p: CFTypeRef?, s: CFTypeRef?
@@ -129,7 +139,8 @@ final class RealMenuMirror {
             if AXUIElementCopyAttributeValue(item, kAXSizeAttribute as CFString, &s) == .success, let s { AXValueGetValue(s as! AXValue, .cgSize, &size) }
             return RealMenu(slot: slot, title: t as? String ?? "", frame: CGRect(origin: pos, size: size), element: item)
         }
-        return RealMenu.onBar(raw, barWidth: barWidth)
+        // The bar of one display holds them all: the first that has any.
+        return displays.lazy.map { RealMenu.onBar(raw, display: $0) }.first { !$0.isEmpty } ?? []
     }
 
     private static func menuBarItems(pid: pid_t) -> [AXUIElement]? {
@@ -205,6 +216,12 @@ struct RealMenu {
 
     /// The titles a bar draws: not the Apple menu (the theme keeps that place), none without a
     /// title, and only those in the main display's menu bar.
+    /// The same for a bar at the top of `display`, with the titles' places counted from its corner.
+    static func onBar(_ items: [RealMenu], display: CGRect) -> [RealMenu] {
+        onBar(items.map { RealMenu(slot: $0.slot, title: $0.title, frame: $0.frame.offsetBy(dx: -display.minX, dy: -display.minY), element: $0.element) },
+              barWidth: display.width)
+    }
+
     static func onBar(_ items: [RealMenu], barWidth: CGFloat) -> [RealMenu] {
         items.filter { $0.slot > 0 && !$0.title.isEmpty && $0.frame.width > 0 && abs($0.frame.minY) < 1
             && $0.frame.minX >= 0 && $0.frame.maxX <= barWidth }

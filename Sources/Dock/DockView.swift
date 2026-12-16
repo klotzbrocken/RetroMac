@@ -1773,11 +1773,12 @@ final class DockView: NSView {
                     (n.userInfo?["paths"] as? [String])?.forEach { self?.refreshFolderTile($0) }
                 }
             }
-            let icon = folderIcon(path: folderPath, size: iconSize)
             folderTileSizes[folderPath] = iconSize
+            let icon = folderIcon(path: folderPath, size: iconSize)
             itemView.updateIcon(icon)
             itemView.updateTheme(theme)
             itemView.onLeftClick = { [weak itemView] _ in
+                guard FileManager.default.fileExists(atPath: folderPath) else { Self.offerRemoval(of: folderPath); return }
                 // Themes with folder stacks fan out the folder's recent files; otherwise
                 // a click just opens the folder in Finder.
                 // A document kept in the dock opens like a double-click in Finder.
@@ -1911,7 +1912,9 @@ final class DockView: NSView {
         if Self.showsPile(path) {
             // The dock drawing now: each theme change builds a new one, and the first had kept the call.
             StackPreview.shared.onChange = { [weak self] folder in self?.refreshFolderTile(folder) }
-            if let pile = StackPreview.shared.icon(for: path, size: size) { return pile }
+            let theme = ThemeManager.shared.activeTheme?.config
+            let zoom = theme?.hasMagnification == true && AppSettings.shared.dockMagnification ? max(1, theme?.magnificationMaxScale ?? 1) : 1
+            if let pile = StackPreview.shared.icon(for: path, size: size, density: window?.backingScaleFactor ?? 2, zoom: zoom) { return pile }
         }
         // The picture the user chose for this folder (Settings ▸ the item's icon) comes first,
         // as it does for an app; folders ignored it.
@@ -1947,6 +1950,24 @@ final class DockView: NSView {
     }
 
     /// A folder's pile again, after a file arrived or a preview came in.
+    /// A display of another density: the piles are painted for the one the dock is on.
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        folderTileSizes.keys.filter(Self.showsPile).forEach(refreshFolderTile)
+    }
+
+    /// What a kept folder or document points to is gone (or its disk is not there): say so, and
+    /// offer to take the tile off. Nothing happened on a click before.
+    private static func offerRemoval(of path: String) {
+        let alert = NSAlert()
+        alert.messageText = String(format: L("“%@” can’t be opened because the original item can’t be found."), (path as NSString).lastPathComponent)
+        alert.addButton(withTitle: L("OK"))
+        alert.addButton(withTitle: L("Remove from Dock"))
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertSecondButtonReturn else { return }
+        AppManager.shared.removeApp(bundleID: "__folder__" + path)
+    }
+
     func refreshFolderTile(_ folder: String) {
         guard let item = itemViews.first(where: { $0.bundleID == "__folder__" + folder }),
               let size = folderTileSizes[folder] else { return }

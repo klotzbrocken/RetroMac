@@ -787,7 +787,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         icon.isTemplate = true
         button.image = icon
         FloatingLauncherButton.shared.refreshIcon()
-        ClassicMenuBarController.shared.barView?.needsDisplay = true
+        ClassicMenuBarController.shared.redraw()
     }
 
     private func makeMenuBarIcon(size: NSSize, active: Bool = false) -> NSImage {

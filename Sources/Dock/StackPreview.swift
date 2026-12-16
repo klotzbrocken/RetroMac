@@ -13,7 +13,11 @@ final class StackPreview {
 
     private var watchers: [String: DispatchSourceFileSystemObject] = [:]
     private var pending: [String: DispatchWorkItem] = [:]
-    private let thumbs = NSCache<NSString, NSImage>()
+    /// The previews in use, per folder: only those of the things its pile shows now.
+    private var thumbs: [String: [String: NSImage]] = [:]
+    /// Each folder's finished pile and what it was made of, so a redraw or the zoom paints no
+    /// shadows again.
+    private var rendered: [String: (key: String, image: NSImage)] = [:]
     /// Previews being made now, and when one last failed (Audit 46: a set that remembered every
     /// request forever stopped a preview the cache had dropped, or that failed once, from coming back).
     private var inFlight = Set<String>()
@@ -32,17 +36,55 @@ final class StackPreview {
             pending.removeValue(forKey: folder)?.cancel()
         }
         listed = listed.filter { key, _ in folders.contains { key.hasSuffix("|" + $0) } }
+        thumbs = thumbs.filter { folders.contains($0.key) }
+        rendered = rendered.filter { folders.contains($0.key) }
     }
     var watchedFolders: Set<String> { Set(watchers.keys) }
 
     /// The pile for `folder`, or nil when it is empty (the dock then shows the folder itself).
     /// The first three of what the open stack lists, in its order (Change 39): the tile and the
     /// popup show the same thing first.
-    func icon(for folder: String, size: CGFloat) -> NSImage? {
+    /// `density` is the display's, `zoom` the most the dock magnifies: the pile is painted once for
+    /// rest and once for the full zoom, which then only scales it.
+    func icon(for folder: String, size: CGFloat, density: CGFloat = 2, zoom: CGFloat = 1) -> NSImage? {
         watch(folder)
-        let items = contents(of: folder, sort: StackOptions.load(folder).sort).prefix(3)
-        guard !items.isEmpty else { return nil }
-        return Self.pile(items.map { picture(for: $0, folder: folder, size: size) }, size: size)
+        let sort = StackOptions.load(folder).sort
+        let items = contents(of: folder, sort: sort).prefix(3)
+        guard !items.isEmpty else { thumbs[folder] = nil; rendered[folder] = nil; return nil }
+        let shown = items.map { (url: $0, key: Self.thumbKey($0, side: size * zoom * density)) }
+        thumbs[folder] = thumbs[folder]?.filter { t in shown.contains { $0.key == t.key } }
+        let state = shown.map { $0.key + (thumbs[folder]?[$0.key] == nil ? "-" : "+") }.joined(separator: "|")
+        let key = "\(ThemeManager.shared.activeTheme?.config.id ?? "")|\(sort.rawValue)|\(size)|\(density)|\(zoom)|\(state)"
+        if let r = rendered[folder], r.key == key { return r.image }
+        let pile = Self.pile(shown.map { picture(for: $0.url, key: $0.key, folder: folder, size: size * zoom, density: density) }, size: size)
+        let image = NSImage(size: pile.size)
+        for scale in Set([density, density * zoom]) {
+            let side = Int((size * scale).rounded())
+            guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: side, pixelsHigh: side, bitsPerSample: 8, samplesPerPixel: 4,
+                                             hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return pile }
+            rep.size = pile.size
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+            pile.draw(in: NSRect(origin: .zero, size: pile.size))
+            NSGraphicsContext.restoreGraphicsState()
+            image.addRepresentation(rep)
+        }
+        rendered[folder] = (key, image)
+        return image
+    }
+
+    private static func thumbKey(_ url: URL, side: CGFloat) -> String {
+        let mtime = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?.timeIntervalSince1970 ?? 0
+        return "\(url.path)|\(mtime)|\(Int(side))"
+    }
+
+    /// The open stack has read `folder` afresh: the pile takes the same order, also when a file
+    /// was only rewritten, which changes no folder and so wakes no watcher.
+    func show(_ items: [URL], sort: StackOptions.Sort, of folder: String) {
+        let key = sort.rawValue + "|" + folder
+        guard let old = listed[key], old != items else { return }
+        listed[key] = items
+        onChange?(folder)
     }
 
     /// The folder's contents per sort, read once and again only when the folder changes, so
@@ -114,7 +156,7 @@ final class StackPreview {
     /// A file's Quick Look preview when there is one (asked for once, in the background), its
     /// icon meanwhile and otherwise. A folder shows the theme's folder, or the icon it was given;
     /// an app or other package its icon. None of those wears the photo frame.
-    private func picture(for url: URL, folder: String, size: CGFloat) -> (image: NSImage, framed: Bool) {
+    private func picture(for url: URL, key: String, folder: String, size: CGFloat, density: CGFloat) -> (image: NSImage, framed: Bool) {
         if let v = try? url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey]), v.isDirectory == true {
             let ownIcon = FileManager.default.fileExists(atPath: url.appendingPathComponent("Icon\r").path)
             if v.isPackage != true, !ownIcon,
@@ -123,22 +165,20 @@ final class StackPreview {
             }
             return (NSWorkspace.shared.icon(forFile: url.path), false)
         }
-        let mtime = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?.timeIntervalSince1970 ?? 0
-        let key = "\(url.path)|\(mtime)" as NSString
-        if let t = thumbs.object(forKey: key) { return (t, true) }
-        if Self.mayRequest(inFlight: inFlight.contains(key as String), failedAt: failedAt[key as String], now: CACurrentMediaTime()) {
-            inFlight.insert(key as String)
-            let scale = NSScreen.main?.backingScaleFactor ?? 2
-            let req = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: size, height: size), scale: scale,
+        if let t = thumbs[folder]?[key] { return (t, true) }
+        if Self.mayRequest(inFlight: inFlight.contains(key), failedAt: failedAt[key], now: CACurrentMediaTime()) {
+            inFlight.insert(key)
+            let req = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: size, height: size), scale: density,
                                                    representationTypes: .thumbnail)
             QLThumbnailGenerator.shared.generateBestRepresentation(for: req) { [weak self] rep, _ in
                 let image = rep?.nsImage
                 DispatchQueue.main.async {
                     guard let self else { return }
-                    self.inFlight.remove(key as String)
-                    guard let image else { self.failedAt[key as String] = CACurrentMediaTime(); return }
-                    self.failedAt[key as String] = nil
-                    self.thumbs.setObject(image, forKey: key)
+                    self.inFlight.remove(key)
+                    guard let image else { self.failedAt[key] = CACurrentMediaTime(); return }
+                    self.failedAt[key] = nil
+                    guard self.watchers[folder] != nil else { return }   // unpinned meanwhile
+                    self.thumbs[folder, default: [:]][key] = image   // an older order's is dropped with the next pile
                     self.onChange?(folder)
                 }
             }

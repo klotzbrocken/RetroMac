@@ -6,6 +6,10 @@ import CryptoKit
 enum MavericksLook {
     /// The light theme; the dark one is an interpretation with its own colours (`AquaDark`), but
     /// shares the lights and the dock's measures.
+    /// "Displays have separate Spaces" with more than one of them: 10.9's bar on each, and the
+    /// dock where the pointer asks for it.
+    static var spansDisplays: Bool { isActive && NSScreen.screensHaveSeparateSpaces && NSScreen.screens.count > 1 }
+
     static var isActive: Bool { ThemeManager.shared.activeTheme?.config.id == "com.retromac.apple.mavericks" }
 
     // MARK: Traffic lights

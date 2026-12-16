@@ -273,7 +273,7 @@ final class SETIController: NSObject, WKScriptMessageHandler {
     var telescopeDimmed: Bool { state.awaitingConnection && blinkOn }
 
     func updateTelescope() {
-        ClassicMenuBarController.shared.barView?.needsDisplay = true
+        ClassicMenuBarController.shared.redraw()
         if !telescopeWanted || telescopeInOwnBar {
             if let telescope { NSStatusBar.system.removeStatusItem(telescope) }
             telescope = nil
@@ -295,7 +295,7 @@ final class SETIController: NSObject, WKScriptMessageHandler {
     private func refreshTelescopeImage() {
         if telescopeInOwnBar, barDimmed != telescopeDimmed {
             barDimmed = telescopeDimmed
-            ClassicMenuBarController.shared.barView?.needsDisplay = true
+            ClassicMenuBarController.shared.redraw()
         }
         guard let button = telescope?.button else { return }
         if button.image == nil {
