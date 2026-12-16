@@ -360,7 +360,7 @@ final class SnowLeopardTVChromeView: NSView {
     var onMin: (() -> Void)?
     var onMax: (() -> Void)?
     private let dotS: CGFloat = SnowLeopardChrome.lightD
-    private let gap: CGFloat = SnowLeopardChrome.lightGap
+    private var gap: CGFloat { SnowLeopardChrome.lightGap }
     private var tracker = ChromeButtonTracker()
 
     private var barRect: NSRect { NSRect(x: 0, y: bounds.height - barHeight, width: bounds.width, height: barHeight) }
@@ -387,7 +387,8 @@ final class SnowLeopardTVChromeView: NSView {
         keyTokens = []
         guard let win = window else { return }
         for n in [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification] {
-            keyTokens.append(NotificationCenter.default.addObserver(forName: n, object: win, queue: .main) { [weak self] _ in
+            keyTokens.append(NotificationCenter.default.addObserver(forName: n, object: win, queue: .main) { [weak self] note in
+                if note.name == NSWindow.didResignKeyNotification { self?.tracker.cancelPress() }
                 self?.needsDisplay = true
             })
         }
@@ -417,14 +418,16 @@ final class SnowLeopardTVChromeView: NSView {
         tracker.add(.close, closeRect.insetBy(dx: -2, dy: -2), interactive: true)
         tracker.add(.minimize, minRect.insetBy(dx: -2, dy: -2), interactive: true)
         tracker.add(.maximize, maxRect.insetBy(dx: -2, dy: -2), interactive: true)
-        SnowLeopardChrome.drawLight(closeRect, .close, active: active, flipped: false)
-        SnowLeopardChrome.drawLight(minRect, .minimize, active: active, flipped: false)
-        SnowLeopardChrome.drawLight(maxRect, .zoom, active: active, flipped: false)
-        let hovering = [ChromeButtonKind.close, .minimize, .maximize].contains { tracker.state(for: $0) == .hovered }
-        if active && hovering {
-            SnowLeopardChrome.drawGlyph(.close, in: closeRect)
-            SnowLeopardChrome.drawGlyph(.minimize, in: minRect)
-            SnowLeopardChrome.drawGlyph(.zoom, in: maxRect)
+        if !MavericksLook.drawLights([(.close, .close, closeRect), (.minimize, .minimize, minRect), (.zoom, .maximize, maxRect)], tracker: tracker, active: active) {
+            SnowLeopardChrome.drawLight(closeRect, .close, active: active, flipped: false)
+            SnowLeopardChrome.drawLight(minRect, .minimize, active: active, flipped: false)
+            SnowLeopardChrome.drawLight(maxRect, .zoom, active: active, flipped: false)
+            let hovering = [ChromeButtonKind.close, .minimize, .maximize].contains { tracker.state(for: $0) == .hovered }
+            if active && hovering {
+                SnowLeopardChrome.drawGlyph(.close, in: closeRect)
+                SnowLeopardChrome.drawGlyph(.minimize, in: minRect)
+                SnowLeopardChrome.drawGlyph(.zoom, in: maxRect)
+            }
         }
 
         let inset = maxRect.maxX + 8

@@ -353,7 +353,7 @@ final class DragOverlayView: NSView {
         if !zoomRect.isEmpty && zoomRect.contains(p) { return "zoom" }
         // Then generous slop — Platinum boxes are only ~11px; collapse+zoom route to the
         // nearer box centre where the padded rects overlap.
-        let pad: CGFloat = 11
+        let pad: CGFloat = MavericksLook.isActive ? 2 : 11   // 10.9: only the light itself
         if closeRect.insetBy(dx: -pad, dy: -pad).contains(p) { return "close" }
         let cHit = !collapseRect.isEmpty && collapseRect.insetBy(dx: -pad, dy: -pad).contains(p)
         let zHit = !zoomRect.isEmpty && zoomRect.insetBy(dx: -pad, dy: -pad).contains(p)
@@ -369,12 +369,23 @@ final class DragOverlayView: NSView {
     }
 
     override func mouseEntered(with event: NSEvent) { guard !passthrough else { return }; onHover?(true) }
+    /// The pointer is over the three lights or a gap between them: the page shows their signs
+    /// together (OS X 10.9). They stand 23 to the 15 of their width apart.
+    private var overLights = false {
+        didSet { if overLights != oldValue { onButtonState?("lights", overLights ? "hover" : "normal") } }
+    }
+    private func trackLights(_ p: CGPoint?) {
+        guard MavericksLook.isActive else { return }
+        let c = closeRect
+        overLights = p.map { CGRect(x: c.minX, y: c.minY, width: c.width * (1 + 46.0 / 15), height: c.height).insetBy(dx: -2, dy: -2).contains($0) } ?? false
+    }
     override func mouseExited(with event: NSEvent) {
-        onHover?(false)
+        onHover?(false); trackLights(nil)
         if let old = hovered { onButtonState?(old, "normal"); hovered = nil }
     }
     override func mouseMoved(with event: NSEvent) {
         guard !passthrough, pressed == nil else { return }
+        trackLights(convert(event.locationInWindow, from: nil))
         let r = regionAt(convert(event.locationInWindow, from: nil))
         if r != hovered {
             if let old = hovered { onButtonState?(old, "normal") }
@@ -418,6 +429,7 @@ final class DragOverlayView: NSView {
     }
     override func mouseDragged(with event: NSEvent) {
         guard let pr = pressed else { return }
+        trackLights(convert(event.locationInWindow, from: nil))
         let inside = regionAt(convert(event.locationInWindow, from: nil)) == pr
         onButtonState?(pr, inside ? "press" : "normal")
     }

@@ -191,6 +191,10 @@ private final class QTXOverlay: NSView {
         let hot = lightsHot(pointer)
         for (p, kind) in [(Part.close, SnowLeopardChrome.Light.close), (.minimize, .minimize), (.zoom, .zoom)] {
             let r = rect(p)
+            if let set = MavericksLook.lights {
+                MavericksLook.draw(kind, MavericksLook.lightState(enabled: true, active: front, overGroup: hot, pressed: pressed == p && hover == p), in: r, from: set)
+                continue
+            }
             SnowLeopardChrome.drawLight(r, kind, active: front || hot, flipped: true)
             if hot { SnowLeopardChrome.drawGlyph(kind, in: r) }
             if pressed == p && hover == p { NSColor(white: 0, alpha: 0.25).setFill(); NSBezierPath(ovalIn: r).fill() }

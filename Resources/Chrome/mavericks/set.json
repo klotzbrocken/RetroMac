@@ -1,0 +1,218 @@
+{
+ "approval": "replacement",
+ "build": "13F34",
+ "files": {
+  "close-active.png": {
+   "index": 2501,
+   "light": "close",
+   "px": 14,
+   "sha256": "3f760ca4b596ba7af0104465b82d5299bbceb991f67997162605e8b94dd79e19",
+   "state": "pressed"
+  },
+  "close-active@2x.png": {
+   "index": 2501,
+   "light": "close",
+   "px": 28,
+   "sha256": "fac239c694d0b04d91ac33f435591ac8ae4a83d47801933ece179d899e61a560",
+   "state": "pressed"
+  },
+  "close-disabled.png": {
+   "index": 2493,
+   "light": "close",
+   "px": 14,
+   "sha256": "4cf8dbd1472ec45bf58ae0601bf65bcf2df7d5001301089d77d8b5a7ae232eef",
+   "state": "disabled"
+  },
+  "close-disabled@2x.png": {
+   "index": 2493,
+   "light": "close",
+   "px": 28,
+   "sha256": "cf7e5a68cc9177636bf94982b4ce13f1548b4486aa2646677e9bdf1250c24ff8",
+   "state": "disabled"
+  },
+  "close-hover.png": {
+   "index": 2504,
+   "light": "close",
+   "px": 14,
+   "sha256": "2f0df27af10839b4997d1ee8813f56090c39a51dba22469e820757a1518c8a30",
+   "state": "hover"
+  },
+  "close-hover@2x.png": {
+   "index": 2504,
+   "light": "close",
+   "px": 28,
+   "sha256": "3bae0b91160811923d65e4f8297b9391eb920d8eb887c909691c881f19e0a2af",
+   "state": "hover"
+  },
+  "close-inactive.png": {
+   "index": 2496,
+   "light": "close",
+   "px": 14,
+   "sha256": "f8b2cf76b1d8a9080c5504ee58de364d68ca9d4ee94c804d3b8059e79675ea01",
+   "state": "inactive"
+  },
+  "close-inactive@2x.png": {
+   "index": 2496,
+   "light": "close",
+   "px": 28,
+   "sha256": "e7d707d2551e8a4d1524dea39198dae9f83292161720279398bd04e36bbcc28f",
+   "state": "inactive"
+  },
+  "close.png": {
+   "index": 2454,
+   "light": "close",
+   "px": 14,
+   "sha256": "1d4cf209d47d28036726fac50ed28e7c8c880ffffdf160ac98c9205d7561172e",
+   "state": "normal"
+  },
+  "close@2x.png": {
+   "index": 2454,
+   "light": "close",
+   "px": 28,
+   "sha256": "865a8d3fced51bea19a050be0e45becc9fa4d10a498d25732a8bf91d46dea063",
+   "state": "normal"
+  },
+  "min-active.png": {
+   "index": 2583,
+   "light": "min",
+   "px": 14,
+   "sha256": "d339a6dc96ba1dbe3ac81be972934310da993ed11c1c0a94edff060aa3c2dcf0",
+   "state": "pressed"
+  },
+  "min-active@2x.png": {
+   "index": 2583,
+   "light": "min",
+   "px": 28,
+   "sha256": "8ac68128e6f7914ea08d313bfefcb774fc5c46aecf6f0474334deacda0cc79bd",
+   "state": "pressed"
+  },
+  "min-disabled.png": {
+   "index": 2567,
+   "light": "min",
+   "px": 14,
+   "sha256": "4cf8dbd1472ec45bf58ae0601bf65bcf2df7d5001301089d77d8b5a7ae232eef",
+   "state": "disabled"
+  },
+  "min-disabled@2x.png": {
+   "index": 2567,
+   "light": "min",
+   "px": 28,
+   "sha256": "cf7e5a68cc9177636bf94982b4ce13f1548b4486aa2646677e9bdf1250c24ff8",
+   "state": "disabled"
+  },
+  "min-hover.png": {
+   "index": 2586,
+   "light": "min",
+   "px": 14,
+   "sha256": "acc91b42c421d648d871511beee9dedbdbfc5a4d12613d0dfbb62fd14ad87472",
+   "state": "hover"
+  },
+  "min-hover@2x.png": {
+   "index": 2586,
+   "light": "min",
+   "px": 28,
+   "sha256": "0a6d264803f10cf5d9d417ecbbbbb1ae01f0c3df7fb2075f1f8ac50b87eed9fa",
+   "state": "hover"
+  },
+  "min-inactive.png": {
+   "index": 2573,
+   "light": "min",
+   "px": 14,
+   "sha256": "f8b2cf76b1d8a9080c5504ee58de364d68ca9d4ee94c804d3b8059e79675ea01",
+   "state": "inactive"
+  },
+  "min-inactive@2x.png": {
+   "index": 2573,
+   "light": "min",
+   "px": 28,
+   "sha256": "e7d707d2551e8a4d1524dea39198dae9f83292161720279398bd04e36bbcc28f",
+   "state": "inactive"
+  },
+  "min.png": {
+   "index": 2467,
+   "light": "min",
+   "px": 14,
+   "sha256": "d364513e3be9b4e53f88b4756614d65d97d810899edf8d05083b54e415a44510",
+   "state": "normal"
+  },
+  "min@2x.png": {
+   "index": 2467,
+   "light": "min",
+   "px": 28,
+   "sha256": "158e02362c3893aad7b442a552049b8ea465ac3ece1dcd61ff6518725b625011",
+   "state": "normal"
+  },
+  "zoom-active.png": {
+   "index": 2591,
+   "light": "zoom",
+   "px": 14,
+   "sha256": "50ed48ddb4ce711b43eb6d714c0ae4a1956a67e1b93a5150d628b0d4898399f5",
+   "state": "pressed"
+  },
+  "zoom-active@2x.png": {
+   "index": 2591,
+   "light": "zoom",
+   "px": 28,
+   "sha256": "59f0a7bf675107ec5eeaf061a3e6c769afb8d88c21aad40c6790e18ab1b61ad4",
+   "state": "pressed"
+  },
+  "zoom-disabled.png": {
+   "index": 2570,
+   "light": "zoom",
+   "px": 14,
+   "sha256": "4cf8dbd1472ec45bf58ae0601bf65bcf2df7d5001301089d77d8b5a7ae232eef",
+   "state": "disabled"
+  },
+  "zoom-disabled@2x.png": {
+   "index": 2570,
+   "light": "zoom",
+   "px": 28,
+   "sha256": "cf7e5a68cc9177636bf94982b4ce13f1548b4486aa2646677e9bdf1250c24ff8",
+   "state": "disabled"
+  },
+  "zoom-hover.png": {
+   "index": 2594,
+   "light": "zoom",
+   "px": 14,
+   "sha256": "1ea117870ec3b17d3f541f616fc38756aef24a9e95dce0bdcb4159d83f8c2775",
+   "state": "hover"
+  },
+  "zoom-hover@2x.png": {
+   "index": 2594,
+   "light": "zoom",
+   "px": 28,
+   "sha256": "bb9a318115e30fb8f7b249d137455fc7a4645f310be2089aad84e475be36f198",
+   "state": "hover"
+  },
+  "zoom-inactive.png": {
+   "index": 2576,
+   "light": "zoom",
+   "px": 14,
+   "sha256": "f8b2cf76b1d8a9080c5504ee58de364d68ca9d4ee94c804d3b8059e79675ea01",
+   "state": "inactive"
+  },
+  "zoom-inactive@2x.png": {
+   "index": 2576,
+   "light": "zoom",
+   "px": 28,
+   "sha256": "e7d707d2551e8a4d1524dea39198dae9f83292161720279398bd04e36bbcc28f",
+   "state": "inactive"
+  },
+  "zoom.png": {
+   "index": 2470,
+   "light": "zoom",
+   "px": 14,
+   "sha256": "bbdca80089c697eec3e10e30fcdea942add1341ee7c888b2a2266ffb77fc06db",
+   "state": "normal"
+  },
+  "zoom@2x.png": {
+   "index": 2470,
+   "light": "zoom",
+   "px": 28,
+   "sha256": "cafc291ed1064ca2a723ed9b9afd4fbe89ecebb2ef58506a7f71a502ac90b4f8",
+   "state": "normal"
+  }
+ },
+ "origin": "drawn for RetroMac by Scripts/mavericks-lights.py, no Apple picture",
+ "standsInFor": "CoreUI.framework ArtFile.bin (1x) and ArtFile200.bin (2x), decoder index per file"
+}

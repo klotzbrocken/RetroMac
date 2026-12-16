@@ -222,7 +222,7 @@ final class DockItemView: NSView {
         // Shows the strip of the mirror image that lies right under the icon, fading downwards.
         let strip = CALayer()
         strip.masksToBounds = true
-        strip.opacity = Float(theme.icon.reflectionOpacity)
+        strip.opacity = MavericksLook.isActive ? MavericksLook.reflectionOpacity : Float(theme.icon.reflectionOpacity)
         strip.addSublayer(mirror)
         let fade = CAGradientLayer()
         // The unit space of a layer starts at the BOTTOM on the Mac: 1 is the edge under the icon.
@@ -307,6 +307,19 @@ final class DockItemView: NSView {
         if theme.indicator.style == "lightbar" || snowLight, !theme.isVertical {
             // Mountain Lion: a bright blue-white light on the shelf's front edge, its halo
             // spilling up onto the glass.
+            if MavericksLook.isActive {
+                let light = CALayer()
+                let image = MavericksLook.runningLight(tile: theme.dock.iconSize * CGFloat(AppSettings.shared.dockIconScale) * ((superview as? DockView)?.dynamicScale ?? 1))
+                light.contentsScale = window?.backingScaleFactor ?? 2
+                light.contents = image.layerContents(forContentsScale: light.contentsScale)
+                indicatorW = image.size.width; indicatorH = image.size.height
+                lightMidY = indicatorH / 2
+                lightOnShelf = true
+                layer?.addSublayer(light)
+                indicatorLayer = light
+                layoutLightOnShelf()
+                return
+            }
             let light = CAGradientLayer()
             light.type = .radial
             light.colors = [NSColor.white.cgColor, color.cgColor,
@@ -392,7 +405,7 @@ final class DockItemView: NSView {
     private var lightMidY = DockItemView.shelfLightMidY
     /// The running light's middle above the shelf's bottom: on the lit front edge, as on
     /// Mountain Lion, where the light sat on the lip and glowed up into the glass.
-    static let shelfLightMidY = DockView.frostedFrontHeight
+    static var shelfLightMidY: CGFloat { DockView.frostedFrontHeight }
     private func layoutLightOnShelf() {
         guard lightOnShelf, let light = indicatorLayer, let dock = superview as? DockView else { return }
         let y = dock.shelfBottomY + lightMidY - frame.minY - indicatorH / 2

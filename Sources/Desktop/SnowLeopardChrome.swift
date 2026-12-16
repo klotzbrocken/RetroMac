@@ -21,8 +21,9 @@ enum SnowLeopardChrome {
 
     static let barH: CGFloat = 22
     static let lightD: CGFloat = 14
-    static let lightGap: CGFloat = 7
-    static let lightInset: CGFloat = 8
+    /// 10.9 set them a point closer: middles at 14, 34 and 54.
+    static var lightGap: CGFloat { MavericksLook.isActive ? 6 : 7 }
+    static var lightInset: CGFloat { MavericksLook.isActive ? 7 : 8 }
 
     /// Widget and web-app windows take the size of the bar the title-bar overlay shows on every
     /// other app (Maik, 8 December 2026): macOS's own 32 pt bar with the overlay's 15 pt lights
@@ -45,8 +46,8 @@ enum SnowLeopardChrome {
     static let titleColor = NSColor(srgbRed: 0.247, green: 0.247, blue: 0.247, alpha: 1)
 
     /// x offsets of close / minimize / zoom, left to right.
-    static func lightOrigins(startingAt x0: CGFloat = lightInset) -> [CGFloat] {
-        (0..<3).map { x0 + CGFloat($0) * (lightD + lightGap) }
+    static func lightOrigins() -> [CGFloat] {
+        (0..<3).map { lightInset + CGFloat($0) * (lightD + lightGap) }
     }
 
     // MARK: - Measured colour ramps  (location 0 = visually TOP)

@@ -611,14 +611,14 @@ final class DockView: NSView {
     // MARK: - Mountain Lion shelf
 
     /// Height of the shelf's front face, the lit edge the running lights sit on.
-    static let frostedFrontHeight: CGFloat = 5
+    static var frostedFrontHeight: CGFloat { MavericksLook.isActive ? MavericksLook.frontHeight : 5 }
 
     /// The Mountain Lion floor: the front face across the whole width, and above it the glass
     /// surface running back with its sides drawn in, as Snow Leopard's did; the front corners
     /// a little rounded.
     static func frostedShelfPath(_ r: NSRect) -> NSBezierPath {
         let face = frostedFrontHeight, top = r.minY + face
-        let lean = (r.maxY - top) * CGFloat(tan(27.3 * Double.pi / 180))
+        let lean = (r.maxY - top) * (MavericksLook.isActive ? MavericksLook.lean : CGFloat(tan(27.3 * Double.pi / 180)))
         let p = NSBezierPath()
         p.move(to: NSPoint(x: r.minX + 2, y: r.minY))
         p.line(to: NSPoint(x: r.maxX - 2, y: r.minY))
@@ -646,11 +646,18 @@ final class DockView: NSView {
         NSGradient(colors: [NSColor(srgbRed: 0.84, green: 0.87, blue: 0.88, alpha: 0.92 * alpha),
                             NSColor(srgbRed: 0.52, green: 0.58, blue: 0.63, alpha: 0.85 * alpha)])?
             .draw(in: NSRect(x: r.minX, y: top, width: r.width, height: r.maxY - top), angle: 90)
-        NSGradient(colors: [NSColor(srgbRed: 0.56, green: 0.58, blue: 0.62, alpha: 0.92 * alpha),
-                            NSColor(srgbRed: 0.68, green: 0.70, blue: 0.73, alpha: 0.92 * alpha)])?
-            .draw(in: NSRect(x: r.minX, y: r.minY, width: r.width, height: frostedFrontHeight), angle: 90)
-        NSColor.white.withAlphaComponent(0.85 * alpha).setFill()
-        NSRect(x: r.minX, y: top - 0.5, width: r.width, height: 1).fill()            // the lit front edge
+        if MavericksLook.isActive {   // a flat grey face under one white point
+            NSColor(srgbRed: 0.54, green: 0.59, blue: 0.64, alpha: 0.96 * alpha).setFill()
+            NSRect(x: r.minX, y: r.minY, width: r.width, height: top - 1 - r.minY).fill()
+            NSColor.white.withAlphaComponent(alpha).setFill()
+            NSRect(x: r.minX, y: top - 1, width: r.width, height: 1).fill()
+        } else {
+            NSGradient(colors: [NSColor(srgbRed: 0.56, green: 0.58, blue: 0.62, alpha: 0.92 * alpha),
+                                NSColor(srgbRed: 0.68, green: 0.70, blue: 0.73, alpha: 0.92 * alpha)])?
+                .draw(in: NSRect(x: r.minX, y: r.minY, width: r.width, height: frostedFrontHeight), angle: 90)
+            NSColor.white.withAlphaComponent(0.85 * alpha).setFill()
+            NSRect(x: r.minX, y: top - 0.5, width: r.width, height: 1).fill()            // the lit front edge
+        }
         NSColor.white.withAlphaComponent(0.55 * alpha).setFill()
         NSRect(x: r.minX, y: r.maxY - 1, width: r.width, height: 1).fill()            // the back edge
         NSGraphicsContext.restoreGraphicsState()
@@ -892,7 +899,9 @@ final class DockView: NSView {
         }
 
         let wsNC = NSWorkspace.shared.notificationCenter
-        wsTerminateObserver = wsNC.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { [weak self] _ in
+        wsTerminateObserver = wsNC.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { [weak self] note in
+            // It quit before it had finished launching: nothing left to hop for.
+            if let bid = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier { self?.stopBouncing(bid) }
             self?.updateRunningIndicators()   // fires onRunningAppsChanged → dock shrinks past the quit app
         }
         wsActivateObserver = wsNC.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in
@@ -1812,7 +1821,7 @@ final class DockView: NSView {
                 // With the system Dock hidden, the app tile is how minimized windows come back:
                 // the last one minimized, and only when none of the app's windows is open.
                 MinimizedWindowTracker.shared.restoreForDockClick(bundleID: bid)
-                AppLauncher.launchOrActivate(bundleID: bid)
+                AppLauncher.launchOrActivate(bundleID: bid) { [weak self] in self?.stopBouncing(bid) }
                 self?.updateRunningIndicators()
             }
         }
@@ -3835,7 +3844,7 @@ final class DockView: NSView {
                 // ends (more the further it sits from the middle), with a faint light edge on the
                 // outer side. Measured off 13A603's dock: about 15 % darker than the glass.
                 let front = shelfRect.minY + Self.frostedFrontHeight + 1, back = shelfRect.maxY - 1
-                let lean = CGFloat(tan(27.3 * Double.pi / 180)) * (sx - shelfRect.midX) / max(1, shelfRect.width / 2)
+                let lean = MavericksLook.lean * (sx - shelfRect.midX) / max(1, shelfRect.width / 2)
                 let p = NSBezierPath()
                 p.move(to: NSPoint(x: sx, y: front))
                 p.line(to: NSPoint(x: sx - lean * (back - front), y: back))

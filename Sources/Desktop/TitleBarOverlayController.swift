@@ -369,6 +369,7 @@ final class TitleBarOverlayController {
         axWindows.removeAll()
         lightOffsets.removeAll()
         staleLights.removeAll()
+        disabledLights.removeAll()
         lightOffsetsRetry.removeAll()
         titles.removeAll()
         zoomedFrom.removeAll()
@@ -575,8 +576,11 @@ final class TitleBarOverlayController {
             icon = nil
         }
         let zoomed = zoomedTo[info.id] != nil
+        let disabled = disabledLights[info.id] ?? []
 
         if let o = overlays[info.id] {
+            // Coming to the front or leaving it is when a button's use tends to change.
+            if MavericksLook.isActive, o.view.isFront != isFront { staleLights.insert(info.id) }
             o.bounds = info.bounds
             if o.panel.frame != frame { o.panel.setFrame(frame, display: false) }
             if shaded[info.id] != nil {
@@ -595,7 +599,7 @@ final class TitleBarOverlayController {
                 order(o, above: info.id)
             }
             o.view.configure(style: drawStyle, title: title, icon: icon, isFront: isFront, lights: lights,
-                             deadZoneWidth: deadZoneWidth, zoomed: zoomed)
+                             deadZoneWidth: deadZoneWidth, zoomed: zoomed, disabled: disabled)
             return
         }
         let panel = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel],
@@ -636,7 +640,7 @@ final class TitleBarOverlayController {
             content = container
         }
         view.configure(style: drawStyle, title: title, icon: icon, isFront: isFront, lights: lights,
-                       deadZoneWidth: deadZoneWidth, zoomed: zoomed)
+                       deadZoneWidth: deadZoneWidth, zoomed: zoomed, disabled: disabled)
         view.onAction = { [weak self] kind in
             if style == .cde, kind == .close { self?.showCDEWindowMenu(info.id, pid: info.pid); return }
             if style == .os2, kind == .close { self?.showPMWindowMenu(info.id, pid: info.pid); return }
@@ -1275,6 +1279,7 @@ final class TitleBarOverlayController {
         // only with the window itself (pruneCaches) or once it is put back.
         lightOffsets.removeValue(forKey: wid)
         staleLights.remove(wid)
+        disabledLights.removeValue(forKey: wid)
         lightOffsetsRetry.removeValue(forKey: wid)
         titles.removeValue(forKey: wid)
         axWindows.removeValue(forKey: wid)
@@ -1340,6 +1345,9 @@ final class TitleBarOverlayController {
     /// during a drag the app answers Accessibility slowly, and a re-measure then (nine round
     /// trips at up to half a second each) was the four seconds the lights took to catch up.
     private var lightOffsets: [CGWindowID: [ChromeButtonKind: CGRect]] = [:]
+    /// The buttons of a window that its app has switched off, as of the last measurement. Only
+    /// OS X 10.9 draws them apart, and a click asks again (`perform`): this one may be old.
+    private var disabledLights: [CGWindowID: Set<ChromeButtonKind>] = [:]
     /// Measurements to take again. The old one stays in use until the new one is in: thrown away
     /// first, the lights went off the window for that moment after every resize (GitHub #21).
     private var staleLights: Set<CGWindowID> = []
@@ -1394,10 +1402,11 @@ final class TitleBarOverlayController {
         guard !measuring.contains(info.id) else { return cached }   // one request in flight per window
         measuring.insert(info.id)
         staleLights.remove(info.id)   // now, not with the answer: a resize meanwhile asks once more
-        let wid = info.id, pid = info.pid, known = axWindows[wid], session = syncGeneration
+        let wid = info.id, pid = info.pid, known = axWindows[wid], session = syncGeneration, mavericks = MavericksLook.isActive
         Self.axQueue(pid).async {
             let w = known ?? Self.findAXWindow(wid, pid: pid)
             let offsets = w.flatMap { Self.measureLights(of: $0, fallbackOrigin: info.bounds.origin) }
+            let off = mavericks ? w.map { w in Set(offsets?.keys.filter { !Self.isEnabled($0, of: w) } ?? []) } : nil
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 self.measuring.remove(wid)
@@ -1405,6 +1414,7 @@ final class TitleBarOverlayController {
                 if let w { self.axWindows[wid] = w }
                 if let offsets {
                     self.lightOffsets[wid] = offsets
+                    self.disabledLights[wid] = off
                     self.lightOffsetsRetry.removeValue(forKey: wid)
                 } else {
                     self.lightOffsets.removeValue(forKey: wid)   // no lights any more, or no answer: as before the first one
@@ -1439,6 +1449,15 @@ final class TitleBarOverlayController {
             out[kind] = CGRect(x: p.x - origin.x, y: p.y - origin.y, width: sz.width, height: sz.height)
         }
         return out[.close] != nil ? out : nil
+    }
+
+    /// Whether the app lets this button of its window be pressed; no answer counts as yes.
+    private static func isEnabled(_ kind: ChromeButtonKind, of w: AXUIElement) -> Bool {
+        let attr = kind == .close ? kAXCloseButtonAttribute : kind == .minimize ? kAXMinimizeButtonAttribute : kAXZoomButtonAttribute
+        var button: CFTypeRef?, on: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(w, attr as CFString, &button) == .success, let button,
+              AXUIElementCopyAttributeValue(button as! AXUIElement, kAXEnabledAttribute as CFString, &on) == .success else { return true }
+        return (on as? Bool) != false
     }
 
     private func noteOffsetsFailure(_ wid: CGWindowID) {
@@ -1959,11 +1978,13 @@ final class TitleBarOverlayController {
         case .collapse, .maximize, .zoom, .restore: attr = nil
         default: return
         }
-        let known = axWindows[wid], session = syncGeneration
+        let known = axWindows[wid], session = syncGeneration, mavericks = MavericksLook.isActive
         // Option-click on the zoom box: the native full screen the era's green button did not have.
         let fullScreenAsked = kind == .zoom && NSEvent.modifierFlags.contains(.option)
         Self.axQueue(pid).async(qos: .userInteractive) {
             guard let w = known ?? Self.findAXWindow(wid, pid: pid) else { return }
+            // 10.9: a button the app has switched off does nothing, the green one included.
+            if mavericks, [.close, .minimize, .zoom].contains(kind), !Self.isEnabled(kind, of: w) { return }
             // A full-screen window's green light takes it out of full screen, as the real one does.
             if kind == .zoom || kind == .maximize || kind == .restore {
                 var fs: CFTypeRef?
@@ -2320,7 +2341,8 @@ final class TitleBarOverlayView: NSView {
     private var title = ""
     var currentTitle: String { title }
     private var icon: NSImage?
-    private var isFront = true
+    private(set) var isFront = true
+    private var disabled: Set<ChromeButtonKind> = []
     private var lights: [ChromeButtonKind: NSRect] = [:]
     private var deadZoneWidth: CGFloat = 0
     private var zoomed = false
@@ -2345,10 +2367,12 @@ final class TitleBarOverlayView: NSView {
     private var deadZone: NSRect { style.isBar ? bounds : .zero }
 
     func configure(style: TitleBarOverlayController.Style, title: String, icon: NSImage?, isFront: Bool,
-                   lights: [ChromeButtonKind: NSRect], deadZoneWidth: CGFloat, zoomed: Bool) {
+                   lights: [ChromeButtonKind: NSRect], deadZoneWidth: CGFloat, zoomed: Bool, disabled: Set<ChromeButtonKind> = []) {
         guard style != self.style || title != self.title || isFront != self.isFront
                 || lights != self.lights || (icon == nil) != (self.icon == nil)
-                || deadZoneWidth != self.deadZoneWidth || zoomed != self.zoomed else { return }
+                || deadZoneWidth != self.deadZoneWidth || zoomed != self.zoomed || disabled != self.disabled else { return }
+        self.disabled = disabled
+        if self.isFront, !isFront { tracker.cancelPress() }
         self.style = style; self.title = title; self.icon = icon; self.isFront = isFront; self.lights = lights
         self.deadZoneWidth = deadZoneWidth; self.zoomed = zoomed
         if style != .fireLights { fireballs.values.forEach { $0.removeFromSuperlayer() }; fireballs.removeAll() }
@@ -3145,6 +3169,7 @@ final class TitleBarOverlayView: NSView {
     }
 
     private func drawLights() {
+        if MavericksLook.drawLights(buttonRects.map { ($0.0 == .close ? .close : $0.0 == .minimize ? .minimize : .zoom, $0.0, $0.1) }, tracker: tracker, active: isFront, disabled: disabled) { return }
         let hovering = tracker.hovered != nil || tracker.pressed != nil
         for (kind, r) in buttonRects {
             let light: SnowLeopardChrome.Light = kind == .close ? .close : (kind == .minimize ? .minimize : .zoom)

@@ -583,7 +583,8 @@ final class WebAppChromeView: NSView {
         keyTokens = []
         guard let win = window else { return }
         for n in [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification] {
-            keyTokens.append(NotificationCenter.default.addObserver(forName: n, object: win, queue: .main) { [weak self] _ in
+            keyTokens.append(NotificationCenter.default.addObserver(forName: n, object: win, queue: .main) { [weak self] note in
+                if note.name == NSWindow.didResignKeyNotification { self?.tracker.cancelPress() }
                 self?.needsDisplay = true
             })
         }
@@ -758,15 +759,20 @@ final class WebAppChromeView: NSView {
         if windowControls {
             tracker.add(.minimize, collapseR.insetBy(dx: -2, dy: -2), interactive: true)
             tracker.add(.zoom, zoomR.insetBy(dx: -2, dy: -2), interactive: true)
+        } else if MavericksLook.isActive {
+            tracker.add(.minimize, collapseR.insetBy(dx: -2, dy: -2), interactive: false)
+            tracker.add(.zoom, zoomR.insetBy(dx: -2, dy: -2), interactive: false)
         }
 
-        // Minimise and zoom do nothing on a widget, so they stay grey and show no glyph — the
-        // look 10.6 gave a button a window does not offer. A window that has them (the Finder) lights them.
-        SnowLeopardChrome.drawLight(closeR, .close, active: active, flipped: true)
-        SnowLeopardChrome.drawLight(collapseR, .minimize, active: active && windowControls, flipped: true)
-        SnowLeopardChrome.drawLight(zoomR, .zoom, active: active && windowControls, flipped: true)
-        if active && tracker.state(for: .close) == .hovered {
-            SnowLeopardChrome.drawGlyph(.close, in: closeR)
+        if !MavericksLook.drawLights([(.close, .close, closeR), (.minimize, .minimize, collapseR), (.zoom, .zoom, zoomR)], tracker: tracker, active: active) {
+            // Minimise and zoom do nothing on a widget, so they stay grey and show no glyph — the
+            // look 10.6 gave a button a window does not offer. A window that has them (the Finder) lights them.
+            SnowLeopardChrome.drawLight(closeR, .close, active: active, flipped: true)
+            SnowLeopardChrome.drawLight(collapseR, .minimize, active: active && windowControls, flipped: true)
+            SnowLeopardChrome.drawLight(zoomR, .zoom, active: active && windowControls, flipped: true)
+            if active && tracker.state(for: .close) == .hovered {
+                SnowLeopardChrome.drawGlyph(.close, in: closeR)
+            }
         }
 
         let inset = zoomR.maxX + 8

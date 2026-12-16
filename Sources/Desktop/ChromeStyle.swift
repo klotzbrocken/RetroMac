@@ -170,7 +170,7 @@ enum ChromeStyleFactory {
             titleHeight: SnowLeopardChrome.barH, windowBorder: 1,
             buttonSize: NSSize(width: SnowLeopardChrome.lightD, height: SnowLeopardChrome.lightD),
             buttonSpacing: SnowLeopardChrome.lightGap, buttonInset: SnowLeopardChrome.lightInset,
-            cornerRadius: 5, buttonSide: .left,
+            cornerRadius: MavericksLook.isActive ? 4 : 5, buttonSide: .left,
             titleFont: font,
             titleColor: NSColor(srgbRed: 0.247, green: 0.247, blue: 0.247, alpha: 1),
             titleShadow: true, titleAlignment: .center,
@@ -366,6 +366,13 @@ struct ChromeButtonTracker {
 
     private(set) var hovered: ChromeButtonKind?
     private(set) var pressed: ChromeButtonKind?
+    /// The pointer is over the group of traffic lights, the gaps between them included: they show
+    /// their signs together, and nothing flickers on the way from one to the next.
+    private(set) var overLights = false
+    private func isOverLights(_ p: CGPoint) -> Bool {
+        let lights = regions.filter { [.close, .minimize, .zoom, .maximize].contains($0.kind) }
+        return lights.dropFirst().reduce(lights.first?.rect ?? .null) { $0.union($1.rect) }.contains(p)
+    }
 
     /// Clear regions before a fresh layout pass (call at the top of `draw`/layout).
     mutating func reset() { regions.removeAll(keepingCapacity: true) }
@@ -391,22 +398,22 @@ struct ChromeButtonTracker {
 
     mutating func mouseMoved(to p: CGPoint) -> Bool {
         guard pressed == nil else { return false }
-        let h = hitTest(p)
-        if h != hovered { hovered = h; return true }
-        return false
+        let h = hitTest(p), over = isOverLights(p)
+        defer { hovered = h; overLights = over }
+        return h != hovered || over != overLights
     }
 
     mutating func mouseDown(at p: CGPoint) -> Bool {
-        if let k = hitTest(p) { pressed = k; hovered = k; return true }
+        if let k = hitTest(p) { pressed = k; hovered = k; overLights = isOverLights(p); return true }
         return false
     }
 
     mutating func mouseDragged(to p: CGPoint) -> Bool {
         guard pressed != nil else { return false }
         let inside = hitTest(p) == pressed
-        let newHover: ChromeButtonKind? = inside ? pressed : nil
-        if newHover != hovered { hovered = newHover; return true }
-        return false
+        let newHover: ChromeButtonKind? = inside ? pressed : nil, over = isOverLights(p)
+        defer { hovered = newHover; overLights = over }
+        return newHover != hovered || over != overLights
     }
 
     /// Returns the kind to FIRE (released inside the same pressed button) and whether to redraw.
@@ -414,13 +421,18 @@ struct ChromeButtonTracker {
         let fired: ChromeButtonKind? = (pressed != nil && hitTest(p) == pressed) ? pressed : nil
         let hadState = pressed != nil || hovered != nil
         pressed = nil
-        hovered = hitTest(p)
+        hovered = hitTest(p); overLights = isOverLights(p)
         return (fired, hadState || hovered != nil)
     }
 
     mutating func mouseExited() -> Bool {
-        if hovered != nil { hovered = nil; return true }
+        if hovered != nil || overLights { hovered = nil; overLights = false; return true }
         return false
+    }
+
+    /// The window lost the front while a button was held: releasing it does nothing any more.
+    mutating func cancelPress() {
+        if pressed != nil { pressed = nil; hovered = nil }
     }
 }
 

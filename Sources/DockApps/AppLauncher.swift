@@ -11,13 +11,15 @@ enum AppLauncher {
     static func newActivation() -> Int { latest.withLock { $0 += 1; return $0 } }
     static func isLatest(_ turn: Int) -> Bool { latest.withLock { $0 == turn } }
 
-    static func launchOrActivate(bundleID: String) {
+    /// `failed` is called on the main queue when a program that was not running could not be started.
+    static func launchOrActivate(bundleID: String, failed: (() -> Void)? = nil) {
         // The Windows themes' Finder is their Explorer: Start menu, Quick Launch and the rest.
         if bundleID == ExplorerController.finderBundleID, ExplorerController.isEnabled { ExplorerController.showDefault(); return }
         if bundleID == ExplorerController.finderBundleID, ExplorerController.isFileManager { ExplorerController.showFileManager(nil); return }
         let ws = NSWorkspace.shared
         guard let url = ws.urlForApplication(withBundleIdentifier: bundleID) else {
             print("[Dock] App not found: \(bundleID)")
+            failed?()
             return
         }
 
@@ -36,6 +38,7 @@ enum AppLauncher {
             ws.openApplication(at: url, configuration: config) { _, error in
                 if let error = error {
                     print("[Dock] Launch failed for \(bundleID): \(error)")
+                    DispatchQueue.main.async { failed?() }
                 } else {
                     print("[Dock] Launched \(bundleID)")
                 }
