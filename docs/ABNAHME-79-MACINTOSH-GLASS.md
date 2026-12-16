@@ -1,6 +1,6 @@
 # 79 · Macintosh Glass · Stand 16. Dezember 2026
 
-Grundlage: Konzept 79 (Monitorwirkung des Macintosh Classic bei nativer Auflösung). Noch nicht live gesehen. Auf Maiks Wort vom 16. Dezember 2026 startet System 6 mit Original Gray, Soft und Macintosh Glass B&W. Eigene Wahl von Hintergrund oder Effekt bleibt.
+Grundlage: Konzept 79 (Monitorwirkung des Macintosh Classic bei nativer Auflösung). Auf Maiks Wort vom 16. Dezember 2026 startet System 6 mit Original Gray, Soft und Macintosh Glass B&W. Eigene Wahl von Hintergrund oder Effekt bleibt.
 
 ## Gebaut
 
@@ -20,10 +20,16 @@ Grundlage: Konzept 79 (Monitorwirkung des Macintosh Classic bei nativer Auflösu
 - In Grau sind Orange und Grün kaum zu trennen (2,7 zu 2,6).
 - C hebt das Licht an der Fensterkante um knapp 2 %, im Bild nicht zu erkennen.
 
+## Live geprüft (16. Dezember 2026, zwei Displays, Aufnahme bei 1x)
+
+- Je Display ein Overlay-Fenster. Originalgrau im Mittel 166, am Rand 163 (2 %), in der Ecke 160 (4 %), 60 px vom Rand unverändert.
+- Graufilter von macOS an, solange der Effekt läuft, nach dem Beenden wieder im vorherigen Zustand (aus, Typ 16).
+- Rund 1 % CPU für die ganze App kurz nach dem Start, eine Einzelmessung.
+- `preview.jpg` neu aufgenommen, jetzt 1280 × 720. Der Ausschnitt der Kontrollleiste in den Einstellungen ist angepasst.
+
 ## Offen
 
-- Beurteilung auf dem echten Schirm bei 1x, 2x und skalierter Auflösung, Displaywechsel.
-- `preview.jpg` des Themes zeigt noch die alte Kachel.
+- Maiks Urteil am Schirm, 2x und skalierte Auflösung, Displaywechsel, Bootbild live.
 - 63 der 79 Symbole des Themes enthalten Grautöne oder weiche Kanten. Nicht angefasst.
 
 Vergleichsbilder: `RETROMAC_SNAPSHOT_DIR=<Ordner> swift test --filter MacGlassTests`.

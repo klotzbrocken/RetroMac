@@ -302,7 +302,7 @@ enum LookMiniature {
         case "solaris8-cde": return [Strip(place: .middle, y: 757, height: 75, left: [(224, 679)], boost: 1.5)]
         case "nextstep": return [Strip(place: .topRight, y: 32, height: 428, left: [(1222, 58)], boost: 1.4), Strip(place: .bottomRight, y: 694, height: 58, left: [(1222, 58)], boost: 1.4)]
         case "irix": return [Strip(place: .topLeft, y: 0, height: 140, left: [(0, 122)], boost: 1.6)]
-        case "system6": return [Strip(place: .bottom, y: 788, height: 44, left: [(0, 507)], boost: 1.5)]
+        case "system6": return [Strip(place: .bottom, y: 685.3, height: 34.7, left: [(0, 387)], boost: 1.9)]   // taken on a 1920 × 1080 display
         case "macos9": return [Strip(place: .bottom, y: 788, height: 44, left: [(0, 507)], boost: 1.5)]
         case "system7-authentic": return [mac, Strip(place: .bottom, y: 801, height: 31, left: [(0, 281)])]
         case "macos9-authentic": return [mac, Strip(place: .bottom, y: 800, height: 32, left: [(0, 615)], boost: 1.5)]
