@@ -38,6 +38,8 @@ enum PresetRegistry {
             PresetInfo(id: "lcd-macbook", displayName: "LCD MacBook", description: "Glossy early-2000s Apple laptop TFT — sharp subpixels + screen gloss"),
             PresetInfo(id: "lcd-sharp-lite", displayName: "LCD Sharp Lite", description: "Fine IPS-style pixel grid, clean and precise"),
             PresetInfo(id: "bw-lite", displayName: "B&W Lite", description: "Grayscale + film grain — uses macOS Accessibility"),
+            PresetInfo(id: "mac-glass-lite", displayName: "Macintosh Glass", description: "A compact Mac's tube glass at the screen's edge, colors stay"),
+            PresetInfo(id: "mac-glass-bw-lite", displayName: "Macintosh Glass B&W", description: "The same glass in grayscale — uses macOS Accessibility"),
             PresetInfo(id: "amber-lite", displayName: "Amber Lite", description: "Amber phosphor monitor — uses macOS Accessibility"),
             PresetInfo(id: "green-lite", displayName: "Green Lite", description: "Green phosphor terminal — uses macOS Accessibility"),
             PresetInfo(id: "vhs-lite", displayName: "VHS Lite", description: "VHS tracking lines + noise overlay"),

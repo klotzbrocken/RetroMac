@@ -1010,6 +1010,8 @@
 "Fine IPS-style pixel grid, clean and precise" = "IPS風の細かい画素グリッド、すっきりと精密";
 "Damaged LCD — dead pixels, stuck lines, pressure marks" = "傷んだ液晶 — ドット欠け、線状の表示不良、押し跡";
 "Grayscale + film grain — uses macOS Accessibility" = "グレイスケールとフィルムグレイン — macOSのアクセシビリティを使用";
+"A compact Mac's tube glass at the screen's edge, colors stay" = "コンパクトMacのブラウン管のガラスを画面の縁に再現、色はそのまま";
+"The same glass in grayscale — uses macOS Accessibility" = "同じガラスをグレイスケールで — macOSのアクセシビリティを使用";
 "Amber phosphor monitor — uses macOS Accessibility" = "アンバー蛍光体のモニタ — macOSのアクセシビリティを使用";
 "Green phosphor terminal — uses macOS Accessibility" = "緑色蛍光体の端末 — macOSのアクセシビリティを使用";
 "VHS tracking lines + noise overlay" = "VHSのトラッキングラインとノイズのオーバーレイ";

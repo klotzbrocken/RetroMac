@@ -2368,7 +2368,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         "lcd-sharp-lite": "lcd3x", "lcd-broken-lite": "zfast-lcd", "bw-lite": "bw-film",
         "amber-lite": "amber-monitor", "green-lite": "green-phosphor", "vhs-lite": "vhs", "scanlines-lite": "zfast-crt",
         "grain-lite": "cinema-film", "lcd-macbook": "lcd-macbook", "water-damage": "water-damage",
-        "lcd-image-retention": "lcd-image-retention"
+        "lcd-image-retention": "lcd-image-retention", "mac-glass-lite": "mac-glass-lite", "mac-glass-bw-lite": "mac-glass-bw-lite"
     ]
 
     /// The Lite look closest to a full preset, for when Screen Recording is missing.

@@ -18,6 +18,8 @@ final class LicenseManager: ObservableObject {
         "lcd-sharp-lite",    // LCD Sharp Lite — fine IPS-style grid
         "lcd-broken-lite",   // LCD Broken Lite — damaged LCD panel
         "bw-lite",           // B&W Lite — grayscale + film grain overlay
+        "mac-glass-lite",    // Macintosh Glass — tube glass at the edge
+        "mac-glass-bw-lite", // the same in grayscale
         "amber-lite",        // Amber Lite — amber phosphor monitor overlay
         "green-lite",        // Green Lite — green phosphor terminal overlay
         "vhs-lite",          // VHS Lite — transparent overlay, no screen recording

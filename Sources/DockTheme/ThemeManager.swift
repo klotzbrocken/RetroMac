@@ -522,8 +522,9 @@ final class ThemeManager {
 
     /// Register any fonts bundled in the theme's `fonts/` folder (process scope, so the
     /// theme's widgets/labels can use e.g. "Chicago" without installing system-wide).
-    private func registerThemeFonts() {
-        guard let theme = activeTheme else { return }
+    /// The boot picture asks for its own theme, which is not the active one yet.
+    func registerThemeFonts(of theme: ThemeBundle? = nil) {
+        guard let theme = theme ?? activeTheme else { return }
         let dir = theme.url.appendingPathComponent("fonts")
         guard let files = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return }
         for f in files where ["ttf", "otf"].contains(f.pathExtension.lowercased()) {

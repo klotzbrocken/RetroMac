@@ -87,6 +87,14 @@
       "file": "wallpaper-tile.png"
     },
     {
+      "name": "Original Gray",
+      "file": "wallpaper-gray.png"
+    },
+    {
+      "name": "Original Gray, Soft",
+      "file": "wallpaper-gray-soft.png"
+    },
+    {
       "name": "Fine Dots",
       "file": "wallpaper-pattern-01.png"
     },

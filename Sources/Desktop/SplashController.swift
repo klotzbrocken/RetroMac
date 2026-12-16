@@ -166,6 +166,7 @@ final class SplashController {
         }
         // Classic "Welcome to Macintosh" boot screen (System 6), drawn natively.
         if theme.config.splashWelcome == true {
+            ThemeManager.shared.registerThemeFonts(of: theme)   // Chicago, for its text
             showWelcome(on: screen)
             onVisible?()   // drawn natively: on screen the moment it is ordered in
             return true
@@ -560,6 +561,15 @@ final class SplashController {
         win.contentView = dv
         addCoverScreens(except: screen)
         present(win, dismissView: dv)
+        // The tube comes up once, out of the window's black (concept 79). A restart from Retro
+        // Crashes also plays with Reduce Motion on, so it is asked here too.
+        if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            content.wantsLayer = true
+            let warmUp = CABasicAnimation(keyPath: "opacity")
+            warmUp.fromValue = 0.2; warmUp.toValue = 1; warmUp.duration = 0.6
+            warmUp.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            content.layer?.add(warmUp, forKey: "warmUp")
+        }
         dismissTimer = Timer.scheduledTimer(withTimeInterval: Self.duration, repeats: false) { [weak self] _ in self?.dismiss() }
     }
 
@@ -627,7 +637,7 @@ final class WelcomeSplashView: NSView {
         drawHappyMac(in: NSRect(x: box.minX + 30, y: box.midY - 32, width: 64, height: 64))
 
         let text = "Welcome to Macintosh."
-        let font = NSFont(name: "Chicago", size: 26) ?? NSFont.boldSystemFont(ofSize: 24)
+        let font = NSFont(name: "Chicago12-Medium", size: 24) ?? NSFont.boldSystemFont(ofSize: 24)
         let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.black]
         let size = (text as NSString).size(withAttributes: attrs)
         (text as NSString).draw(at: NSPoint(x: box.minX + 118, y: box.midY - size.height / 2), withAttributes: attrs)

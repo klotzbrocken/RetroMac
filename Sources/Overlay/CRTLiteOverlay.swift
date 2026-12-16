@@ -245,7 +245,7 @@ final class CRTLiteOverlay: NSObject, MTKViewDelegate {
     /// Activate macOS Accessibility color filter for presets that need it
     private func activateSystemFilter(for preset: String) {
         switch preset {
-        case "bw-lite":
+        case "bw-lite", "mac-glass-bw-lite":
             DisplayFilterHelper.enableGrayscale()
         case "amber-lite":
             // Warm amber/orange hue ≈ 30° on color wheel → 30/360 ≈ 0.083

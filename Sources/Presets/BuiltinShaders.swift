@@ -153,6 +153,8 @@ enum BuiltinShaders {
         "lcd-lite": lcdLiteShader,
         "lcd-retro-lite": lcdRetroLiteShader,
         "lcd-macbook": lcdMacBookShader,
+        "mac-glass-lite": macGlassShader,
+        "mac-glass-bw-lite": macGlassShader,
         "lcd-sharp-lite": lcdSharpLiteShader,
         "lcd-broken-lite": lcdBrokenLiteShader,
         "bw-lite": bwLiteShader,
@@ -3328,6 +3330,43 @@ enum BuiltinShaders {
         outa = max(outa, ga);
 
         return float4(outc, outa);
+    }
+    """
+
+    // MARK: - Macintosh Glass — a compact Mac's tube glass, nothing else (concept 79)
+
+    /// The last 4 % of the shorter side grow 2 % darker, 4 % where two edges meet, and a broad
+    /// off-centre sheen under 1 % lies in the upper part. No raster, tint, flicker or distortion;
+    /// the rest of the picture stays as it is. The dither is below one 8-bit step: it keeps these
+    /// shallow ramps from showing as bands on white.
+    private static let macGlassShader = """
+    fragment float4 fragment_main(
+        VertexOut in [[stage_in]],
+        constant Uniforms& uniforms [[buffer(0)]],
+        texture2d<float> source [[texture(0)]],
+        sampler s [[sampler(0)]]
+    ) {
+        float2 uv = in.texCoord;
+        float2 size = uniforms.outputSize.xy;
+
+        float2 edge = min(uv, 1.0 - uv) * size / (0.04 * min(size.x, size.y));
+        float2 rim = 1.0 - smoothstep(0.0, 1.0, edge);
+        float dark = 0.02 * (rim.x + rim.y);
+        float sheen = 0.008 * (1.0 - smoothstep(0.0, 1.0, length((uv - float2(0.36, 0.0)) / float2(0.75, 0.35))));
+
+        float grain = (fract(sin(dot(floor(uv * size), float2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
+        dark = dark > 0.0 ? max(dark + grain, 0.0) : 0.0;
+        sheen = sheen > 0.0 ? max(sheen + grain, 0.0) : 0.0;
+        dark *= uniforms.intensity;
+        sheen *= uniforms.intensity;
+
+        // Black at `dark`, then white at `sheen`, over whatever lies below: nothing when this is
+        // the overlay, the picture itself on the wallpaper.
+        float a = 1.0 - (1.0 - dark) * (1.0 - sheen);
+        float4 src = source.sample(s, uv);
+        float outA = a + src.a * (1.0 - a);
+        float3 c = float3(sheen) + src.rgb * src.a * (1.0 - a);
+        return outA > 0.0 ? float4(c / outA, outA) : float4(0.0);
     }
     """
 
