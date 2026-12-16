@@ -401,6 +401,21 @@ final class DragOverlayView: NSView {
         }
         window?.dragWithMouse(from: event)
     }
+    /// The window lost the focus or went away while a button was held: it goes back up and the
+    /// release does nothing.
+    @objc private func cancelPress() {
+        guard let pr = pressed else { return }
+        pressed = nil; hovered = nil
+        onButtonState?(pr, "normal")
+    }
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        super.viewWillMove(toWindow: newWindow)
+        cancelPress()
+        NotificationCenter.default.removeObserver(self, name: NSWindow.didResignKeyNotification, object: nil)
+        if let newWindow {
+            NotificationCenter.default.addObserver(self, selector: #selector(cancelPress), name: NSWindow.didResignKeyNotification, object: newWindow)
+        }
+    }
     override func mouseDragged(with event: NSEvent) {
         guard let pr = pressed else { return }
         let inside = regionAt(convert(event.locationInWindow, from: nil)) == pr

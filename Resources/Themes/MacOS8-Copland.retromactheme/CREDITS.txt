@@ -1,6 +1,6 @@
 Mac OS 8 (Copland) - RetroMac theme
 
-Everything in this theme comes from Apple's Mac OS 8 developer release D11E4 (June 1996),
+Apart from the replacements listed below, everything in this theme comes from Apple's Mac OS 8 developer release D11E4 (June 1996),
 decoded from the resource forks of its own files. RetroMac is not affiliated with Apple.
 
   tile-copland.png        'ppat' 269, Appearance control panel (the desktop of the D11E4 screenshots)
@@ -19,3 +19,8 @@ decoded from the resource forks of its own files. RetroMac is not affiliated wit
 
 Icons are decoded at their native 32 pixels with the Mac's standard 256-colour table and
 their 1-bit mask; patterns with the colour table inside each 'ppat'.
+
+Replacements drawn for RetroMac, not Apple's (no D11E4 original was found for them):
+  icons/menu-*.png        the Apple menu's six 16 px pictures, written by Scripts/copland-menu-icons.py
+  the hand in the octagon of the theme's message, drawn in CoplandControls.swift
+The order of the Apple menu is RetroMac's own; no open D11E4 Apple menu has been documented yet.

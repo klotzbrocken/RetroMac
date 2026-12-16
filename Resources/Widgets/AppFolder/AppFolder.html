@@ -566,6 +566,7 @@
   body.theme-macos9.rm-blur .m9-close,body.theme-macos9.rm-blur .m9-collapse,body.theme-macos9.rm-blur .m9-zoom{visibility:hidden!important;}
   body.theme-macos9.rm-blur .m9-title{background:#dadada!important;}
   body.theme-macos9.rm-blur .m9-plaque{opacity:.5;}
+  .cop-note{display:none;}
 </style>
 <style>
 /* ===== Solaris 8 CDE — the File Manager window as dtwm framed it; measured off
@@ -800,7 +801,7 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
           <a class="w98-link" data-open="__dial__">Dial-Up Networking</a>
         </div>
       </div>
-      <div class="be-content"><div class="be-grid" id="grid"></div><div class="rh-browser" id="rhbrowser"></div></div>
+      <div class="be-content"><div class="cop-note" id="copnote" role="alert" hidden></div><div class="be-grid" id="grid"></div><div class="rh-browser" id="rhbrowser"></div></div>
       <div class="vsb">
         <div class="sb-arrows"><div class="sb-btn" data-v="-1"></div><div class="sb-btn" data-v="1"></div></div>
         <div class="sb-trough" data-trough="v"><div class="sb-thumb" data-thumb="v"></div></div>
@@ -842,6 +843,10 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
   const content=win.querySelector('.be-content');
   const st={x:0,y:0,gridW:0,gridH:0,maxX:0,maxY:0};
   let apps=[]; let selected=null; let availSpace='';
+  // Copland D11E4: the real folder on show (null in the catalogue and every other theme), the name
+  // being typed, and the listing that came meanwhile.
+  let cop=null, copEdit=null, copLater=null;
+  const isCop=()=>document.body.classList.contains('era-copland');
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const post=o=>{ if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.appfolder) window.webkit.messageHandlers.appfolder.postMessage(o); };
 
@@ -855,6 +860,8 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
     if (viewMode==='icon' && cheetah) v={CW:124,CH:60};
     // Rhapsody DR2's Workspace window: 48 px pictures, one every 120 × 79 (the six-column catalogue).
     if (viewMode==='icon' && document.body.classList.contains('era-rhapsody-dr2')) v={CW:120,CH:79};
+    // Copland D11E4's Finder: 32 px icons, one every 128 × 52 (measured off its open disk).
+    if (viewMode==='icon' && isCop()) v={CW:128,CH:52};
     // CDE's File Manager: 32 pt icons, one every 83 × 61 pt, the columns wider when a name is.
     if (viewMode==='icon' && document.body.classList.contains('theme-cde')) {
       const ctx=document.createElement('canvas').getContext('2d'); ctx.font='14px "Lucida Grande"';
@@ -867,6 +874,7 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
     const listW = Math.max(160, content.clientWidth - PAD*2);
     st.gridW = list ? content.clientWidth : cols*v.CW+PAD*2;
     st.gridH = rows*v.CH+PAD*2;
+    if(cop) apps.forEach(a=>{ if(a.pos){ st.gridW=Math.max(st.gridW,a.pos[0]+v.CW); st.gridH=Math.max(st.gridH,a.pos[1]+v.CH); } });
     grid.style.width=st.gridW+'px'; grid.style.height=st.gridH+'px';
     grid.innerHTML='';
     apps.forEach((it,i)=>{
@@ -875,10 +883,12 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
       el.style.left = list ? PAD+'px' : (PAD+c*v.CW)+'px';
       el.style.top = (PAD+r*v.CH)+'px';
       if(list) el.style.width = listW+'px';
+      if(cop&&it.pos){ el.style.left=it.pos[0]+'px'; el.style.top=it.pos[1]+'px'; }   // where the user put it
       const cl=document.body.classList, themed=cl.contains('theme-cde')||cl.contains('theme-macos6')||cl.contains('theme-macos9')||cl.contains('theme-winxp')||cl.contains('theme-maiksfav')||cl.contains('theme-macosx')||cl.contains('theme-win98');
       const icHTML=(themed && it.img) ? `<img src="${it.img}">` : BEOS_ICONS.get(it.icon);
       el.innerHTML=`<div class="ic" aria-hidden="true">${icHTML}</div><div class="lbl">${esc(it.name)}</div>`;
       wireOpen(el,it); el._it=it;
+      if(it===selected) el.classList.add('sel');   // still selected after the window was rolled up, down or resized
       el.addEventListener('mousedown',(e)=>{
         e.preventDefault(); closeMenus();
         markSel(el,it);
@@ -894,6 +904,7 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
         };
         // Let go over Rhapsody's shelf: a reference goes there and the icon back to its place.
         const up=ev=>{ el.style.zIndex=''; window.removeEventListener('mousemove',move); window.removeEventListener('mouseup',up);
+          if(dragging && cop) it.pos=[parseFloat(el.style.left),parseFloat(el.style.top)];
           if(dragging && shelfDrop(ev,it)) buildGrid(); };
         window.addEventListener('mousemove',move); window.addEventListener('mouseup',up);
       });
@@ -903,7 +914,7 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
     const isWin = document.body.classList.contains('theme-win98'), isCDE = document.body.classList.contains('theme-cde');
     document.getElementById('count').textContent =
       apps.length + (isWin ? ' object(s)' : isCDE ? ' Items' : ' items');
-    const m9=document.getElementById('m9info'); if(m9) m9.textContent=apps.length+' items'+(availSpace?', '+availSpace:'');
+    infoLine();
     updateScroll();
   }
   window.setApps=function(list){ apps=Array.isArray(list)?list:[]; buildGrid(); };
@@ -917,17 +928,24 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
   }
   function markSel(el,it){
     document.querySelectorAll('.be-item.sel,.rh-row.app.sel').forEach(s=>s.classList.remove('sel'));
-    el.classList.add('sel'); selected = it;
+    el.classList.add('sel'); selected = it; copSel();
   }
   // The keyboard in the icon view: arrows move the selection by place, typing jumps to the
   // first name that starts so (a second's pause starts over), Return opens, Esc lets go.
   let typed='', typedAt=0;
-  function selectEl(el){ markSel(el,el._it); el.scrollIntoView({block:'nearest'}); el.focus({preventScroll:true}); }
+  // Scrolls by the window's own scrollers: the page's scrolling would leave their thumbs behind.
+  function reveal(el){
+    const v=viewSize(), t=el.offsetTop, l=el.offsetLeft;
+    if(t<st.y) st.y=t-PAD; else if(t+el.offsetHeight>st.y+v.h) st.y=t+el.offsetHeight+PAD-v.h;
+    if(l<st.x) st.x=l-PAD; else if(l+el.offsetWidth>st.x+v.w) st.x=l+el.offsetWidth+PAD-v.w;
+    updateScroll();
+  }
+  function selectEl(el){ markSel(el,el._it); reveal(el); el.focus({preventScroll:true}); }
   document.addEventListener('keydown',e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||(e.target.closest&&e.target.closest('input,textarea,select'))) return;
     const items=[...grid.querySelectorAll('.be-item')].filter(x=>x._it&&x.offsetParent!==null); if(!items.length) return;
     const cur=items.findIndex(x=>x.classList.contains('sel'));
-    if(e.key==='Escape'){ typed=''; document.querySelectorAll('.be-item.sel').forEach(x=>x.classList.remove('sel')); selected=null; return; }
+    if(e.key==='Escape'){ typed=''; document.querySelectorAll('.be-item.sel').forEach(x=>x.classList.remove('sel')); selected=null; copSel(); return; }
     if(e.key==='Enter'){ if(selected){ e.preventDefault(); window.openSelected(); } return; }
     if(e.key.startsWith('Arrow')){
       e.preventDefault();
@@ -1018,10 +1036,19 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
     });
     st.gridW=st.gridH=0;   // the columns scroll on their own; the window's scrollers rest
     document.getElementById('count').textContent=apps.length+' items';
-    const m9=document.getElementById('m9info'); if(m9) m9.textContent=apps.length+' items'+(availSpace?', '+availSpace:'');
+    infoLine();
     updateScroll();
   }
-  window.setDiskFree=function(s){ availSpace=s||''; const m9=document.getElementById('m9info'); if(m9) m9.textContent=apps.length+' items'+(availSpace?', '+availSpace:''); };
+  window.setDiskFree=function(s){ availSpace=s||''; infoLine(); };
+  // The line under the title: the count and the free space; in Copland the count, what the disk
+  // holds and what is free, each in its own place.
+  function infoLine(){
+    const m9=document.getElementById('m9info'); if(!m9) return;
+    if(!isCop()){ m9.textContent=apps.length+' items'+(availSpace?', '+availSpace:''); return; }
+    const known=!cop||cop.state==='ok';
+    m9.replaceChildren(...[known?apps.length+(apps.length===1?' item':' items'):'\u2014', cop?cop.used:'', cop?cop.free:''].map(t=>{
+      const c=document.createElement('span'); c.textContent=t; return c; }));
+  }
   // Host sets the chrome theme ('beos' default · 'macos9' = Platinum Finder window).
   window.setTheme=function(k){ var t=k||'beos'; document.body.className='theme-'+t+(t==='win7'?' theme-winxp':'')+(t==='snowleopard'?' theme-macosx':'')+(t==='system7'?' theme-macos6':''); buildGrid(); };
   window.setHover=function(h){ document.body.classList.toggle('hovering', !!h); };
@@ -1090,11 +1117,14 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
     const vt=win.querySelector('.sb-trough[data-trough="v"]'), vthumb=win.querySelector('.sb-thumb[data-thumb="v"]');
     // System 7's scroll box was a fixed 16 px square, not a proportional bar.
     const fixedThumb=document.body.classList.contains('theme-system7')?16:0;
-    const vTrough=vt.clientHeight, vThumbH=fixedThumb||Math.max(18,Math.min(1,v.h/st.gridH)*vTrough);
-    vthumb.style.height=vThumbH+'px'; vthumb.style.top=(st.maxY?(st.y/st.maxY)*(vTrough-vThumbH):0)+'px';
+    // Copland D11E4's is 19 px along the track, the length its picture has, so drawing, hit and travel agree.
+    const copland=document.body.classList.contains('era-copland');
+    const knob=(trough,share)=>copland?Math.min(19,trough):fixedThumb||Math.max(18,Math.min(1,share)*trough);
+    const vTrough=vt.clientHeight, vThumbH=knob(vTrough,v.h/st.gridH);
+    vthumb.style.height=vThumbH+'px'; vthumb.style.top=(st.maxY?(st.y/st.maxY)*Math.max(0,vTrough-vThumbH):0)+'px';
     const ht=win.querySelector('.sb-trough[data-trough="h"]'), hthumb=win.querySelector('.sb-thumb[data-thumb="h"]');
-    const hTrough=ht.clientWidth, hThumbW=fixedThumb||Math.max(18,Math.min(1,v.w/st.gridW)*hTrough);
-    hthumb.style.width=hThumbW+'px'; hthumb.style.left=(st.maxX?(st.x/st.maxX)*(hTrough-hThumbW):0)+'px';
+    const hTrough=ht.clientWidth, hThumbW=knob(hTrough,v.w/st.gridW);
+    hthumb.style.width=hThumbW+'px'; hthumb.style.left=(st.maxX?(st.x/st.maxX)*Math.max(0,hTrough-hThumbW):0)+'px';
   }
   content.addEventListener('wheel',e=>{ if(e.target.closest && e.target.closest('.rh-col')) return; e.preventDefault(); if(e.shiftKey){st.x+=e.deltaY;}else{st.y+=e.deltaY;st.x+=e.deltaX;} updateScroll(); },{passive:false});
   win.querySelectorAll('.sb-btn').forEach(btn=>{
@@ -1116,7 +1146,7 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
       const startM=axis==='v'?e.clientY:e.clientX, tr=thumb.parentElement, start=axis==='v'?st.y:st.x;
       const move=ev=>{ const cur=axis==='v'?ev.clientY:ev.clientX;
         const troughLen=axis==='v'?tr.clientHeight:tr.clientWidth, thumbLen=axis==='v'?thumb.offsetHeight:thumb.offsetWidth;
-        const max=axis==='v'?st.maxY:st.maxX, range=troughLen-thumbLen, d=(cur-startM)/(range||1)*max;
+        const max=axis==='v'?st.maxY:st.maxX, range=troughLen-thumbLen, d=range>0?(cur-startM)/range*max:0;
         if(axis==='v')st.y=start+d; else st.x=start+d; updateScroll(); };
       const up=()=>{window.removeEventListener('mousemove',move);window.removeEventListener('mouseup',up);};
       window.addEventListener('mousemove',move); window.addEventListener('mouseup',up);
@@ -1255,7 +1285,7 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
     sp.addEventListener('mouseenter',()=>{ if(openMenuEl && openSpan!==sp) openMenu(sp.textContent.trim(),sp); });
   });
   // click empty content → deselect + close menus
-  content.addEventListener('mousedown',e=>{ if(e.target===content||e.target===grid){ selected=null; grid.querySelectorAll('.be-item.sel').forEach(s=>s.classList.remove('sel')); } });
+  content.addEventListener('mousedown',e=>{ if(e.target===content||e.target===grid) clearSel(); });
   document.addEventListener('mousedown',e=>{ if(openMenuEl && !e.target.closest('.menu') && !e.target.closest('.be-menubar')) closeMenus(); });
 
   // Right-click an item → context menu (incl. Icon ▸ Set Custom Icon…). Always preventDefault
@@ -1270,6 +1300,7 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
     e.preventDefault();
     const el=e.target.closest('.be-item');
     closeMenus();
+    if(cop){ if(copEdit) return; if(el) markSel(el,el._it); else clearSel(); post({a:'menu',x:e.clientX,y:e.clientY}); return; }
     if(!el) return;
     selectItemEl(el);
     const m=buildMenu(fileSpec());
@@ -1297,7 +1328,97 @@ body.theme-cde .be-count{height:20px;background:none;border:none;box-shadow:none
     mark();
   })();
 
-  window.addEventListener('resize',buildGrid);
+  /* ---------- Copland D11E4: a real folder's window (CoplandFinder.swift) ---------- */
+  // Picture and name of a selected icon darken as D11E4 drew them: half the brightness, and a
+  // colour's saturation halfway to full ((204,204,255) becomes (51,51,127), grey 221 becomes 110).
+  const copDark=new Map();
+  function copShade(img){
+    const src=img.dataset.src||(img.dataset.src=img.src);
+    if(!img.closest('.be-item').classList.contains('sel')){ if(img.src!==src) img.src=src; return; }
+    if(copDark.has(src)){ img.src=copDark.get(src); return; }
+    if(!img.complete||!img.naturalWidth){ img.addEventListener('load',()=>copShade(img),{once:true}); return; }
+    const c=document.createElement('canvas'); c.width=img.naturalWidth; c.height=img.naturalHeight;
+    const g=c.getContext('2d'); g.drawImage(img,0,0);
+    const d=g.getImageData(0,0,c.width,c.height), p=d.data;
+    for(let i=0;i<p.length;i+=4){
+      const hi=Math.max(p[i],p[i+1],p[i+2]), lo=Math.min(p[i],p[i+1],p[i+2]), s=hi?(hi-lo)/hi:0, t=Math.min(3*s,(1+s)/2);
+      for(let k=0;k<3;k++) p[i+k]=Math.floor(hi/2*(1-(hi>lo?(hi-p[i+k])/(hi-lo):0)*t));
+    }
+    g.putImageData(d,0,0); copDark.set(src,c.toDataURL()); img.src=copDark.get(src);
+  }
+  new MutationObserver(()=>{ if(isCop()) grid.querySelectorAll('.ic img').forEach(copShade); })
+    .observe(grid,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+
+  function clearSel(){ selected=null; grid.querySelectorAll('.be-item.sel').forEach(s=>s.classList.remove('sel')); copSel(); }
+  function copSel(){ if(isCop()) post({a:'sel',path:selected&&!selected.draft?selected.path:''}); }
+  // f: {path, state:'loading'|'ok'|'denied'|'gone'|'failed', message, writable, used, free, icons, items, select, moved}.
+  // Objects on show keep their places; new ones go behind them.
+  window.setFolder=function(f){
+    if(copEdit){ copLater=f; return; }   // a name is being typed: nothing moves until it is done
+    const same=cop&&cop.path===f.path, old=same?apps:[], keep=f.select||(same&&selected?(f.moved&&f.moved[selected.path])||selected.path:'');
+    const place=new Map(old.map((a,i)=>[(f.moved&&f.moved[a.path])||a.path,{i,pos:a.pos}]));
+    cop=f; selected=null; if(!same) st.x=st.y=0;
+    apps=f.items.map(i=>({id:i.path,path:i.path,name:i.name,file:i.file,img:i.img||f.icons[i.icon],pos:(place.get(i.path)||{}).pos}))
+      .map((a,n)=>[place.has(a.path)?place.get(a.path).i:1e6+n,a]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+    const note=document.getElementById('copnote');
+    note.hidden=f.state==='ok'&&apps.length>0; note.replaceChildren();
+    if(!note.hidden){
+      const t=document.createElement('p'); t.textContent=f.message; note.appendChild(t);
+      if(['denied','gone','failed'].includes(f.state)) [['Try Again','reload'],['Show in Finder','finder']].forEach(([l,a])=>{
+        if(a==='finder'&&f.state==='gone') return;
+        const b=document.createElement('button'); b.className='cop-btn'; b.textContent=l; b.addEventListener('click',()=>post({a})); note.appendChild(b); });
+    }
+    buildGrid();
+    const el=[...grid.children].find(e=>keep&&e._it.path===keep); if(el){ markSel(el,el._it); if(f.select) reveal(el); }
+    copSel();
+  };
+  // A program's own picture, sent after the listing.
+  window.setItemImage=function(path,url){
+    const it=apps.find(a=>a.path===path); if(!it) return; it.img=url;
+    const el=[...grid.children].find(e=>e._it===it), im=el&&el.querySelector('.ic img'); if(im){ im.dataset.src=url; im.src=url; copShade(im); }
+  };
+  // The name field: under a draft for a new folder (`path` empty), or under the object renamed.
+  // Return hands the name over once, Escape leaves everything as it was.
+  window.editName=function(path,text){
+    if(copEdit||!cop||!cop.writable) return;
+    let it=path?apps.find(a=>a.path===path):null;
+    if(path&&!it) return;
+    if(!it){ it={draft:true,id:'',path:'',name:'untitled folder',file:'untitled folder',img:cop.icons.folder}; apps.push(it); document.getElementById('copnote').hidden=true; buildGrid(); }
+    const el=[...grid.children].find(e=>e._it===it); markSel(el,it); reveal(el);
+    const lbl=el.querySelector('.lbl'), inp=document.createElement('input');
+    inp.className='cop-name'; inp.spellcheck=false; inp.value=text!=null?text:it.file; inp.setAttribute('aria-label','Name');
+    lbl.hidden=true; el.appendChild(inp);
+    const fit=()=>{ const g=document.createElement('canvas').getContext('2d'); g.font=getComputedStyle(inp).font; inp.style.width=Math.ceil(g.measureText(inp.value).width)+4+'px';
+      post({a:'draft',path:it.path,text:inp.value}); };
+    copEdit={it,inp,sent:false}; infoLine();
+    inp.addEventListener('input',fit); fit();
+    inp.addEventListener('keydown',e=>{ e.stopPropagation();
+      if(e.isComposing||e.keyCode===229) return;
+      if(e.key==='Enter'){ e.preventDefault(); window.commitName(); }
+      else if(e.key==='Escape'){ e.preventDefault(); window.nameDone(); } });
+    inp.focus(); inp.select();
+  };
+  window.commitName=function(){ if(!copEdit||copEdit.sent) return; copEdit.sent=true; post({a:'name',path:copEdit.it.path,text:copEdit.inp.value}); };
+  // The host could not use the name: the field is there again, as typed.
+  window.nameRefused=function(){ if(!copEdit) return; copEdit.sent=false; copEdit.inp.focus(); copEdit.inp.select(); };
+  // `listed`: the host reads the folder anew, so what came meanwhile is out of date.
+  window.nameDone=function(listed){
+    if(listed) copLater=null;
+    if(!copEdit) return; const it=copEdit.it; copEdit=null;
+    if(it.draft){ apps=apps.filter(a=>a!==it); selected=null; }
+    buildGrid();
+    document.getElementById('copnote').hidden=cop.state==='ok'&&apps.length>0;
+    post({a:'nameend'}); copSel();
+    if(copLater){ const f=copLater; copLater=null; window.setFolder(f); }
+  };
+  // While a name is typed a click elsewhere in the window neither confirms nor drops it.
+  ['mousedown','click','dblclick'].forEach(t=>win.addEventListener(t,e=>{
+    if(!copEdit||e.target===copEdit.inp) return;
+    if(content.contains(e.target)){ e.preventDefault(); e.stopPropagation(); }
+    setTimeout(()=>copEdit&&copEdit.inp.focus(),0);
+  },true));
+
+  window.addEventListener('resize',()=>{ if(copEdit) updateScroll(); else buildGrid(); });
   buildGrid();
 </script>
 <script>

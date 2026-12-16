@@ -181,6 +181,13 @@ final class ClassicMenuBarController {
     func followFront() {
         guard bar != nil, !revealed else { return }
         let key = NSApp.keyWindow
+        // One of Copland's own windows is in front: the theme's File menu, for the Finder.
+        if CoplandMenus.owns(key) {
+            menuPID = Self.finder?.processIdentifier
+            lastMenus = []
+            barView?.appMenus = []; barView?.help = nil; barView?.ownTitles = CoplandMenus.titles
+            return setBar(true)
+        }
         mirror.follow(ownDesktopKey: key == nil || key === bar) { [weak self] shown in
             guard let self else { return }
             switch shown {
@@ -203,6 +210,7 @@ final class ClassicMenuBarController {
         menuPID = pid
         lastMenus = menus
         let split = ClassicMenuBarProfile.active?.movesHelpRight == true ? Self.split(menus, helpTitles: helpTitles) : (titles: menus, help: nil)
+        barView?.ownTitles = []
         barView?.appMenus = split.titles
         barView?.help = split.help
         setBar(barView?.overflows == false)
@@ -324,9 +332,11 @@ final class ClassicMenuBarView: NSView {
     /// What can sit at the right end.
     enum Part: Equatable { case keyboard, help, balloon, app, appNamed, displays, clock, spotlight, wifi, volume, battery, notifications, seti }
     /// RetroMac's own menus on the bar: the apple and the right end's.
-    enum Own: Equatable { case apple, part(Part) }
+    enum Own: Equatable { case apple, title(Int), part(Part) }
     private(set) var openOwn: Own? { didSet { needsDisplay = true } }
     var appMenus: [RealMenu] = [] { didSet { needsDisplay = true } }
+    /// RetroMac's own titles in the place of an app's (Copland's File menu).
+    var ownTitles: [String] = [] { didSet { if ownTitles != oldValue { needsDisplay = true } } }
     var help: RealMenu? { didSet { needsDisplay = true } }
     /// The real menu bar slot whose menu is open (0 the Apple menu), drawn selected.
     var realOpen: Int? { didSet { if realOpen != oldValue { needsDisplay = true } } }
@@ -421,6 +431,12 @@ final class ClassicMenuBarView: NSView {
     var overflows: Bool { shownMenus.count < appMenus.count }
     private func titleRect(_ m: RealMenu) -> NSRect { NSRect(x: m.frame.minX, y: 0, width: m.frame.width, height: barH) }
 
+    /// Next to the apple, 7 pt each side of the word.
+    var ownTitleRects: [NSRect] {
+        var x = Self.appleWidth
+        return ownTitles.map { let w = width($0) + 14; defer { x += w }; return NSRect(x: x, y: 0, width: w, height: barH) }
+    }
+
     // MARK: - Drawing
 
     /// The selected title: inverted on the white bars, Platinum's blue on Mac OS 9 (black at 256
@@ -512,6 +528,7 @@ final class ClassicMenuBarView: NSView {
             s.draw(at: NSPoint(x: x ?? r.minX + ((r.width - width(s, f)) / 2).rounded(), y: ((barH - (f.ascender - f.descender)) / 2).rounded()),
                    withAttributes: [.font: f, .foregroundColor: colour])
         }
+        for (i, r) in ownTitleRects.enumerated() { label(ownTitles[i], in: r, open: openOwn == .title(i)) }
         for m in shownMenus {
             label(m.title, in: titleRect(m), open: realOpen == m.slot, font: profile.aqua && m.slot == 1 ? boldFont : nil)
         }
@@ -629,6 +646,7 @@ final class ClassicMenuBarView: NSView {
     private func hit(_ p: NSPoint) -> Hit? {
         if revealRect.contains(p) { return .reveal }
         if appleRect.contains(p) { return .own(.apple) }
+        if let i = ownTitleRects.firstIndex(where: { $0.contains(p) }) { return .own(.title(i)) }
         if let part = partRects.first(where: { $0.1.contains(p) })?.0 { return .own(.part(part)) }
         return shownMenus.first { titleRect($0).contains(p) }.map { .real($0) }
     }
@@ -680,6 +698,7 @@ final class ClassicMenuBarView: NSView {
         let r: NSRect
         switch o {
         case .apple: r = appleRect
+        case .title(let i): guard ownTitleRects.indices.contains(i) else { return }; r = ownTitleRects[i]
         case .part(let p): guard let pr = rect(p) else { return }; r = pr
         }
         let anchor = window.convertToScreen(convert(NSRect(x: r.minX, y: 0, width: r.width, height: bounds.height), to: nil))
@@ -688,6 +707,7 @@ final class ClassicMenuBarView: NSView {
         case .apple:
             if profile == .system6 { menus.show(AppleMenuController.shared.system6Items(), below: anchor) }
             else { AppleMenuController.shared.popUp(below: anchor, in: window) }
+        case .title: menus.show(CoplandMenus.items(), below: anchor)
         case .part(.keyboard): menus.show(keyboardItems(), below: anchor)
         case .part(.help): menus.show(helpItems(), below: anchor)
         case .part(.balloon):
@@ -820,6 +840,9 @@ final class ClassicMenuBarView: NSView {
             }
         }
         axParts = [AccessibleHotspot.make(in: self, label: "Apple menu", rect: appleRect, role: .menuBarItem) { [weak self] in self?.open(.apple) }]
+            + zip(ownTitles.indices, ownTitleRects).map { i, r in
+                AccessibleHotspot.make(in: self, label: ownTitles[i], rect: r, role: .menuBarItem) { [weak self] in self?.open(.title(i)) }
+            }
             + shownMenus.map { m in
                 AccessibleHotspot.make(in: self, label: m.title, rect: titleRect(m), role: .menuBarItem) { ClassicMenuBarController.shared.press(m) }
             }

@@ -43,11 +43,8 @@ final class AppleMenuController {
         if ThemeManager.shared.activeTheme?.config.hasMountainLionAppleMenu == true { return mountainLionItems() }
         if ThemeManager.shared.activeTheme?.config.hasSnowLeopardAppleMenu == true { return snowLeopardItems() }
         if ThemeManager.shared.activeTheme?.config.hasTigerAppleMenu == true { return tigerItems() }
-        // Mac OS 9's own About This Computer; Copland's developer release keeps today's pane.
-        let about: PlatinumMenuItem = PlatinumBar.isCopland
-            ? open("About This Computer…", "x-apple.systempreferences:com.apple.SystemProfiler.AboutExtension", icon: "computer.png")
-            : .action("About This Computer…", icon: themeIcon("computer.png")) { ClassicAbout.show(.macOS9) }
-        return [about,
+        if PlatinumBar.isCopland { return coplandItems() }
+        return [.action("About This Computer…", icon: themeIcon("computer.png")) { ClassicAbout.show(.macOS9) },
          .separator(),
          submenu("Applications", icon: themeIcon("folder.png")) { Self.entries(Self.applications()) },
          app("Apple System Profiler", "/System/Applications/Utilities/System Information.app", icon: "profiler.png"),
@@ -61,6 +58,28 @@ final class AppleMenuController {
          submenu("Recent Servers", icon: themeIcon("recent-servers.png")) { Self.entries(Self.sharedList("RecentServers")) },
          app("Sherlock 2", "/System/Library/CoreServices/Spotlight.app", icon: "sherlock.png"),
          app("Stickies", "/System/Applications/Stickies.app", icon: "stickies.png")]
+    }
+
+    /// Copland's Apple menu: what a developer release of 1996 can have had, so no Sherlock and
+    /// nothing else Mac OS 8.5 or 9 brought. Which rows D11E4 itself listed, and in what order, is
+    /// not known; this order is RetroMac's.
+    func coplandItems() -> [PlatinumMenuItem] {
+        [.action("About This Computer\u{2026}", icon: themeIcon("computer.png")) { ClassicAbout.show(.copland) },
+         .separator(),
+         submenu("Applications", icon: themeIcon("folder.png")) { Self.entries(Self.applications()) },
+         app("Calculator", "/System/Applications/Calculator.app", icon: "menu-calculator.png"),
+         submenu("Control Panels", icon: themeIcon("menu-settings.png")) {
+             Self.controlPanels().map { e in
+                 e.title == "Desktop Pictures" ? .action("Desktop Patterns") { CoplandPatterns.show() } : .action(e.title) { Self.openTarget(e.path) }
+             }
+         },
+         .separator(),
+         submenu("Recent Applications", icon: themeIcon("menu-recent-apps.png")) { Self.recent("RecentApplications") },
+         submenu("Recent Documents", icon: themeIcon("menu-recent-docs.png")) { Self.recent("RecentDocuments") }]
+    }
+    private static func recent(_ list: String) -> [PlatinumMenuItem] {
+        let e = entries(sharedList(list))
+        return e.isEmpty ? [.label("None")] : e
     }
 
     /// Rhapsody DR2's Apple menu, row for row after Maik's DR2 screenshot: About Workspace Manager,
@@ -348,6 +367,8 @@ final class AppleMenuController {
         let url = URL(fileURLWithPath: target)
         if target.hasSuffix(".app") {
             NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+        } else if PlatinumBar.isCopland, FileOperations.isPlainFolder(url) {
+            AppFolderController.showFolder(url)
         } else {
             NSWorkspace.shared.open(url)
         }
@@ -369,6 +390,12 @@ final class AppleMenuController {
         for candidate in [name, standIns[name], theme.config.fallbackIcon].compactMap({ $0 }) {
             guard let u = theme.iconResource(candidate), let i = NSImage(contentsOf: u) else { continue }
             let out = prepared(i, theme: theme)
+            // "menu-<name>": the picture drawn anew at 16 px, for a 1x screen.
+            if let small = theme.iconResource("menu-" + candidate).flatMap(NSImageRep.init(contentsOf:)) {
+                out.representations.forEach { $0.size = out.size }
+                small.size = out.size
+                out.addRepresentation(small)
+            }
             iconCache.setObject(out, forKey: key)
             return out
         }

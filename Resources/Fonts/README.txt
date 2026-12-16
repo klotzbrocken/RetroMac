@@ -19,6 +19,12 @@ Licensed under Creative Commons Attribution (CC BY).
 Chicago 12 as a 16 px bitmap face: the Platinum menus (Apple menu, Application menu, Control
 Strip modules) of the Mac OS 9 (authentic) theme. Used unmodified, at 16 px.
 
+FindersKeepers (Resources/Widgets/AppFolder/FindersKeepers.woff2)
+-----------------------------------------------------------------
+By Giles Booth, as bundled with system.css (https://github.com/sakofchit/system.css, MIT). The
+font's own licence is not stated in the file and has not been confirmed separately.
+Geneva 9 as a 16 px bitmap face, ASCII only: the names in the Copland theme. Used unmodified.
+
 Pixel Operator
 --------------
 By Jayvee Enaguas (HarvettFox96): https://fontlibrary.org/en/font/pixel-operator

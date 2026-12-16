@@ -980,9 +980,8 @@ final class ThemeManager {
             // DR2, measured off its desktop: flat #DDDDDD closed off by a black rule.
             return MenuBarStyle(bottom: c(0.867), top: c(0.867), rule: c(0))
         case "Mac OS 8 (Copland)":
-            // Copland D11E4, measured off its screenshots: flat #E2E2E2. The rule below is lost
-            // in the JPEGs; Platinum's is assumed.
-            return MenuBarStyle(bottom: c(0.886), top: c(0.886), rule: c(0.333))
+            // Copland D11E4: flat #DDDDDD, as ClassicMenuBar draws it, so nothing changes when its bar comes in.
+            return MenuBarStyle(bottom: c(0.867), top: c(0.867), rule: c(0.333))
         case "Mac OS X":
             // Aqua 10.0 to 10.3: near-white, finely pinstriped.
             return MenuBarStyle(bottom: c(0.937), top: c(0.976), rule: c(0.588),

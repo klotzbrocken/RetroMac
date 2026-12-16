@@ -5,30 +5,28 @@ import AppKit
 /// Mac's own facts. The big X and the "Mac OS" words are drawn from a serif face, not copied: the
 /// shapes are close, the letterforms are Baskerville's rather than Apple Garamond's.
 enum ClassicAbout {
-    case macOSX, macOS9
+    case macOSX, macOS9, copland
 
     private static var open: [ClassicAbout: NSWindow] = [:]
 
     static func show(_ kind: ClassicAbout) {
         if let w = open[kind] { w.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true); return }
         let view = makeView(kind)
-        let w = AboutWindow(contentRect: NSRect(origin: .zero, size: view.frame.size),
-                            styleMask: [.borderless], backing: .buffered, defer: false)
-        w.isOpaque = false
-        w.backgroundColor = .clear
-        w.hasShadow = true
-        w.isReleasedWhenClosed = false
-        w.title = kind == .macOSX ? "About This Mac" : "About This Computer"
-        w.contentView = view
+        let w = AboutWindow.make(view, title: kind == .macOSX ? "About This Mac" : "About This Computer")
         w.onClose = { open[kind] = nil }
-        w.center()
         open[kind] = w
         w.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
 
     /// The window's content, also for the snapshot test.
-    static func makeView(_ kind: ClassicAbout) -> NSView { kind == .macOSX ? CheetahAboutView() : MacOS9AboutView() }
+    static func makeView(_ kind: ClassicAbout) -> NSView {
+        switch kind {
+        case .macOSX: CheetahAboutView()
+        case .macOS9: MacOS9AboutView()
+        case .copland: CoplandAboutView()
+        }
+    }
 
     // MARK: Facts
 
@@ -69,20 +67,32 @@ enum ClassicAbout {
     }
 }
 
-/// Borderless, so the theme draws the whole window; it still takes keys for ⌘W and Esc.
-private final class AboutWindow: NSWindow {
+/// Borderless, so the theme draws the whole window; it still takes keys for ⌘W and Esc. Copland's
+/// control panel and messages are such windows too.
+final class AboutWindow: NSWindow {
     var onClose: (() -> Void)?
+    static func make(_ view: NSView, title: String) -> AboutWindow {
+        let w = AboutWindow(contentRect: NSRect(origin: .zero, size: view.frame.size), styleMask: [.borderless], backing: .buffered, defer: false)
+        w.isOpaque = false
+        w.backgroundColor = .clear
+        w.hasShadow = true
+        w.isReleasedWhenClosed = false
+        w.title = title
+        w.contentView = view
+        w.center()
+        return w
+    }
     override var canBecomeKey: Bool { true }
     override func cancelOperation(_ sender: Any?) { close() }
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if event.modifierFlags.contains(.command), event.charactersIgnoringModifiers == "w" { close(); return true }
-        return super.performKeyEquivalent(with: event)
+        return CoplandMenus.keyEquivalent(event, in: self) || super.performKeyEquivalent(with: event)
     }
     override func close() { onClose?(); super.close() }
 }
 
-/// Drag anywhere, the close box closes; both windows share this.
-private class AboutChromeView: NSView {
+/// Drag anywhere, the close box closes; these windows share this.
+class AboutChromeView: NSView {
     override var isFlipped: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     var closeRect: NSRect { .zero }

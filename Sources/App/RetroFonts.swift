@@ -8,8 +8,9 @@ enum RetroFonts {
     private static func registerIfNeeded() {
         guard !registered else { return }
         registered = true
-        for name in ["ChiKareGo2.ttf", "PixelOperator.ttf", "DejaVuSans.ttf", "DejaVuSans-Bold.ttf", "DejaVuSans-Oblique.ttf"] {
-            guard let u = Bundle.main.resourceURL?.appendingPathComponent("Fonts/\(name)"),
+        for name in ["Fonts/ChiKareGo2.ttf", "Fonts/PixelOperator.ttf", "Fonts/DejaVuSans.ttf", "Fonts/DejaVuSans-Bold.ttf", "Fonts/DejaVuSans-Oblique.ttf",
+                     "Widgets/AppFolder/FindersKeepers.woff2"] {
+            guard let u = Bundle.main.resourceURL?.appendingPathComponent(name),
                   FileManager.default.fileExists(atPath: u.path) else { continue }
             CTFontManagerRegisterFontsForURL(u as CFURL, .process, nil)   // already registered → harmless error
         }
@@ -20,6 +21,20 @@ enum RetroFonts {
     static func chicago(_ size: CGFloat = 16) -> NSFont {
         registerIfNeeded()
         return NSFont(name: "ChiKareGo2", size: size) ?? NSFont(name: "Charcoal", size: size) ?? .systemFont(ofSize: size)
+    }
+
+    /// FindersKeepers (Giles Booth): Geneva 9 as a 16 px bitmap, the Finder's names. It has ASCII
+    /// only: a name with more is set in macOS's own Geneva 9, the outline of the same letters.
+    static var geneva9: NSFont {
+        registerIfNeeded()
+        return NSFont(name: "FindersKeepers", size: 16) ?? NSFont(name: "Geneva", size: 9) ?? .systemFont(ofSize: 9)
+    }
+
+    /// `font`, or `other` for a text with letters it lacks: one face for the whole name rather
+    /// than single letters from another.
+    static func covering(_ text: String, _ font: NSFont, else other: NSFont?) -> NSFont {
+        let has = CTFontCopyCharacterSet(font) as CharacterSet
+        return text.unicodeScalars.allSatisfy(has.contains) ? font : other ?? font
     }
 
     /// DejaVu Sans (Bitstream Vera licence), AmigaOS 4.1's system face.

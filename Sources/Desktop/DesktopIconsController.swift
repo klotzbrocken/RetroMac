@@ -416,6 +416,7 @@ final class DesktopIconsController {
                 view.selectedImage = loadIconImageByName((entry.icon as NSString).deletingPathExtension + "-sel.png", theme: theme, size: iSize)
             }
             view.windowsStyle = windowsDesktop
+            view.coplandStyle = PlatinumBar.isCopland
             view.target = self
             view.action = #selector(iconDoubleClicked(_:))
             view.onMoved = { [weak self] v in self?.iconMoved(v) }

@@ -7,6 +7,10 @@ import WebKit
 /// app focus; it only makes that widget the key window among the widgets.
 final class KeyableWidgetPanel: NSPanel {
     override var canBecomeKey: Bool { true }
+    /// Copland's windows answer to the keys of the theme's own File menu.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        CoplandMenus.keyEquivalent(event, in: self) || super.performKeyEquivalent(with: event)
+    }
 }
 
 /// Drive the Mac OS 9 inactive-window chrome (os9.ca `.window.blur`) by toggling an `rm-blur`

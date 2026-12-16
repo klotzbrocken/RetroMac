@@ -12,6 +12,7 @@ enum DesktopLauncher {
         else if NextAppsWindowController.isEnabled { NextAppsWindowController.shared.show(folder: url) }
         else if ExplorerController.isEnabled { ExplorerController.show(url.path == "/" ? nil : url) }   // "/" is My Computer
         else if ExplorerController.isFileManager { ExplorerController.showFileManager(url) }
+        else if PlatinumBar.isCopland { AppFolderController.showFolder(url) }
         else { NSWorkspace.shared.open(url) }
     }
 

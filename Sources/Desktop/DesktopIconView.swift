@@ -15,6 +15,10 @@ final class DesktopIconView: NSView {
     /// Windows 98's selection (`desktopStyle`): the name white on navy with a dotted frame, all of
     /// its lines shown while it is selected.
     var windowsStyle = false
+    /// Copland D11E4's: the picture itself darkens and the name goes white on black, on a plate
+    /// that hugs its 12 px line; the Trash keeps the state it is in.
+    var coplandStyle = false
+    private var darkened: (of: NSImage, image: NSImage)?
     var selected: Bool { isSelected }
     private var isPixelated: Bool
 
@@ -68,7 +72,7 @@ final class DesktopIconView: NSView {
         if let style = labelStyle {
             // The theme's own lettering: its font, its colour, and no shadow — the plate
             // behind the text (drawn in `draw`) is what keeps it readable.
-            if let name = style.font, let f = RetroFonts.named(name, size: style.size ?? 16) { label.font = f }
+            if let name = style.font, let f = RetroFonts.named(name, size: style.size ?? 16) { label.font = name == "FindersKeepers" ? RetroFonts.covering(entry.name, f, else: NSFont(name: "Geneva", size: 9)) : f }
             label.textColor = style.color.map { NSColor.fromHex($0) } ?? .black
             if style.shadow == true {
                 let shadow = NSShadow()
@@ -208,6 +212,10 @@ final class DesktopIconView: NSView {
     private var textRect: NSRect {
         let lf = label.frame
         let (textW, lines) = laidOutText()
+        if coplandStyle {
+            let w = min(ceil(textW), lf.width), h = CGFloat(lines) * lineHeight
+            return NSRect(x: (lf.midX - w / 2).rounded(), y: lf.maxY - h, width: w, height: h)
+        }
         let w = min(ceil(textW) + 4, lf.width)
         let h = CGFloat(lines) * lineHeight + nameOverflow + 2
         // The label is TOP-aligned in its frame, so anchor to its top to hug the text. The
@@ -223,7 +231,20 @@ final class DesktopIconView: NSView {
             if let plate = labelPlate { plate.setFill(); textRect.fill() }
             return
         }
-        if windowsStyle, isSelected {
+        if coplandStyle {
+            let shown = (trashFull ? fullImage : nil) ?? emptyImage
+            if isSelected, darkened?.of !== shown { darkened = (shown, CoplandFolder.darkened(shown)) }
+            imageView.image = isSelected ? darkened?.image : shown
+            (isSelected ? NSColor.black : labelPlate ?? .white).setFill()
+            textRect.fill()
+            let ink: NSColor = isSelected ? .white : .black
+            if label.attributedStringValue.length > 0, label.textColor != ink {
+                let s = NSMutableAttributedString(attributedString: label.attributedStringValue)
+                s.addAttribute(.foregroundColor, value: ink, range: NSRange(location: 0, length: s.length))
+                label.textColor = ink
+                label.attributedStringValue = s
+            }
+        } else if windowsStyle, isSelected {
             NSColor(srgbRed: 0, green: 0, blue: 0.5, alpha: 1).setFill()
             textRect.fill()
             let frame = NSBezierPath(rect: textRect.insetBy(dx: 0.5, dy: 0.5))
@@ -250,7 +271,9 @@ final class DesktopIconView: NSView {
 
     // MARK: - Trash State
 
+    private var trashFull = false
     func setTrashFull(_ isFull: Bool) {
+        if coplandStyle { trashFull = isFull; needsDisplay = true; return }
         imageView.image = (isFull ? fullImage : nil) ?? emptyImage
     }
 

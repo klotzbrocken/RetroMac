@@ -282,10 +282,12 @@
   "accentColor": "graphite",
   "desktopIconSize": 32,
   "desktopLabel": {
-    "font": "PixelOperator",
+    "font": "FindersKeepers",
     "size": 16,
     "color": "#000000",
-    "background": "#FFFFFF"
+    "background": "#FFFFFF",
+    "lineHeight": 12,
+    "gap": 0
   },
   "splashVideo": "boot.mp4",
   "splashFullscreen": true

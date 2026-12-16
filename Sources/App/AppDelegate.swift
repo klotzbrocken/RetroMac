@@ -433,7 +433,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         // Windows 3.1 has the File Manager where the others have My Computer; "default"
                         // is what Start opens (Libraries on 7).
                         if path == "default" { ExplorerController.showDefault() }
-                        else if TigerFinder.isEnabled { DesktopLauncher.openFolder(url ?? URL(fileURLWithPath: "/")) }
+                        else if TigerFinder.isEnabled || PlatinumBar.isCopland { DesktopLauncher.openFolder(url ?? URL(fileURLWithPath: "/")) }
                         else { ExplorerController.isFileManager ? ExplorerController.showFileManager(url) : ExplorerController.show(url) }
                     }
                     // RETROMAC_EXPLORER_AT="x,y": its top-left corner, in points from the screen's top-left.

@@ -6,7 +6,7 @@ import WebKit
 /// "Applikationen" folder. Movable by its yellow title-tab.
 final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
 
-    enum Kind { case apps, tv, funStuff }
+    enum Kind: Equatable { case apps, tv, funStuff, folder(URL) }
 
     static let shared = AppFolderController(kind: .apps)
     /// Second instance reusing the same window design to list the RetroMac "Television" streams.
@@ -14,6 +14,11 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
     /// Windows 95 CD-ROM "Fun Stuff" explorer — a small in-window folder tree (videos, wallpapers,
     /// the Hover game) browsed with the same window chrome.
     static let funStuff = AppFolderController(kind: .funStuff)
+
+    /// Copland D11E4: one window per real folder, by its canonical path (document 74).
+    private(set) static var folders: [String: AppFolderController] = [:]
+    /// Names that were being typed when the theme changed, by folder: offered again when it opens.
+    private static var keptDrafts: [String: (path: String, text: String)] = [:]
 
     private let kind: Kind
     private var panel: NSPanel?
@@ -27,6 +32,7 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
         switch kind {
         case .tv: return "Television"
         case .funStuff: return funPath.last ?? "Fun Stuff (D:)"
+        case .folder(let url): return folder?.title ?? url.lastPathComponent
         case .apps: return Self.isCDE ? "Application Manager" : Self.isWarp ? "Programs - Icon View" : "Applications"
         }
     }
@@ -36,11 +42,16 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
         super.init()
         NotificationCenter.default.addObserver(self, selector: #selector(themeChanged),
                                                name: .dockThemeChanged, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
+                                               name: NSApplication.didChangeScreenParametersNotification, object: nil)
     }
 
     /// On theme switch, drop the cached window so it rebuilds fresh (correct chrome, no
     /// stale collapsed/zoom state — fixes the "only BeOS tab, no window" carry-over).
-    @objc private func themeChanged() { destroy() }
+    @objc private func themeChanged() {
+        if case .folder(let url) = kind, let draft { Self.keptDrafts[url.path] = draft }
+        destroy()
+    }
 
     func toggle() { if panel?.isVisible == true { close() } else { show() } }
     var isVisible: Bool { panel?.isVisible == true }
@@ -54,7 +65,7 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
         if panel == nil {
             // DR2's catalogue opens six columns wide (desktop-16x10-katalog-word.png).
             let initial = RetroFrameTheme.isRhapsody && kind == .apps ? NSRect(x: 0, y: 0, width: 756, height: 552)
-                                                                       : NSRect(x: 0, y: 0, width: 700, height: 484)
+                : isFolder ? NSRect(x: 0, y: 0, width: 426, height: 300) : NSRect(x: 0, y: 0, width: 700, height: 484)
             let cfg = WKWebViewConfiguration()
             // Non-persistent: the widget is a bundled file: page with no state worth keeping, and
             // the default store caches it across launches by URL. Since the path never changes,
@@ -104,7 +115,7 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
             p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = true
             p.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
             p.contentView = container
-            p.title = "Applications"   // what VoiceOver calls it; the page draws the visible title
+            p.title = isFolder ? windowTitle : "Applications"   // what VoiceOver calls it; the page draws the visible title
             self.panel = p; self.webView = wv; self.dragOverlay = overlay
             blurTokens = installMacOS9BlurTracking(panel: p) { [weak self] in self?.webView }
         }
@@ -115,12 +126,29 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
         if let panel = panel, let screen = NSScreen.main {
             let vf = screen.visibleFrame
             panel.setFrameOrigin(NSPoint(x: vf.midX - panel.frame.width / 2, y: vf.midY - panel.frame.height / 2))
+            // The next folder opens down and to the right of the last, on its screen.
+            if isFolder, let last = NSApp.windows.last(where: { $0 !== panel && $0.isVisible && CoplandMenus.folderWindow($0) != nil }) ?? Self.shared.panel.flatMap({ $0.isVisible ? $0 : nil }),
+               let vf = last.screen?.visibleFrame {
+                panel.setFrame(Self.fitted(NSRect(x: last.frame.minX + 20, y: last.frame.maxY - 20 - panel.frame.height, width: panel.frame.width, height: panel.frame.height), in: vf), display: false)
+            }
         }
-        panel?.orderFrontRegardless()
+        if PlatinumBar.isCopland { panel?.makeKeyAndOrderFront(nil) } else { panel?.orderFrontRegardless() }
     }
 
-    /// Warm hide — keeps the WebView alive for instant reopen.
-    func close() { panel?.orderOut(nil) }
+    /// Warm hide — keeps the WebView alive for instant reopen. A folder's window goes for good,
+    /// after asking about a name still being typed.
+    func close() {
+        guard isFolder else { panel?.orderOut(nil); return }
+        if let draft, panel != nil {
+            let what = draft.path.isEmpty ? "Create the folder \u{201C}\(draft.text)\u{201D}" : "Use the name \u{201C}\(draft.text)\u{201D}"
+            switch CoplandAlert.run("\(what) before closing the window?", buttons: ["Don\u{2019}t Save", "Cancel", "Save"], standard: 2, cancel: 1) {
+            case 0: break
+            case 2: closeWhenNamed = true; webView?.evaluateJavaScript("commitName()"); return
+            default: return
+            }
+        }
+        destroy()
+    }
 
     /// Cold teardown — removes the script-message handler and releases the WebView.
     func destroy() {
@@ -136,6 +164,13 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
         blurTokens = []
         panel?.orderOut(nil); panel = nil
         collapsed = false; preZoomFrame = nil; preCollapseHeight = 0
+        if case .folder(let url) = kind {
+            serial += 1   // a read still on its way finds no window
+            watch?.cancel(); watch = nil
+            if let o = mountObserver { NSWorkspace.shared.notificationCenter.removeObserver(o); mountObserver = nil }
+            draft = nil
+            if Self.folders[url.path] === self { Self.folders[url.path] = nil }
+        }
     }
 
     private func resizeTo(_ w: CGFloat, _ h: CGFloat) {
@@ -165,6 +200,8 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
         if Self.isWarp { webView.evaluateJavaScript("buildGrid()") }   // the frame's own cells and margins
         if kind == .funStuff {
             reloadFunGrid()
+        } else if isFolder {
+            openFolder()
         } else {
         let escTitle = windowTitle.replacingOccurrences(of: "'", with: "\\'")
         webView.evaluateJavaScript("window.setTitle && window.setTitle('\(escTitle)')")
@@ -187,7 +224,8 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
         }
         // Finder-style "N items, X GB available" info bar (Mac OS 9 theme). DR2's catalogue spans
         // every disk, so it gives the count alone.
-        if !RetroFrameTheme.isRhapsody, let avail = Self.availableSpaceString() {
+        // Copland's mixes disks too.
+        if !RetroFrameTheme.isRhapsody, !PlatinumBar.isCopland, let avail = Self.availableSpaceString() {
             webView.evaluateJavaScript("window.setDiskFree && window.setDiskFree('\(avail)')")
         }
         }
@@ -284,6 +322,216 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
                      at: NSPoint(x: box.minX, y: box.minY), anchor: box, onAnchorDoubleClick: hide)
     }
 
+    // MARK: - Copland D11E4: a real folder's window (document 74, P1.1 and P1.2)
+
+    private var isFolder: Bool { if case .folder = kind { return true } else { return false } }
+    /// What the window shows; the number of the read it came from, so a late answer is dropped.
+    private var folder: CoplandFolder?
+    private var serial = 0
+    private var reloadWork: DispatchWorkItem?
+    private var watch: DispatchSourceFileSystemObject?
+    private var mountObserver: NSObjectProtocol?
+    /// The name being typed: the object's path, empty for a new folder.
+    private var draft: (path: String, text: String)?
+    private var closeWhenNamed = false
+    /// What the next listing selects, and the names that changed, until it is shown.
+    private var selectNext: String?
+    private var movedNext: [String: String] = [:]
+    private(set) var selectedPath: String?
+    var isNaming: Bool { draft != nil }
+    /// Only a real folder that can be written to; never the catalogue.
+    var canChange: Bool { isFolder && folder?.state == .ok && folder?.writable == true }
+
+    /// The window of a real folder: the one already open comes forward.
+    static func showFolder(_ url: URL) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            let path = CoplandFolder.canonicalPath(url)
+            DispatchQueue.main.async {
+                guard PlatinumBar.isCopland, AppSettings.shared.dockEnabled else { return }
+                if let open = folders[path] {
+                    if open.collapsed { open.toggleCollapse() }
+                    open.panel?.makeKeyAndOrderFront(nil)
+                    return
+                }
+                let c = AppFolderController(kind: .folder(URL(fileURLWithPath: path, isDirectory: true)))
+                folders[path] = c
+                c.show()
+            }
+        }
+    }
+
+    private func openFolder() {
+        guard case .folder(let url) = kind else { return }
+        push(CoplandFolder(url: url, title: windowTitle, state: .loading, message: "Reading the folder\u{2026}"))
+        if mountObserver == nil {
+            mountObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didUnmountNotification, object: nil, queue: .main) { [weak self] _ in self?.reloadFolder() }
+        }
+        reloadFolder()
+    }
+
+    /// Reads the folder again off the main thread; only the last read asked for is shown.
+    private func reloadFolder() {
+        guard case .folder(let url) = kind, webView != nil else { return }
+        serial += 1
+        let n = serial, device = folder?.device, watching = watch != nil
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let read = CoplandFolder.read(url, device: device)
+            let fd = watching || read.state != .ok ? -1 : open(url.path, O_EVTONLY)
+            DispatchQueue.main.async {
+                guard let self, self.serial == n, self.webView != nil else { if fd >= 0 { Darwin.close(fd) }; return }
+                if fd >= 0 { self.startWatch(fd) }
+                self.push(read)
+            }
+        }
+    }
+
+    /// The folder changed on the disk: read again once it has been quiet for a moment.
+    private func startWatch(_ fd: Int32) {
+        guard watch == nil else { Darwin.close(fd); return }
+        let s = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write, .delete, .rename, .revoke], queue: .main)
+        s.setCancelHandler { Darwin.close(fd) }
+        s.setEventHandler { [weak self, weak s] in
+            guard let self, let s else { return }
+            if !s.data.isDisjoint(with: [.delete, .rename, .revoke]) { s.cancel(); self.watch = nil }   // another place by that name is watched anew
+            self.reloadWork?.cancel()
+            let w = DispatchWorkItem { [weak self] in self?.reloadFolder() }
+            self.reloadWork = w
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: w)
+        }
+        watch = s
+        s.resume()
+    }
+
+    /// Programs' pictures as the page takes them, by theme and program: made once, on the main
+    /// thread as the theme's icon cache is, one at a time after the listing is on screen.
+    private static var programImages: [String: String] = [:]
+    private static var programImagesTheme = ""
+
+    private func push(_ f: CoplandFolder) {
+        guard let wv = webView else { return }
+        let known = folder?.device
+        folder = f
+        if f.device == nil { folder?.device = known }
+        let tm = ThemeManager.shared, theme = tm.activeTheme?.stableID ?? ""
+        if Self.programImagesTheme != theme { Self.programImages = [:]; Self.programImagesTheme = theme }
+        let icons = Dictionary(uniqueKeysWithValues: ["folder", "harddrive", "generic", "document"].map { ($0, tm.iconDataURL($0 + ".png") ?? "") })
+        guard let json = f.json(icons: icons, images: Self.programImages, select: selectNext, moved: movedNext) else { return }
+        if f.state != .loading { selectNext = nil; movedNext = [:] }
+        panel?.title = f.title
+        if let t = try? JSONSerialization.data(withJSONObject: [f.title]) { wv.evaluateJavaScript("setTitle(\(String(decoding: t, as: UTF8.self))[0])") }
+        wv.evaluateJavaScript("setFolder(\(json))")
+        fillPrograms(f.items.filter { $0.bundleID.map { Self.programImages[$0] == nil } ?? false }, read: serial)
+        if f.state == .ok, f.writable, draft == nil, let kept = Self.keptDrafts.removeValue(forKey: f.url.path) { editName(kept.path, kept.text) }
+    }
+
+    private func fillPrograms(_ rest: [CoplandFolder.Item], read n: Int) {
+        guard let item = rest.first, let id = item.bundleID else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.serial == n, let wv = self.webView else { return }
+            if let img = Self.programImages[id] ?? Self.iconDataURL(bundleID: id, path: item.url.path) {
+                Self.programImages[id] = img
+                if let d = try? JSONSerialization.data(withJSONObject: [item.url.path, img]) { wv.evaluateJavaScript("setItemImage(...\(String(decoding: d, as: UTF8.self)))") }
+            }
+            self.fillPrograms(Array(rest.dropFirst()), read: n)
+        }
+    }
+
+    private func item(_ path: String?) -> CoplandFolder.Item? { folder?.items.first { $0.url.path == path } }
+
+    /// The page's messages; only a path the window lists is ever acted on.
+    private func folderMessage(_ a: String, _ d: [String: Any]) {
+        let path = d["path"] as? String ?? "", text = d["text"] as? String ?? ""
+        switch a {
+        case "open": if let i = item(path) { openObject(i) }
+        case "sel": selectedPath = item(path)?.url.path
+        case "reload": reloadFolder()
+        case "finder": showInFinder()
+        case "draft": draft = (path, text)
+        case "nameend": draft = nil; closeWhenNamed = false
+        case "name": commitName(path, text)
+        case "menu":
+            guard let panel, let h = webView?.bounds.height, let x = (d["x"] as? NSNumber)?.doubleValue, let y = (d["y"] as? NSNumber)?.doubleValue else { return }
+            let p = panel.convertPoint(toScreen: NSPoint(x: x, y: h - y))
+            // The page's word on the selection goes ahead of this one.
+            PlatinumMenuController.shared.ignoreClickWindow = nil
+            PlatinumMenuController.shared.show(CoplandMenus.items(for: panel), below: NSRect(x: p.x, y: p.y, width: 1, height: 1))
+        default: break
+        }
+    }
+
+    /// A folder opens its own window, anything else the program macOS has for it.
+    private func openObject(_ i: CoplandFolder.Item) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            let t = CoplandFolder.target(of: i.url)
+            if t.isFolder { Self.showFolder(t.url); return }
+            DispatchQueue.main.async {
+                if !NSWorkspace.shared.open(t.url) { _ = CoplandAlert.run("\u{201C}\(i.name)\u{201D} could not be opened. No program on this Mac opens it, or it is not there any more.") }
+            }
+        }
+    }
+
+    /// The selected object in the Mac's Finder, else the folder itself.
+    func showInFinder() {
+        if case .folder(let url) = kind {
+            if let i = item(selectedPath) { NSWorkspace.shared.activateFileViewerSelecting([i.url]) }
+            else { NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: url.path) }
+        } else {
+            let app = selectedPath.flatMap(Self.validatedAppPath)
+            if let app { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: app)]) }
+            else { NSWorkspace.shared.selectFile(nil, inFileViewerRootedAtPath: "/Applications") }
+        }
+    }
+
+    func newFolder() { if canChange { editName("", nil) } }
+    func renameSelection() { if canChange, let p = selectedPath { editName(p, nil) } }
+    private func editName(_ path: String, _ text: String?) {
+        guard let d = try? JSONSerialization.data(withJSONObject: [path, text as Any? ?? NSNull()]) else { return }
+        webView?.evaluateJavaScript("editName(...\(String(decoding: d, as: UTF8.self)))")
+    }
+
+    /// The name typed, once: a new folder is made only now, a taken name is never written over, and
+    /// a name that will not do leaves the field open with what was typed.
+    private func commitName(_ path: String, _ text: String) {
+        guard let folder, canChange else { return refuseName("This folder cannot be changed.") }
+        let renamed = item(path)
+        if !path.isEmpty, renamed == nil { return refuseName("The object is not in this folder any more.") }
+        let name: String
+        switch RenameRules.check(original: renamed?.url.lastPathComponent ?? "", typed: text, isFolder: renamed?.isFolder ?? true) {
+        case .unchanged:
+            guard renamed != nil else { return refuseName("Please type a name for the folder.") }
+            return named(nil, nil)
+        case .invalid(let why): return refuseName(why)
+        case .confirmExtensionChange(let from, let to):
+            let ask = to.isEmpty ? "Remove \u{201C}\(from)\u{201D} from the name?" : "Change \u{201C}\(from)\u{201D} in the name to \u{201C}\(to)\u{201D}?"
+            guard CoplandAlert.run(ask + " The document may then open in another program.", buttons: ["Cancel", "OK"], standard: 1, cancel: 0) == 1 else { return refuseName(nil) }
+            name = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        case .accept(let n): name = n
+        }
+        let target = folder.url.appendingPathComponent(name)
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let failure = CoplandFolder.name(target, from: renamed?.url)
+            DispatchQueue.main.async {
+                if let failure { self?.refuseName(failure + " Please use another name.") } else { self?.named(target.path, renamed?.url.path) }
+            }
+        }
+    }
+    private func refuseName(_ why: String?) {
+        closeWhenNamed = false
+        if let why { _ = CoplandAlert.run(why) }
+        panel?.makeKeyAndOrderFront(nil)
+        webView?.evaluateJavaScript("nameRefused()")
+    }
+    private func named(_ path: String?, _ old: String?) {
+        let closing = closeWhenNamed
+        draft = nil; closeWhenNamed = false
+        if closing { close(); return }
+        webView?.evaluateJavaScript("nameDone(true)")
+        guard let path else { return }
+        selectNext = path
+        if let old { movedNext[old] = path }
+        reloadFolder()
+    }
+
     // MARK: - Mac OS 9 title-bar controls
 
     private var collapsed = false
@@ -322,21 +570,36 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
         scheduleReposition()
     }
 
-    /// Zoom: toggle between the current size and a standard full-content size.
+    /// Zoom: toggle between the current size and a standard full-content size, on the screen the
+    /// window is on and all of it in view; back to where it was, or as near as the screens left allow.
     private func toggleZoom() {
-        guard let panel = panel, let screen = NSScreen.main else { return }
+        guard let panel = panel, let vf = (panel.screen ?? NSScreen.main)?.visibleFrame else { return }
         if collapsed { toggleCollapse() }
-        let vf = screen.visibleFrame
         if let f = preZoomFrame {
-            panel.setFrame(f, display: true); preZoomFrame = nil
+            preZoomFrame = nil
+            let home = NSScreen.screens.first { $0.frame.intersects(f) }?.visibleFrame
+            panel.setFrame(home == nil ? Self.fitted(f, in: vf) : f, display: true)
         } else {
             preZoomFrame = panel.frame
-            let top = panel.frame.maxY
-            let w = min(820, vf.width - 20), h = min(620, vf.height - 40)
-            panel.setContentSize(NSSize(width: w, height: h))
-            var f = panel.frame; f.origin.y = top - f.height; panel.setFrame(f, display: true)
+            panel.setFrame(Self.zoomed(panel.frame, in: vf), display: true)
         }
         scheduleReposition()
+    }
+    static func zoomed(_ f: NSRect, in area: NSRect) -> NSRect {
+        let size = NSSize(width: min(820, area.width - 20), height: min(620, area.height - 40))
+        return fitted(NSRect(x: f.minX, y: f.maxY - size.height, width: size.width, height: size.height), in: area)
+    }
+    /// `f` moved, and shrunk only where it must be, until all of it lies in `area`; the title bar's
+    /// end is the one kept when it cannot.
+    static func fitted(_ f: NSRect, in area: NSRect) -> NSRect {
+        let w = min(f.width, area.width), h = min(f.height, area.height)
+        return NSRect(x: min(max(f.minX, area.minX), area.maxX - w), y: min(max(f.maxY - h, area.minY), area.maxY - h), width: w, height: h)
+    }
+    /// A display went: a window with its title bar on none of those left comes back into view.
+    @objc private func screensChanged() {
+        guard let panel, panel.isVisible, let area = (panel.screen ?? NSScreen.main)?.visibleFrame else { return }
+        let f = panel.frame, strip = NSRect(x: f.minX, y: f.maxY - titleStripHeight, width: f.width, height: titleStripHeight)
+        if !NSScreen.screens.contains(where: { $0.frame.intersects(strip) }) { panel.setFrame(Self.fitted(f, in: area), display: true) }
     }
 
     /// Debounced re-capture: coalesces rapid resize events and waits a beat so the
@@ -377,7 +640,9 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
         // real, so the path is re-derived rather than trusted.
         let path = (d["path"] as? String).flatMap(Self.validatedAppPath)
         let name = (d["name"] as? String) ?? (path.map { ($0 as NSString).lastPathComponent.replacingOccurrences(of: ".app", with: "") } ?? "App")
+        if isFolder { folderMessage(a, d); return }
         switch a {
+        case "sel": selectedPath = (d["path"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         case "open":
             if let id = d["id"] as? String {
                 if id.hasPrefix("fun:") {
@@ -700,7 +965,7 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
             // as one consistent size (fixes "native and Windows icons have different sizes").
             // Warp's icon view shows its 32-pixel drawings at their own size instead.
             if ThemeManager.shared.hasThemedIcon(for: b) {
-                if isWarp { crisp = [32, 64].contains(img.representations.first?.pixelsWide) } else { inset = 0.10 }
+                if isWarp || PlatinumBar.isCopland { crisp = [32, 64].contains(img.representations.first?.pixelsWide) } else { inset = 0.10 }
             }
         } else {
             img = NSWorkspace.shared.icon(forFile: path)
