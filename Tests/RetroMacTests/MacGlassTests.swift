@@ -52,6 +52,10 @@ final class MacGlassTests: XCTestCase {
         let theme = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Resources/Themes/MacOS6-Classic.retromactheme")
         let config = try JSONDecoder().decode(DockThemeConfig.self, from: Data(contentsOf: theme.appendingPathComponent("theme.json")))
+        XCTAssertEqual(config.wallpaper, "wallpaper-gray-soft.png")
+        XCTAssertEqual(config.wallpapers?.first?.file, config.wallpaper, "the list starts with the theme's own")
+        XCTAssertEqual(config.defaultPreset, "mac-glass-bw-lite")
+        XCTAssertTrue(PresetRegistry.liteIDs.contains("mac-glass-bw-lite"), "and needs no screen recording")
         func light(_ file: String) throws -> Double {
             XCTAssertTrue(config.wallpapers?.contains { $0.file == file } == true, file)
             let rep = try XCTUnwrap(NSBitmapImageRep(data: Data(contentsOf: theme.appendingPathComponent(file))))

@@ -1,6 +1,6 @@
 # 79 · Macintosh Glass · Stand 16. Dezember 2026
 
-Grundlage: Konzept 79 (Monitorwirkung des Macintosh Classic bei nativer Auflösung). Noch nicht live gesehen. System 6 startet weiter mit seiner bisherigen Kachel und B&W Noir, bis Maik die Vergleichsansichten beurteilt hat.
+Grundlage: Konzept 79 (Monitorwirkung des Macintosh Classic bei nativer Auflösung). Noch nicht live gesehen. Auf Maiks Wort vom 16. Dezember 2026 startet System 6 mit Original Gray, Soft und Macintosh Glass B&W. Eigene Wahl von Hintergrund oder Effekt bleibt.
 
 ## Gebaut
 
@@ -23,6 +23,7 @@ Grundlage: Konzept 79 (Monitorwirkung des Macintosh Classic bei nativer Auflösu
 ## Offen
 
 - Beurteilung auf dem echten Schirm bei 1x, 2x und skalierter Auflösung, Displaywechsel.
+- `preview.jpg` des Themes zeigt noch die alte Kachel.
 - 63 der 79 Symbole des Themes enthalten Grautöne oder weiche Kanten. Nicht angefasst.
 
 Vergleichsbilder: `RETROMAC_SNAPSHOT_DIR=<Ordner> swift test --filter MacGlassTests`.

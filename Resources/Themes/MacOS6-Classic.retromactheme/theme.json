@@ -79,20 +79,20 @@
     "size": 0,
     "offset": 0
   },
-  "wallpaper": "wallpaper-tile.png",
+  "wallpaper": "wallpaper-gray-soft.png",
   "wallpaperTiled": true,
   "wallpapers": [
     {
-      "name": "System 6 Pattern",
-      "file": "wallpaper-tile.png"
+      "name": "Original Gray, Soft",
+      "file": "wallpaper-gray-soft.png"
     },
     {
       "name": "Original Gray",
       "file": "wallpaper-gray.png"
     },
     {
-      "name": "Original Gray, Soft",
-      "file": "wallpaper-gray-soft.png"
+      "name": "System 6 Pattern",
+      "file": "wallpaper-tile.png"
     },
     {
       "name": "Fine Dots",
@@ -214,7 +214,7 @@
     }
   ],
   "fallbackIcon": "generic.png",
-  "defaultPreset": "bw-noir",
+  "defaultPreset": "mac-glass-bw-lite",
   "iconMappings": {
     "Cisco-Systems.Spark": "webex.png",
     "com.cisco.webexmeetingsapp": "webex.png",
