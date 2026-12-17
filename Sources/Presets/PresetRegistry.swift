@@ -107,6 +107,7 @@ enum PresetRegistry {
             PresetInfo(id: "lcd-broken", displayName: "Broken LCD", description: "Cracked panel — zones of dead and coloured columns, a pink stripe, stuck pixels"),
             PresetInfo(id: "crt-damage", displayName: "CRT Damage", description: "Failing tube — weak red gun, misconvergence with a ghost image, a line across the glass"),
             PresetInfo(id: "crt-damage-broken", displayName: "Broken CRT", description: "Failing tube without the colour cast — misconvergence with a ghost image, a line across the glass"),
+            PresetInfo(id: "crt-worn", displayName: "Worn CRT", description: "Tired office tube, still readable — yellowed phosphor, faded patches, a magnet stain in one corner, scratches at the rim"),
             PresetInfo(id: "lcd-pixel-errors", displayName: "Pixel Errors", description: "Fine alternating lines and cyan pixel clusters in midtones, strongest near one edge."),
             PresetInfo(id: "lcd-image-retention", displayName: "LCD Image Retention", description: "A faint ghost of a desktop bar lingers on flat backgrounds, then slowly fades."),
         ]),

@@ -7,7 +7,7 @@ import Metal
 /// stain stays on its side" are promises a user relies on to keep working through the effect.
 final class NewShaderTests: XCTestCase {
 
-    static let newIDs = ["crt-mattias-style", "water-damage", "lcd-broken", "crt-damage", "crt-damage-broken",
+    static let newIDs = ["crt-mattias-style", "water-damage", "lcd-broken", "crt-damage", "crt-damage-broken", "crt-worn",
                          "lcd-pixel-errors", "lcd-image-retention"]
 
     private var device: MTLDevice!
@@ -98,6 +98,21 @@ final class NewShaderTests: XCTestCase {
         XCTAssertGreaterThan(broken[i], 200, "Broken CRT keeps the red: no cyan cast")
     }
 
+    /// Worn, but still in use: the wear is at the rim, the middle stays even and bright to read in.
+    func testWornCRTKeepsTheMiddleReadable() throws {
+        let tex = testTexture(width: 1600, height: 1000, white: true)
+        let out = try render("crt-worn", tex, intensity: 1)
+        func px(_ x: Int, _ y: Int) -> [Int] { (0..<3).map { Int(out[(y * tex.width + x) * 4 + $0]) } }
+        let middle = px(800, 501)
+        XCTAssertGreaterThan(middle.min()!, 195, "the middle is too dark")
+        for x in stride(from: 560, through: 1040, by: 1) {
+            for (a, b) in zip(px(x, 501), middle) { XCTAssertEqual(a, b, accuracy: 10, "a mark in the middle at \(x)") }
+        }
+        let corner = px(1560, 42)
+        XCTAssertGreaterThan(corner[0] - corner[1], 25, "the magnet stain is missing")
+        XCTAssertFalse(PresetRegistry.moves(try BuiltinShaders.source(for: "crt-worn")), "a still shader rests with a still picture")
+    }
+
     func testNewShadersArePremium() {
         for id in Self.newIDs {
             XCTAssertFalse(LicenseManager.freePresetIDs.contains(id), "\(id) must stay behind the paywall")
@@ -110,7 +125,7 @@ final class NewShaderTests: XCTestCase {
     func testLiteListsAgree() {
         let registry = PresetRegistry.liteIDs
         XCTAssertEqual(Set(PresetRegistry.categorizedPresets.first { $0.0 == .broken }?.1.map(\.id) ?? []),
-                       ["lcd-broken-lite", "water-damage", "lcd-broken", "crt-damage", "crt-damage-broken",
+                       ["lcd-broken-lite", "water-damage", "lcd-broken", "crt-damage", "crt-damage-broken", "crt-worn",
                         "lcd-pixel-errors", "lcd-image-retention"], "the broken screens have their own group")
         XCTAssertTrue(registry.contains("water-damage"))
         XCTAssertTrue(registry.contains("lcd-macbook"))

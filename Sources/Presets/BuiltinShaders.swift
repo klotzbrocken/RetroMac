@@ -173,6 +173,7 @@ enum BuiltinShaders {
         "lcd-broken": lcdBrokenShader,
         "crt-damage": crtDamageShader,
         "crt-damage-broken": crtBrokenShader,
+        "crt-worn": crtWornShader,
         "lcd-pixel-errors": lcdPixelErrorsShader,
         "lcd-image-retention": lcdImageRetentionShader,
     ]
@@ -633,6 +634,90 @@ enum BuiltinShaders {
 
         color = clamp(color, 0.0, 1.0) * inside;
         color = mix(original, color, intensity);
+        color = applyVignette(color, uv, uniforms.vignetteIntensity);
+        return float4(color, sampleSourceAlpha(source, s, in.texCoord));
+    }
+    """
+
+    // MARK: - Worn CRT — an office tube after twenty years, still in use (reads the screen)
+    //
+    // The idea of wear that stays at the rim and leaves the middle to read comes from Glow
+    // (DefyWish/glow-terminal); the shader is our own. Nothing in it moves, so it rests with a
+    // still picture, and the picture is not bent, so a click lands where it is seen.
+
+    private static let crtWornShader = """
+    float wornBump(float x) { float u = clamp(1.0 - abs(x), 0.0, 1.0); return u * u * (3.0 - 2.0 * u); }
+
+    float wornGrain(float2 cell) {
+        float3 a = fract(float3(cell.xyx) * float3(0.1031, 0.1030, 0.0973));
+        a += dot(a, a.yzx + 33.33);
+        return fract((a.x + a.y) * a.z) - 0.5;
+    }
+
+    // A scratch from a to b: a light edge with a dark one beside it, running out at both ends.
+    float wornScratch(float2 p, float2 a, float2 b, float w) {
+        float2 v = b - a;
+        float f = dot(p - a, v) / dot(v, v);
+        float d = dot(p - a, normalize(float2(-v.y, v.x))) + 0.004 * f * (1.0 - f);
+        return smoothstep(0.0, 0.2, min(f, 1.0 - f)) * (wornBump(d / w) - 0.8 * wornBump(d / w - 1.4));
+    }
+
+    fragment float4 fragment_main(
+        VertexOut in [[stage_in]],
+        constant Uniforms& uniforms [[buffer(0)]],
+        texture2d<float> source [[texture(0)]],
+        sampler s [[sampler(0)]]
+    ) {
+        float2 uv = in.texCoord;
+        float2 outSize = uniforms.outputSize.xy;
+        float3 original = source.sample(s, uv).rgb;
+
+        float2 c = uv * 2.0 - 1.0;
+        float rim = smoothstep(0.35, 1.7, dot(c, c));                  // 0 in the middle, 1 in the corners
+        float2 lu = float2(outSize.y / outSize.x, 1.0) / 1080.0;       // a 1080p line, whatever the screen
+
+        // Focus and convergence have drifted, toward the rim only.
+        float2 off = lu * c * 1.2 * rim;
+        float3 color = float3(source.sample(s, uv + off).r, original.g, source.sample(s, uv - off).b);
+        float2 r = lu * 1.5;
+        float3 soft = 0.25 * (source.sample(s, uv + float2(r.x, 0.0)).rgb + source.sample(s, uv - float2(r.x, 0.0)).rgb
+                            + source.sample(s, uv + float2(0.0, r.y)).rgb + source.sample(s, uv - float2(0.0, r.y)).rgb);
+        color = mix(color, soft, 0.10 + 0.3 * rim);
+
+        // Tired phosphor: yellowed, less light, black no longer quite black. Two places are weaker still.
+        color = color * float3(0.97, 0.94, 0.84) + float3(0.022, 0.021, 0.017);
+        color *= 1.0 - 0.20 * wornBump(length((uv - float2(0.84, 0.74)) * float2(1.0, 1.2)) / 0.34)
+                     - 0.14 * wornBump(length((uv - float2(0.13, 0.20)) * float2(1.0, 1.1)) / 0.30);
+
+        // Inches from the corners, in screen heights: a loudspeaker stood at the upper right.
+        float2 right = float2((1.0 - uv.x) * outSize.x / outSize.y, uv.y);
+        float2 left = float2(uv.x * outSize.x / outSize.y, uv.y);
+        float magnet = length(right - float2(0.02, 0.04));
+        color *= 1.0 + float3(0.02, -0.26, 0.04) * wornBump(magnet / 0.34)
+                     + float3(-0.10, 0.03, -0.03) * wornBump((magnet - 0.34) / 0.16);
+
+        // Scan lines on whole pixels, so they cannot beat against the panel.
+        float pitch = max(3.0, round(outSize.y / 480.0));
+        color *= 1.0 - 0.13 * step(pitch - 1.0, fmod(floor(uv.y * outSize.y), pitch));
+
+        // Scratches and one wiped arc on the glass, all at the rim.
+        float w = max(1.2 / outSize.y, 0.0011);
+        float marks = wornScratch(right, float2(0.30, 0.83), float2(0.07, 0.70), w)
+            + 0.6 * wornScratch(right, float2(0.22, 0.84), float2(0.11, 0.77), w)
+            + 0.8 * wornScratch(right, float2(0.12, 0.93), float2(0.05, 0.61), w)
+            + 0.7 * wornScratch(left, float2(0.06, 0.17), float2(0.29, 0.10), w)
+            + 0.5 * wornScratch(left, float2(0.10, 0.19), float2(0.22, 0.15), w)
+            + 0.8 * wornScratch(left, float2(0.20, 0.96), float2(0.31, 0.86), w);
+        float arc = length(left - float2(0.55, 0.35));
+        float wipe = wornBump((arc - 0.60) / 0.022) * wornBump((left.x - 0.22) / 0.20) * step(0.5, left.y);
+        color += float3(1.0, 0.95, 0.83) * (0.20 * marks + wipe * (0.022 + 0.020 * sin(arc * 1400.0)));
+
+        // Dust baked onto the rim, and the mask's soft dark edge.
+        color += 0.05 * rim * wornGrain(floor(uv * outSize / 2.0));
+        float2 px = (1.0 - abs(c)) * outSize / outSize.y;              // distance to the edges, 2 = the height
+        color *= 1.0 - 0.45 * exp(-min(px.x, px.y) * 45.0);
+
+        color = mix(original, clamp(color, 0.0, 1.0), uniforms.intensity);
         color = applyVignette(color, uv, uniforms.vignetteIntensity);
         return float4(color, sampleSourceAlpha(source, s, in.texCoord));
     }
