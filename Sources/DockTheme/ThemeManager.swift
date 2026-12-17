@@ -680,6 +680,7 @@ final class ThemeManager {
     /// `spaceChange`: only the picture of a Space just switched to. The appearance, cursor,
     /// Terminal and Finder were already set for the theme, and they are the same on every Space.
     func applyWallpaper(spaceChange: Bool = false) {
+        if NSClassFromString("XCTestCase") != nil { return }   // tests leave the user's Mac alone: a Space switch or a display change during one gets here
         // Announced lazily, immediately before the first screen that actually changes, and never
         // more than once per pass.
         //
