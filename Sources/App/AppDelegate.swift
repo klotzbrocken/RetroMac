@@ -2138,10 +2138,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Global hotkey: toggle the system menu bar auto-hide on/off.
+    /// Global hotkey: toggle the system menu bar auto-hide on/off, from what it is now: a theme
+    /// such as Windows Vista or the user may have hidden it already.
     func toggleMenuBar() {
-        menuBarHiddenByHotkey.toggle()
-        if menuBarHiddenByHotkey { SystemUIHelper.setMenuBarAutoHide(true) } else { SystemUIHelper.restoreMenuBarAutoHide() }
+        menuBarHiddenByHotkey = !SystemUIHelper.isMenuBarAutoHidden()
+        SystemUIHelper.setMenuBarAutoHide(menuBarHiddenByHotkey)
     }
 
     // MARK: - Per-App Launch Observer
