@@ -20,6 +20,31 @@ final class RealMenuMirrorTests: XCTestCase {
         XCTAssertEqual(classify(7, finder: true, fullScreen: true), .desktop, "the bare Finder stays the desktop")
     }
 
+    func testTheMenusAreThoseOfTheAppWithTheMenuBar() {
+        XCTAssertEqual(RealMenuMirror.menuPID(front: 9, owner: 9, own: 1), 9)
+        XCTAssertEqual(RealMenuMirror.menuPID(front: 5, owner: 9, own: 1), 9, "an agent in front leaves the bar to the app before")
+        XCTAssertEqual(RealMenuMirror.menuPID(front: 1, owner: 9, own: 1), 1, "RetroMac in front: its desktop, not the last app")
+        XCTAssertEqual(RealMenuMirror.menuPID(front: 9, owner: nil, own: 1), 9)
+        XCTAssertNil(RealMenuMirror.menuPID(front: nil, owner: 9, own: 1), "nothing in front: the desktop")
+    }
+
+    func testAnAppWithoutMenusIsAskedAgainAFewTimes() {
+        var r = RealMenuMirror.Retry()
+        XCTAssertEqual((0..<5).map { _ in r.delay(afterNoMenusOf: 9) }, [0.25, 0.5, 1, 2, nil])
+        XCTAssertEqual(r.delay(afterNoMenusOf: 8), 0.25, "another app starts over")
+        r.foundMenus()
+        XCTAssertEqual(r.delay(afterNoMenusOf: 8), 0.25)
+    }
+
+    /// On this Mac, read only: whoever has the clock on this macOS, it is found and can be pressed.
+    func testTheMacsClockIsFound() throws {
+        try XCTSkipUnless(AXIsProcessTrusted(), "needs Accessibility")
+        let clock = try XCTUnwrap(ClassicMenuBarView.hostClock())
+        var names: CFArray?
+        AXUIElementCopyActionNames(clock, &names)
+        XCTAssertTrue((names as? [String] ?? []).contains(kAXPressAction))
+    }
+
     private func menu(_ slot: Int, _ title: String, x: CGFloat, w: CGFloat) -> RealMenu {
         RealMenu(slot: slot, title: title, frame: CGRect(x: x, y: 0, width: w, height: 24))
     }

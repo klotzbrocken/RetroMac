@@ -27,15 +27,17 @@ final class RealMenuMirror {
     private var refresh: () -> Void = {}
     private var observers: [NSObjectProtocol] = []
     private var workspaceObservers: [NSObjectProtocol] = []
+    private var ownerObserver: NSKeyValueObservation?
     private var clickMonitor: Any?
+    private var retry = Retry()
 
     init(_ name: String) {
         axQueue = DispatchQueue(label: "com.retromac.\(name).ax", qos: .userInitiated)
         pressQueue = DispatchQueue(label: "com.retromac.\(name).axpress", qos: .userInitiated)
     }
 
-    /// Calls `refresh` whenever the front app may have changed: activation, launch, quit, a Space
-    /// change, one of RetroMac's windows becoming key, a click into another app, a real menu closing.
+    /// Calls `refresh` whenever the front app may have changed: activation, the Mac's menu bar given
+    /// to another app (a moment after the activation), launch, quit, a Space change, one of RetroMac's windows becoming key, a click into another app, a real menu closing.
     func start(_ refresh: @escaping () -> Void) {
         self.refresh = refresh
         guard observers.isEmpty else { return }
@@ -44,6 +46,9 @@ final class RealMenuMirror {
         workspaceObservers = [NSWorkspace.didActivateApplicationNotification, NSWorkspace.didLaunchApplicationNotification,
                               NSWorkspace.didTerminateApplicationNotification, NSWorkspace.activeSpaceDidChangeNotification].map {
             ws.addObserver(forName: $0, object: nil, queue: .main) { [weak self] _ in self?.refresh() }
+        }
+        ownerObserver = NSWorkspace.shared.observe(\.menuBarOwningApplication) { [weak self] _, _ in
+            DispatchQueue.main.async { self?.refresh() }
         }
         // A click into another app's window gives the bar that app's menus.
         clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown]) { [weak self] _ in
@@ -54,12 +59,42 @@ final class RealMenuMirror {
     func stop() {
         observers.forEach(NotificationCenter.default.removeObserver); observers = []
         workspaceObservers.forEach(NSWorkspace.shared.notificationCenter.removeObserver); workspaceObservers = []
+        ownerObserver = nil
+        retry = Retry()
         if let m = clickMonitor { NSEvent.removeMonitor(m); clickMonitor = nil }
         pollTimer?.invalidate(); pollTimer = nil
         refresh = {}
     }
 
     // MARK: - Who is in front
+
+    /// The app whose menus the bar shows.
+    static var menuApp: NSRunningApplication? {
+        let ws = NSWorkspace.shared
+        func alive(_ app: NSRunningApplication?) -> NSRunningApplication? { app.flatMap { $0.isTerminated ? nil : $0 } }
+        // Right after a quit macOS can still name the program that has gone as the one in front.
+        let front = alive(ws.frontmostApplication), owner = alive(ws.menuBarOwningApplication)
+        return menuPID(front: front?.processIdentifier, owner: owner?.processIdentifier, own: getpid()) == owner?.processIdentifier ? owner : front
+    }
+
+    /// The app the Mac's menu bar belongs to: a background agent in front leaves it to the app before.
+    /// Not while RetroMac is in front, an agent too: its desktop's bar is not the last app's.
+    static func menuPID(front: pid_t?, owner: pid_t?, own: pid_t) -> pid_t? {
+        front == nil || front == own ? front : owner ?? front
+    }
+
+    /// An app still launching, or busy, may list no menus yet, and nothing tells when it does: asked
+    /// again a few times, then only when something happens, as an app may have none at all.
+    struct Retry {
+        private static let delays = [0.25, 0.5, 1, 2]
+        private var pid: pid_t?, tries = 0
+        mutating func delay(afterNoMenusOf pid: pid_t) -> TimeInterval? {
+            if self.pid != pid { self.pid = pid; tries = 0 }
+            defer { tries += 1 }
+            return tries < Self.delays.count ? Self.delays[tries] : nil
+        }
+        mutating func foundMenus() { pid = nil }
+    }
 
     /// The desktop has the focus with no app in front, with RetroMac in front and one of the theme's
     /// desktop windows key (`ownDesktopKey`), or with the Finder in front and none of its windows;
@@ -78,8 +113,7 @@ final class RealMenuMirror {
     /// `everyDisplay`: the theme has a bar on each display, so the menus are read on whichever is
     /// active, and a full-screen Space is the caller's to leave out, display by display.
     func follow(ownDesktopKey: Bool, everyDisplay: Bool = false, apply: @escaping (Shown) -> Void) {
-        // Right after a quit macOS can still name the program that has gone as the one in front.
-        let front = NSWorkspace.shared.frontmostApplication.flatMap { $0.isTerminated ? nil : $0 }
+        let front = Self.menuApp
         let kind = Self.classify(front: front?.processIdentifier, own: getpid(), ownDesktopKey: ownDesktopKey,
                                  isFinder: front?.bundleIdentifier == "com.apple.finder",
                                  finderWindowInFront: Self.windowInFront(of: front?.processIdentifier ?? 0),
@@ -89,10 +123,15 @@ final class RealMenuMirror {
         case .macBar: apply(.macBar)
         case .app(let pid):
             let displays = Self.displays(every: everyDisplay)
-            axQueue.async {
+            axQueue.async { [weak self] in
                 let menus = Self.readMenus(pid: pid, displays: displays)
                 DispatchQueue.main.async {
-                    guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return }
+                    guard let self, Self.menuApp?.processIdentifier == pid else { return }
+                    if !menus.isEmpty { self.retry.foundMenus() } else if AXIsProcessTrusted(), let delay = self.retry.delay(afterNoMenusOf: pid) {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                            if Self.menuApp?.processIdentifier == pid { self?.refresh() }
+                        }
+                    }
                     apply(menus.isEmpty ? .macBar : .menus(menus))   // no menus, or no Accessibility: the Mac's own bar
                 }
             }

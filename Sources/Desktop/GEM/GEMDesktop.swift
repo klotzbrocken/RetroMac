@@ -178,7 +178,7 @@ final class GEMDesktopController {
 
     /// A click on one of the front app's titles: its real menu opens under GEM's bar.
     func press(_ menu: RealMenu) {
-        guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return }
+        guard let pid = RealMenuMirror.menuApp?.processIdentifier else { return }
         mirror.press(pid: pid, slot: menu.slot, element: menu.element)
     }
 

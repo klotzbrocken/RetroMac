@@ -145,7 +145,7 @@ final class RhapsodyMenuBarController {
     /// has no menu bar of its own (it is an agent), so while it is in front the Finder's serves.
     func pressApple() {
         guard AXIsProcessTrusted() else { return }
-        var app = NSWorkspace.shared.frontmostApplication
+        var app = RealMenuMirror.menuApp
         if app == nil || app?.processIdentifier == getpid() { app = NSWorkspace.shared.runningApplications.first { $0.bundleIdentifier == "com.apple.finder" } }
         guard let pid = app?.processIdentifier else { return }
         mirror.press(pid: pid, slot: 0, element: nil)
@@ -153,7 +153,7 @@ final class RhapsodyMenuBarController {
 
     /// A click on one of the front app's titles: its real menu opens under ours.
     func press(_ menu: RealMenu) {
-        guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return }
+        guard let pid = RealMenuMirror.menuApp?.processIdentifier else { return }
         mirror.press(pid: pid, slot: menu.slot, element: menu.element)
     }
 
@@ -272,7 +272,7 @@ final class RhapsodyMenuBarView: NSView {
     /// The Workspace Manager (the Finder) while the Workspace has the bar, as a click on the desktop
     /// made it the active program in DR2; otherwise the program in front.
     private var front: NSRunningApplication? {
-        appMenus == nil ? NSWorkspace.shared.runningApplications.first { $0.bundleIdentifier == "com.apple.finder" } : NSWorkspace.shared.frontmostApplication
+        appMenus == nil ? NSWorkspace.shared.runningApplications.first { $0.bundleIdentifier == "com.apple.finder" } : RealMenuMirror.menuApp
     }
     /// The name, shortened first when room runs out (the notch, the menus), so the icon and the
     /// switcher stay reachable.

@@ -236,7 +236,7 @@ final class ClassicMenuBarController {
                     self.show(menus, of: finder)
                 }
             case .menus(let menus):
-                if let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier { self.show(menus, of: pid) }
+                if let pid = RealMenuMirror.menuApp?.processIdentifier { self.show(menus, of: pid) }
             case .macBar: self.setBar(false)
             }
         }
@@ -318,7 +318,7 @@ final class ClassicMenuBarController {
 
     func pressApple() {
         guard AXIsProcessTrusted() else { return }
-        var app = NSWorkspace.shared.frontmostApplication
+        var app = RealMenuMirror.menuApp
         if app == nil || app?.processIdentifier == getpid() { app = Self.finder }
         guard let pid = app?.processIdentifier else { return }
         mirror.press(pid: pid, slot: 0, element: nil)
@@ -830,24 +830,27 @@ final class ClassicMenuBarView: NSView {
     /// The host clock opens Notification Center. If the host changes its AX
     /// identifier the user still has the revealed native bar under the pointer.
     private static func openNotifications() {
-        guard let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.controlcenter").first?.processIdentifier else { return }
         DispatchQueue.global(qos: .userInitiated).async {
-            let app = AXUIElementCreateApplication(pid)
-            AXUIElementSetMessagingTimeout(app, 0.4)
-            var bar: CFTypeRef?, children: CFTypeRef?
-            guard AXUIElementCopyAttributeValue(app, kAXExtrasMenuBarAttribute as CFString, &bar) == .success,
-                  let bar, CFGetTypeID(bar) == AXUIElementGetTypeID(),
-                  AXUIElementCopyAttributeValue(bar as! AXUIElement, kAXChildrenAttribute as CFString, &children) == .success,
-                  let items = children as? [AXUIElement] else { return }
-            for item in items {
-                var identifier: CFTypeRef?
-                AXUIElementCopyAttributeValue(item, kAXIdentifierAttribute as CFString, &identifier)
-                if identifier as? String == "com.apple.menuextra.clock" {
-                    AXUIElementPerformAction(item, kAXPressAction as CFString)
-                    return
-                }
-            }
+            if let clock = hostClock() { AXUIElementPerformAction(clock, kAXPressAction as CFString) }
         }
+    }
+
+    /// The Mac's own clock: from macOS 27 on MenuBarAgent has it, inside a group; Control Center before.
+    static func hostClock() -> AXUIElement? {
+        func value(_ e: AXUIElement, _ name: String) -> CFTypeRef? {
+            var v: CFTypeRef?
+            AXUIElementSetMessagingTimeout(e, 0.4)
+            return AXUIElementCopyAttributeValue(e, name as CFString, &v) == .success ? v : nil
+        }
+        func children(_ e: AXUIElement) -> [AXUIElement] { value(e, kAXChildrenAttribute) as? [AXUIElement] ?? [] }
+        for id in ["com.apple.MenuBarAgent", "com.apple.controlcenter"] {
+            guard let pid = NSRunningApplication.runningApplications(withBundleIdentifier: id).first?.processIdentifier,
+                  let bar = value(AXUIElementCreateApplication(pid), kAXExtrasMenuBarAttribute),
+                  CFGetTypeID(bar) == AXUIElementGetTypeID() else { continue }
+            let items = children(bar as! AXUIElement)
+            if let clock = (items + items.flatMap(children)).first(where: { value($0, kAXIdentifierAttribute) as? String == "com.apple.menuextra.clock" }) { return clock }
+        }
+        return nil
     }
 
     /// The Keyboard menu: every input source that can be chosen, the one in use ticked.
