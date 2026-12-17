@@ -1917,8 +1917,8 @@
 "View" = "表示";
 "Look" = "見た目";
 "Apps & Games" = "アプリとゲーム";
-"Widgets" = "ウィジェット";
-"My desktop" = "自分のデスクトップ";
+"Theme icons" = "テーマのアイコン";
+"My Mac’s icons" = "Macのアイコン";
 "Background" = "背景";
 "Windows style" = "Windowsのスタイル";
 "Size" = "サイズ";
@@ -1931,6 +1931,7 @@
 "Keep them" = "この値を使う";
 "Changed elsewhere: please check" = "別の場所で変更されました。確認してください";
 "Both are on the desktop now. Choose one." = "今は両方がデスクトップに表示されています。どちらかを選んでください。";
+"Your Mac’s own icons are hidden while the theme is on." = "テーマの使用中は、Mac本来のアイコンを隠します。";
 "Your own files and folders. The preview shows examples." = "自分のファイルとフォルダ。プレビューは一例です。";
 "macOS did not let RetroMac change the Finder’s desktop icons. Nothing was switched." = "macOSがFinderのデスクトップアイコンの変更を許可しませんでした。何も切り替えていません。";
 "Sidebar" = "サイドバー";
@@ -2046,7 +2047,7 @@
 "Windows & appearance" = "ウインドウと外観";
 "Startup sequence" = "起動の流れ";
 "Theme extras" = "テーマの追加機能";
-"Widgets and my desktop" = "ウィジェットと自分のデスクトップ";
+"Theme and Mac icons" = "テーマとMacのアイコン";
 "%d pinned" = "%d個を固定";
 "Title bars" = "タイトルバー";
 "Traffic lights" = "信号ボタン";

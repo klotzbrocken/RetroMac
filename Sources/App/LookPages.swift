@@ -33,7 +33,7 @@ extension LookTab {
         switch p {
         case .overview: break
         case .desktop:
-            out = [L(d.source == .finder ? "My desktop" : d.source == nil ? "Widgets and my desktop" : "Widgets"), wallpaperName]
+            out = [L(d.source == .finder ? "My Mac\u{2019}s icons" : d.source == nil ? "Theme and Mac icons" : "Theme icons"), wallpaperName]
         case .dock:
             if !session.on { out.append(L("Off")) }
             if LookMiniature.hasBarSize(cfg) { out.append(sizeName) }
@@ -70,10 +70,10 @@ extension LookTab {
         RMCard(title: "Source & objects", subtitle: String(format: L("For %@."), themeName), bodyPadding: 0) {
             VStack(spacing: 0) {
                 let list = objects, hidden = session.draft.removed.count, shows = session.draft.source != .finder && !list.isEmpty
-                RMRow(label: "Desktop", hint: hint("source", sourceNote), isLast: !shows) {
+                RMRow(label: "Desktop icons", hint: hint("source", sourceNote), isLast: !shows) {
                     Picker("", selection: $session.draft.source) {
-                        Text(L("Widgets")).tag(AppSettings.DesktopSource?.some(.widgets))
-                        Text(L("My desktop")).tag(AppSettings.DesktopSource?.some(.finder))
+                        Text(L("Theme icons")).tag(AppSettings.DesktopSource?.some(.widgets))
+                        Text(L("My Mac\u{2019}s icons")).tag(AppSettings.DesktopSource?.some(.finder))
                     }
                     .pickerStyle(.segmented).labelsHidden().fixedSize()
                 }
@@ -166,7 +166,7 @@ extension LookTab {
         switch session.draft.source {
         case nil: return "Both are on the desktop now. Choose one."
         case .finder: return "Your own files and folders. The preview shows examples."
-        default: return nil
+        case .widgets: return "Your Mac\u{2019}s own icons are hidden while the theme is on."
         }
     }
 
