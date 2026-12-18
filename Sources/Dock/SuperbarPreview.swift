@@ -51,8 +51,19 @@ final class SuperbarPreview: KeyMenuLevel {
     /// click elsewhere) rather than the pointer resting on the button.
     private(set) var owner: String?
     private(set) var sticky = false
-    var isVisible: Bool { panel?.isVisible == true }
+    var isVisible: Bool { panel?.isVisible == true && !leaving }
     var onHide: (() -> Void)?
+    /// The box on its way in, out or to the next button; on its way out nothing is open any more.
+    private var ticker: FrameTicker?
+    private var leaving = false
+    private var place = NSRect.zero
+
+    /// Windows 7's times (Bevel95's measurements): the first pictures after half a second, the next
+    /// button's after 0.3 s, gone half a second after the pointer left.
+    static let restDelay = 0.5, nextDelay = 0.3, leaveDelay = 0.5
+    private static let fadeIn = 0.12, fadeOut = 0.15, slide = 0.365
+    /// How far the box rises as it comes and sinks as it goes.
+    private static let rise: CGFloat = 16
 
     static let cardSize = NSSize(width: 213, height: 149)
     static let headerHeight: CGFloat = 30
@@ -95,7 +106,8 @@ final class SuperbarPreview: KeyMenuLevel {
     func show(_ cards: [Card], owner: String, anchor: NSRect, barTop: CGFloat, sticky: Bool, single: Bool = false) {
         cancelHide()
         guard !cards.isEmpty, let screen = NSScreen.screens.first(where: { $0.frame.intersects(anchor) }) ?? NSScreen.main else { return hide() }
-        let refill = isVisible && self.owner == owner && self.single == single
+        let open = isVisible
+        let refill = open && self.owner == owner && self.single == single
         let old = refill ? shownIDs : [], ids = cards.map(\.id)
         if !refill { selected = nil }
         self.owner = owner
@@ -113,20 +125,106 @@ final class SuperbarPreview: KeyMenuLevel {
         let frame = NSRect(x: x, y: barTop + 4, width: size.width, height: size.height)
         let p = panel ?? makePanel()
         panel = p
-        if old == ids, p.frame.size == size, asList == (listView != nil) {
+        // Along the bar the box slides to the next button; filled again on its way, it keeps going.
+        let from = p.frame, slides = open && !refill && !single && Self.moves, going = refill && ticker != nil && place == frame
+        let before = slides ? picture(of: p.contentView) : nil
+        if !going { settle() }
+        let placed = place
+        place = frame
+        if old == ids, placed.size == size, asList == (listView != nil) {
             // The same windows: only their titles and states are new, and a press under way stays one.
-            p.setFrame(frame, display: false)
+            if !going { p.setFrame(frame, display: false) }
             if let listView { listView.cards = cards } else { for (v, c) in zip(cardViews, cards) { v.card = c } }
         } else {
             if old != ids { generation += 1; AeroPeek.shared.end(.card) }
             fill(p, frame: frame, with: cards, cardSize: cardSize, asList: asList, pictures: pictures, old: old)
         }
+        if slides { slide(p, from: from, to: frame, over: before) }
+        else if !open { if single || !Self.moves { p.alphaValue = Self.shown } else { comeIn(p, to: frame) } }
         p.setAccessibilityLabel(owner)
         p.ignoresMouseEvents = single   // Vista's is only looked at
         p.orderFrontRegardless()
         if let kept { cardViews.first?.picture = kept }
         if cards.contains(where: { $0.player != nil }) || (pictures && kept == nil) { startRefresh() } else { stopRefresh() }
         if sticky { watch() } else { unwatch(); if refill { scheduleHide() } }
+    }
+
+    // MARK: - Coming, going and sliding
+
+    private static var moves: Bool { !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    /// Whole on the screen; unseen in the tests, which leave the user's screen alone.
+    private static let shown: CGFloat = {
+        #if DEBUG
+        if NSClassFromString("XCTestCase") != nil { return 0 }
+        #endif
+        return 1
+    }()
+
+    /// Calls `step` with 0 to 1 over `time`, then `done`. One at a time.
+    private func run(_ time: Double, _ step: @escaping (CGFloat) -> Void, done: @escaping () -> Void = {}) {
+        ticker?.stop()
+        let began = CACurrentMediaTime()
+        step(0)
+        ticker = FrameTicker(screen: panel?.screen) { [weak self] t in
+            let k = min(1, (CACurrentMediaTime() - began) / time)
+            step(CGFloat(k))
+            guard k >= 1 else { return }
+            t.stop()
+            if self?.ticker === t { self?.ticker = nil }
+            done()
+        }
+    }
+
+    /// Whatever moves is there at once; a box on its way out is gone.
+    private func settle() {
+        let moving = ticker != nil
+        ticker?.stop(); ticker = nil
+        guard leaving else {
+            if moving, let panel { panel.alphaValue = Self.shown; panel.setFrame(place, display: false) }
+            (panel?.contentView as? SuperbarPreviewBoxView)?.endSlide()
+            return
+        }
+        leaving = false
+        panel?.orderOut(nil)
+    }
+
+    private func comeIn(_ p: NSPanel, to frame: NSRect) {
+        run(Self.fadeIn) { t in
+            let k = 1 - (1 - t) * (1 - t)
+            p.alphaValue = k * Self.shown
+            p.setFrameOrigin(NSPoint(x: frame.minX, y: frame.minY - (Self.rise * (1 - k)).rounded()))
+        }
+    }
+
+    private func goOut(_ p: NSPanel) {
+        let from = p.frame, alpha = p.alphaValue
+        leaving = true
+        p.ignoresMouseEvents = true
+        run(Self.fadeOut, { t in
+            p.alphaValue = alpha * (1 - t)
+            p.setFrameOrigin(NSPoint(x: from.minX, y: from.minY - (Self.rise * t).rounded()))
+        }, done: { [weak self] in self?.settle() })
+    }
+
+    /// Quick, then slow; what was shown fades into the new cards on the way.
+    private func slide(_ p: NSPanel, from: NSRect, to: NSRect, over before: NSImage?) {
+        let box = p.contentView as? SuperbarPreviewBoxView
+        box?.beginSlide(over: before)
+        p.alphaValue = Self.shown
+        run(Self.slide, { t in
+            let k = 1 - (1 - t) * (1 - t)
+            func mix(_ a: CGFloat, _ b: CGFloat) -> CGFloat { (a + (b - a) * k).rounded() }
+            p.setFrame(NSRect(x: mix(from.minX, to.minX), y: to.minY, width: mix(from.width, to.width), height: mix(from.height, to.height)), display: true)
+            box?.slide(k)
+        }, done: { box?.endSlide() })
+    }
+
+    private func picture(of view: NSView?) -> NSImage? {
+        guard let view = (view as? SuperbarPreviewBoxView)?.content, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return nil }
+        view.cacheDisplay(in: view.bounds, to: rep)
+        let img = NSImage(size: view.bounds.size)
+        img.addRepresentation(rep)
+        return img
     }
 
     private var shownIDs: [String] { (listView?.cards ?? cardViews.map(\.card)).map(\.id) }
@@ -160,7 +258,7 @@ final class SuperbarPreview: KeyMenuLevel {
             s.hasVerticalScroller = list.frame.height > s.frame.height
             s.autohidesScrollers = true
             s.documentView = list
-            box.addSubview(s)
+            box.content.addSubview(s)
             listView = list; scroll = s
             if let top, let i = cards.firstIndex(where: { $0.id == top.id }) { list.scroll(NSPoint(x: 0, y: list.rect(i).minY + top.off)) }
             list.light(selected)
@@ -172,7 +270,7 @@ final class SuperbarPreview: KeyMenuLevel {
             v.onChoose = { [weak self] c in self?.choose(c) }
             v.onClose = { [weak self] c in self?.close(c) }
             v.onPoint = { [weak self] c, part in self?.point(c, part) }
-            box.addSubview(v)
+            box.content.addSubview(v)
             return v
         } }
         p.contentView = box
@@ -215,7 +313,9 @@ final class SuperbarPreview: KeyMenuLevel {
         if let owner, owner.hasPrefix("window:"), !owners.contains(owner) { hide() }
     }
 
-    func hide() {
+    /// At once, or fading where the pointer just went away.
+    func hide(fading: Bool = false) {
+        if leaving { return fading ? () : settle() }
         cancelHide()
         stopRefresh()
         unwatch()
@@ -223,7 +323,8 @@ final class SuperbarPreview: KeyMenuLevel {
         generation += 1
         cardViews = []; listView = nil; scroll = nil; selected = nil
         let was = panel?.isVisible == true
-        panel?.orderOut(nil)
+        settle()
+        if was, fading, !single, Self.moves, let panel { goOut(panel) } else { panel?.orderOut(nil) }
         owner = nil; sticky = false
         if was { onHide?() }
     }
@@ -234,10 +335,10 @@ final class SuperbarPreview: KeyMenuLevel {
         cancelHide()
         let work = DispatchWorkItem { [weak self] in
             guard let self, let p = self.panel, !p.frame.contains(NSEvent.mouseLocation), !self.anchor.contains(NSEvent.mouseLocation) else { return }
-            self.hide()
+            self.hide(fading: true)
         }
         hideWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.leaveDelay, execute: work)
     }
 
     func cancelHide() { hideWork?.cancel(); hideWork = nil }
@@ -337,6 +438,35 @@ final class SuperbarPreview: KeyMenuLevel {
 final class SuperbarPreviewBoxView: NSView {
     var onEnter: (() -> Void)?
     var onExit: (() -> Void)?
+    /// The cards, in the middle of the box while it changes its size.
+    let content: NSView
+    private var before: NSImageView?
+
+    override init(frame: NSRect) {
+        content = NSView(frame: NSRect(origin: .zero, size: frame.size))
+        super.init(frame: frame)
+        addSubview(content)
+    }
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        for v in [content, before].compactMap({ $0 }) { v.setFrameOrigin(NSPoint(x: ((newSize.width - v.frame.width) / 2).rounded(), y: 0)) }
+        needsDisplay = true
+    }
+
+    /// What the last button's box showed, over the new cards until it has faded.
+    func beginSlide(over picture: NSImage?) {
+        guard let picture else { return }
+        let v = NSImageView(frame: NSRect(origin: .zero, size: picture.size))
+        v.image = picture
+        v.setAccessibilityElement(false)
+        addSubview(v, positioned: .below, relativeTo: content)
+        before = v
+        slide(0)
+    }
+    func slide(_ k: CGFloat) { before?.alphaValue = 1 - k; content.alphaValue = before == nil ? 1 : k }
+    func endSlide() { before?.removeFromSuperview(); before = nil; content.alphaValue = 1 }
 
     override func updateTrackingAreas() {
         super.updateTrackingAreas()

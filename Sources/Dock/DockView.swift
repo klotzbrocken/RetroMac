@@ -2324,14 +2324,14 @@ final class DockView: NSView {
                 guard inside else { preview.scheduleHide(); return }
                 // A group opened by a click stays until it is answered or closed; a jump list too.
                 guard !preview.sticky, self.jumpListPending == nil, !JumpListPanel.shared.isVisible else { return }
-                // Windows 7 waited a moment before the previews came; moving along the bar, they follow at once.
+                // Windows 7 waited a moment before the previews came, and less for the next button's.
                 let open = preview.isVisible
                 let work = DispatchWorkItem { [weak self, weak btn] in
                     guard let self, let btn, !preview.sticky, self.jumpListPending == nil, !JumpListPanel.shared.isVisible else { return }
                     self.showSuperbarPreview(wins, of: g.bundleID, from: btn, sticky: false)
                 }
                 self.superbarHover = work
-                DispatchQueue.main.asyncAfter(deadline: .now() + (open ? 0 : 0.4), execute: work)
+                DispatchQueue.main.asyncAfter(deadline: .now() + (open ? SuperbarPreview.nextDelay : SuperbarPreview.restDelay), execute: work)
             }
             btn.onJumpList = { [weak self, weak btn] keyboard in
                 guard let self, let btn else { return }
@@ -6594,14 +6594,8 @@ final class DockView: NSView {
                 // Fallback only: with a Programs list present, the row opens the flyout instead.
                 NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications"))
             },
-            logOffAction: {
-                let src = "tell application \"System Events\" to log out"
-                NSAppleScript(source: src)?.executeAndReturnError(nil)
-            },
-            shutDownAction: {
-                let src = "tell application \"System Events\" to shut down"
-                NSAppleScript(source: src)?.executeAndReturnError(nil)
-            },
+            logOffAction: { SessionCommand.logOff.runFromStartMenu(xp: !RetroFrameTheme.isLonghorn) },
+            shutDownAction: { SessionCommand.shutDown.runFromStartMenu(xp: !RetroFrameTheme.isLonghorn) },
             userName: NSFullUserName(),
             logOffIcon: xpIcon(RetroFrameTheme.isLonghorn ? "lh_logoff.png" : "xp_logoff.png"),
             shutDownIcon: xpIcon(RetroFrameTheme.isLonghorn ? "lh_shutdown.png" : "xp_shutdown.png")
@@ -7071,15 +7065,9 @@ final class DockView: NSView {
         items.append(MI(title: "Run…", icon: win98Icon("menu-run.png"), action: { RunDialogController.shared.show() }))
         items.append(MI(separator: true))
         if !isWin95 && profile != "win2000" {   // Log Off appeared in 2000's menu only on a domain
-            items.append(MI(title: "Log Off \(NSFullUserName())…", icon: win98Icon("menu-logoff.png"), action: {
-                let src = "tell application \"System Events\" to log out"
-                NSAppleScript(source: src)?.executeAndReturnError(nil)
-            }))
+            items.append(MI(title: "Log Off \(NSFullUserName())…", icon: win98Icon("menu-logoff.png"), action: { SessionCommand.logOff.runFromStartMenu(xp: false) }))
         }
-        items.append(MI(title: "Shut Down…", icon: win98Icon("menu-shutdown.png"), action: {
-            let src = "tell application \"System Events\" to shut down"
-            NSAppleScript(source: src)?.executeAndReturnError(nil)
-        }))
+        items.append(MI(title: "Shut Down…", icon: win98Icon("menu-shutdown.png"), action: { SessionCommand.shutDown.runFromStartMenu(xp: false) }))
 
         let bannerText = config?.dock.startMenuBanner ?? config?.name ?? "Windows 98"
         let panel = StartMenuPanel()

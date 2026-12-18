@@ -285,6 +285,7 @@ final class DockController {
         // Windows 7's Peek and a window's picture do not outlive their bar (document 77, A10).
         AeroPeek.shared.hover(false)
         SuperbarPreview.shared.hide()
+        XPSessionDialog.shared.close()
         for case let w as DockWindow in NSApp.windows where w !== window && w.isVisible { w.orderOut(nil) }
         window = nil
         dockView = nil

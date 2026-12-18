@@ -120,6 +120,29 @@ final class SevenTests: XCTestCase {
         XCTAssertFalse(hasTimer)
     }
 
+    /// From one button to the next the box slides with the new cards in it, and it fades once the pointer is away.
+    func testTheBoxSlidesToTheNextButtonAndFades() throws {
+        MinimizedWindowTracker.shared.useForTesting([(501, finder), (502, finder), (503, "com.apple.Safari")].map { wid, app in
+            var e = MinimizedWindowTracker.Entry(pid: pid_t(90000 + wid), bundleID: app, title: "W", window: AXUIElementCreateApplication(pid_t(90000 + wid))); e.wid = CGWindowID(wid); return e })
+        let v = bar(), explorer = try button(v, finder), other = try button(v, "com.apple.Safari")
+        explorer.onHover?(true); wait(0.8)
+        let panel = try XCTUnwrap(Mirror(reflecting: preview).descendant("panel", "some") as? NSPanel), first = panel.frame
+        explorer.onHover?(false); other.onHover?(true)
+        wait(0.15); XCTAssertEqual(preview.owner, finder, "the next one waits a little too")
+        wait(0.25); XCTAssertEqual(preview.owner, "com.apple.Safari"); XCTAssertEqual(preview.cardViews.count, 1)
+        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+        let under = panel.frame
+        wait(0.6); let last = panel.frame
+        XCTAssertLessThan(last.width, first.width); XCTAssertLessThan(last.width, under.width, "on its way"); XCTAssertEqual(last.minY, first.minY)
+        XCTAssertEqual(preview.cardViews[0].superview?.alphaValue, 1); XCTAssertEqual(preview.cardViews[0].superview?.superview?.subviews.count, 1, "nothing of the old cards stays")
+        preview.hide(fading: true)
+        XCTAssertFalse(preview.isVisible); XCTAssertTrue(panel.isVisible); XCTAssertNil(preview.owner)
+        wait(0.3); XCTAssertFalse(panel.isVisible)
+        // Opened again while it fades, it is there.
+        explorer.onClick?(); preview.hide(fading: true); explorer.onClick?()
+        XCTAssertTrue(preview.isVisible); wait(0.4); XCTAssertTrue(panel.isVisible); XCTAssertEqual(panel.frame, first)
+    }
+
     func testTenQuickChangesShowNothingLate() throws {
         windows(two)
         var made: [AeroPeek.Target] = []

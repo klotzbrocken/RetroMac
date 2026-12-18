@@ -1,8 +1,8 @@
 import AppKit
 import IOKit.pwr_mgt
 
-/// The ways out of a session that Vista's and 7's Start menus offer (document 77, V03): one list
-/// for the mouse, the keyboard and VoiceOver. What the Mac cannot do says why and does nothing;
+/// The ways out of a session that the Windows Start menus offer (document 77, V03): one list for
+/// the mouse, the keyboard and VoiceOver. What the Mac cannot do says why and does nothing;
 /// nothing else is done in its place.
 enum SessionCommand: CaseIterable {
     case switchUser, logOff, lock, restart, sleep, shutDown
@@ -46,6 +46,12 @@ enum SessionCommand: CaseIterable {
         guard unavailable == nil else { return }
         if let question, !Self.ask(question) { return }
         Self.perform(self)
+    }
+
+    /// From a Start menu of 95 to XP, on the next turn, when the menu over the question is gone.
+    /// XP asks in a window of its own; Longhorn 4051 shares its menu, not that window.
+    func runFromStartMenu(xp: Bool) {
+        DispatchQueue.main.async { xp ? XPSessionDialog.shared.show(self == .logOff ? .logOff : .turnOff) : run() }
     }
 
     /// The row in a Start menu. It runs on the next turn, when the menu over the question is gone.
