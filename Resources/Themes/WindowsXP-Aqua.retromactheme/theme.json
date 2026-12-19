@@ -2,9 +2,9 @@
   "schemaVersion": 2,
   "id": "com.retromac.microsoft.windowsxp-aqua",
   "family": {
-    "id": "microsoft",
-    "name": "Microsoft Windows",
-    "order": 2
+    "id": "concept",
+    "name": "Concepts",
+    "order": 15
   },
   "release": {
     "label": "Windows XP · Aqua (concept)",

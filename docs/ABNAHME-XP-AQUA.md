@@ -24,6 +24,7 @@ Protokoll zu Abschnitt 7, geführt von Claude am 19. Dezember 2026. Das Lastenhe
 
 ## Entscheidungen
 
+- **Einordnung:** ein eigenes Theme unter „Other“, weder bei Windows noch eine Option von Windows XP (Maik, 19. Dezember 2026).
 - **Vorschaubild:** aus gerenderten Einzelbildern zusammengesetzt, nicht vom Bildschirm aufgenommen. Es wird nach der Live-Abnahme ersetzt.
 - **Stream Deck:** zeigt für dieses Theme das neutrale Deck.
 - **Boot, Töne und Zeiger** bleiben die von XP, wie im Lastenheft vorgesehen.

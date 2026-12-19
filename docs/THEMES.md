@@ -73,7 +73,7 @@ imports themes it did not write.
   or manifest key this build does not have is skipped with a line in the log rather than loaded
   half-way. Leave it out for anything a 2.x understands.
 - **`family.id`** groups the picker: `apple`, `microsoft`, `be`, `ibm`, `sgi`, `amiga`, `next`,
-  `personal`, `screen`. `order` sorts families; `release.year` sorts inside one.
+  `personal`, `screen`, `concept` (a desktop that never existed; listed under Other). `order` sorts families; `release.year` sorts inside one.
 - **`experienceLevel`**: `full` (dock, desktop, windows, boot, everything), `partial`, `minimal`.
 - **`chrome.style`** picks how windows, widgets and menus are drawn. One of `win31`, `win98`,
   `winxp`, `xpaqua` (XP's taskbar and Start menu in Mac OS X 10.0's materials), `win7`, `macos6`, `system7`, `macos9`, `macosx`, `snowleopard`, `beos`, `nextstep`, `futurama`,

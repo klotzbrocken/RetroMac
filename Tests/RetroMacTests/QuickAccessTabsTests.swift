@@ -25,7 +25,10 @@ final class QuickAccessTabsTests: XCTestCase {
         let all = try themes()
         for t in all where ThemeManager.category(of: t) == "Apple" { XCTAssertNotNil(ThemeManager.familyLogo(for: t), t.name) }
         // The Windows logo is a file of the app's, which the test runner has not got.
-        for t in all where t.name.hasPrefix("Windows") { XCTAssertEqual(ThemeManager.category(of: t), "Windows", t.name) }
+        // Windows XP · Aqua never existed: a theme of its own under Other, not one of XP's.
+        for t in all where t.name.hasPrefix("Windows") {
+            XCTAssertEqual(ThemeManager.category(of: t), t.name == "Windows XP · Aqua" ? "Other" : "Windows", t.name)
+        }
         XCTAssertEqual(ThemeManager.displayName(for: "NeXTSTEP"), "NeXTSTEP")
         let xp = all.first { $0.name == "Windows XP" }!, tiger = all.first { $0.name == "Mac OS X Tiger" }!
         XCTAssertNotNil(ThemeManager.familyLogo(for: tiger))
