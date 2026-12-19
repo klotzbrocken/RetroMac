@@ -307,6 +307,7 @@ enum LookMiniature {
         case "system7-authentic": return [mac, Strip(place: .bottom, y: 801, height: 31, left: [(0, 281)])]
         case "macos9-authentic": return [mac, Strip(place: .bottom, y: 800, height: 32, left: [(0, 615)], boost: 1.5)]
         case "copland", "rhapsody-dr2": return [mac]
+        case "luna-cheetah": return [Strip(place: .top, y: 0, height: 26, left: [(0, 460)], right: (1080, 200), fill: 700, boost: 1.4)]   // a 1440 × 900 picture
         default: return cfg.menuBar != nil ? [mac] : []
         }
     }
