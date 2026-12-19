@@ -54,7 +54,7 @@ enum LookOffer: Identifiable, Equatable {
         case "mavericks": return ["reframe", "quicktune", "retrofind"]
         case "snow-leopard": return ["reframe", "quicktune", "retrolux"]
         case "tiger": return ["reframe", "quicktune"]
-        case "aqua-cheetah", "rhapsody-dr2", "beos5", "neutrino621-photon": return ["reframe"]
+        case "aqua-cheetah", "luna-cheetah", "rhapsody-dr2", "beos5", "neutrino621-photon": return ["reframe"]
         case "workbench41": return ["dopusmac", "arose", "quake", "doom", "quake2", "heretic", "freedoom"]
         case "kde1", "solaris8-cde", "irix": return ["reframe", "quake", "doom", "quake2", "freedoom"]
         case "nextstep": return ["reframe", "doom", "doom2", "freedoom"]

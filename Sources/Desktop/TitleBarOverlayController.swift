@@ -577,7 +577,7 @@ final class TitleBarOverlayController {
             // as the WarpCenter's tray: the theme's small drawing, else the Mac's own icon
             let pid = info.pid
             icon = KDEMenus.miniIcon(bundleID: NSRunningApplication(processIdentifier: pid)?.bundleIdentifier, pid: pid)
-        } else if drawStyle.isWindows && drawStyle != .win31 && drawStyle != .cde || drawStyle == .aqua && XPAqua.isOn {
+        } else if drawStyle.isWindows && drawStyle != .win31 && drawStyle != .cde || drawStyle == .aqua && (XPAqua.isOn || MacLuna.isOn) {
             icon = Self.icon(for: info.pid)
         } else {
             icon = nil
@@ -587,7 +587,7 @@ final class TitleBarOverlayController {
 
         if let o = overlays[info.id] {
             // Coming to the front or leaving it is when a button's use tends to change.
-            if MavericksLook.isActive, o.view.isFront != isFront { staleLights.insert(info.id) }
+            if MavericksLook.isActive || MacLuna.isOn, o.view.isFront != isFront { staleLights.insert(info.id) }
             o.bounds = info.bounds
             if o.panel.frame != frame { o.panel.setFrame(frame, display: false) }
             if shaded[info.id] != nil {
@@ -1409,11 +1409,13 @@ final class TitleBarOverlayController {
         guard !measuring.contains(info.id) else { return cached }   // one request in flight per window
         measuring.insert(info.id)
         staleLights.remove(info.id)   // now, not with the answer: a resize meanwhile asks once more
-        let wid = info.id, pid = info.pid, known = axWindows[wid], session = syncGeneration, mavericks = MavericksLook.isActive
+        let wid = info.id, pid = info.pid, known = axWindows[wid], session = syncGeneration, luna = MacLuna.isOn, mavericks = MavericksLook.isActive || luna
         Self.axQueue(pid).async {
             let w = known ?? Self.findAXWindow(wid, pid: pid)
             let offsets = w.flatMap { Self.measureLights(of: $0, fallbackOrigin: info.bounds.origin) }
-            let off = mavericks ? w.map { w in Set(offsets?.keys.filter { !Self.isEnabled($0, of: w) } ?? []) } : nil
+            var off = mavericks ? w.map { w in Set(offsets?.keys.filter { !Self.isEnabled($0, of: w) } ?? []) } : nil
+            // Luna draws all three; one the window does not have is as little use as one switched off.
+            if luna, let offsets { off?.formUnion([.close, .minimize, .zoom].filter { offsets[$0] == nil }) }
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 self.measuring.remove(wid)
@@ -1985,7 +1987,7 @@ final class TitleBarOverlayController {
         case .collapse, .maximize, .zoom, .restore: attr = nil
         default: return
         }
-        let known = axWindows[wid], session = syncGeneration, mavericks = MavericksLook.isActive
+        let known = axWindows[wid], session = syncGeneration, mavericks = MavericksLook.isActive || MacLuna.isOn
         // Option-click on the zoom box: the native full screen the era's green button did not have.
         let fullScreenAsked = kind == .zoom && NSEvent.modifierFlags.contains(.option)
         Self.axQueue(pid).async(qos: .userInteractive) {
@@ -2421,7 +2423,7 @@ final class TitleBarOverlayView: NSView {
             // Mac OS X 10.0: the three gems on the left, the pill that shows and hides the toolbar on the right.
             let bar = NSRect(x: 0, y: 0, width: w, height: h)
             for (k, r) in zip([ChromeButtonKind.close, .minimize, .zoom], AquaChrome.lightRects(in: bar, flipped: true)) {
-                tracker.add(k, r.insetBy(dx: -2, dy: -2), interactive: true)
+                tracker.add(k, r.insetBy(dx: MacLuna.isOn ? -1 : -2, dy: -2), interactive: !MacLuna.isOn || !disabled.contains(k))
                 buttonRects.append((k, r))
             }
             if let pill {
@@ -3204,13 +3206,13 @@ final class TitleBarOverlayView: NSView {
         for (kind, r) in buttonRects {
             let pressed = tracker.state(for: kind) == .pressed
             if kind == .collapse {
-                AquaChrome.pill(r, active: isFront && pill != .locked, pressed: pressed, flipped: true)
+                AquaChrome.pill(r, active: isFront && (MacLuna.isOn || pill != .locked), pressed: pressed, flipped: true, enabled: pill != .locked)
                 right = r.minX
                 continue
             }
             let light: SnowLeopardChrome.Light = kind == .close ? .close : (kind == .minimize ? .minimize : .zoom)
-            AquaGem.draw(r, light, active: isFront, pressed: pressed, flipped: true)
-            if overLights { SnowLeopardChrome.drawGlyph(light, in: r) }
+            AquaGem.draw(r, light, active: isFront, pressed: pressed, flipped: true, enabled: !disabled.contains(kind), zoomed: zoomed)
+            if overLights, !MacLuna.isOn { SnowLeopardChrome.drawGlyph(light, in: r) }
             left = max(left, r.maxX)
         }
         AquaChrome.title(title, bar: b, active: isFront, flipped: true, minX: left, maxX: right, icon: icon)

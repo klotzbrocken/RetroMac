@@ -17,17 +17,19 @@ import AppKit
 enum AquaChrome {
 
     /// Top edge, 21 pinstripe rows, the line under them.
-    static let barHeight: CGFloat = 23
-    static let cornerRadius: CGFloat = 6
-    static let lightDiameter: CGFloat = 13
-    static let lightSpacing: CGFloat = 22
+    /// The second number is Mac OS X · Luna's: XP's 31-point caption with square buttons, in the Mac's order.
+    private static func of(_ aqua: CGFloat, _ luna: CGFloat) -> CGFloat { MacLuna.isOn ? luna : aqua }
+    static var barHeight: CGFloat { of(23, 31) }
+    static var cornerRadius: CGFloat { of(6, 9) }
+    static var lightDiameter: CGFloat { of(13, 22) }
+    static var lightSpacing: CGFloat { of(22, 25) }
     /// From the bar's left edge to the first light's left edge (its centre is 16.5 px in).
-    static let lightInset: CGFloat = 10
-    static let lightTop: CGFloat = 4
-    static let pillSize = NSSize(width: 22, height: 10)
+    static var lightInset: CGFloat { of(10, 6) }
+    static var lightTop: CGFloat { of(4, 5) }
+    static var pillSize: NSSize { MacLuna.isOn ? NSSize(width: 28, height: 16) : NSSize(width: 22, height: 10) }
     /// From the bar's right edge to the pill's right end.
-    static let pillInset: CGFloat = 8
-    static let pillTop: CGFloat = 6
+    static var pillInset: CGFloat { of(8, 6) }
+    static var pillTop: CGFloat { of(6, 8) }
 
     static var edge: NSColor { AquaDark.current?.color(\.edge) ?? grey(0xCB) }
     static let underline = grey(0x91)
@@ -35,7 +37,7 @@ enum AquaChrome {
     static let stripes: [UInt8] = [0xFF, 0xFF, 0xF4, 0xEE, 0xF4, 0xFE, 0xF3, 0xED, 0xF2, 0xFD, 0xF1,
                                    0xEB, 0xF0, 0xF9, 0xED, 0xE6, 0xE9, 0xF2, 0xE7, 0xE0, 0xE4]
 
-    static var titleFont: NSFont { XPAqua.font(13, bold: XPAqua.isOn) }
+    static var titleFont: NSFont { MacLuna.isOn ? MacLuna.captionFont : XPAqua.font(13, bold: XPAqua.isOn) }
 
     private static func grey(_ v: Int) -> NSColor { NSColor(srgbRed: CGFloat(v) / 255, green: CGFloat(v) / 255, blue: CGFloat(v) / 255, alpha: 1) }
 
@@ -79,6 +81,7 @@ enum AquaChrome {
     /// the line under it. Pale pinstripes for an inactive window.
     static func titleBar(_ bar: NSRect, active: Bool, flipped: Bool) {
         if brushed { brushedBar(bar, active: active, flipped: flipped); return }
+        if MacLuna.isOn { MacLuna.titleBar(bar, shape: outline(bar, flipped: flipped), active: active, flipped: flipped); return }
         NSGraphicsContext.saveGraphicsState()
         defer { NSGraphicsContext.restoreGraphicsState() }
         let shape = outline(bar, flipped: flipped)
@@ -148,7 +151,8 @@ enum AquaChrome {
     }
 
     /// The pill that shows and hides the toolbar. White, a grey waist, a dark outline and a shadow under.
-    static func pill(_ r: NSRect, active: Bool, pressed: Bool, flipped: Bool) {
+    static func pill(_ r: NSRect, active: Bool, pressed: Bool, flipped: Bool, enabled: Bool = true) {
+        if MacLuna.isOn { MacLuna.drawControl("toolbar", in: r, enabled: enabled, pressed: pressed, active: active); return }
         let radius = r.height / 2
         let shape = NSBezierPath(roundedRect: r.insetBy(dx: 0.5, dy: 0.5), xRadius: radius - 0.5, yRadius: radius - 0.5)
         NSGraphicsContext.saveGraphicsState()
@@ -192,6 +196,10 @@ enum AquaChrome {
             s.shadowBlurRadius = 0
             attrs[.shadow] = s
         }
+        if MacLuna.isOn {
+            attrs[.foregroundColor] = active ? NSColor.white : MacLuna.rgb(0xEAF1FF)
+            if active { attrs[.shadow] = MacLuna.textShadow }
+        }
         let lo = minX + 8, hi = maxX - 8
         guard hi > lo else { return }
         let size = title.size(withAttributes: attrs)
@@ -228,8 +236,13 @@ enum AquaGem {
         }
     }
 
-    /// `dark`: on a dark bar. QuickTime's silver players say no.
-    static func draw(_ r: NSRect, _ kind: SnowLeopardChrome.Light, active: Bool, pressed: Bool, flipped: Bool = true, dark: Bool = AquaDark.current != nil) {
+    /// `dark`: on a dark bar. QuickTime's silver players say no. `enabled` and `zoomed` are for Mac
+    /// OS X · Luna's square buttons, which show both.
+    static func draw(_ r: NSRect, _ kind: SnowLeopardChrome.Light, active: Bool, pressed: Bool, flipped: Bool = true, dark: Bool = AquaDark.current != nil,
+                     enabled: Bool = true, zoomed: Bool = false) {
+        if MacLuna.isOn, r.width > 20 {
+            MacLuna.drawControl(MacLuna.name(of: kind, zoomed: zoomed), in: r, enabled: enabled, pressed: pressed, active: active); return
+        }
         let p = palette(kind, active: active, dark: dark)
         let down: CGFloat = flipped ? 1 : -1           // +1 row toward the bottom of the screen
         let top = flipped ? r.minY : r.maxY, bottom = flipped ? r.maxY : r.minY

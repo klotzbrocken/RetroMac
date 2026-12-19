@@ -194,7 +194,7 @@ enum XPAqua {
     }
 
     /// The sizes the drawn icons have pictures of their own for, next to the large one.
-    static let tuned = [16, 17, 24, 32, 34, 48, 96]
+    static let tuned = [16, 17, 24, 30, 32, 34, 48, 56, 60, 96, 112, 120, 128, 240]
     /// The icon with its small pictures: AppKit takes the one that fits the pixels it has to fill.
     static func icon(contentsOf url: URL) -> NSImage? {
         guard let img = NSImage(contentsOf: url) else { return nil }

@@ -17,6 +17,7 @@ final class AppleMenuController {
     }
 
     private static var look: RetroMenuLook {
+        if MacLuna.isOn { return .luna }
         let cfg = ThemeManager.shared.activeTheme?.config
         if cfg?.hasMountainLionAppleMenu == true || cfg?.hasSnowLeopardAppleMenu == true || cfg?.hasTigerAppleMenu == true { return .lion }
         return cfg?.hasMacOSXAppleMenu == true ? .aqua : .platinum
@@ -39,6 +40,7 @@ final class AppleMenuController {
     /// The menu of the day, first level in the theme's own pictures (icons/…).
     func items() -> [PlatinumMenuItem] {
         if ThemeManager.shared.activeTheme?.config.hasSystem7AppleMenu == true { return system7Items() }
+        if MacLuna.isOn { return lunaItems() }
         if ThemeManager.shared.activeTheme?.config.hasMacOSXAppleMenu == true { return macOSXItems() }
         if ThemeManager.shared.activeTheme?.config.hasMountainLionAppleMenu == true { return mountainLionItems() }
         if ThemeManager.shared.activeTheme?.config.hasSnowLeopardAppleMenu == true { return snowLeopardItems() }
@@ -192,6 +194,13 @@ final class AppleMenuController {
             .separator(),
             .action("Log Out\u{2026}", shortcut: "\u{21E7}\u{2318}Q") { Self.askLoginWindow("rlgo") },
         ]
+    }
+
+    /// Mac OS X · Luna's system menu: 10.0's rows without the software shop, with the later keys and names.
+    func lunaItems() -> [PlatinumMenuItem] {
+        macOSXItems().filter { $0.title != "Get Mac OS X Software\u{2026}" }.map { row in
+            row.title == "Force Quit\u{2026}" ? .action(row.title, shortcut: "\u{2325}\u{2318}\u{238B}") { Self.forceQuitWindow() } : lateRow(row)
+        }
     }
 
     /// OS X 10.8's Apple menu, row for row: its own About This Mac, Software Update and the App

@@ -1762,6 +1762,10 @@ final class DockController {
         let menu = NSMenu()
 
         // URL launcher tile: open + edit the target URL
+        if bundleID == "__urllauncher__", MacLuna.isOn, dockEdge() == "bottom", let tile = dockView?.tileScreenRect(bundleID) {
+            PlatinumMenuController.shared.showDock([.action("Open") { DockView.openURLTile() }], over: tile, look: .luna)
+            return
+        }
         if bundleID == "__urllauncher__" {
             let open = NSMenuItem(title: L("Open Link"), action: #selector(menuOpenURLLauncher(_:)), keyEquivalent: "")
             open.target = self
@@ -1816,8 +1820,12 @@ final class DockController {
             // (XvsXP-572), 10.6 dark (measured), 10.8 and 10.9 Lion's light one. A side dock keeps
             // the Mac's menu, as no picture shows how the pointer turned there.
             if dockEdge() == "bottom", let tile = dockView?.tileScreenRect(bundleID) {
-                let look: RetroMenuLook = generation == .snowLeopard ? .dock : generation == .lion ? .lion : .aqua
-                PlatinumMenuController.shared.showDock(PlatinumMenuItem.rows(of: menu), over: tile, look: look)
+                let look: RetroMenuLook = MacLuna.isOn ? .luna : generation == .snowLeopard ? .dock : generation == .lion ? .lion : .aqua
+                var rows = PlatinumMenuItem.rows(of: menu)
+                if look == .luna, let end = rows.firstIndex(where: { if case .separator = $0.kind { return true }; return false }) {
+                    for i in 0..<end where rows[i].icon != nil { rows[i].indented = true; rows[i].icon = nil }   // the windows: a tick, no glyph
+                }
+                PlatinumMenuController.shared.showDock(rows, over: tile, look: look)
                 return
             }
             if let window = window {
@@ -2305,7 +2313,7 @@ final class DockController {
     }
 
     @objc private func menuOpenURLLauncher(_ sender: NSMenuItem) {
-        if let u = URL(string: DockView.urlLauncherURL) { NSWorkspace.shared.open(u) }
+        DockView.openURLTile()
     }
 
     @objc private func menuSetURLLauncher(_ sender: NSMenuItem) {

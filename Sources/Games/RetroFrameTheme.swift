@@ -139,7 +139,10 @@ enum RetroFrameTheme {
         document.body.classList.toggle('lion',\(key == "snowleopard" && SnowLeopardChrome.lion));
         var g=document.getElementById('rm-slate');
         if(!g){g=document.createElement('style');g.id='rm-slate';g.textContent=`\(slateCSS)`;document.head.appendChild(g);}
-        document.body.classList.toggle('slate',\(key == "winxp" && isLonghorn));})();
+        document.body.classList.toggle('slate',\(key == "winxp" && isLonghorn));
+        var u=document.getElementById('rm-luna');
+        if(!u){u=document.createElement('style');u.id='rm-luna';u.textContent=`\(lunaCSS)`;document.head.appendChild(u);}
+        document.body.classList.toggle('luna',\(key == "macosx" && MacLuna.isOn));})();
         """
         return js + WindowsAppearance.widgetJS(key)   // XP's Luna scheme, the glass colour of Vista and 7
     }
@@ -170,6 +173,48 @@ enum RetroFrameTheme {
     body.slate.theme-winxp .xp-max:hover,body.slate.theme-winxp #xpmax:hover{background-image:-webkit-image-set(url(../../Chrome/slate/max-hover.png) 1x,url(../../Chrome/slate/max-hover@2x.png) 2x)!important;}
     body.slate.theme-winxp .xp-max:active,body.slate.theme-winxp #xpmax:active{background-image:-webkit-image-set(url(../../Chrome/slate/max-active.png) 1x,url(../../Chrome/slate/max-active@2x.png) 2x)!important;}
     """
+
+    /// Mac OS X · Luna over the widgets' 10.0: the blue bar and frame, and the drawn square buttons
+    /// (Resources/Chrome/macluna). CPU Monitor's page is scaled 5/3 (it has .mx-btn lights). A button
+    /// the widget does not use shows its disabled picture: only the folder page minimises, only it
+    /// and CPU Monitor zoom.
+    private static let lunaCSS: String = {
+        let sel = "body.luna.theme-macosx:not(.theme-snowleopard)"
+        func pic(_ n: String) -> String { "background-image:-webkit-image-set(url(../../Chrome/macluna/\(n).png) 1x,url(../../Chrome/macluna/\(n)@2x.png) 2x)!important;" }
+        func rows(_ c: [Int], _ k: Double) -> String {
+            c.enumerated().map { i, v in String(format: "#%06X %.2fpx %.2fpx", v, Double(i) * k, Double(i + 1) * k) }.joined(separator: ",")
+        }
+        let caption = Array(MacLuna.caption.prefix(30)) + [0x0B40B0]
+        return """
+        \(sel) #win,\(sel) .window,\(sel) .be-win{border:none!important;border-radius:9px 9px 0 0!important;padding:0 3px 3px!important;
+          box-sizing:border-box!important;background:#0951D8!important;box-shadow:inset 0 0 0 1px #002E9A!important;}
+        \(sel) .window{border-radius:15px 15px 0 0!important;padding:0 5px 5px!important;}
+        \(sel) .mx-title{height:31px!important;flex:0 0 31px!important;margin:0 -3px!important;padding:0 0 0 6px!important;border:none!important;box-sizing:border-box!important;
+          background:linear-gradient(to bottom,\(rows(caption, 1)))!important;box-shadow:inset 1px 0 0 #002E9A,inset -1px 0 0 #002E9A!important;}
+        \(sel) .mx-title:has(.mx-btn){height:51.67px!important;flex:0 0 51.67px!important;margin:0 -5px!important;padding:0 0 0 10px!important;
+          background:linear-gradient(to bottom,\(rows(caption, 5.0 / 3)))!important;}
+        \(sel) .mx-lights{gap:3px!important;margin:-1px 0 0!important;}
+        \(sel) .mx-title:has(.mx-btn) .mx-lights{gap:5px!important;margin:-1.67px 0 0!important;}
+        \(sel) .mx-gel,\(sel) .mx-btn{width:22px!important;height:22px!important;flex:0 0 22px!important;border:none!important;border-radius:0!important;
+          box-shadow:none!important;background-color:transparent!important;background-repeat:no-repeat!important;background-size:100% 100%!important;}
+        \(sel) .mx-btn{width:36.67px!important;height:36.67px!important;flex:0 0 36.67px!important;}
+        \(sel) .mx-gel::before,\(sel) .mx-btn::before,\(sel) .mx-gel::after,\(sel) .mx-btn::after{display:none!important;}
+        \(sel) .mx-glyph,\(sel) .mx-pill,\(sel) .mx-toolbar,\(sel) .mx-proxy{display:none!important;}
+        \(sel) .mx-close{\(pic("close"))}
+        \(sel) .mx-close:active,\(sel) .mx-close.is-press{\(pic("close-active"))}
+        \(sel) .mx-min{\(pic("minimize-disabled"))}
+        \(sel) .be-win .mx-min{\(pic("minimize"))}
+        \(sel) .be-win .mx-min:active,\(sel) .be-win .mx-min.is-press{\(pic("minimize-active"))}
+        \(sel) .mx-zoom{\(pic("zoom-disabled"))}
+        \(sel) .be-win .mx-zoom,\(sel) .window .mx-zoom{\(pic("zoom"))}
+        \(sel) .be-win .mx-zoom:active,\(sel) .be-win .mx-zoom.is-press,\(sel) .window .mx-zoom.is-press{\(pic("zoom-active"))}
+        \(sel) .mx-cap,\(sel) .mx-caption{font:700 15px "Trebuchet MS",Tahoma,sans-serif!important;color:#fff!important;text-shadow:1px 1px 1px rgba(6,34,95,.85)!important;}
+        \(sel) .window .mx-caption{font-size:25px!important;}
+        \(sel) .body,\(sel) .np-toolbar,\(sel) .np-status,\(sel) .be-status{background:#ECE9D8!important;}
+        \(sel) .be-item .lbl{font-family:Tahoma,sans-serif!important;}
+        \(sel) .be-grid .be-item.sel .lbl,\(sel) .be-grid.list .be-item.sel{background:#316AC5!important;color:#fff!important;}
+        """
+    }()
 
     /// 10.9's caption over the widgets' 10.6 one, the same values SnowLeopardChrome draws.
     /// CPU Monitor's page is scaled 5/3 (it has .mx-btn lights), so its lines are too.

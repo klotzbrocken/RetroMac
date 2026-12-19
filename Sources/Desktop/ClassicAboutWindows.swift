@@ -157,7 +157,8 @@ private final class CheetahAboutView: AboutChromeView {
         let rows: [CGFloat] = [234, 241, 255, 241]
         let dark = AquaDark.current
         dark?.drawBody(bounds, flipped: true)
-        var y = dark == nil ? AquaChrome.barHeight : bounds.height
+        if MacLuna.isOn { MacLuna.drawWindow(bounds, active: active); MacLuna.face.setFill(); NSRect(x: 3, y: bar.maxY, width: bounds.width - 6, height: bounds.height - bar.maxY - 3).fill() }
+        var y = dark == nil && !MacLuna.isOn ? AquaChrome.barHeight : bounds.height
         while y < bounds.height {
             NSColor(white: rows[Int(y) % 4] / 255, alpha: 1).setFill()
             NSRect(x: 0, y: y, width: bounds.width, height: 1).fill()
@@ -168,15 +169,15 @@ private final class CheetahAboutView: AboutChromeView {
         // Only close is live; minimise and zoom stay grey, as on the original.
         let lights = AquaChrome.lightRects(in: bar, flipped: true)
         for (k, r) in zip([SnowLeopardChrome.Light.close, .minimize, .zoom], lights) {
-            AquaGem.draw(r, k, active: active && k == .close, pressed: k == .close && closePressed, flipped: true)
+            AquaGem.draw(r, k, active: active && (k == .close || MacLuna.isOn), pressed: k == .close && closePressed, flipped: true, enabled: k == .close)
         }
-        AquaChrome.title("About This Mac", bar: bar, active: active, flipped: true, minX: lights[2].maxX, maxX: bounds.width - lights[2].maxX)
-        AquaChrome.edge.setStroke(); outline.lineWidth = 1; outline.stroke()
+        AquaChrome.title("About This Mac", bar: bar, active: active, flipped: true, minX: lights[2].maxX, maxX: MacLuna.isOn ? bounds.width : bounds.width - lights[2].maxX)
+        if !MacLuna.isOn { AquaChrome.edge.setStroke(); outline.lineWidth = 1; outline.stroke() }
 
-        drawX(in: NSRect(x: 84, y: 38, width: 99, height: 124))
+        drawX(in: MacLuna.isOn ? NSRect(x: 87, y: 44, width: 94, height: 118) : NSRect(x: 84, y: 38, width: 99, height: 124))
         Self.serifWord("Mac OS X", in: NSRect(x: 64, y: 170, width: 139, height: 28), colour: dark?.color(\.text) ?? .black)
 
-        let lucida = { (size: CGFloat) in NSFont(name: "LucidaGrande", size: size) ?? .systemFont(ofSize: size) }
+        let lucida = { (size: CGFloat) in MacLuna.isOn ? MacLuna.font(size) : NSFont(name: "LucidaGrande", size: size) ?? .systemFont(ofSize: size) }
         let centred = NSMutableParagraphStyle(); centred.alignment = .center
         func line(_ s: String, font: NSFont, top: CGFloat, x: CGFloat = 0, width: CGFloat? = nil, align: NSTextAlignment = .center) {
             let p = NSMutableParagraphStyle(); p.alignment = align; p.lineBreakMode = .byTruncatingTail

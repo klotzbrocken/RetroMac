@@ -13,10 +13,12 @@ import CoreImage
 final class TigerFinder: NSObject {
 
     /// The active theme asks for it; otherwise folders go to the real Finder.
-    static var isEnabled: Bool { ["tiger", "snowleopard"].contains(ThemeManager.shared.activeTheme?.config.finder ?? "") }
+    static var isEnabled: Bool { ["tiger", "snowleopard", "luna"].contains(ThemeManager.shared.activeTheme?.config.finder ?? "") }
     /// 10.6's Finder (`"finder": "snowleopard"`, Lastenheft 39): silver instead of metal, the
     /// sidebar in Devices, Shared and Places, today's folder pictures as they are.
     static var isSnow: Bool { ThemeManager.shared.activeTheme?.config.finder == "snowleopard" }
+    /// Mac OS X · Luna's (`"finder": "luna"`): no sidebar, 10.0's toolbar in XP's colours (`LunaToolbar`).
+    static var isLuna: Bool { ThemeManager.shared.activeTheme?.config.finder == "luna" }
 
     private static var windows: [TigerFinder] = []
 
@@ -47,7 +49,7 @@ final class TigerFinder: NSObject {
         view.sidebar.select(current)
         reload()
     }
-    @objc private static func themeChanged() { windows.filter { !isEnabled || $0.snow != isSnow }.forEach { $0.close() } }
+    @objc private static func themeChanged() { windows.filter { !isEnabled || $0.snow != isSnow || $0.luna != isLuna }.forEach { $0.close() } }
     private static let observer: Void = {
         NotificationCenter.default.addObserver(TigerFinder.self, selector: #selector(themeChanged), name: .dockThemeChanged, object: nil)
         NotificationCenter.default.addObserver(TigerFinder.self, selector: #selector(darkChanged), name: AquaDark.changed, object: nil)
@@ -59,7 +61,7 @@ final class TigerFinder: NSObject {
 
     private var panel: FinderPanel?
     private var chrome: WebAppChromeView?
-    private let snow = TigerFinder.isSnow
+    private let snow = TigerFinder.isSnow, luna = TigerFinder.isLuna
     let view = FinderView(frame: NSRect(x: 0, y: 0, width: 744, height: 430))
     private var current = FileManager.default.homeDirectoryForCurrentUser
     private var items: [FinderItem] = []
@@ -76,12 +78,13 @@ final class TigerFinder: NSObject {
 
     private func present() {
         _ = Self.observer
-        let size = NSSize(width: 760, height: 470)
+        let size = luna ? NSSize(width: 746, height: 400) : NSSize(width: 760, height: 470)
         let frame = NSRect(origin: .zero, size: size)
         let chrome = WebAppChromeView(frame: frame, title: "", showNav: false)
         chrome.onClose = { [weak self] in self?.close() }
         chrome.onZoom = { [weak self] in self?.toggleZoom() }
         chrome.onMinimize = { [weak self] in self?.panel?.miniaturize(nil) }
+        if luna { chrome.onToolbar = { [weak self] in self?.view.lunaBar?.isHidden.toggle(); self?.view.layoutParts() } }
         chrome.windowControls = true
         chrome.unified = snow   // 10.6: the toolbar right under the title bar
         view.setSnow(snow)
@@ -92,14 +95,14 @@ final class TigerFinder: NSObject {
         p.level = .normal
         p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = true
         p.hidesOnDeactivate = false
-        p.minSize = NSSize(width: 480, height: 260)
+        p.minSize = NSSize(width: luna ? LunaToolbar.minWidth : 480, height: 260)
         p.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         p.contentView = chrome
         p.setAccessibilityTitle("Finder")
         p.appearance = AquaDark.appearance
         // Cascade from the last one, as Finder did.
         if let last = Self.windows.dropLast().last?.panel {
-            p.setFrameTopLeftPoint(NSPoint(x: last.frame.minX + 22, y: last.frame.maxY - 22))
+            p.setFrameTopLeftPoint(NSPoint(x: last.frame.minX + 22, y: last.frame.maxY - (luna ? AquaChrome.barHeight : 22)))
         } else if let screen = NSScreen.main {
             let vf = screen.visibleFrame
             p.setFrameOrigin(NSPoint(x: vf.midX - size.width / 2, y: vf.midY - size.height / 2 + 40))
@@ -133,6 +136,7 @@ final class TigerFinder: NSObject {
         guard let p = panel, let screen = p.screen ?? NSScreen.main else { return }
         if let f = preZoom { p.setFrame(f, display: true, animate: true); preZoom = nil }
         else { preZoom = p.frame; p.setFrame(screen.visibleFrame.insetBy(dx: 20, dy: 20), display: true, animate: true) }
+        chrome?.zoomed = preZoom != nil
     }
 
     func wire() {
@@ -142,6 +146,11 @@ final class TigerFinder: NSObject {
         tb.onMode = { [weak self] m in self?.setMode(m) }
         tb.onAction = { [weak self] a in self?.perform(a) }
         tb.onSearch = { [weak self] text in self?.runSearch(text) }
+        if let bar = view.lunaBar {
+            bar.onBack = tb.onBack; bar.onForward = tb.onForward; bar.onMode = tb.onMode
+            bar.onGo = { [weak self] u in self?.go(to: u) }
+            bar.onSherlock = { Self.openSherlock() }
+        }
         view.sidebar.onPick = { [weak self] url in self?.go(to: url) }
         view.icons.onOpen = { [weak self] in self?.openSelection() }
         view.icons.dataSource = self
@@ -155,6 +164,12 @@ final class TigerFinder: NSObject {
         view.columns.doubleAction = #selector(columnDoubleClick)
         view.columns.action = #selector(columnClick)
         setMode(.icons)
+    }
+
+    /// What the theme's Sherlock icon opens: RetroSherlock, the web search without it.
+    private static func openSherlock() {
+        guard let entry = ThemeManager.shared.activeTheme?.config.desktopIcons?.first(where: { $0.icon == "sherlock.png" }) else { return }
+        DesktopLauncher.launch(entry)
     }
 
     // MARK: - Navigation
@@ -186,6 +201,12 @@ final class TigerFinder: NSObject {
         chrome?.title = name
         panel?.setAccessibilityTitle(name)
         view.toolbar.setNav(back: !back.isEmpty, forward: !forward.isEmpty)
+        if let bar = view.lunaBar {
+            bar.setNav(back: !back.isEmpty, forward: !forward.isEmpty)
+            bar.folderName = searching == nil ? nil : name
+            bar.folder = current
+            chrome?.iconImage = FinderItem.lunaIcon(current)
+        }
         view.sidebar.select(searching == nil ? current : nil)
         view.icons.reloadData()
         view.list.reloadData()
@@ -207,6 +228,7 @@ final class TigerFinder: NSObject {
         mode = searching != nil && m != .list ? .list : m
         view.show(mode)
         view.toolbar.setMode(mode)
+        view.lunaBar?.setMode(mode)
         if mode == .columns { view.columns.setPath("/"); view.columns.loadColumnZero() }
         panel?.makeFirstResponder(mode == .icons ? view.icons : mode == .list ? view.list : view.columns)
     }
@@ -254,7 +276,7 @@ final class TigerFinder: NSObject {
 
     @objc private func columnDoubleClick() { selection.filter { !$0.isFolder }.forEach { NSWorkspace.shared.open($0.url) } }
     @objc private func columnClick() {
-        if let f = selection.first(where: \.isFolder) { chrome?.title = FinderItem.displayName(f.url) }
+        if let f = selection.first(where: \.isFolder) { chrome?.title = FinderItem.displayName(f.url); if luna { chrome?.iconImage = FinderItem.lunaIcon(f.url) } }
     }
 
     enum Action { case newFolder, rename, duplicate, trash, revealInFinder }
@@ -356,7 +378,7 @@ final class TigerFinder: NSObject {
         case "o": openSelection()
         case "d": perform(.duplicate)
         case "N": perform(.newFolder)   // ⇧⌘N; the shift is in the character
-        case "f": panel?.makeFirstResponder(search)
+        case "f": if luna { Self.openSherlock() } else { panel?.makeFirstResponder(search) }
         case "w": close()
         case "z": FileOps.shared.undo()
         case "Z": FileOps.shared.redo()                  // ⇧⌘Z
@@ -397,7 +419,7 @@ extension TigerFinder: NSOutlineViewDataSource, NSOutlineViewDelegate {
         guard let item = item as? FinderItem, let col else { return nil }
         let cell = NSTableCellView()
         let text = NSTextField(labelWithString: "")
-        text.font = .systemFont(ofSize: 11)
+        text.font = luna ? MacLuna.font(11) : .systemFont(ofSize: 11)
         text.lineBreakMode = .byTruncatingMiddle
         text.translatesAutoresizingMaskIntoConstraints = false
         cell.addSubview(text); cell.textField = text
@@ -420,6 +442,7 @@ extension TigerFinder: NSOutlineViewDataSource, NSOutlineViewDelegate {
                                      text.centerYAnchor.constraint(equalTo: cell.centerYAnchor)])
         return cell
     }
+    func outlineView(_ ov: NSOutlineView, rowViewForItem item: Any) -> NSTableRowView? { luna ? LunaSelectionRow() : nil }
     func outlineView(_ ov: NSOutlineView, sortDescriptorsDidChange old: [NSSortDescriptor]) {
         guard let d = ov.sortDescriptors.first, let key = d.key else { return }
         items = FinderItem.sorted(items, by: key, ascending: d.ascending)
@@ -450,7 +473,7 @@ extension TigerFinder: NSBrowserDelegate {
         let pic = NSTextAttachment(); pic.image = img
         pic.bounds = NSRect(x: 0, y: -3, width: 16, height: 16)
         let s = NSMutableAttributedString(attachment: pic)
-        s.append(NSAttributedString(string: "  " + item.name, attributes: [.font: NSFont.systemFont(ofSize: 12)]))
+        s.append(NSAttributedString(string: "  " + item.name, attributes: [.font: luna ? MacLuna.font(12) : NSFont.systemFont(ofSize: 12)]))
         return s
     }
 }
@@ -473,6 +496,8 @@ final class FinderView: NSView {
     let status = NSTextField(labelWithString: "")
     private let iconScroll = NSScrollView(), listScroll = NSScrollView()
     private let sideScroll = NSScrollView()
+    /// Mac OS X · Luna: its own toolbar in the place of Tiger's, and no sidebar.
+    let lunaBar = TigerFinder.isLuna ? LunaToolbar(frame: .zero) : nil
 
     override var isFlipped: Bool { true }
     private var snow = false
@@ -488,7 +513,7 @@ final class FinderView: NSView {
         iconScroll.backgroundColor = ground; listScroll.backgroundColor = ground
         list.backgroundColor = ground
         columns.backgroundColor = ground
-        list.usesAlternatingRowBackgroundColors = dark == nil   // the Mac's dark stripes are black; ours is one calm ground
+        list.usesAlternatingRowBackgroundColors = dark == nil && lunaBar == nil   // the Mac's dark stripes are black; ours is one calm ground
         status.textColor = dark?.color(\.text) ?? NSColor(white: 0.15, alpha: 1)
         columns.layer?.borderColor = (dark?.color(\.rule) ?? NSColor(white: 0.45, alpha: 1)).cgColor
         for s in [sideScroll, iconScroll, listScroll] { s.borderType = on ? .noBorder : .lineBorder }
@@ -542,6 +567,14 @@ final class FinderView: NSView {
         columns.wantsLayer = true
         columns.layer?.borderColor = NSColor(white: 0.45, alpha: 1).cgColor
         columns.layer?.borderWidth = 1
+        if let lunaBar {
+            addSubview(lunaBar)
+            toolbar.isHidden = true; sideScroll.isHidden = true
+            layout.itemSize = NSSize(width: 140, height: 110)
+            layout.minimumInteritemSpacing = 0; layout.minimumLineSpacing = 0
+            layout.sectionInset = NSEdgeInsets(top: 28, left: 15, bottom: 12, right: 0)
+            status.font = MacLuna.font(12)
+        }
         layoutParts()
     }
     required init?(coder: NSCoder) { fatalError() }
@@ -554,7 +587,16 @@ final class FinderView: NSView {
 
     override func setFrameSize(_ s: NSSize) { super.setFrameSize(s); layoutParts() }
 
-    private func layoutParts() {
+    func layoutParts() {
+        if let lunaBar {
+            let top = lunaBar.isHidden ? 0 : LunaToolbar.height, bottom: CGFloat = 23
+            lunaBar.frame = NSRect(x: 0, y: 0, width: bounds.width, height: LunaToolbar.height)
+            for v in [iconScroll, listScroll, columns] as [NSView] {
+                v.frame = NSRect(x: 0, y: top, width: bounds.width, height: max(0, bounds.height - top - bottom))
+            }
+            status.frame = NSRect(x: 16, y: bounds.height - bottom + 3, width: max(0, bounds.width - 32), height: 16)
+            return
+        }
         let b = bounds, top: CGFloat = 38, bottom: CGFloat = 20, side: CGFloat = 150
         toolbar.frame = NSRect(x: 0, y: 0, width: b.width, height: top)
         // 10.6: sidebar and files edge to edge between toolbar and status bar, a line between.
@@ -569,6 +611,7 @@ final class FinderView: NSView {
 
     /// The metal under everything: the title bar's profile, carried down the window.
     override func draw(_ dirtyRect: NSRect) {
+        if lunaBar != nil { MacLuna.face.setFill(); bounds.fill(); return }
         if snow, let dark = AquaDark.current {
             dark.color(\.content).setFill(); bounds.fill()
             dark.color(\.rule).setFill()
@@ -918,18 +961,27 @@ final class FinderIconCell: NSCollectionViewItem {
         label.layer?.cornerRadius = 7
         view.addSubview(picture); view.addSubview(label)
         imageView = picture; textField = label
+        if MacLuna.isOn {   // 56 points of picture on a 140-point grid, Tahoma under it
+            view.frame.size = NSSize(width: 140, height: 110)
+            picture.frame = NSRect(x: 42, y: 50, width: 56, height: 56)
+            label.font = MacLuna.font(13); label.layer?.cornerRadius = 0
+        }
     }
 
     func show(_ item: FinderItem) {
         picture.image = item.icon
         label.stringValue = item.name
+        if MacLuna.isOn {
+            let s = label.sizeThatFits(NSSize(width: 134, height: 34))
+            label.frame = NSRect(x: ((140 - min(134, s.width + 4)) / 2).rounded(), y: 44 - min(34, s.height), width: min(134, s.width + 4), height: min(34, s.height))
+        }
         view.setAccessibilityLabel(item.name)
         updateSelection()
     }
 
     override var isSelected: Bool { didSet { updateSelection() } }
     private func updateSelection() {
-        label.layer?.backgroundColor = isSelected ? (AquaDark.current?.color(\.selection) ?? NSColor(srgbRed: 0.22, green: 0.46, blue: 0.84, alpha: 1)).cgColor : nil
+        label.layer?.backgroundColor = isSelected ? (MacLuna.isOn ? MacLuna.selection : AquaDark.current?.color(\.selection) ?? NSColor(srgbRed: 0.22, green: 0.46, blue: 0.84, alpha: 1)).cgColor : nil
         label.textColor = isSelected ? .white : AquaDark.current?.color(\.text) ?? .black
         picture.layer?.backgroundColor = nil
     }
@@ -952,7 +1004,7 @@ final class FinderItem: NSObject {
         let v = try? url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey, .fileSizeKey, .contentModificationDateKey,
                                                   .localizedTypeDescriptionKey, .localizedNameKey])
         isFolder = v?.isDirectory == true && v?.isPackage != true
-        name = v?.localizedName ?? url.lastPathComponent
+        name = url.path == "/" ? Self.displayName(url) : v?.localizedName ?? url.lastPathComponent
         size = v?.fileSize.map(Int64.init)
         modified = v?.contentModificationDate
         kind = v?.localizedTypeDescription ?? ""
@@ -962,7 +1014,8 @@ final class FinderItem: NSObject {
     /// An app wears the theme's picture of it (Tiger's Safari, Mail…); the rest the Mac's.
     lazy var icon: NSImage = {
         if url.pathExtension == "app", let id = Bundle(url: url)?.bundleIdentifier,
-           let u = ThemeManager.shared.activeTheme?.iconURL(for: id), let img = NSImage(contentsOf: u) { return img }
+           let u = ThemeManager.shared.activeTheme?.iconURL(for: id), let img = XPAqua.icon(contentsOf: u) { return img }
+        if TigerFinder.isLuna { return Self.lunaIcon(url) }
         let mac = NSWorkspace.shared.icon(forFile: url.path)
         return isFolder && !TigerFinder.isSnow ? Self.tigerTint(mac) : mac
     }()
@@ -991,6 +1044,7 @@ final class FinderItem: NSObject {
 
     /// A folder's visible contents, sorted the way Finder sorts names. Unreadable → empty.
     static func children(of url: URL) -> [FinderItem] {
+        if TigerFinder.isLuna, url.path == "/Volumes" { return FinderSidebar.localVolumes().map(FinderItem.init) }   // Computer: the disks
         let keys: [URLResourceKey] = [.isDirectoryKey, .isPackageKey, .fileSizeKey, .contentModificationDateKey, .localizedTypeDescriptionKey, .localizedNameKey]
         let urls = (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles])) ?? []
         return sorted(urls.map(FinderItem.init), by: "name", ascending: true)
@@ -1009,7 +1063,7 @@ final class FinderItem: NSObject {
     }
 
     static func displayName(_ url: URL) -> String {
-        url.path == "/" ? "Macintosh HD" : FileManager.default.displayName(atPath: url.path)
+        url.path == "/" ? "Macintosh HD" : url.path == "/Volumes" && TigerFinder.isLuna ? "Computer" : FileManager.default.displayName(atPath: url.path)
     }
 
     /// "untitled folder", "untitled folder 2"… — the first name not taken in `dir`.

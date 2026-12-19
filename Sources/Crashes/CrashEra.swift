@@ -47,7 +47,7 @@ enum CrashEra: String, CaseIterable {
         case "com.retromac.apple.macos9":        return .macos9
         // Cheetah's panic was still a text console; the grey curtain everyone pictures arrived
         // with Panther and stayed through Snow Leopard and Mountain Lion.
-        case "com.retromac.apple.aqua-cheetah":  return .macosxAqua
+        case "com.retromac.apple.aqua-cheetah", MacLuna.id: return .macosxAqua
         case "com.retromac.apple.snow-leopard",
              "com.retromac.apple.mountain-lion",
              "com.retromac.apple.mavericks": return .macosxModern

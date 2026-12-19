@@ -397,7 +397,7 @@ final class SnowLeopardTVChromeView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         let active = isActive
         // Hairline frame around the inset content.
-        (AquaDark.current?.color(active ? \.edge : \.edgeInactive) ?? (active ? NSColor(white: 0.42, alpha: 1) : SnowLeopardChrome.borderInactive)).setFill()
+        (MacLuna.isOn ? MacLuna.frame(active: active) : AquaDark.current?.color(active ? \.edge : \.edgeInactive) ?? (active ? NSColor(white: 0.42, alpha: 1) : SnowLeopardChrome.borderInactive)).setFill()
         NSBezierPath(rect: bounds).fill()
 
         let bar = barRect

@@ -9,7 +9,7 @@ final class TVBezelTests: XCTestCase {
             .deletingLastPathComponent().appendingPathComponent("Resources/Themes")
         let ids = try FileManager.default.contentsOfDirectory(at: themes, includingPropertiesForKeys: nil)
             .compactMap { try? ThemeBundle(url: $0, isBuiltIn: true).config.id }
-        XCTAssertEqual(ids.count, 37)
+        XCTAssertEqual(ids.count, 38)
         let custom: Set = ["com.retromac.tv.futurama", "com.retromac.seasonal.halloween",
                            "com.retromac.personal.maiks-favourite", "com.retromac.personal.maiks-favourite-2"]
         for id in ids where !custom.contains(id) { XCTAssertNotEqual(TVBezel.family(for: id), .livingRoom, id) }

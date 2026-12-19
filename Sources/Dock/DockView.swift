@@ -2866,20 +2866,24 @@ final class DockView: NSView {
         return bundleID
     }
 
+    /// The link tile's click. In Mac OS X · Luna's dock the tile is the Documents folder instead.
+    static func openURLTile() {
+        if MacLuna.isOn, let u = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first { DesktopLauncher.openFolder(u) }
+        else if let u = URL(string: urlLauncherURL) { NSWorkspace.shared.open(u) }
+    }
+
     private func addURLLauncherItem(frame: NSRect, theme: DockThemeConfig, iconSize: CGFloat) {
         let item = DockItemView(bundleID: "__urllauncher__", frame: frame)
         item.magnificationEnabled = theme.hasMagnification && AppSettings.shared.dockMagnification
         if let dir = ThemeManager.shared.activeTheme?.iconsDirectory {
-            let url = dir.appendingPathComponent("genericurl.png")
-            if let img = NSImage(contentsOf: url) {
+            let url = dir.appendingPathComponent(MacLuna.isOn ? "documents.png" : "genericurl.png")
+            if let img = XPAqua.icon(contentsOf: url) {
                 img.size = NSSize(width: iconSize, height: iconSize)
                 item.updateIcon(img)
             }
         }
         item.updateTheme(theme)
-        item.onLeftClick = { _ in
-            if let u = URL(string: DockView.urlLauncherURL) { NSWorkspace.shared.open(u) }
-        }
+        item.onLeftClick = { _ in DockView.openURLTile() }
         item.onRightClick = { [weak self] bid, point in
             self?.onContextMenu?(bid, point)
         }
@@ -4044,6 +4048,12 @@ final class DockView: NSView {
             bgPath.fill()
         } else if let look = AeroLook.current {
             look.drawTaskbar(in: rect, alpha: bgAlpha)   // Vista and 7 in the chosen style and colour
+        } else if MacLuna.isOn {
+            ctx.saveGState()
+            ctx.setAlpha(bgAlpha); ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+            MacLuna.drawDock(bgPath, in: rect, side: theme.isVertical)
+            ctx.endTransparencyLayer()
+            ctx.restoreGState()
         } else if theme.hasGradientBackground,
            let gradTop = theme.parsedGradientTop?.withAlphaComponent(
                (theme.parsedGradientTop?.alphaComponent ?? 1) * bgAlpha),
@@ -4295,6 +4305,8 @@ final class DockView: NSView {
                 NSGraphicsContext.restoreGraphicsState()
                 // On dark glass a dark line would be lost: there the line itself is the light one.
                 (dark?.color(\.dockEdge, 0.45) ?? NSColor(white: 0, alpha: 0.2)).setStroke(); p.stroke()
+            } else if MacLuna.isOn {
+                MacLuna.drawDockRule(x: sx.rounded(), in: shelfRect)
             } else if theme.dock.separatorStyle == "line" {
                 // Mac OS X 10.0: one solid light line, the shelf's full height, clearly paler
                 // than the dock (#DBE2ED on #ACBDD6 in 10.0.4). White: the dock is a translucent
@@ -6100,7 +6112,7 @@ final class DockView: NSView {
         let frosted = ThemeManager.shared.activeTheme?.config.hasFrostedShelf ?? false
         let floorY = is3DShelf
             ? barRect.minY + barRect.height * Self.shelfFraction(frosted: frosted) - baseSize * (0.5 + Self.shelfIconDrop(frosted: frosted))
-            : barRect.minY + (barRect.height - baseSize) / 2   // rest baseline; icons grow upward from here
+            : barRect.minY + (barRect.height - baseSize) / 2 + (MacLuna.isOn ? baseSize / 20 : 0)   // as labelLift; rest baseline; icons grow upward from here
 
         // 4. Resize each icon's FRAME (reliable scaling — the icon image fills the frame).
         for (i, item) in itemViews.enumerated() {
@@ -6151,7 +6163,8 @@ final class DockView: NSView {
 
     /// How far the icons sit above the bar's middle so their names fit below (AmiDock).
     private func labelLift(_ theme: DockThemeConfig, scale: CGFloat) -> CGFloat {
-        theme.dock.labelsBelow == true && !theme.isVertical ? 6 * scale : 0
+        // Mac OS X · Luna: 3 pt up, to leave the triangles their room under the pictures.
+        theme.isVertical ? 0 : theme.dock.labelsBelow == true ? 6 * scale : MacLuna.isOn ? 3 * scale : 0
     }
 
     /// The width one name may take: its tile and the gap to the next, less a point each side.
@@ -6234,7 +6247,7 @@ final class DockView: NSView {
         if let cached = hoverNames[bundleID] { return cached }
         let name: String
         if bundleID == "__trash__" { name = "Trash" }
-        else if bundleID == "__urllauncher__" { name = "Link" }
+        else if bundleID == "__urllauncher__" { name = MacLuna.isOn ? "Documents" : "Link" }
         else if bundleID == TVBrowserWindow.dockTileID { name = AppDelegate.shared?.tvBrowser.taskTitle ?? "TV" }
         else if bundleID == "__dashboard__" { name = "Dashboard" }
         else if bundleID.hasPrefix("__window_") { name = Self.shortened(Self.windowTileEntry(bundleID)?.title ?? "") }

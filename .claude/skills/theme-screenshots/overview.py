@@ -12,7 +12,7 @@ MAIN = [  # (year, name, file)
  (2003,"QNX 6.2.1 Photon","QNX621-Photon"),(2003,"Windows Longhorn 4051","WindowsLonghorn4051"),(2005,"Mac OS X Tiger","MacOSX-Tiger"),
  (2007,"Windows Vista","WindowsVista"),(2008,"Amiga Workbench 4.1","AmigaWorkbench41"),(2009,"Mac OS X Snow Leopard","MacOSX-SnowLeopard"),
  (2009,"Windows 7","Windows7"),(2012,"OS X Mountain Lion","MacOSX-Aqua"),(2013,"OS X Mavericks","MacOSX-Mavericks")]
-CUSTOM = [("Windows XP · Aqua","WindowsXP-Aqua"),("Futurama","Futurama"),("Halloween","Halloween"),("Maiks Favourite","MaiksFavourite"),("Maiks Favourite II","MaiksFavouriteII")]
+CUSTOM = [("Mac OS X · Luna","MacOSX-Luna"),("Windows XP · Aqua","WindowsXP-Aqua"),("Futurama","Futurama"),("Halloween","Halloween"),("Maiks Favourite","MaiksFavourite"),("Maiks Favourite II","MaiksFavouriteII")]
 W, H, M = 3840, 2160, 72
 BG, CARD, YEAR, NAME, DIM = (255,255,255), (240,240,242), (120,124,132), (28,30,34), (160,164,172)
 HN = "/System/Library/Fonts/HelveticaNeue.ttc"

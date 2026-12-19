@@ -386,6 +386,9 @@ final class DockItemView: NSView {
             p.closeSubpath()
             tri.path = p
             tri.fillColor = color.cgColor
+            if MacLuna.isOn {   // white in a dark rim on the blue
+                tri.strokeColor = MacLuna.rgb(0x0B3B9D, 0.55).cgColor; tri.lineWidth = 1
+            }
             layer?.addSublayer(tri)
             indicatorLayer = tri
             return

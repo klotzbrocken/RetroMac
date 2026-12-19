@@ -1,0 +1,1399 @@
+[
+ {
+  "file": "icons/affinitydesigner-256.png",
+  "sha256": "75ef72070a619741937f631f462ccd6f67b2654054614bfc6a8646250533baed",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/affinitydesigner-256.png"
+ },
+ {
+  "file": "icons/affinityphoto-256.png",
+  "sha256": "b7b10a96ad748a21833f95ce42027d5498a64074230082c66d346bed2838215a",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/affinityphoto-256.png"
+ },
+ {
+  "file": "icons/affinitypublisher-256.png",
+  "sha256": "3af34f9563d12699481bad6d2466d3d279c84faf7ce54a5f31023241ca9202cb",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/affinitypublisher-256.png"
+ },
+ {
+  "file": "icons/airportutility.png",
+  "sha256": "78969334daf26ce9912400c9550935e5c8d7f37a970919209fd6a777c42f7ba3",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/airportutility.png"
+ },
+ {
+  "file": "icons/appstore.png",
+  "sha256": "dc78af930d6dae570994025357ad1f0ea63fdf0af319871a0300b9b39f1249dc",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/appstore.png"
+ },
+ {
+  "file": "icons/arc-256.png",
+  "sha256": "d4fd19a1b632a4877ea5813039dc765529375d15c7dd9b31958d2795b5297dd1",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/arc-256.png"
+ },
+ {
+  "file": "icons/audiomidi.png",
+  "sha256": "e692cf3f217f5aad7c9d68888bbab28c045dee3168b69b49bd5f7dd35d5e6060",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/audiomidi.png"
+ },
+ {
+  "file": "icons/automator.png",
+  "sha256": "a9d61115820f3e51c39294bdb2b50bef5fee1d8c277d27d819f5b16f43045b5e",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/automator.png"
+ },
+ {
+  "file": "icons/bluetoothfileexchange.png",
+  "sha256": "1f69e36bb1cbd968fba0ac71074add7f97a31eaa6a70a739b242e7323fc986da",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/bluetoothfileexchange.png"
+ },
+ {
+  "file": "icons/brave-256.png",
+  "sha256": "610c678a7939a173cac04e083aa265548f6c2b6639e5d61d1d8e989cbf1691d5",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/brave-256.png"
+ },
+ {
+  "file": "icons/calendar.png",
+  "sha256": "a8f5ecf317bcf2be73f6727bafe7c142bb3ff9a2b6a5e3b0aadd6849eab67baf",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/calendar.png"
+ },
+ {
+  "file": "icons/chess.png",
+  "sha256": "4002141a50d83edd1b76bff79a22090c55671ae7f2ff14dbe5ea03f78dea1f6c",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/chess.png"
+ },
+ {
+  "file": "icons/colorsync.png",
+  "sha256": "9e9dc889091c6e812d9f16508a547ae8cfab8756d137a8951899f5f3bda744d5",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/colorsync.png"
+ },
+ {
+  "file": "icons/console.png",
+  "sha256": "a7dc90c3ec4687dbfd8e7c7cbfef25352055a81f5d04bf6e1ceaf2077b38a667",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/console.png"
+ },
+ {
+  "file": "icons/contacts.png",
+  "sha256": "03f749b36546b8420238327623241fba225f3c0b6f48d6f6f2ff5ce0071bef21",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/contacts.png"
+ },
+ {
+  "file": "icons/cursor-256.png",
+  "sha256": "f6f0f982131690d45b39ffd501544697052387de5ee2d11737e829ee08a3d66f",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/cursor-256.png"
+ },
+ {
+  "file": "icons/dictionary.png",
+  "sha256": "15d203ac5134998f14a0759b57a58cc8ce48b2c0448d1efdc3b025fdb2d834aa",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/dictionary.png"
+ },
+ {
+  "file": "icons/digitalcolormeter.png",
+  "sha256": "a7e7dc8d3a17b68c79802c94616e42294073330851ca14d334873342187c5423",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/digitalcolormeter.png"
+ },
+ {
+  "file": "icons/directoryutility.png",
+  "sha256": "540f28872ca77710f45bf461db051793e79e24e37f65008d091d6bd912c7c6d1",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/directoryutility.png"
+ },
+ {
+  "file": "icons/discord-256.png",
+  "sha256": "ec95281e9be3f604339b2eed4f9ecc30cbfc37ffed8380393dc6619ee4a2e60f",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/discord-256.png"
+ },
+ {
+  "file": "icons/diskutility.png",
+  "sha256": "ab05b86040ec07177bd5ac13c96bf6d8d0057a1576d090dcbdc5cb3dcf077f91",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/diskutility.png"
+ },
+ {
+  "file": "icons/docker-256.png",
+  "sha256": "522af0c8d06a7a522e7f3e4b17e0267db8d2db0a32d5f7c2d5ccc0a3b3087515",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/docker-256.png"
+ },
+ {
+  "file": "icons/dvdplayer.png",
+  "sha256": "12d3e1ffd1d11da1b976d8ea8acae99a9c5f6ade8574e7438e784e6cadc0f289",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/dvdplayer.png"
+ },
+ {
+  "file": "icons/edge-256.png",
+  "sha256": "83beaf3c0b0b971989a4456486fb4802f6589ac459f59412b6e1c3e9651819d0",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/edge-256.png"
+ },
+ {
+  "file": "icons/excel.png",
+  "sha256": "a0d0487925d4555d014d3f7209924bfd0fafe128db69109d93517c2934692835",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/excel.png"
+ },
+ {
+  "file": "icons/facetime.png",
+  "sha256": "1ead70ce4bc08aaf4c37195f9b025b8e4ce9918329fe8e9a63a00e83f1a64ac4",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/facetime.png"
+ },
+ {
+  "file": "icons/figma-256.png",
+  "sha256": "92b4a35cc34f1fc25a38ca2e01ae2c1a200a6a0d0ecf715ccafde51c47cf3ec8",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/figma-256.png"
+ },
+ {
+  "file": "icons/fontbook.png",
+  "sha256": "4232261420bd96fba4982cf69b579823d6adc8d9f3d68fb6aa38b0a5ffb7a425",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/fontbook.png"
+ },
+ {
+  "file": "icons/garageband.png",
+  "sha256": "7368d2e7e2df5d5a247ebad22a6bbdc3755850ed1c7b07f7cb87339c32ce6f01",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/garageband.png"
+ },
+ {
+  "file": "icons/genericurl.png",
+  "sha256": "15401dfbca63470d987e366a34454ecdce292ceed177ffbac2cd586f1a4a36a7",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/genericurl.png"
+ },
+ {
+  "file": "icons/githubdesktop-256.png",
+  "sha256": "2f25244fd5638f5e7438a2db2390b8309a266770826f7247a4e9f14d1e4a982e",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/githubdesktop-256.png"
+ },
+ {
+  "file": "icons/grapher.png",
+  "sha256": "1a0183b80f9f4becb449192f3fed01409ecb51cd490c3f7365bb72e5f54e8537",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/grapher.png"
+ },
+ {
+  "file": "icons/imagecapture.png",
+  "sha256": "97068fa084c710cd78d431fd17c64483e9c3f7e52f2a5495d46cb5de6dc8e7c2",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/imagecapture.png"
+ },
+ {
+  "file": "icons/imovie.png",
+  "sha256": "e6564fa0c8a776ccd0828ee6c4fbf35abadcbd12388f758419918bde7fdcd98f",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/imovie.png"
+ },
+ {
+  "file": "icons/installer.png",
+  "sha256": "021c3dc151ae33f453cef2fa59f3e3a31fc1f107bdb98dd5ed4c60e37b4a01eb",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/installer.png"
+ },
+ {
+  "file": "icons/keychain.png",
+  "sha256": "08dacea4129cbfa0e7207e6531f4599c1b5e42100ba0a86f03a2ac2e96553205",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/keychain.png"
+ },
+ {
+  "file": "icons/keynote.png",
+  "sha256": "44cc4c6f61884a955b7c72fd28dfc7d7596ec43a8870ff5f37ea3d4edbe4018a",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/keynote.png"
+ },
+ {
+  "file": "icons/launchpad.png",
+  "sha256": "372133420c907ca1be3b7317b93bc8ca058e09f18a28ebfc70dc8f6226150631",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/launchpad.png"
+ },
+ {
+  "file": "icons/migration.png",
+  "sha256": "d579a4faa6fc3d4d2622e7c067a95d77362afc63267f601895c4dea8638cdcd6",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/migration.png"
+ },
+ {
+  "file": "icons/missioncontrol.png",
+  "sha256": "1f965ca73350a195f56b8a2b0f9eab2ac384ee88b5c341d28436a9d30b7c2fac",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/missioncontrol.png"
+ },
+ {
+  "file": "icons/networkutility.png",
+  "sha256": "e19f98c4d2d0b6d81d68ab88909fadfbed3af62bbcdf37eeb994d8afdc6c0257",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/networkutility.png"
+ },
+ {
+  "file": "icons/notes.png",
+  "sha256": "76aff89402f4b0a15f817ff2f7cb8c565ab67cf246544e61d806c8974cbfa8d6",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/notes.png"
+ },
+ {
+  "file": "icons/numbers.png",
+  "sha256": "62a77bbf4fa5d3735583ef45eef211c79c651cec9aebc3434a4072d58de1b5ba",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/numbers.png"
+ },
+ {
+  "file": "icons/onenote-256.png",
+  "sha256": "be465256d930c19aa42edf26386fa83854a88f012e9a394d01a082783e9c3d05",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/onenote-256.png"
+ },
+ {
+  "file": "icons/outlook.png",
+  "sha256": "add0ab4739e8f850588c125318b31be685d62caafdae9bf5e8dd5fd8f3bc2688",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/outlook.png"
+ },
+ {
+  "file": "icons/pages.png",
+  "sha256": "bc922e12134b709145eed8f79b01659e6289dcec6e81be137081580fc56e1c0b",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/pages.png"
+ },
+ {
+  "file": "icons/photobooth.png",
+  "sha256": "65d94ff0ec2cb4625f87617112ada882029bf6e7c1885cdc6dadb9869228b189",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/photobooth.png"
+ },
+ {
+  "file": "icons/powerpoint.png",
+  "sha256": "385e40188881ae6c0fd28f2381be6b8ba8fa7875b40417d3c2528eea9acf7185",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/powerpoint.png"
+ },
+ {
+  "file": "icons/preview_app.png",
+  "sha256": "29095e68105d11f8d25a13371c63b246382158c57ddc9d88362fc0b38c621cd2",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/preview_app.png"
+ },
+ {
+  "file": "icons/reminders.png",
+  "sha256": "6e8755ffd17c7396e88246e366f9de4a94cecc0eff98e52fb0e6e38cf1c41c44",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/reminders.png"
+ },
+ {
+  "file": "icons/screenshot.png",
+  "sha256": "21c74287bcd64c36779d4427fee95d3403672a8ed670cd30d816189b15102367",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/screenshot.png"
+ },
+ {
+  "file": "icons/signal-256.png",
+  "sha256": "71a83a3ddc8981f6cc6725f84348b75064a35b612e593037a5052614d4cbd001",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/signal-256.png"
+ },
+ {
+  "file": "icons/slack-256.png",
+  "sha256": "eb91d06e62eb4f7f7500518de1cd02cfea56f5152cb538b7ecb87889dc7b64ae",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/slack-256.png"
+ },
+ {
+  "file": "icons/stickies.png",
+  "sha256": "b1e72790aad1769a529503a78be2eb7b8d6d900703e42d3fefcde6a32514a351",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/stickies.png"
+ },
+ {
+  "file": "icons/systemprofiler.png",
+  "sha256": "c76e5b51859b4755bb4ef80086852b7a991605401838c0019d403dd3a1f11968",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/systemprofiler.png"
+ },
+ {
+  "file": "icons/teams.png",
+  "sha256": "7760fb67367dcec33f53fa54b03481cac3487ea3de5473c1888eed7a9d8c3a1f",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/teams.png"
+ },
+ {
+  "file": "icons/voiceover.png",
+  "sha256": "f8b010d3054a3d070b28949a3e4801d7b33854957d3a7826dd46292112e1ee5e",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/voiceover.png"
+ },
+ {
+  "file": "icons/vscode-256.png",
+  "sha256": "33e2e5217be8178cba5f7f98dcd285fe5e8cfd7863a4e48ba6c995edee3e8b2f",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/vscode-256.png"
+ },
+ {
+  "file": "icons/word.png",
+  "sha256": "5754c4ea2ee18dfff0456a6c8107356853c8ef4ddfcce859bdd7985779087399",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/word.png"
+ },
+ {
+  "file": "icons/xcode.png",
+  "sha256": "a7cf87cdfc6a71703dbc075e8c3a6601221f808a02302f06727f7e9ad5a63b06",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/xcode.png"
+ },
+ {
+  "file": "icons/1password.png",
+  "sha256": "16c66dd4768c451f45409586c21db2aefaf8978eb08de526623f85563e395b50",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/1password.png"
+ },
+ {
+  "file": "icons/activitymonitor.png",
+  "sha256": "43dbb99cdd8f9a5106d2137ef0ed66298ff60e2554442b285f6222de666651b6",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/xp_taskmgr.png"
+ },
+ {
+  "file": "icons/appcleaner.png",
+  "sha256": "17ed2a8f02263c8431f1482be1d0844e3eacd62661690204b0dae854349dc5ee",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/appcleaner.png"
+ },
+ {
+  "file": "icons/applications.png",
+  "sha256": "e13418eb9c6091b0908e41b9690383e109e885e68df1ea742f2ad5dc1f5e08e5",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/xp_programs.png"
+ },
+ {
+  "file": "icons/applicationsfolder.png",
+  "sha256": "e13418eb9c6091b0908e41b9690383e109e885e68df1ea742f2ad5dc1f5e08e5",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/xp_programs.png"
+ },
+ {
+  "file": "icons/calculator.png",
+  "sha256": "503226b0b0239fd9ef30ba968bd26aaf7b5e7a2c0a653246b2061f3261a1a744",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/calculator.png"
+ },
+ {
+  "file": "icons/chatgpt.png",
+  "sha256": "82460f94a13e8bd6ed06c2e57aed99543f0a4d55327de8a3e109ea63a6488974",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/chatgpt.png"
+ },
+ {
+  "file": "icons/chrome.png",
+  "sha256": "2e2905057cbc791d94e7c73e8c2e1b6d95dbf1d9a6abc418832b2da5746047e3",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/chrome.png"
+ },
+ {
+  "file": "icons/claude.png",
+  "sha256": "b77fc78e0669b4079abf60b84e233f798e140aa72a7bc640e071b39683b28928",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/claude.png"
+ },
+ {
+  "file": "icons/cleanmymac.png",
+  "sha256": "d20251fd9dd70b649a6a487d8a527bd91f75ce377310f4c6dd530a60f300b43a",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/cleanmymac.png"
+ },
+ {
+  "file": "icons/clock.png",
+  "sha256": "bc51e27a374e3ca906a48690521b44aa0d125710f2b472d8f4592545f858c17d",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/xp_clock.png"
+ },
+ {
+  "file": "icons/computer.png",
+  "sha256": "28a181d56ef44a99f542a2e603af87cc56ea25d1c3b96fac48ed943a611abe6c",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/xp_mycomputer.png"
+ },
+ {
+  "file": "icons/cpuwidget.png",
+  "sha256": "3033872c3c824d9d1cce9a4a2d88a54cbe9b380a2accca3e320519951f52d06e",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/proz_xp.png"
+ },
+ {
+  "file": "icons/cyberduck.png",
+  "sha256": "5a90cf83c740382be228cbf7f31de0a572c44df0bc359dcd44619b437e181f5e",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/cyberduck.png"
+ },
+ {
+  "file": "icons/firefox.png",
+  "sha256": "07a8694f1d7ecda63469504a5723b2dd11df1b4a62db4ad12143a14bb3794bc0",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/firefox.png"
+ },
+ {
+  "file": "icons/gemini.png",
+  "sha256": "859c54149fdf3c9fa16f56c12a52c4bb7fc35a8eb7664544dcad54a65d878509",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/gemini.png"
+ },
+ {
+  "file": "icons/generic.png",
+  "sha256": "57114ad98f9b4783f357420975c7e4e9b964ed6ce52d3d04aa336785fa40bad8",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/generic.png"
+ },
+ {
+  "file": "icons/help.png",
+  "sha256": "cdf0df18a2eaf4c860fe26a5ad9150c62c76b0760d1b617f5c87c9fae6b405d4",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/xp_help.png"
+ },
+ {
+  "file": "icons/itunes.png",
+  "sha256": "c2cb917b453491c80ed27439570e2c1b15ea8a653a13d41e52baca2c8428ae32",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/music.png"
+ },
+ {
+  "file": "icons/jdownloader.png",
+  "sha256": "118aa691836d04404f8b82da6d051ae8e7a527d2cf4ae8b0731f3da49d59e59e",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/jdownloader.png"
+ },
+ {
+  "file": "icons/messages.png",
+  "sha256": "5039e104c1f6a8973e65ace48ae9ef3cdccd39bb5516ef397c0ab2957d700e53",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/messages.png"
+ },
+ {
+  "file": "icons/music.png",
+  "sha256": "c2cb917b453491c80ed27439570e2c1b15ea8a653a13d41e52baca2c8428ae32",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/music.png"
+ },
+ {
+  "file": "icons/notepad.png",
+  "sha256": "2cba544334a081b62885947a6761915d1b6fe7dda8480bc2d57ea74a93f6a293",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/notepadclassic.png"
+ },
+ {
+  "file": "icons/notion.png",
+  "sha256": "3dbb8f29930f60d1bd97f0043285270e6e554e88c1d932f37e1f08d64a1e007a",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/notion.png"
+ },
+ {
+  "file": "icons/obsidian.png",
+  "sha256": "e908d05cf5cfc82e805e48b72c3006149ac7be79bfa11e16b9eff52957d36ef1",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/obsidian.png"
+ },
+ {
+  "file": "icons/photos.png",
+  "sha256": "61e6005015d3d16b88e1e056ff07681d94c01f9cf78a48fe28a9f3c699c2ae9a",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/photos.png"
+ },
+ {
+  "file": "icons/quicktime.png",
+  "sha256": "9054a53ff845102f7254da732994de48de2be29df57670a12edf0bda97de4ced",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/reamp.png"
+ },
+ {
+  "file": "icons/retro-printer.png",
+  "sha256": "76158897fb3e806882aa46614269495c1290cd402d6376def6278500b44d5819",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/retro-printer.png"
+ },
+ {
+  "file": "icons/safari.png",
+  "sha256": "f08b49fe5146a03576392eb6cd87e704d543a2da5f6b4ec26a6578d387e787f3",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/safari.png"
+ },
+ {
+  "file": "icons/screensaver.png",
+  "sha256": "d497ac89be69f3a404b1e2009d83513e119aa8b3c85607f4ce8172689a0429b0",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/screensaver.png"
+ },
+ {
+  "file": "icons/sherlock.png",
+  "sha256": "ae003b9733458d29d9c83b5a2acba86739fe1fa4f5159e7835e9a945d4fc5d03",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/xp_search.png"
+ },
+ {
+  "file": "icons/spotify.png",
+  "sha256": "f278f6c4c936f00232415d2e7113d16ffb04f6825e0a8bf531549556ecf067fa",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/spotify.png"
+ },
+ {
+  "file": "icons/systempreferences.png",
+  "sha256": "a323501c8f4e69c138444cf8e2bfb8a22e66e928fc45b016da243c25fe038e65",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/xp_controlpanel.png"
+ },
+ {
+  "file": "icons/terminal.png",
+  "sha256": "f0d6f2bae789a40470bce1675fec2788875e8f34bb52c7e8eb0e98821081a59d",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/terminal.png"
+ },
+ {
+  "file": "icons/textedit.png",
+  "sha256": "2cba544334a081b62885947a6761915d1b6fe7dda8480bc2d57ea74a93f6a293",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/notepadclassic.png"
+ },
+ {
+  "file": "icons/things-3.png",
+  "sha256": "3d68fb0d510f89e230c98be63d135f55bd9041c38b0e73b662d1ac632887bca0",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/things-3.png"
+ },
+ {
+  "file": "icons/trash.png",
+  "sha256": "d8278fd2ede6155a9a43e240ac433f5f60084e0f94de71517f83effe92410722",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/recycle_empty.png"
+ },
+ {
+  "file": "icons/trash_full.png",
+  "sha256": "c0323d8949dd9e9ba72b4e8e544b4be9171ae938aa21b7da8cbf6504ee40c75e",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/recycle_full.png"
+ },
+ {
+  "file": "icons/tv.png",
+  "sha256": "fe0c48a5da47f4cec77c9933496597611dab9a07de801100d868ddfcaf4d11d3",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/xp_tv.png"
+ },
+ {
+  "file": "icons/vlc.png",
+  "sha256": "f15f9ba39001111fd576fbf2551b2febbbf856aba16977f27fd814df00c52359",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/vlc.png"
+ },
+ {
+  "file": "icons/webex.png",
+  "sha256": "4766600fe8002441c12d0cc2d5bd2a5f12378bc073ee69b4461b3be110188e77",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/webex.png"
+ },
+ {
+  "file": "icons/whatsapp.png",
+  "sha256": "49684b3200ee1c607a19c0c9afe543ed48cc0a2edbde1af42c969a584e0ae4c1",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/whatsapp.png"
+ },
+ {
+  "file": "icons/zoom.png",
+  "sha256": "ff0678123e9d610141e1d3472f6707ea71f3c7c47a49ce342ab92fc321b57c18",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/icons/zoom.png"
+ },
+ {
+  "file": "icons/documents.png",
+  "sha256": "e2a649ea3ef0c06d8effdf85dd15a674bd6843bf46f63d4f8c1e46fca98c3248",
+  "kind": "drawn for this theme",
+  "from": "documents.png, 256 px"
+ },
+ {
+  "file": "icons/finder.png",
+  "sha256": "573669018ac6d80c681ead24768c4a28c38338b499f68615d32976fa87dcfd08",
+  "kind": "drawn for this theme",
+  "from": "finder.png, 256 px"
+ },
+ {
+  "file": "icons/harddisk.png",
+  "sha256": "b86f4036668752bc9c971d6bbe6d7134eeb597ba63db9eb593435c9368b08ea9",
+  "kind": "drawn for this theme",
+  "from": "macintosh-hd.png, 256 px"
+ },
+ {
+  "file": "icons/home-folder.png",
+  "sha256": "b9daaf2eacf75cb1a33a7bb59b8bf0c5d1d62acb47e6643c329a7ea5c2606dc3",
+  "kind": "drawn for this theme",
+  "from": "home-folder.png, 256 px"
+ },
+ {
+  "file": "icons/home.png",
+  "sha256": "9a658cec1abfbbd1f95cc7cd7b45549df0ead6e261d99c3b583a1f6d8445de07",
+  "kind": "drawn for this theme",
+  "from": "home.png, 256 px"
+ },
+ {
+  "file": "icons/library.png",
+  "sha256": "93230621f130931b500d9ab075f48a537dc6b17157f681f77d7da24540bf648f",
+  "kind": "drawn for this theme",
+  "from": "library.png, 256 px"
+ },
+ {
+  "file": "icons/mail.png",
+  "sha256": "7a1141a28e1f9457e63014b203c52a1c37c92111ae97c70e0cfab93265aa995c",
+  "kind": "drawn for this theme",
+  "from": "mail-luna.png, 256 px"
+ },
+ {
+  "file": "icons/system.png",
+  "sha256": "8870cce04b114248a5fae9dea48ce36a3c08383000ff1fdfa3b86ccc5bea4ec4",
+  "kind": "drawn for this theme",
+  "from": "system.png, 256 px"
+ },
+ {
+  "file": "icons/users.png",
+  "sha256": "a2ded3fe2f6bface391a184adb7e0ec9b01cb295db3e06fade31524bca6f1218",
+  "kind": "drawn for this theme",
+  "from": "users.png, 256 px"
+ },
+ {
+  "file": "icons/small/16/finder.png",
+  "sha256": "408cdf9f85ec34bc7756d1285596349f6a159a69751765bc24472a604b3f6e3c",
+  "kind": "drawn for this theme",
+  "from": "finder.png, 16 px"
+ },
+ {
+  "file": "icons/small/30/finder.png",
+  "sha256": "34beb67c7d4b59aed80fdcc433bbc8927c3034cca1c692e2073e307c12fe5a0f",
+  "kind": "drawn for this theme",
+  "from": "finder.png, 30 px"
+ },
+ {
+  "file": "icons/small/32/finder.png",
+  "sha256": "b6cbf0b6ea8713a019e1ee559dab90f36c3b2ead2ce14b014b528b6c42496bc0",
+  "kind": "drawn for this theme",
+  "from": "finder.png, 32 px"
+ },
+ {
+  "file": "icons/small/48/finder.png",
+  "sha256": "1c64073cbb25c3ed06c029dd48c4be22d11c13423174253cb9e88c7c5591e032",
+  "kind": "drawn for this theme",
+  "from": "finder.png, 48 px"
+ },
+ {
+  "file": "icons/small/56/finder.png",
+  "sha256": "7a8bc979857675c4165f75b541025179a347cd5b245768b880a76739c6131f4a",
+  "kind": "drawn for this theme",
+  "from": "finder.png, 56 px"
+ },
+ {
+  "file": "icons/small/60/finder.png",
+  "sha256": "63969df6f893d56f51564fac8537c908d71182729adc759a5608cc31a6cb54d6",
+  "kind": "drawn for this theme",
+  "from": "finder.png, 60 px"
+ },
+ {
+  "file": "icons/small/96/finder.png",
+  "sha256": "c57bf8360c1a362b7ba878498b0ae6c6e2540dcdd3285d9936035cbc06cf5862",
+  "kind": "drawn for this theme",
+  "from": "finder.png, 96 px"
+ },
+ {
+  "file": "icons/small/112/finder.png",
+  "sha256": "386505f455f1e56835f5d92a745b1be47f8a40eace4bc9c1386938ea02cd13c4",
+  "kind": "drawn for this theme",
+  "from": "finder.png, 112 px"
+ },
+ {
+  "file": "icons/small/120/finder.png",
+  "sha256": "8c2ac1a35108d1932a92b83ee93055194536b2aae6789df802b2fbe9e322044c",
+  "kind": "drawn for this theme",
+  "from": "finder.png, 120 px"
+ },
+ {
+  "file": "icons/small/128/finder.png",
+  "sha256": "6b626e4e01ce6bd9492fed2ccd9c8d5a7c6f07e3dcceb4226a72fd5b68d554b7",
+  "kind": "drawn for this theme",
+  "from": "finder.png, 128 px"
+ },
+ {
+  "file": "icons/small/240/finder.png",
+  "sha256": "336d1151880647e37e930a8605534865a3d0c5b1b36f6caaea402766b4909908",
+  "kind": "drawn for this theme",
+  "from": "finder.png, 240 px"
+ },
+ {
+  "file": "icons/small/16/harddisk.png",
+  "sha256": "4f7867542c2837eecdd720cbf88c7db7591c939d9592a8e1a30a96384589de10",
+  "kind": "drawn for this theme",
+  "from": "macintosh-hd.png, 16 px"
+ },
+ {
+  "file": "icons/small/30/harddisk.png",
+  "sha256": "cf0a4b21f7eb73a49bc816d88f78f10bc8f0be9c045bb2caa83d79fa1bde24fb",
+  "kind": "drawn for this theme",
+  "from": "macintosh-hd.png, 30 px"
+ },
+ {
+  "file": "icons/small/32/harddisk.png",
+  "sha256": "3b21be30ddb1b36064032a1d84568f776cb6f4c6d1f8f4df3ab0ae29876097f0",
+  "kind": "drawn for this theme",
+  "from": "macintosh-hd.png, 32 px"
+ },
+ {
+  "file": "icons/small/48/harddisk.png",
+  "sha256": "b029b8680ada53d862195c51632eb56d642f043e1cb4239ea922c25e1b1307e4",
+  "kind": "drawn for this theme",
+  "from": "macintosh-hd.png, 48 px"
+ },
+ {
+  "file": "icons/small/56/harddisk.png",
+  "sha256": "e9bfa1adf6b804fd6080a75e851c3c6099bb1cc0b067e62121243af7db1ca844",
+  "kind": "drawn for this theme",
+  "from": "macintosh-hd.png, 56 px"
+ },
+ {
+  "file": "icons/small/60/harddisk.png",
+  "sha256": "7b9ebd93c9a799ae5242a708b33cd8566e8d89562836f3eb1b20b75c167932f8",
+  "kind": "drawn for this theme",
+  "from": "macintosh-hd.png, 60 px"
+ },
+ {
+  "file": "icons/small/96/harddisk.png",
+  "sha256": "9913d835f07760809932be91bdb47b4fb5f86cf945aca3ac250f03c909f9022e",
+  "kind": "drawn for this theme",
+  "from": "macintosh-hd.png, 96 px"
+ },
+ {
+  "file": "icons/small/112/harddisk.png",
+  "sha256": "b6c3ab0c611b3cf8dce8dcdd86accc557ea2a7690cef45ef4c3efe2a5337c1b4",
+  "kind": "drawn for this theme",
+  "from": "macintosh-hd.png, 112 px"
+ },
+ {
+  "file": "icons/small/120/harddisk.png",
+  "sha256": "f7d95e692db58bce77f2d6e12345b6ac882c40be807374a16cfc85ff7c9c3a8e",
+  "kind": "drawn for this theme",
+  "from": "macintosh-hd.png, 120 px"
+ },
+ {
+  "file": "icons/small/128/harddisk.png",
+  "sha256": "f96fa3634df51d5c7bacf3e0505b46c96b88c29927397e26494049c65f695b87",
+  "kind": "drawn for this theme",
+  "from": "macintosh-hd.png, 128 px"
+ },
+ {
+  "file": "icons/small/240/harddisk.png",
+  "sha256": "973312a691709e132400ad49851a2b8950cb8894a6f5ee078ef433e538ff664e",
+  "kind": "drawn for this theme",
+  "from": "macintosh-hd.png, 240 px"
+ },
+ {
+  "file": "icons/small/16/home.png",
+  "sha256": "36ebbe1b997eb467821a09eda740c38dfac77b9ba45ce78b102368020dd7075f",
+  "kind": "drawn for this theme",
+  "from": "home.png, 16 px"
+ },
+ {
+  "file": "icons/small/30/home.png",
+  "sha256": "eead6467611e70c8408a7ee6d9b834afd81e4599ab885d397f966046dddc9d46",
+  "kind": "drawn for this theme",
+  "from": "home.png, 30 px"
+ },
+ {
+  "file": "icons/small/32/home.png",
+  "sha256": "f1e1b59398d4d07437506d52c854cdbb0ef66da7ba2f4c0b5e29de001825c84e",
+  "kind": "drawn for this theme",
+  "from": "home.png, 32 px"
+ },
+ {
+  "file": "icons/small/48/home.png",
+  "sha256": "e926d6ba42bc9d8b60b958cb078e113de1757d208cc67f1643a12f6df1dfaf7a",
+  "kind": "drawn for this theme",
+  "from": "home.png, 48 px"
+ },
+ {
+  "file": "icons/small/56/home.png",
+  "sha256": "240fcb846bdb1c52a03ef640b3da42fd3663bb9f79d5398d6b2c9a7e21f658ce",
+  "kind": "drawn for this theme",
+  "from": "home.png, 56 px"
+ },
+ {
+  "file": "icons/small/60/home.png",
+  "sha256": "ab0e524cf58c7b6cfd07e53a4b075f5d6fbef81725dd30464ab13b1ece2226d3",
+  "kind": "drawn for this theme",
+  "from": "home.png, 60 px"
+ },
+ {
+  "file": "icons/small/96/home.png",
+  "sha256": "437dd04828a7bbde77c2ceced2ae522148d87f0f3ddf97af3d2de5ec1edbb625",
+  "kind": "drawn for this theme",
+  "from": "home.png, 96 px"
+ },
+ {
+  "file": "icons/small/112/home.png",
+  "sha256": "0b983c02a5fd88d68dd4741a7b07dd8c27ca945cca44ba215a8d1a65d690ce31",
+  "kind": "drawn for this theme",
+  "from": "home.png, 112 px"
+ },
+ {
+  "file": "icons/small/120/home.png",
+  "sha256": "a21c1aaa5c00bfd8d4d169c2e233683436ed57c8c85c0263635ac61682dc0152",
+  "kind": "drawn for this theme",
+  "from": "home.png, 120 px"
+ },
+ {
+  "file": "icons/small/128/home.png",
+  "sha256": "ec5e364edf6e712cb947f552ca5dc508c996d04398ab4b0547b93c76e37b9b11",
+  "kind": "drawn for this theme",
+  "from": "home.png, 128 px"
+ },
+ {
+  "file": "icons/small/240/home.png",
+  "sha256": "726be288f34325ec0ae79b6790c46118b31dddf80ddd61896526d6200625330a",
+  "kind": "drawn for this theme",
+  "from": "home.png, 240 px"
+ },
+ {
+  "file": "icons/small/16/home-folder.png",
+  "sha256": "0dc69c586bdd97c2242e38ebd446cff8e6adf8d5eee78a756543d66c5207dfb1",
+  "kind": "drawn for this theme",
+  "from": "home-folder.png, 16 px"
+ },
+ {
+  "file": "icons/small/30/home-folder.png",
+  "sha256": "fd8db3fdb1a07cc95873de52aa67b82cb69b6e88a27341dc3b31d924e812bbb3",
+  "kind": "drawn for this theme",
+  "from": "home-folder.png, 30 px"
+ },
+ {
+  "file": "icons/small/32/home-folder.png",
+  "sha256": "134426bdd2e0e1aa104d7c848d8a206b05f5c9c4aa2672603c9b3e66e413993b",
+  "kind": "drawn for this theme",
+  "from": "home-folder.png, 32 px"
+ },
+ {
+  "file": "icons/small/48/home-folder.png",
+  "sha256": "e184468297586ca66c4c758fc0943393809263f2e8497cedfdbad9013ecddb07",
+  "kind": "drawn for this theme",
+  "from": "home-folder.png, 48 px"
+ },
+ {
+  "file": "icons/small/56/home-folder.png",
+  "sha256": "82eb247947036248b2c12bc0ad0ead18dfcd32f661b2a6236e083053b1c0c27c",
+  "kind": "drawn for this theme",
+  "from": "home-folder.png, 56 px"
+ },
+ {
+  "file": "icons/small/60/home-folder.png",
+  "sha256": "15d913271f6afcac1206558f512e94cfcf1bcd7c78baef37844d1b9078862b8a",
+  "kind": "drawn for this theme",
+  "from": "home-folder.png, 60 px"
+ },
+ {
+  "file": "icons/small/96/home-folder.png",
+  "sha256": "53379d8c8d021cb0865aa1cb9cfdcca695323d81daf3b4d6f0948c2692233f33",
+  "kind": "drawn for this theme",
+  "from": "home-folder.png, 96 px"
+ },
+ {
+  "file": "icons/small/112/home-folder.png",
+  "sha256": "cff7f59ba754eea1aeb5c02f4ff201ba614a8c2696bd3587c401f8cc89c4ecb3",
+  "kind": "drawn for this theme",
+  "from": "home-folder.png, 112 px"
+ },
+ {
+  "file": "icons/small/120/home-folder.png",
+  "sha256": "d20f21113edad7cecb7dec833309a0cc964bfad534d6214fde1ec7285bf9d5af",
+  "kind": "drawn for this theme",
+  "from": "home-folder.png, 120 px"
+ },
+ {
+  "file": "icons/small/128/home-folder.png",
+  "sha256": "32e595187f85bcf13b0f4a1c0c298e9af9fbe192404e5c5caad2cfeed1461a63",
+  "kind": "drawn for this theme",
+  "from": "home-folder.png, 128 px"
+ },
+ {
+  "file": "icons/small/240/home-folder.png",
+  "sha256": "7c8c0fa54af85f46a394c3ef6a2b6ecd8698515094d3fc047aeb27bf3e96675e",
+  "kind": "drawn for this theme",
+  "from": "home-folder.png, 240 px"
+ },
+ {
+  "file": "icons/small/16/users.png",
+  "sha256": "0bd791754121115943424867f1043806961203605941fc4f959d0ccd2b8e1011",
+  "kind": "drawn for this theme",
+  "from": "users.png, 16 px"
+ },
+ {
+  "file": "icons/small/30/users.png",
+  "sha256": "04c9f433586d8a2743f93b77ed87372b7fd72048498baf721e271dfededc458b",
+  "kind": "drawn for this theme",
+  "from": "users.png, 30 px"
+ },
+ {
+  "file": "icons/small/32/users.png",
+  "sha256": "7da068c5046336963ae0b80474614df85a50f675b4ede276a57881941e2abb22",
+  "kind": "drawn for this theme",
+  "from": "users.png, 32 px"
+ },
+ {
+  "file": "icons/small/48/users.png",
+  "sha256": "0150e050040a82252db881074dd9d014a5a1afd9676988908973df6d55bd2944",
+  "kind": "drawn for this theme",
+  "from": "users.png, 48 px"
+ },
+ {
+  "file": "icons/small/56/users.png",
+  "sha256": "076b037cecf928ce0b02d28d2c3c9776377603102f31aa39474148d99aa01c47",
+  "kind": "drawn for this theme",
+  "from": "users.png, 56 px"
+ },
+ {
+  "file": "icons/small/60/users.png",
+  "sha256": "7ecfbc93f79720ce254d426bcfc8c278a43213b401001101636e477daa69b84b",
+  "kind": "drawn for this theme",
+  "from": "users.png, 60 px"
+ },
+ {
+  "file": "icons/small/96/users.png",
+  "sha256": "0d98455652b18f6b3a5feb144ac3423df888894a34821c46a88a2f95fae288df",
+  "kind": "drawn for this theme",
+  "from": "users.png, 96 px"
+ },
+ {
+  "file": "icons/small/112/users.png",
+  "sha256": "566e57fb0ee1ab28e882d75f117f642cf9fc0bcf088deaede2364115292d718b",
+  "kind": "drawn for this theme",
+  "from": "users.png, 112 px"
+ },
+ {
+  "file": "icons/small/120/users.png",
+  "sha256": "e38d2086fecb3cc6b1b86c704b6388645c0fcfedbd83e0289d0f8b609fe87859",
+  "kind": "drawn for this theme",
+  "from": "users.png, 120 px"
+ },
+ {
+  "file": "icons/small/128/users.png",
+  "sha256": "6554020023d74815df6ac453b461f94c5435dea7646b9d9e0aa536d3e7194f69",
+  "kind": "drawn for this theme",
+  "from": "users.png, 128 px"
+ },
+ {
+  "file": "icons/small/240/users.png",
+  "sha256": "778ab11e8031104da848696c64ab0e71591bd449c161da853687b73fe49ff0b6",
+  "kind": "drawn for this theme",
+  "from": "users.png, 240 px"
+ },
+ {
+  "file": "icons/small/16/system.png",
+  "sha256": "8baeb4663c17cce717b99b9c94b1ac020bceae1cca4260a7f3467d44f4f8ccb6",
+  "kind": "drawn for this theme",
+  "from": "system.png, 16 px"
+ },
+ {
+  "file": "icons/small/30/system.png",
+  "sha256": "16f7bb3ac4f86ea45325d54d901e4af486ddc531803fffa8548a4f53a5794dc8",
+  "kind": "drawn for this theme",
+  "from": "system.png, 30 px"
+ },
+ {
+  "file": "icons/small/32/system.png",
+  "sha256": "9610b5c45245a384fc62a378b5d85127715c77fa47069937dd7f7208d81122e0",
+  "kind": "drawn for this theme",
+  "from": "system.png, 32 px"
+ },
+ {
+  "file": "icons/small/48/system.png",
+  "sha256": "03f537df5b18f97fbeef2bdbce57915e51fc4f08f723d50a16a26ef736b74281",
+  "kind": "drawn for this theme",
+  "from": "system.png, 48 px"
+ },
+ {
+  "file": "icons/small/56/system.png",
+  "sha256": "804b5a7d2bc030c028c6cd95755c230f183f5ea1b3aad6797e71245834455513",
+  "kind": "drawn for this theme",
+  "from": "system.png, 56 px"
+ },
+ {
+  "file": "icons/small/60/system.png",
+  "sha256": "43164b543e95c3665023337451dc6f3ecfa34f68129f7db9d04bcd27f00bf648",
+  "kind": "drawn for this theme",
+  "from": "system.png, 60 px"
+ },
+ {
+  "file": "icons/small/96/system.png",
+  "sha256": "ad7b55d3841813377eab9e0659a50c2820e8e6b280a3508ab0bee71f5125a44d",
+  "kind": "drawn for this theme",
+  "from": "system.png, 96 px"
+ },
+ {
+  "file": "icons/small/112/system.png",
+  "sha256": "66c73dea04cfab342b8c8e09aad8cc90b935bbddcab65f6a1554dd06078922fc",
+  "kind": "drawn for this theme",
+  "from": "system.png, 112 px"
+ },
+ {
+  "file": "icons/small/120/system.png",
+  "sha256": "79ac4dd17a53d1387d2039ddd843288d3deda3fb15717ecd16bca26a0e369217",
+  "kind": "drawn for this theme",
+  "from": "system.png, 120 px"
+ },
+ {
+  "file": "icons/small/128/system.png",
+  "sha256": "71337db59bf33d133ed45af09461f71eccbfbaf08df3722a78240d11d3c8feb8",
+  "kind": "drawn for this theme",
+  "from": "system.png, 128 px"
+ },
+ {
+  "file": "icons/small/240/system.png",
+  "sha256": "71a258e303b203b5cc71ded3e9aa31bfbe6ee65fbeebe2397194bd2aa045ed50",
+  "kind": "drawn for this theme",
+  "from": "system.png, 240 px"
+ },
+ {
+  "file": "icons/small/16/library.png",
+  "sha256": "b78875dec865280952df5065f9566bc5b3fc00396850dcf6733a5906facddfbf",
+  "kind": "drawn for this theme",
+  "from": "library.png, 16 px"
+ },
+ {
+  "file": "icons/small/30/library.png",
+  "sha256": "53bada81e55df2a0f05a9839101aa9e8efcd7811b2751a59167c9ed48695e4ab",
+  "kind": "drawn for this theme",
+  "from": "library.png, 30 px"
+ },
+ {
+  "file": "icons/small/32/library.png",
+  "sha256": "0c342900aeeb93adec51144dcdc2d7b00230787d4298dfe79ef0530d6da905f6",
+  "kind": "drawn for this theme",
+  "from": "library.png, 32 px"
+ },
+ {
+  "file": "icons/small/48/library.png",
+  "sha256": "62b6edaeac8e84f742998be4f86c185c707e4977904a0bfe976fe60544cd3d81",
+  "kind": "drawn for this theme",
+  "from": "library.png, 48 px"
+ },
+ {
+  "file": "icons/small/56/library.png",
+  "sha256": "4e66ba13de2f847eaebcf1791fe044a8e9528cf0c9e0f2578c752adba49ad01e",
+  "kind": "drawn for this theme",
+  "from": "library.png, 56 px"
+ },
+ {
+  "file": "icons/small/60/library.png",
+  "sha256": "de3b47b565c44cb6de63e8f839b2787f62539e2d57c871e6b71d21d1c55c970c",
+  "kind": "drawn for this theme",
+  "from": "library.png, 60 px"
+ },
+ {
+  "file": "icons/small/96/library.png",
+  "sha256": "0ec6799133bfef9ed25cacc40b6c99994f81d3df0e2852cecb9800cba93dab3a",
+  "kind": "drawn for this theme",
+  "from": "library.png, 96 px"
+ },
+ {
+  "file": "icons/small/112/library.png",
+  "sha256": "683a62daaf99211f8f23b8e035e97bff0598b0907415add7c9bc4b73042f33fe",
+  "kind": "drawn for this theme",
+  "from": "library.png, 112 px"
+ },
+ {
+  "file": "icons/small/120/library.png",
+  "sha256": "dce5fc397313447999362d213871803098d5c69fa69668671668db9bb69bd993",
+  "kind": "drawn for this theme",
+  "from": "library.png, 120 px"
+ },
+ {
+  "file": "icons/small/128/library.png",
+  "sha256": "1a63fa65dd065bac90653a579c6e4e22d00ce82b42c05746d3250cc67f695003",
+  "kind": "drawn for this theme",
+  "from": "library.png, 128 px"
+ },
+ {
+  "file": "icons/small/240/library.png",
+  "sha256": "5c5735e4f6687d7b4e8795efbcb0ee9f05052d7b7e53e9d4267380bdf3f4ec79",
+  "kind": "drawn for this theme",
+  "from": "library.png, 240 px"
+ },
+ {
+  "file": "icons/small/16/documents.png",
+  "sha256": "bfde62dae69c9a36ba6257d27b425971f4bcd71ff298c992eb2eaa1f2a3e5b41",
+  "kind": "drawn for this theme",
+  "from": "documents.png, 16 px"
+ },
+ {
+  "file": "icons/small/30/documents.png",
+  "sha256": "992a60dcc3cb185b0e5dbc43fcf4d520169ef0e19af2fe36842e3557b3381ed6",
+  "kind": "drawn for this theme",
+  "from": "documents.png, 30 px"
+ },
+ {
+  "file": "icons/small/32/documents.png",
+  "sha256": "086b53de48ca7ebf6af90781aa8151d747e12cacb7938612679cb538c62c1381",
+  "kind": "drawn for this theme",
+  "from": "documents.png, 32 px"
+ },
+ {
+  "file": "icons/small/48/documents.png",
+  "sha256": "b6d78e6315586b234507d0109117c46d64e5cb12b2c3db0c2c37d6d95c6516f4",
+  "kind": "drawn for this theme",
+  "from": "documents.png, 48 px"
+ },
+ {
+  "file": "icons/small/56/documents.png",
+  "sha256": "cd089c31f539fb470a8a4954ccf9bd1615857e2cd16f9f24f2754bc7ac755986",
+  "kind": "drawn for this theme",
+  "from": "documents.png, 56 px"
+ },
+ {
+  "file": "icons/small/60/documents.png",
+  "sha256": "08af4e9a1ebe58edbddc49674faa3acf751cd5d2ad3e3a28bde7cd2a017e245e",
+  "kind": "drawn for this theme",
+  "from": "documents.png, 60 px"
+ },
+ {
+  "file": "icons/small/96/documents.png",
+  "sha256": "f5317f3cc5a47016d63f92f4aea30e7ca798cddb53b6b5d88ec59a5283112160",
+  "kind": "drawn for this theme",
+  "from": "documents.png, 96 px"
+ },
+ {
+  "file": "icons/small/112/documents.png",
+  "sha256": "c1653ec84d297cb90db9978ee577452be0d65ad95b3ab15bff57d2b900e0458e",
+  "kind": "drawn for this theme",
+  "from": "documents.png, 112 px"
+ },
+ {
+  "file": "icons/small/120/documents.png",
+  "sha256": "121d0d3a3f26de18434362ab95ae762a7570133468fb49f0876b39e110627d9a",
+  "kind": "drawn for this theme",
+  "from": "documents.png, 120 px"
+ },
+ {
+  "file": "icons/small/128/documents.png",
+  "sha256": "ec42c66958c3e50f7ac3fc07098eb3c06d8f0a771eb4b2dc04082e054d9625c5",
+  "kind": "drawn for this theme",
+  "from": "documents.png, 128 px"
+ },
+ {
+  "file": "icons/small/240/documents.png",
+  "sha256": "efcceae4360c7b5dcf5a5a2b797dc54a8f472b4b4953e0165c73a6f7af3b9994",
+  "kind": "drawn for this theme",
+  "from": "documents.png, 240 px"
+ },
+ {
+  "file": "icons/small/16/mail.png",
+  "sha256": "87ccde5082bf5440673b0f564dac8510e6f920e0b6d90614b67442120b2b9537",
+  "kind": "drawn for this theme",
+  "from": "mail-luna.png, 16 px"
+ },
+ {
+  "file": "icons/small/30/mail.png",
+  "sha256": "e0c77c0042e1a8697adfdbba866fe60817091c834f68baec2ce157337f6374dc",
+  "kind": "drawn for this theme",
+  "from": "mail-luna.png, 30 px"
+ },
+ {
+  "file": "icons/small/32/mail.png",
+  "sha256": "6be88335e44a5d6d81e4c5fa2c1de042827b5108f9692d2cfec8bd7e5819599d",
+  "kind": "drawn for this theme",
+  "from": "mail-luna.png, 32 px"
+ },
+ {
+  "file": "icons/small/48/mail.png",
+  "sha256": "a067f03076af905f5160c55a814ca26e4d179d0b94fae136a00f82f4f353f063",
+  "kind": "drawn for this theme",
+  "from": "mail-luna.png, 48 px"
+ },
+ {
+  "file": "icons/small/56/mail.png",
+  "sha256": "b99e1ab9d01feb2ccf74fc11f6cc5b6c6b723dba4c1e69fde0c34a5770f74998",
+  "kind": "drawn for this theme",
+  "from": "mail-luna.png, 56 px"
+ },
+ {
+  "file": "icons/small/60/mail.png",
+  "sha256": "4c1a809363ca0650fffc4e03fcb940b08bbab19779de4c7f0e77dfabf8b90247",
+  "kind": "drawn for this theme",
+  "from": "mail-luna.png, 60 px"
+ },
+ {
+  "file": "icons/small/96/mail.png",
+  "sha256": "9a00c2ffc35199085f5a31443c847e1afb7efdb670811fcdb005db9213856606",
+  "kind": "drawn for this theme",
+  "from": "mail-luna.png, 96 px"
+ },
+ {
+  "file": "icons/small/112/mail.png",
+  "sha256": "1c0c7baef2664f3c35d9c2a551185a5d4df12295c3bf315e6d9f679793d86588",
+  "kind": "drawn for this theme",
+  "from": "mail-luna.png, 112 px"
+ },
+ {
+  "file": "icons/small/120/mail.png",
+  "sha256": "0f8e3c355ebcffeff343f72a24db49057623bcb7d147871714e736a3dee0ec72",
+  "kind": "drawn for this theme",
+  "from": "mail-luna.png, 120 px"
+ },
+ {
+  "file": "icons/small/128/mail.png",
+  "sha256": "b642383c1b3b021bd2801a85f8fae2396c0131eee6d4ec7b9e0697c3aebf246f",
+  "kind": "drawn for this theme",
+  "from": "mail-luna.png, 128 px"
+ },
+ {
+  "file": "icons/small/240/mail.png",
+  "sha256": "4ccda1e3f40155c94d1be1dbe83c99502881095cf9f2e71f6dece2254cb1ffcf",
+  "kind": "drawn for this theme",
+  "from": "mail-luna.png, 240 px"
+ },
+ {
+  "file": "icons/small/16/menu-flag.png",
+  "sha256": "879270de5d1d4b08a21694b7ad00ee7ccf1d700b1291ce5dcbf5a83a7087abb8",
+  "kind": "drawn for this theme",
+  "from": "menu-flag.png, 16 px"
+ },
+ {
+  "file": "icons/small/24/menu-flag.png",
+  "sha256": "8c67a5173865e641b4ffa4bbc1b8e6625477c7ee29a2e95cbd299b196b431f4b",
+  "kind": "drawn for this theme",
+  "from": "menu-flag.png, 24 px"
+ },
+ {
+  "file": "icons/small/32/menu-flag.png",
+  "sha256": "7e43c5ab6eac966bf700b5783890fd779bdbefb81656c92b870efba563bfe4ab",
+  "kind": "drawn for this theme",
+  "from": "menu-flag.png, 32 px"
+ },
+ {
+  "file": "icons/small/48/menu-flag.png",
+  "sha256": "f3a803d05b085f7060fa803933b1f8c6bb88289df4a6494e27ef392fdef0be8f",
+  "kind": "drawn for this theme",
+  "from": "menu-flag.png, 48 px"
+ },
+ {
+  "file": "icons/small/128/menu-flag.png",
+  "sha256": "0d5d57d802ba897230617a16bed21c77f30c10e15e37489d48cc9382b637f42d",
+  "kind": "drawn for this theme",
+  "from": "menu-flag.png, 128 px"
+ },
+ {
+  "file": "icons/menu-flag.png",
+  "sha256": "923938369b9eaf06c2dc569cf1940ed03487f040fbb96de3b9ede602c50081d7",
+  "kind": "drawn for this theme",
+  "from": "menu-flag.png, 256 px"
+ },
+ {
+  "file": "wallpaper.jpg",
+  "sha256": "0ab9454e9f844a37002f273e09062ff0a07bbcca6b1fd2885a531d160e285bbc",
+  "kind": "taken over",
+  "from": "WindowsXP.retromactheme/wallpaper.jpg"
+ },
+ {
+  "file": "boot.mp4",
+  "sha256": "c052b587aeb68a1172456872b9ea02ed537c26bf80763d666029d34f94ce8188",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/boot.mp4"
+ },
+ {
+  "file": "appIcon.png",
+  "sha256": "2acc8cd0c13264fe2bf313d144e76b697589dfb15e975cfcdb873b6a17ae7ffe",
+  "kind": "drawn for this theme",
+  "from": "theme-luna.png, 128 px"
+ },
+ {
+  "file": "preview.jpg",
+  "kind": "drawn for this theme",
+  "from": "desktop.png, the design"
+ },
+ {
+  "file": "icons/folder.png",
+  "sha256": "7b2ad08a6762c7c6fa50c043cb6b5cd02bb634c9155a4e42938743e7b926fc9e",
+  "kind": "drawn for this theme",
+  "from": "the folder under system.png and users.png, completed for RetroMac"
+ },
+ {
+  "file": "icons/small/16/folder.png",
+  "sha256": "a23f616cdf8b6bc40d4bd7623d7c040d91185b73cbebbb214f747c036b17ac7a",
+  "kind": "drawn for this theme",
+  "from": "the folder under system.png and users.png, completed for RetroMac"
+ },
+ {
+  "file": "icons/small/30/folder.png",
+  "sha256": "d4ec7a596d6a7ca44d6b3b19a9bfcc0ef8d582eb042db79629af09ae62be0c8a",
+  "kind": "drawn for this theme",
+  "from": "the folder under system.png and users.png, completed for RetroMac"
+ },
+ {
+  "file": "icons/small/32/folder.png",
+  "sha256": "7ae7e04516543f7fd5313f82643e49c4c9c38f54b176cf1224f2ab1978e318c7",
+  "kind": "drawn for this theme",
+  "from": "the folder under system.png and users.png, completed for RetroMac"
+ },
+ {
+  "file": "icons/small/48/folder.png",
+  "sha256": "be5e648ce2e797d3ea0113adb1a2adbf3e84bec7e611ac37bd066e0554b59ee2",
+  "kind": "drawn for this theme",
+  "from": "the folder under system.png and users.png, completed for RetroMac"
+ },
+ {
+  "file": "icons/small/56/folder.png",
+  "sha256": "fe7aec061e7ae8d9261794ddf098ad23a834a3502ebb019bea7407354f5169da",
+  "kind": "drawn for this theme",
+  "from": "the folder under system.png and users.png, completed for RetroMac"
+ },
+ {
+  "file": "icons/small/60/folder.png",
+  "sha256": "7f327358437686cbfd3f690645e6baff6d21d6cc3382633593763dc2218adf35",
+  "kind": "drawn for this theme",
+  "from": "the folder under system.png and users.png, completed for RetroMac"
+ },
+ {
+  "file": "icons/small/96/folder.png",
+  "sha256": "eb56bcfd9b8e7b87e32f49a0f1f09607ec07b44fa703825dbb76bd0e70ae89a7",
+  "kind": "drawn for this theme",
+  "from": "the folder under system.png and users.png, completed for RetroMac"
+ },
+ {
+  "file": "icons/small/112/folder.png",
+  "sha256": "59199d737d046d88430fd03129fca535252fec2d611d06408a14a0c956c06867",
+  "kind": "drawn for this theme",
+  "from": "the folder under system.png and users.png, completed for RetroMac"
+ },
+ {
+  "file": "icons/small/120/folder.png",
+  "sha256": "2f96d6df983482eb12a054ab09f4371ddc87e2bb5011c6c5b3e9e3028245d8a6",
+  "kind": "drawn for this theme",
+  "from": "the folder under system.png and users.png, completed for RetroMac"
+ },
+ {
+  "file": "icons/small/128/folder.png",
+  "sha256": "8f187e637980fac72be743994a9d902347b7de010f37abf0ee3cbfd94e1d913e",
+  "kind": "drawn for this theme",
+  "from": "the folder under system.png and users.png, completed for RetroMac"
+ },
+ {
+  "file": "icons/small/240/folder.png",
+  "sha256": "299b55778b1ca3cc856529bbba8da4ba572542b47fcde7128f12b14bee744804",
+  "kind": "drawn for this theme",
+  "from": "the folder under system.png and users.png, completed for RetroMac"
+ }
+]

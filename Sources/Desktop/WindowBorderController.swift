@@ -417,6 +417,7 @@ final class WindowBorderController {
     /// The frame of the window in front, for chromes whose frame showed it. AmigaOS 4.1: blue
     /// round the active window (AmigaChrome.frameColors), grey round the others.
     static func frontStyle(for key: String) -> WindowBorderStyle? {
+        if key == "macosx", MacLuna.isOn { return .solid(color: MacLuna.frame(active: true), width: 3, topRadius: 0, bottomRadius: 0) }
         guard key == "amiga" else { return nil }
         return .bevel(hiOuter: NSColor.fromHex("#1A244D"), hiInner: NSColor.fromHex("#92BFFF"),
                       loInner: NSColor.fromHex("#204D8D"), loOuter: NSColor.fromHex("#1A244D"), width: 5, radius: 0)
@@ -426,7 +427,7 @@ final class WindowBorderController {
     /// Luna's caption is; the 9x, 3.1 and Aero frames ran round the caption too, as the Mac
     /// bevels did.
     static func captionIsTheTop(_ key: String) -> Bool {
-        key == "winxp"
+        key == "winxp" || key == "macosx" && MacLuna.isOn
     }
 
     // MARK: - Window enumeration (public CGWindowList; top-left global bounds)
@@ -570,6 +571,8 @@ final class WindowBorderController {
             // 3, not 4: with the caption above the window the frame reads thick at 4. Longhorn's
             // Slate frame is the caption's graphite.
             return .solid(color: LunaPalette.current.map { .fromRGB($0.frame) } ?? NSColor.fromHex(RetroFrameTheme.isLonghorn ? "#4C4F4D" : "#2A63D8"), width: 3, topRadius: R, bottomRadius: R)
+        case "macosx" where MacLuna.isOn:
+            return .solid(color: MacLuna.frame(active: false), width: 3, topRadius: R, bottomRadius: R)
         case "win7":
             if let look = AeroLook.current {   // no glass around another program's window: Basic's frame, or a glow in the glass colour
                 return look.basic ? .solid(color: look.frame(active: true), width: 4, topRadius: R, bottomRadius: R)

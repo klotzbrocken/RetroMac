@@ -10,7 +10,7 @@ enum MacDockGeneration: Equatable {
 
     static func of(themeID: String?) -> MacDockGeneration? {
         switch themeID {
-        case "com.retromac.apple.aqua-cheetah", "com.retromac.apple.tiger": return .early
+        case "com.retromac.apple.aqua-cheetah", "com.retromac.apple.tiger", MacLuna.id: return .early
         case "com.retromac.apple.snow-leopard": return .snowLeopard
         case "com.retromac.apple.mountain-lion", "com.retromac.apple.mavericks": return .lion
         default: return nil
@@ -35,5 +35,5 @@ enum MacDockGeneration: Equatable {
         }
     }
     /// 10.0 Cheetah, whose rows were capitalised ("Show In Finder").
-    static var isTenZero: Bool { ThemeManager.shared.activeTheme?.config.id == "com.retromac.apple.aqua-cheetah" }
+    static var isTenZero: Bool { MacLuna.isOn || ThemeManager.shared.activeTheme?.config.id == "com.retromac.apple.aqua-cheetah" }
 }

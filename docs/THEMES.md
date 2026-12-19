@@ -76,7 +76,7 @@ imports themes it did not write.
   `personal`, `screen`, `concept` (a desktop that never existed; listed under Other). `order` sorts families; `release.year` sorts inside one.
 - **`experienceLevel`**: `full` (dock, desktop, windows, boot, everything), `partial`, `minimal`.
 - **`chrome.style`** picks how windows, widgets and menus are drawn. One of `win31`, `win98`,
-  `winxp`, `xpaqua` (XP's taskbar and Start menu in Mac OS X 10.0's materials), `win7`, `macos6`, `system7`, `macos9`, `macosx`, `snowleopard`, `beos`, `nextstep`, `futurama`,
+  `winxp`, `xpaqua` (XP's taskbar and Start menu in Mac OS X 10.0's materials), `win7`, `macos6`, `system7`, `macos9`, `macosx` (Mac OS X · Luna wears it too, in XP's colours, told apart by its id), `snowleopard`, `beos`, `nextstep`, `futurama`,
   `cde`, `photon`, `amiga`, `maiksfav`, `default`. There is no "custom" chrome yet; pick the nearest. `cde`
   and `photon` bring Solaris's Front Panel and QNX's shelf and taskbar with them; set
   `dock.dockStyle` to `none` alongside. `amiga` brings the Workbench screen bar along the top and

@@ -29,7 +29,7 @@ final class DockBadges {
     /// Which badge a theme's system had. By theme id: an imported or user theme gets none.
     static func style(forThemeID id: String?) -> Style? {
         switch id {
-        case "com.retromac.apple.aqua-cheetah": return .cheetah
+        case "com.retromac.apple.aqua-cheetah", MacLuna.id: return .cheetah
         case "com.retromac.apple.tiger": return .tiger
         case "com.retromac.apple.snow-leopard", "com.retromac.apple.mountain-lion", "com.retromac.apple.mavericks": return .leopard
         case "com.retromac.microsoft.windows7": return .win7

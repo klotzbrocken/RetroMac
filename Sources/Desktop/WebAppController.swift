@@ -543,7 +543,11 @@ final class WebAppChromeView: NSView {
     var windowControls = false
     /// The Tiger Finder retitles its window as it moves from folder to folder.
     var title: String { didSet { needsDisplay = true } }
-    private let iconImage: NSImage?
+    /// The object's picture beside the title, where the look has one there (XP, Luna).
+    var iconImage: NSImage? { didSet { needsDisplay = true } }
+    /// Mac OS X · Luna's Finder: the pill that shows and hides the toolbar, and whether the window is zoomed.
+    var onToolbar: (() -> Void)?
+    var zoomed = false { didSet { needsDisplay = true } }
     private let style: Style
     private let showNav: Bool
     private var backHit: CGRect = .zero
@@ -617,6 +621,9 @@ final class WebAppChromeView: NSView {
             // Inside the 5 pt sides, under the bar, over the 24 pt bottom border with the sizer.
             let f = AmigaChrome.frameWidth, top = AmigaChrome.barHeight
             return NSRect(x: f, y: top, width: bounds.width - 2 * f, height: bounds.height - top - AmigaChrome.sizerBorderHeight)
+        }
+        if style == .aqua, MacLuna.isOn {   // three points of blue round it
+            return NSRect(x: 3, y: titleH, width: bounds.width - 6, height: bounds.height - titleH - 3)
         }
         if unified && style == .snowLeopard {
             return NSRect(x: 1, y: SnowLeopardChrome.windowBarH, width: bounds.width - 2, height: bounds.height - SnowLeopardChrome.windowBarH - 1)
@@ -709,10 +716,11 @@ final class WebAppChromeView: NSView {
     // ---- Mac OS X 10.0: the white pinstriped bar and the gems of `AquaChrome`, as the title
     //      bars over the real windows draw them. No pill: a widget does not roll up. ----
     private func drawAqua(_ b: NSRect) {
-        let active = isActiveWindow
+        let active = isActiveWindow, luna = MacLuna.isOn
         let outline = AquaChrome.outline(b, flipped: true)
         // 10.4's metal windows are metal to the edge; 10.0's frame is white under the bar.
         (AquaDark.current?.color(\.content) ?? (AquaChrome.brushed ? NSColor(srgbRed: 0.77, green: 0.77, blue: 0.77, alpha: 1) : NSColor.white)).setFill(); outline.fill()
+        if luna { MacLuna.drawWindow(b, active: active); NSColor.white.setFill(); contentRect().fill() }
         let bar = NSRect(x: 0, y: 0, width: b.width, height: AquaChrome.barHeight)
         AquaChrome.titleBar(bar, active: active, flipped: true)
         let lights = AquaChrome.lightRects(in: bar, flipped: true)
@@ -727,11 +735,17 @@ final class WebAppChromeView: NSView {
         let kinds: [(SnowLeopardChrome.Light, ChromeButtonKind)] = [(.close, .close), (.minimize, .minimize), (.zoom, .zoom)]
         for ((k, b), r) in zip(kinds, lights) {
             let live = k == .close || windowControls
-            AquaGem.draw(r, k, active: active && live, pressed: live && tracker.state(for: b) == .pressed, flipped: true)
+            AquaGem.draw(r, k, active: active && (live || luna), pressed: live && tracker.state(for: b) == .pressed, flipped: true, enabled: live, zoomed: zoomed)
         }
-        if active && tracker.state(for: .close) == .hovered { SnowLeopardChrome.drawGlyph(.close, in: lights[0]) }
+        if active && !luna && tracker.state(for: .close) == .hovered { SnowLeopardChrome.drawGlyph(.close, in: lights[0]) }
+        if onToolbar != nil {
+            let pill = AquaChrome.pillRect(in: bar, flipped: true)
+            tracker.add(.collapse, pill.insetBy(dx: -3, dy: -4), interactive: true)
+            AquaChrome.pill(pill, active: active, pressed: tracker.state(for: .collapse) == .pressed, flipped: true)
+        }
         AquaChrome.title(title, bar: bar, active: active, flipped: true, minX: lights[2].maxX, maxX: b.width - lights[2].maxX,
-                          icon: XPAqua.isOn ? iconImage : nil)
+                          icon: XPAqua.isOn || luna ? iconImage : nil)
+        if luna { return }
         // The grey edge down the sides and along the bottom.
         (active ? AquaChrome.edge : AquaDark.current?.color(\.edgeInactive) ?? AquaChrome.edge).setStroke()
         outline.lineWidth = 2
@@ -1391,6 +1405,7 @@ final class WebAppChromeView: NSView {
         case .close: onClose?()
         case .zoom:  onZoom?()
         case .minimize: onMinimize?()
+        case .collapse: onToolbar?()
         case .depth: depth()
         default: break
         }

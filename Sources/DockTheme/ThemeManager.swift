@@ -966,9 +966,11 @@ final class ThemeManager {
     }
 
     static func menuBarStyle(for theme: DockThemeConfig) -> MenuBarStyle? {
-        guard theme.family?.id == "apple", theme.hideMenuBarDefault != true else { return nil }
+        guard theme.family?.id == "apple" || theme.id == MacLuna.id, theme.hideMenuBarDefault != true else { return nil }
         func c(_ v: CGFloat) -> NSColor { NSColor(srgbRed: v, green: v, blue: v, alpha: 1) }
         switch theme.name {
+        case "Mac OS X · Luna":   // the blue the theme's own bar has in its middle, for when the Mac's shows
+            return MenuBarStyle(bottom: MacLuna.rgb(0x1254D2), top: MacLuna.rgb(0x3C8CF8), rule: MacLuna.rgb(0x0B40B0))
         case "Mac OS 6 classic", "System 7.1 (authentic)":
             // System 6 and 7 in 1 bit: plain white, closed off by a hard black rule.
             return MenuBarStyle(bottom: c(1), top: c(1), rule: c(0), ruleHeight: 1)

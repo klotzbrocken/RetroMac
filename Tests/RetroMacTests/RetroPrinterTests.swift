@@ -15,7 +15,7 @@ final class RetroPrinterTests: XCTestCase {
     /// D01: every bundle has its printer, transparent around the device, and the picture the desktop loads is it.
     func testEveryThemeHasItsPrinter() throws {
         let dirs = try FileManager.default.contentsOfDirectory(atPath: Self.themes.path).filter { $0.hasSuffix(".retromactheme") }
-        XCTAssertEqual(dirs.count, 37)
+        XCTAssertEqual(dirs.count, 38)
         for dir in dirs {
             let url = Self.themes.appendingPathComponent(dir).appendingPathComponent("icons/retro-printer.png")
             let rep = try XCTUnwrap(NSBitmapImageRep(data: try Data(contentsOf: url)), dir)
