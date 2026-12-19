@@ -33,6 +33,7 @@ final class TaskbarNoticeView: NSView {
         case .win98:
             (Win98Scheme.activeFaceColor() ?? NSColor(white: 0.77, alpha: 1)).setFill(); b.fill()
             Win98Bevel.button(b, pressed: pressed)
+        case .aqua: XPAqua.drawButton(in: b.insetBy(dx: 0, dy: 1), pressed ? .pressed : .rest)
         case .winxp, .win7:
             let path = NSBezierPath(roundedRect: b.insetBy(dx: 0.5, dy: 0.5), xRadius: 3, yRadius: 3)
             (pressed ? NSColor(white: 1, alpha: 0.12) : NSColor(white: 1, alpha: 0.22)).setFill(); path.fill()

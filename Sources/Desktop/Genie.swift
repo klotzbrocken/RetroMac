@@ -10,7 +10,7 @@ enum Genie {
     /// Reduce Motion first, then the theme: every Mac OS X theme plays the genie, whatever the
     /// Mac's own effect says, since hiding the Mac Dock sets that to Scale (Lastenheft 57, G01).
     static var wanted: Bool {
-        MacDockGeneration.current != nil && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        (MacDockGeneration.current != nil || XPAqua.isOn) && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     }
 
     /// The edge the theme's dock is on, nil for one at the top, where the Mac never had it.
@@ -126,10 +126,15 @@ enum Genie {
         if flying == 0 { work() } else { landed.append(work) }
     }
 
+    /// Whatever is in flight lands with its next frame.
+    static func land() { run += 1 }
+    private static var run = 0
+
     static func animate(_ layers: [CALayer], on screen: NSScreen?, window: CGRect, tile: @escaping () -> CGRect, edge: String, reverse: Bool, completion: @escaping () -> Void) {
         let start = CACurrentMediaTime()
         var frames = 0, last = start, gap = 0.0, gapAt = 0.0
         flying += 1
+        let mine = run
         _ = FrameTicker(screen: screen) { timer in
             let now = CACurrentMediaTime()
             frames += 1
@@ -143,7 +148,7 @@ enum Genie {
             CATransaction.setDisableActions(true)
             for (layer, q) in zip(layers, quads) { layer.frame = q.rect }
             CATransaction.commit()
-            if t >= 1 {
+            if t >= 1 || run != mine {
                 timer.stop()
                 // A stall shows as a long gap: the main thread held up while the genie ran.
                 print("[Genie] \(reverse ? "out" : "in"): \(frames) frames, longest gap \(Int(gap * 1000)) ms from \(Int(gapAt * 1000)) ms on")

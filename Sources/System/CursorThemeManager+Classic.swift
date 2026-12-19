@@ -20,7 +20,7 @@ extension CursorThemeManager {
         case "Windows 3.1", "Windows Me":               return loadBundledSet("Cursors/Retrosmart")
         case "Windows 95", "Windows NT 4.0", "Windows 2000": return loadBundledSet("Cursors/Windows95")   // NT 4.0 and 2000 kept 95's pointers
         case "Halloween":                               return loadBundledSet("Cursors/Halloween")   // the knife, arrow only
-        case "Windows XP":                              return loadBundledSet("Cursors/WindowsXP", scale: AppSettings.shared.xpCursorScale)
+        case "Windows XP", "Windows XP · Aqua":         return loadBundledSet("Cursors/WindowsXP", scale: AppSettings.shared.xpCursorScale)
         case "Windows 98":
             // The Plus! schemes ship a set of their own; the default scheme has 95's pointers,
             // which 98 kept (Lastenheft 58a, C01).

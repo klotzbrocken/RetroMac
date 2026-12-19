@@ -403,12 +403,68 @@
   #mtext{white-space:pre-line;padding-top:2px;line-height:1.35;}
   #mbtns{display:flex;justify-content:center;gap:6px;padding:8px 8px 6px;}
   #mbtns button:focus{outline:1px dotted #000;outline-offset:-4px;}
+  /* ===== Windows XP · Aqua (body.theme-aqua; document windows-xp-aqua, Icons/Explorer.png): XP's window
+     as 10.0 drew one: AquaChrome's 23 px bar with the gems of AppFolder, the menus in the window, one
+     64 px row of tools, white icons, the count in the middle of the foot. ===== */
+  #aqmenu,#aqtools{display:none!important;}
+  body.theme-aqua{font:13px "Lucida Grande","Helvetica Neue",Helvetica,sans-serif;color:#142339;}
+  body.theme-aqua #win{background:#fff;border:1px solid #9a9a9a;border-radius:6px 6px 0 0;overflow:hidden;}
+  body.theme-aqua .w98-title,body.theme-aqua .xp-title,body.theme-aqua #menubar,body.theme-aqua #toolbar,body.theme-aqua .addr,body.theme-aqua .side,
+  body.theme-aqua .pane95,body.theme-aqua #split95,body.theme-aqua .phead{display:none!important;}
+  body.theme-aqua #aqmenu{display:flex!important;align-items:center;height:22px;flex:0 0 22px;padding:0 8px;background:var(--stripe);border-bottom:1px solid #c3c7cd;position:relative;z-index:20;}
+  body.theme-aqua .menubar .m{padding:0 10px;height:21px;line-height:21px;} body.theme-aqua .menubar .m.open{background:var(--sel);color:#fff;}
+  body.theme-aqua .menu,body.theme-aqua #ctx{background:rgba(255,255,255,.97);border:1px solid #757e8e;border-radius:0 0 5px 5px;padding:4px 0;min-width:214px;color:#142339;box-shadow:0 6px 13px #00143855,0 1px 3px #0003;}
+  body.theme-aqua #ctx{border-radius:5px;min-width:170px;}
+  body.theme-aqua .mi{height:22px;line-height:22px;padding:0 14px 0 22px;} body.theme-aqua .mi span{margin-left:auto;padding-left:18px;}
+  body.theme-aqua .mi:hover:not(.dis){background:var(--sel);color:#fff;} body.theme-aqua .mi.dis{color:#9aa1ab;}
+  body.theme-aqua .mi.on::before{content:"\2713";position:absolute;left:8px;}
+  body.theme-aqua .msep{margin:4px 11px;border-top:1px solid #b9bec5;border-bottom:0;}
+  body.theme-aqua #aqtools{display:flex!important;align-items:flex-end;height:64px;flex:0 0 64px;padding:0 18px 12px;gap:18px;background:var(--stripe);border-bottom:1px solid #a3a9b1;font-size:11px;}
+  body.theme-aqua.notools #aqtools{display:none!important;} body.dialog .aqt{display:none!important;}
+  #aqtools .grow{flex:1;} .aqg{display:flex;flex-direction:column;align-items:center;gap:4px;} .aqg em{font-style:normal;line-height:13px;white-space:nowrap;}
+  .aqseg{display:flex;height:24px;border:1px solid #949aa3;border-radius:12px;overflow:hidden;background:var(--plain);box-shadow:0 1px 1px #fff,inset 0 1px 2px #fff;}
+  .aqseg button{all:unset;box-sizing:border-box;width:33px;height:100%;display:flex;align-items:center;justify-content:center;border-right:1px solid #989da5;}
+  .aqseg button:last-child{border-right:0;} .aqseg button.on{background:var(--gel);} .aqseg button.dis svg{opacity:.35;} .aqseg button:active:not(.dis){filter:brightness(.85);}
+  .aqseg button:focus-visible,#aqloc:focus-visible,.aqt:focus-visible{outline:2px solid #3f86da;outline-offset:-2px;}
+  #aqloc,#aqfind{box-sizing:border-box;width:218px;height:23px;border:1px solid #949aa3;border-radius:5px;background:var(--plain);font:12px "Lucida Grande",sans-serif;color:inherit;}
+  #aqloc{display:flex;align-items:center;gap:6px;padding:0 0 0 7px;overflow:hidden;text-align:left;} #aqloc span+span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  #aqloc b{height:100%;width:25px;display:flex;align-items:center;justify-content:center;background:var(--gel);border-left:1px solid #5481a7;}
+  #aqfind{display:none;background:#fff;border-radius:12px;padding:0 10px;outline:0;-webkit-user-select:text;} #aqtools.find #aqfind{display:block;} #aqtools.find #aqloc{display:none;}
+  .aqt{all:unset;display:flex;flex-direction:column;align-items:center;gap:3px;white-space:nowrap;} .aqt i{height:32px;display:flex;align-items:flex-end;} .aqt img{width:30px;height:30px;display:block;} #aqeject img{width:24px;height:24px;margin-bottom:2px;}
+  .aqt:active:not(.dis) img{filter:brightness(.7);} .aqt.dis{opacity:.4;}
+  body.theme-aqua .body{margin:0;} body.theme-aqua .main{background:#fff;}
+  body.theme-aqua #list.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:22px 6px;padding:28px 12px;justify-items:center;}
+  body.theme-aqua .icons .it{width:136px;padding:0;} body.theme-aqua .icons .it img,body.theme-aqua .icons .it svg{width:48px;height:48px;}
+  body.theme-aqua .icons .it .nm{margin-top:5px;padding:1px 5px 2px;max-width:136px;border-radius:4px;font-size:12px;line-height:15px;}
+  body.theme-aqua .it .nm{border-radius:4px;} body.theme-aqua .it.selected .nm{background:#3562ad;color:#fff;} body.inactive.theme-aqua .it.selected .nm{background:#c4ccd8;color:#142339;}
+  body.theme-aqua .list .it,body.theme-aqua .details .it{height:20px;font-size:12px;} body.theme-aqua .details .it:nth-child(odd){background:#eef4fc;}
+  body.theme-aqua .details .it.selected{background:var(--sel);color:#fff;} body.theme-aqua .details .it.selected .nm{background:none;color:#fff;}
+  body.theme-aqua .dhead span{background:var(--plain);box-shadow:none;border-right:1px solid #b5bac2;border-bottom:1px solid #949aa3;font-size:11px;}
+  body.theme-aqua .it.drop .nm{outline:2px solid #3f86da;} body.theme-aqua #band{border:1px solid #3f86da;background:rgba(63,134,218,.15);}
+  body.theme-aqua .status{display:flex;align-items:center;height:23px;flex:0 0 23px;background:var(--stripe);border-top:1px solid #a3a9b1;font-size:11px;position:relative;}
+  body.theme-aqua #st1{flex:1;text-align:center;} body.theme-aqua #st2,body.theme-aqua #st3{display:none;}
+  body.theme-aqua .status::after{content:"";position:absolute;right:1px;bottom:1px;width:13px;height:13px;clip-path:polygon(100% 0,100% 100%,0 100%);background:repeating-linear-gradient(-45deg,#90949a 0 1px,transparent 1px 3px);}
+  body.theme-aqua .note{padding:30px;text-align:center;color:#6b7482;}
+  body.theme-aqua .footer{background:var(--stripe);border-top:1px solid #a3a9b1;padding:10px 12px;} body.theme-aqua .footer u{text-decoration:none;}
+  body.theme-aqua .footer input,body.theme-aqua .footer select{font:12px "Lucida Grande",sans-serif;height:22px;border:1px solid #949aa3;background:#fff;-webkit-user-select:text;}
+  body.theme-aqua .footer button,body.theme-aqua #mbtns button{all:unset;box-sizing:border-box;min-width:82px;height:22px;border:1px solid #949aa3;border-radius:11px;text-align:center;font-size:13px;background:var(--plain);}
+  body.theme-aqua #accept,body.theme-aqua #mbtns button:first-child{background:var(--gel);border-color:#5481a7;} body.theme-aqua .footer button:focus-visible,body.theme-aqua #mbtns button:focus{outline:2px solid #3f86da;outline-offset:1px;}
+  body.theme-aqua #mbox{background:#fff var(--stripe);border:1px solid #757e8e;border-radius:6px;padding:14px;max-width:420px;box-shadow:0 8px 20px #0005;} body.theme-aqua #mbox .w98-title{display:none!important;}
+  body.theme-aqua #mbtns{justify-content:flex-end;gap:10px;}
+  body.theme-aqua ::-webkit-scrollbar{width:15px;height:15px;background:linear-gradient(90deg,#d9d9d9,#f7f7f7 40%,#fff);} body.theme-aqua ::-webkit-scrollbar:horizontal{background:linear-gradient(#d9d9d9,#f7f7f7 40%,#fff);}
+  body.theme-aqua ::-webkit-scrollbar-thumb{border-radius:8px;border:1px solid #3a6398;background:linear-gradient(90deg,#8fc0f5,#d6ebff 25%,#6fb0f0 55%,#a7dcff);min-height:30px;}
+  body.theme-aqua ::-webkit-scrollbar-thumb:horizontal{background:linear-gradient(#8fc0f5,#d6ebff 25%,#6fb0f0 55%,#a7dcff);}
+  body.inactive.theme-aqua ::-webkit-scrollbar-thumb{border-color:#9a9a9a;background:linear-gradient(90deg,#d4d4d4,#f4f4f4 30%,#d0d0d0 60%,#eee);}
+  @media (prefers-contrast:more){ body.theme-aqua{--sel:#185aba;} body.theme-aqua .it.selected .nm{background:#185aba!important;color:#fff!important;} }
 </style>
+<link rel="stylesheet" href="../xpaqua.css">
 </head>
 <body class="theme-win98">
 <div id="win">
   <div class="w98-title" id="w98title"><span class="ico16" id="tico98"></span><span class="w98-cap" id="cap98">Explorer</span><span class="w98-btn" id="w98min"></span><span class="w98-btn" id="w98max"></span><span class="w98-btn" id="w98close"></span></div>
   <div class="xp-title" id="xptitle"><span class="ico16" id="ticoxp"></span><span class="xp-cap" id="capxp">Explorer</span><span class="xp-b" id="xpmin"></span><span class="xp-b" id="xpmax"></span><span class="xp-b" id="xpclose"></span></div>
+  <div class="aq-title" id="aqtitle"><span class="aq-lights"><span class="aq-gel c" id="aqclose" role="button" tabindex="0" aria-label="Close">&#215;</span><span class="aq-gel m" id="aqmin" role="button" tabindex="0" aria-label="Minimize">&#8722;</span><span class="aq-gel z" id="aqmax" role="button" tabindex="0" aria-label="Maximize">+</span></span>
+    <span class="aq-cap"><span class="ico16" id="ticoaq"></span><b id="capaq">My Computer</b></span><span class="aq-pill" id="aqpill" role="button" tabindex="0" aria-label="Show or hide the toolbar" title="Show or hide the toolbar"></span></div>
   <div class="w7nav"><span class="w7round" data-c="back" id="w7back" title="Back"></span><span class="w7round" data-c="forward" id="w7fwd" title="Forward"></span><span class="w7hist" id="w7hist" title="Recent pages" role="button" aria-label="Recent pages" aria-haspopup="menu">&#9660;</span>
     <div class="w7addr" id="w7addr"><span class="ico16" id="w7aico"></span><div id="crumbs"></div><input id="w7addrin" spellcheck="false"><span class="w7dd" id="w7dd" title="Previous locations">&#9660;</span><span class="w7ref" data-c="refresh" title="Refresh"></span></div>
     <div class="w7search"><input id="w7q" spellcheck="false"><span class="w7lupe"></span></div></div>
@@ -428,6 +484,27 @@
       <div class="w7c w7ico w7views dd" data-c="views" title="Change your view."></div>
       <div class="w7c w7ico w7pane" data-c="preview" title="Show the preview pane."></div>
       <div class="w7c w7ico w7help" data-c="about" title="Get help."></div>
+    </div>
+    <div class="menubar" id="aqmenu">
+      <div class="m">File<div class="menu"><div class="mi" data-c="open" data-need="any">Open<span>&#8984;O</span></div><div class="mi" data-c="newFolder">New Folder<span>&#8679;&#8984;N</span></div><div class="msep"></div>
+        <div class="mi" data-c="delete" data-need="sel">Move to Recycle Bin<span>&#8984;&#9003;</span></div><div class="mi" data-c="rename" data-need="one">Rename</div><div class="mi" data-c="props" data-need="one">Properties<span>&#8984;I</span></div><div class="msep"></div>
+        <div class="mi" data-c="eject">Eject<span>&#8984;E</span></div><div class="msep"></div><div class="mi" data-c="close">Close<span>&#8984;W</span></div></div></div>
+      <div class="m">Edit<div class="menu"><div class="mi" data-c="undo" id="aqundo">Undo<span>&#8984;Z</span></div><div class="msep"></div>
+        <div class="mi" data-c="cut" data-need="sel">Cut<span>&#8984;X</span></div><div class="mi" data-c="copy" data-need="sel">Copy<span>&#8984;C</span></div><div class="mi" data-c="paste">Paste<span>&#8984;V</span></div><div class="msep"></div><div class="mi" data-c="selectAll">Select All<span>&#8984;A</span></div></div></div>
+      <div class="m">View<div class="menu"><div class="mi" data-c="view:icons">Large Icons<span>&#8984;1</span></div><div class="mi" data-c="view:list">List<span>&#8984;2</span></div><div class="mi" data-c="view:details">Details<span>&#8984;3</span></div><div class="msep"></div>
+        <div class="mi" data-c="tools" id="aqtoolsmi">Hide Toolbar<span>&#8997;&#8984;T</span></div><div class="mi" data-c="refresh">Refresh<span>&#8984;R</span></div></div></div>
+      <div class="m">Go<div class="menu"><div class="mi" data-c="back">Back<span>&#8984;[</span></div><div class="mi" data-c="forward">Forward<span>&#8984;]</span></div><div class="mi" data-c="up">Enclosing Folder<span>&#8984;&#8593;</span></div><div class="msep"></div>
+        <div class="mi" data-c="mycomputer">My Computer<span>&#8679;&#8984;C</span></div><div class="mi" data-c="home">Home<span>&#8679;&#8984;H</span></div><div class="mi" data-c="mydocs">My Documents</div><div class="mi" data-c="desktop">Desktop<span>&#8679;&#8984;D</span></div><div class="mi" data-c="programs">Applications<span>&#8679;&#8984;A</span></div><div class="mi" data-c="network">Network</div></div></div>
+      <div class="m">Window<div class="menu"><div class="mi" data-c="min">Minimize<span>&#8984;M</span></div><div class="mi" data-c="max" id="aqmaxmi">Maximize</div></div></div>
+      <div class="m">Help<div class="menu"><div class="mi" data-c="about">About RetroMac</div></div></div>
+    </div>
+    <div id="aqtools">
+      <div class="aqg"><span class="aqseg"><button data-c="back" aria-label="Back" title="Back"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M11 0v12L0 6z"/></svg></button><button data-c="forward" aria-label="Forward" title="Forward"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 0v12l11-6z"/></svg></button></span><em>Back</em></div>
+      <div class="aqg"><span class="aqseg"><button data-c="view:icons" aria-label="Large Icons" title="Large Icons"><svg width="9" height="9" viewBox="0 0 9 9"><path d="M1 0h2v2H1zM6 0h2v2H6zM1 3.5h2v2H1zM6 3.5h2v2H6zM1 7h2v2H1zM6 7h2v2H6z"/></svg></button><button data-c="view:list" aria-label="List" title="List"><svg width="10" height="9" viewBox="0 0 10 9"><path d="M0 0h10v1.5H0zM0 3.7h10v1.5H0zM0 7.4h10v1.5H0z"/></svg></button><button data-c="view:details" aria-label="Details" title="Details"><svg width="12" height="11" viewBox="0 0 12 11"><path d="M.5.5h11v10H.5zM4.2.5v10M7.8.5v10M.5 3h11" fill="none" stroke="#142339"/></svg></button></span><em>View</em></div>
+      <div class="aqg"><button id="aqloc" aria-haspopup="menu" title="Where this window is"><span class="ico16" id="aqlico"></span><span id="aqlname"></span><b><svg width="13" height="6" viewBox="0 0 13 6"><path d="M0 5l3-5 3 5zM7 1h6l-3 5z"/></svg></b></button><input id="aqfind" spellcheck="false" aria-label="Search"><em id="aqlcap">Location</em></div>
+      <div class="grow"></div>
+      <button class="aqt" data-c="eject" id="aqeject"><i data-t="eject"></i>Eject</button><button class="aqt" data-c="mycomputer"><i data-t="finder"></i>Computer</button><button class="aqt" data-c="home"><i data-t="applicationsfolder"></i>Home</button>
+      <button class="aqt" data-c="programs"><i data-t="applications"></i>Applications</button><button class="aqt" data-c="find"><i data-t="sherlock"></i>Search</button>
     </div>
     <div class="bar menubar" id="menubar">
       <div class="m"><u>F</u>ile<div class="menu">
@@ -570,7 +647,16 @@ const DRAWN7={
   homegroup:SV16('<circle cx="5" cy="6" r="3.2" fill="#2f7fd8" stroke="#1d4f8c" stroke-width=".7"/><circle cx="11" cy="6" r="3.2" fill="#3fa83a" stroke="#226b20" stroke-width=".7"/><circle cx="8" cy="11" r="3.2" fill="#f0a020" stroke="#a76510" stroke-width=".7"/>')};
 function icon7(k,px){ const s=P7[k]; if(!s) return null;
   const n=s.includes(px)?px:(s.filter(x=>x<=px).pop()||s[0]); return '<img src="icons/win7/'+k+'-'+n+'.png">'; }
+/* Windows XP · Aqua: the theme's own pictures (its 16 drawn for small sizes come in those); a plain sheet for a document. */
+const AQDIR='../../Themes/WindowsXP-Aqua.retromactheme/icons/';
+const AQ={folder:'applicationsfolder',folderopen:'applicationsfolder',desktop:'applicationsfolder',programs:'applicationsfolder',videos:'applicationsfolder',drive:'harddisk',cd:'removable',removable:'removable',
+  netdrive:'networkutility',network:'networkutility',floppy:'zip100',computer:'finder',control:'systempreferences',text:'textedit',image:'preview_app',pdf:'preview_app',audio:'itunes',video:'quicktime',web:'genericurl',
+  font:'fontbook',exe:'terminal',recycle:'trash',recyclefull:'trash_full',mydocs:'documents',documents:'documents',music:'music',pictures:'pictures',shared:'shared',tv:'tv',printers:'retro-printer'};
+const AQTUNED=new Set(['documents','music','pictures','shared','removable','zip100','tv','eject']);
+const AQDOC='<svg viewBox="0 0 32 32"><path d="M7 2.5h12l6.5 6.5v20.5H7z" fill="#fff" stroke="#8b95a3"/><path d="M19 2.5V9h6.5" fill="#dfe6ef" stroke="#8b95a3"/></svg>';
+function aqIcon(n,px){ return '<img src="'+AQDIR+n+'.png"'+(AQTUNED.has(n)?' srcset="'+AQDIR+'small/'+px+'/'+n+'.png 1x,'+AQDIR+'small/'+px*2+'/'+n+'.png 2x"':'')+' alt="">'; }
 function iconHTML(key,small,big){
+  if(aqua&&!(key&&key.startsWith('app:'))) return AQ[key]?aqIcon(AQ[key],small?16:48):AQDOC;
   if(key&&key.startsWith('app:')) return icons[key]?'<img src="'+icons[key]+'">':iconHTML('exe',small);
   let k=ALIAS[key]||key;
   if(w7){ const k7=ALIAS7[k]||k; if(DRAWN7[k7]) return DRAWN7[k7]; const h=icon7(k7,small?16:big?48:32); if(h) return h; }
@@ -581,18 +667,19 @@ function iconHTML(key,small,big){
   return ICONS[key]||ICONS.doc; }
 
 /* ---- state ---- */
+let aqua=false, ejectHere='';
 let theme='win98', view='icons', items=[], icons={}, sel=new Set(), anchor=null, cur='', dialog=null, cutSet=new Set(), canPaste=false;
 let sortKey='name', sortAsc=true;
 const fmtSize=n=>n<0?'':n<1024?n+' bytes':n<1048576?Math.ceil(n/1024)+'KB':n<1073741824?(n/1048576).toFixed(1)+'MB':(n/1073741824).toFixed(1)+'GB';
 const fmtDate=t=>t?new Date(t*1000).toLocaleString([], {year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
 
-window.setTheme=function(k){ theme=(k==='winxp'||k==='win7')?'winxp':'win98'; document.body.className='theme-'+theme+(dialog?' dialog':'')+(era95?' w95':'')+(exploring?' exploring':'')+(w7?' w7':'')+(vista?' vista':'')+(isMax?' max':''); paintChrome(); };
+window.setTheme=function(k){ aqua=k==='macosx'; theme=aqua?'aqua':(k==='winxp'||k==='win7')?'winxp':'win98'; document.body.className='theme-'+theme+(dialog?' dialog':'')+(era95?' w95':'')+(exploring?' exploring':'')+(w7?' w7':'')+(vista?' vista':'')+(isMax?' max':''); paintChrome(); };
 /* Windows 7 alone (Vista keeps the XP look): its own Explorer, and the frame without its edges when maximised. */
 let w7=false, vista=false, history7=[], machine=null, shutGroups=new Set(), isMax=false, place='', viewOverride=null, links=false, crumbs=[], detIcon='folder', preview=false;
 window.setSeven=function(on,v){ w7=on; vista=!!(on&&v); document.body.classList.toggle('w7',on); document.body.classList.toggle('vista',vista);
   paintChrome(); };
 /* strip: how much of the maximised window lies beside the camera housing; the title's colour fills it, its buttons stay below. */
-window.setMax=function(on,strip){ isMax=on; document.body.classList.toggle('max',on); document.body.style.setProperty('--strip',(strip||0)+'px'); };
+window.setMax=function(on,strip){ isMax=on; $('aqmaxmi').textContent=on?'Restore':'Maximize'; document.body.classList.toggle('max',on); document.body.style.setProperty('--strip',(strip||0)+'px'); };
 let era95=false, exploring=false;
 window.setEra95=function(on,ex){ era95=on; exploring=on&&ex; document.body.classList.toggle('w95',era95); document.body.classList.toggle('exploring',exploring); };
 /* 95's tree: dotted lines from each folder down to its children, a + or - box where a folder has any. */
@@ -627,7 +714,7 @@ window.setView=function(m){ view=m||'icons'; draw(); };
 window.setDialog=function(d){ dialog=d; document.body.classList.add('dialog');
   $('accept').textContent=d.save?'Save':'Open'; $('fname').value=d.name||'';
   $('ftype').innerHTML=(d.types&&d.types.length?['Text Documents (*.'+d.types.join(';*.')+')']:[]).concat(['All Files (*.*)']).map(t=>'<option>'+esc(t)+'</option>').join('');
-  $('cap98').textContent=$('capxp').textContent=d.save?'Save As':'Open'; };
+  $('cap98').textContent=$('capxp').textContent=$('capaq').textContent=d.save?'Save As':'Open'; };
 let p120=false;
 window.render=function(p){
   p120=!!p.p120; items=p.items||[]; if(w7) items.forEach(it=>{ if(it.icon==='drive'&&it.path==='/') it.icon='sysdrive'; }); icons=p.icons||{}; cur=p.path||''; canPaste=!!p.canPaste; cutSet=new Set(p.cut||[]);
@@ -646,10 +733,46 @@ window.render=function(p){
   $('st3').textContent=cur?'':'My Computer'; free=p.free;
   place=p.place||''; links=!!p.links; viewOverride=p.view||null;
   if(w7) render7(p);
+  if(aqua) renderAqua(p);
   draw(); if(keep.size){ const f=document.querySelector('.it.selected'); f&&f.scrollIntoView({block:'nearest'}); }
   if(p.select&&p.select.length===1){ const it=items.find(i=>i.path===p.select[0]); if(it&&it.name.startsWith('New Folder')) startRename(it.path); }
 };
 let free='';
+function aqDis(c,d){ document.querySelectorAll('#aqmenu [data-c="'+c+'"],#aqtools [data-c="'+c+'"]').forEach(e=>{ e.classList.toggle('dis',!!d); e.setAttribute('aria-disabled',!!d); }); }
+function renderAqua(p){
+  if(!dialog) $('capaq').textContent=p.title;
+  const role=place==='network'?'network':place?'computer':p.role&&cur?(cur==='/'?'drive':p.role):cur?'folder':'computer';
+  $('ticoaq').innerHTML=$('aqlico').innerHTML=iconHTML(role,true); $('aqlname').textContent=p.title;
+  aqDis('back',!p.canBack); aqDis('forward',!p.canForward); aqDis('up',!p.canUp); aqDis('paste',!canPaste); aqDis('undo',!p.undo.can); aqDis('newFolder',!cur);
+  $('aqundo').firstChild.textContent=p.undo.title; ejectHere=p.eject||''; note=p.note||'';
+  if(place!=='search') $('aqtools').classList.remove('find'); $('aqlcap').textContent=$('aqtools').classList.contains('find')?'Search':'Location';
+}
+/* What Eject takes out: the one drive chosen, else the one this window is on. */
+function ejectTarget(){ const s=selected(); return s.length===1&&s[0].eject?s[0].path:s.length?'':ejectHere; }
+function setTools(on){ document.body.classList.toggle('notools',!on); $('aqtoolsmi').firstChild.textContent=on?'Hide Toolbar':'Show Toolbar'; }
+/* Location: from here up to My Computer, and a path to type. */
+function locationMenu(e){ e.stopPropagation(); const open=$('ctx').style.display==='block'; closeMenus(); if(open) return;
+  const rows=[]; let at=cur; const vol=/^\/Volumes\/[^/]+$/;
+  while(at&&at!=='/'){ rows.push([at.split('/').pop(),at,vol.test(at)?'drive':'folder']); if(vol.test(at)){ at=''; break; } at=at.slice(0,at.lastIndexOf('/'))||'/'; }
+  if(at==='/') rows.push(['Local Disk (C:)','/','drive']);
+  rows.push(['My Computer','','computer']);
+  const c=$('ctx'), r=$('aqloc').getBoundingClientRect();
+  c.innerHTML=rows.map((x,i)=>'<div class="mi'+(x[1]===cur&&!place?' on':'')+'" role="menuitem" data-p="'+esc(x[1])+'">'+esc(x[0])+'</div>').join('')+'<div class="msep"></div><div class="mi" role="menuitem" data-type="1">Go to Folder\u2026</div>';
+  c.querySelectorAll('.mi').forEach(m=>m.onclick=()=>{ closeMenus(); if(m.dataset.type) askField('Go to Folder',$('addr').value); else post({a:'nav',path:m.dataset.p}); });
+  c.style.display='block'; c.style.left=r.left+'px'; c.style.top=r.bottom+'px'; }
+function askField(cap,text){ setTools(true); $('aqtools').classList.add('find'); $('aqlcap').textContent=cap; const f=$('aqfind'); f.value=text; setTimeout(()=>{ f.focus(); f.select(); },0); }
+$('aqloc').addEventListener('mousedown',locationMenu); $('aqloc').addEventListener('keydown',e=>{ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); locationMenu(e); } });
+$('aqfind').addEventListener('keydown',e=>{ e.stopPropagation(); const typed=$('aqlcap').textContent!=='Search', t=$('aqfind').value.trim();
+  const shut=()=>{ $('aqtools').classList.remove('find'); $('aqlcap').textContent='Location'; };
+  if(e.key==='Enter'){ if(typed){ shut(); if(t) post({a:'address',text:t}); } else post({a:'search',text:t}); }
+  if(e.key==='Escape'){ shut(); if(place==='search') post({a:'search',text:''}); } });
+/* Mac shortcuts of the Aqua menus; false leaves the key to the rest. */
+function aquaKey(e,k){ const s=e.shiftKey, go=c=>{ const d=document.querySelector('#aqmenu [data-c="'+c+'"]'); if(!d||!d.classList.contains('dis')) cmd(c); return true; };
+  if(!e.metaKey) return false;
+  if(e.altKey&&e.code==='KeyT') return go('tools');
+  if(s) return {n:'newFolder',c:'mycomputer',h:'home',d:'desktop',a:'programs'}[k]?go({n:'newFolder',c:'mycomputer',h:'home',d:'desktop',a:'programs'}[k]):false;
+  const c={o:'open',i:'props',e:'eject',r:'refresh','1':'view:icons','2':'view:list','3':'view:details','[':'back',']':'forward',arrowup:'up',m:'min'}[k];
+  return c?go(c):false; }
 function render7(p){
   crumbs=p.crumbs||[]; detIcon=p.detIcon||'folder';
   $('crumbs').innerHTML=crumbs.map((c,i)=>'<span class="sep7">&#9654;</span><span class="cr" data-k="'+i+'">'+esc(c.name)+'</span>').join('')+'<span class="sep7">&#9654;</span>';
@@ -704,6 +827,7 @@ function setDis(id,d){ const e=$(id); if(e) e.classList.toggle('dis',d); }
 function paintChrome(){ for(const [k,[label,cell]] of Object.entries(TB)){ document.querySelectorAll('.tbtn[data-c="'+k+'"]').forEach(b=>{
     b.innerHTML=(theme==='winxp'?(TBXP.has(k)?'<img src="icons/xp/tb-'+k+'-24.png">':''):'<div class="tb" style="background-position:'+(-cell*20)+'px 0"></div>')+'<span>'+label+'</span>'; }); }
   document.querySelectorAll('[data-i]').forEach(s=>s.innerHTML=iconHTML(s.dataset.i,true));
+  if(aqua) document.querySelectorAll('[data-t]').forEach(s=>{ if(s.closest('#aqtools')) s.innerHTML=aqIcon(s.dataset.t,24); });
   document.querySelectorAll('.tb95').forEach(b=>b.innerHTML='<i style="background-position:'+(-b.dataset.cell*16)+'px 0"></i>'); }
 
 function sorted(){ if(!cur&&sortKey==='name'&&sortAsc) return [...items];   // My Computer: C:, D:… in order
@@ -715,7 +839,8 @@ function draw(){
   const v=effView(), list=$('list'); list.className=v;
   document.querySelectorAll('.tb95[data-c^="view:"]').forEach(b=>b.classList.toggle('on',b.dataset.c==='view:'+view));
   const rows=sorted();
-  if(w7&&!rows.length){ list.innerHTML=note?'<div class="note">'+esc(note)+'</div>':''; status(); return; }
+  if(aqua) document.querySelectorAll('#aqmenu [data-c^="view:"],#aqtools [data-c^="view:"]').forEach(b=>{ const on=b.dataset.c==='view:'+v; b.classList.toggle('on',on); if(b.tagName==='BUTTON') b.setAttribute('aria-pressed',on); });
+  if((w7||aqua)&&!rows.length){ list.innerHTML=note?'<div class="note">'+esc(note)+'</div>':''; status(); return; }
   const head=v==='details'?'<div class="dhead"><span class="c0" data-s="name">Name</span><span class="c1" data-s="size">Size</span><span class="c2" data-s="type">Type</span><span class="c3" data-s="mod">Modified</span><span class="cf"></span></div>':'';
   list.style.setProperty('--c0','220px');
   let group='';
@@ -747,6 +872,8 @@ function status(){
     :(s.length?s.length+' items selected.':'Select an item to view its description.');
   $('xpdet').innerHTML=one?'<b>'+esc(one.name)+'</b><br>'+esc(one.type)+(one.mod?'<br>Date Modified: '+fmtDate(one.mod):'')+(one.size>=0?'<br>Size: '+fmtSize(one.size):''):'<b>'+esc($('sidetitle').textContent)+'</b>';
   if(dialog&&one&&!one.folder) $('fname').value=one.name;
+  if(aqua){ $('st1').textContent=(s.length?s.length+' of '+n+' selected':n+(n===1?' item':' items'))+(cur&&free?', '+free+' available':'');
+    aqDis('eject',!ejectTarget()); document.querySelectorAll('[data-need="any"]').forEach(e=>e.classList.toggle('dis',!sel.size)); }
   if(w7){ const n=items.length;
     const space=one&&one.group?(one.total?'Space free: '+fmtSize(one.freeBytes)+'<br>Total size: '+fmtSize(one.total):'Space free: Unknown<br>Total size: Unknown'):'';
     $('w7det').innerHTML=one?iconHTML(one.icon,false,true)+'<div class="dt"><span><b>'+esc(one.name)+'</b><br>'+esc(one.type)
@@ -762,7 +889,10 @@ function cmd(c){
   if(c.startsWith('view:')){ view=c.slice(5); viewOverride=null; post({a:'view',mode:view}); draw(); return; }
   switch(c){
     case 'views': view=(w7?VIEWS7:{icons:'list',list:'details',details:'icons'})[effView()]||'icons'; viewOverride=null; post({a:'view',mode:view}); draw(); break;
-    case 'refresh': post(w7?{a:'refresh'}:{a:'nav',path:cur}); break;
+    case 'tools': setTools(document.body.classList.contains('notools')); break;
+    case 'find': askField('Search',''); break;
+    case 'eject': { const t=ejectTarget(); if(t) post({a:'eject',path:t}); break; }
+    case 'refresh': post(w7||aqua?{a:'refresh'}:{a:'nav',path:cur}); break;
     case 'preview': preview=!preview; $('w7prev').classList.toggle('on',preview); break;
     case 'mycomputer': post({a:'nav',path:''}); break;
     case 'selectAll': items.forEach(i=>sel.add(i.path)); draw(); break;
@@ -878,6 +1008,8 @@ document.addEventListener('keydown',e=>{
     if(e.target.id==='w7q'&&e.key==='Escape'){ e.target.value=''; clearTimeout(qT); post({a:'search',text:''}); }
     if(e.target.id==='fname'&&e.key==='Enter') accept(); return; }
   const k=e.key.toLowerCase(), m=e.metaKey||e.ctrlKey;
+  if(e.target.tagName==='BUTTON'&&(e.key==='Enter'||e.key===' ')) return;   // the button's own
+  if(aqua&&aquaKey(e,k)){ e.preventDefault(); return; }
   if(m&&k==='c') cmd('copy'); else if(m&&k==='x') cmd('cut'); else if(m&&k==='v') cmd('paste');
   else if(m&&k==='z') cmd(e.shiftKey?'redo':'undo'); else if(m&&k==='a'){ e.preventDefault(); cmd('selectAll'); }
   else if(m&&k==='w') cmd('close');
@@ -903,10 +1035,13 @@ function accept(){ const s=selected(); const one=s.length===1?s[0]:null;
   post({a:'accept',name:$('fname').value,path:(one&&!one.folder&&!dialog.save)?one.path:''}); }
 $('accept').onclick=accept; $('cancel').onclick=()=>post({a:'close'});
 $('w98min').onclick=$('xpmin').onclick=()=>post({a:'min'}); $('w98max').onclick=$('xpmax').onclick=()=>post({a:'max'}); $('w98close').onclick=$('xpclose').onclick=()=>post({a:'close'});
+for(const [id,f] of [['aqclose',()=>post({a:'close'})],['aqmin',()=>post({a:'min'})],['aqmax',()=>post({a:'max'})],['aqpill',()=>cmd('tools')]]){ $(id).onclick=f;
+  $(id).onkeydown=e=>{ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); f(); } }; }
 window.addEventListener('blur',()=>document.body.classList.add('inactive')); window.addEventListener('focus',()=>document.body.classList.remove('inactive'));
 
 /* the title for the native drag overlay: [title x,y,w,h, first button x,y,w,h] */
 window.regions=function(){ const xp=theme==='winxp'; const R=id=>{const b=$(id).getBoundingClientRect();return[b.x,b.y,b.width,b.height];};
+  if(aqua){ const t=R('aqtitle'), l=R('aqmax'), q=dialog?[innerWidth-4,0,0,0]:R('aqpill'); return [l[0]+l[2]+6,t[1],t[2],t[3],...q]; }
   return xp?[...R('xptitle'),...R('xpmin')]:[...R('w98title'),...R('w98min')]; };
 window.setBtnState=function(){};
 

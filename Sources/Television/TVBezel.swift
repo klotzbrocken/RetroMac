@@ -20,7 +20,7 @@ enum TVBezel {
         let groups: [Family: [String]] = [
             .compact: ["apple.system6", "apple.system7-authentic"],
             .platinum: ["apple.copland", "apple.macos9", "apple.macos9-authentic", "apple.rhapsody-dr2"],
-            .aqua: ["apple.aqua-cheetah", "apple.tiger"],
+            .aqua: ["apple.aqua-cheetah", "apple.tiger", "microsoft.windowsxp-aqua"],
             .aluminium: ["apple.snow-leopard", "apple.mountain-lion", "apple.mavericks"],
             .micro: ["microsoft.windows30", "microsoft.windows31", "atari.tos404"],
             .multiscan: ["microsoft.windows95", "microsoft.windows98", "microsoft.windows-nt4-workstation", "microsoft.windowsme",

@@ -71,6 +71,7 @@ struct SwitcherCapability: Equatable {
         "com.retromac.microsoft.windowsme": altTab,
         "com.retromac.microsoft.windows2000": altTab,
         "com.retromac.microsoft.windowsxp": altTab,
+        "com.retromac.microsoft.windowsxp-aqua": altTab,
         "com.retromac.microsoft.longhorn4051": altTab,
         "com.retromac.microsoft.windowsvista": SwitcherCapability(
             mode: .flip, reference: .documented, source: "Lastenheft 64a, W02",

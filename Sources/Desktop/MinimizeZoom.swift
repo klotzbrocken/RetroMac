@@ -15,7 +15,12 @@ import Carbon.HIToolbox
 final class MinimizeZoom {
 
     static let shared = MinimizeZoom()
-    private init() {}
+    private init() {
+        memory.setEventHandler { [weak self] in self?.pictures = [] }
+        memory.activate()
+        NotificationCenter.default.addObserver(self, selector: #selector(stop), name: NSApplication.didChangeScreenParametersNotification, object: nil)
+    }
+    private let memory = DispatchSource.makeMemoryPressureSource(eventMask: [.warning, .critical], queue: .main)
 
     /// Under the themes with the Control Strip, Mac OS 9 (authentic) and System 7.1, and under a
     /// Windows taskbar, where a window goes into its button. Copland and Rhapsody minimise the
@@ -33,7 +38,7 @@ final class MinimizeZoom {
     /// the hidden Mac Dock, whose icons sit elsewhere, and the window flew past the theme's dock.
     /// AmigaOS 4.1 too: iconify takes the window to its app's icon on the AmiDock.
     static var intoDockIcon: Bool {
-        [.fireLights, .aqua, .snowLights, .amiga].contains(TitleBarOverlayController.style(for: RetroFrameTheme.key()))
+        !XPAqua.isOn && [.fireLights, .aqua, .snowLights, .amiga].contains(TitleBarOverlayController.style(for: RetroFrameTheme.key()))
     }
 
     /// Mac OS X up to 10.5, and from 10.6 on unless "Minimize windows into application icon"
@@ -55,7 +60,8 @@ final class MinimizeZoom {
 
     /// The still over each window on its way: one per window, so a second minimise or a late
     /// answer for the first never takes away the other's. `id` tells this run from a later one.
-    private var covers: [CGWindowID: (panel: NSPanel, id: Int)] = [:]
+    /// `back`: on its way back; `turned`: clicked again meanwhile, so it goes the other way next.
+    private var covers: [CGWindowID: (panel: NSPanel, id: Int, back: Bool, turned: Bool)] = [:]
     private var nextCoverID = 0
     /// The pictures taken on the way into a dock icon, for the way back: macOS gives none of a
     /// minimised window. The last four only, each at half the display's resolution.
@@ -112,6 +118,8 @@ final class MinimizeZoom {
         // Reduce Motion: no flight of our own; macOS fades the window out itself.
         guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return false }
         guard let screen = NSScreen.screens.first(where: { $0.frame.intersects(bar.frame) }) ?? NSScreen.main else { return false }
+        // Windows XP · Aqua: the taskbar on another display, and the window just goes.
+        if XPAqua.isOn, let icon, !screen.frame.intersects(icon) { return false }
         let primaryTop = NSScreen.screens.first?.frame.maxY ?? screen.frame.maxY
         let windowFrame = NSRect(x: windowBounds.minX, y: primaryTop - windowBounds.maxY, width: windowBounds.width, height: windowBounds.height)
         let coverRect = Self.coverRect(window: windowFrame.union(bar.frame), screen: screen.frame,
@@ -270,7 +278,7 @@ final class MinimizeZoom {
     }
 
     private func beginRestore(_ window: AXUIElement, bundleID: String) -> (() -> Void)? {
-        guard Self.intoDockIcon, Self.wanted, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return nil }
+        guard Self.intoDockIcon || XPAqua.isOn, Self.wanted, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return nil }
         func fail(_ why: String) -> (() -> Void)? { print("[Minimize] \(bundleID) back the Mac's way: \(why)"); return nil }
         guard let getWindow = axUIElementGetWindow else { return fail("no window id") }
         var wid: CGWindowID = 0
@@ -279,7 +287,8 @@ final class MinimizeZoom {
         guard getWindow(window, &wid) == .success else { return fail("no window id") }
         // Out of the window's own tile where it has one, else out of its app's icon.
         let tileRect = DockController.shared.itemScreenRect(bundleID: DockView.windowTileID(wid))
-        guard let iconRect = tileRect ?? DockController.shared.itemScreenRect(bundleID: bundleID) else { return fail("no dock icon") }
+        let button = XPAqua.isOn ? DockController.shared.taskButtonScreenRect(for: window) : nil
+        guard let iconRect = tileRect ?? button ?? DockController.shared.itemScreenRect(bundleID: bundleID) else { return fail("no dock icon") }
         guard AXUIElementCopyAttributeValue(window, kAXPositionAttribute as CFString, &pRef) == .success, let pRef,
               AXValueGetValue(pRef as! AXValue, .cgPoint, &origin),
               AXUIElementCopyAttributeValue(window, kAXSizeAttribute as CFString, &sRef) == .success, let sRef,
@@ -297,6 +306,7 @@ final class MinimizeZoom {
         let kept = pictures.first { $0.wid == wid }?.image
         pictures.removeAll { $0.wid == wid }
         guard let screen = NSScreen.screens.first(where: { $0.frame.intersects(windowFrame) }) ?? NSScreen.main else { return fail("no screen") }
+        if let button, !screen.frame.intersects(button) { return nil }
         guard let shotCG = kept ?? live() ?? thumbs[wid] else { return fail("no picture of the window") }
         end(wid)
         let coverRect = Self.coverRect(window: windowFrame, screen: screen.frame,
@@ -312,7 +322,7 @@ final class MinimizeZoom {
         coverView.image = NSImage(cgImage: stillCG, size: coverRect.size)
         coverPanel.contentView = coverView
         coverPanel.orderFrontRegardless()
-        let id = putCover(coverPanel, for: wid)
+        let id = putCover(coverPanel, for: wid, back: true)
 
         let zoomPanel = Self.panel(frame: screen.frame)
         zoomPanel.level = .floating
@@ -420,7 +430,77 @@ final class MinimizeZoom {
 
     /// `wid`'s minimise or way back is done, refused or given up: its still goes.
     func end(_ wid: CGWindowID) {
-        covers.removeValue(forKey: wid)?.panel.orderOut(nil)
+        guard let c = covers.removeValue(forKey: wid) else { return }
+        c.panel.orderOut(nil)
+        if c.turned { Genie.afterLanding { MinimizedWindowTracker.shared.turnBack(wid, minimize: c.back) } }
+    }
+
+    /// Windows XP · Aqua: a click on the button of a window still on its way. The flight ends as
+    /// it began, and what was wanted last happens after it. False when nothing is flying.
+    func clickedInFlight(_ wid: CGWindowID) -> Bool {
+        guard XPAqua.isOn, covers[wid] != nil else { return false }
+        covers[wid]!.turned.toggle()
+        return true
+    }
+
+    /// The theme goes or a display does: nothing of ours stays on screen.
+    @objc func stop() {
+        pictures = []
+        for wid in covers.keys { covers[wid]!.turned = false; end(wid) }
+        ownFlights.values.forEach { $0.finish() }
+        Genie.land()
+    }
+
+    // MARK: RetroMac's own windows, under Windows XP · Aqua
+
+    private struct OwnFlight { let panel: NSPanel; var wantOut: Bool; let finish: () -> Void }
+    private var ownFlights: [CGWindowID: OwnFlight] = [:]
+
+    func flies(_ window: NSWindow) -> Bool { ownFlights[Self.id(window)] != nil }
+    private static func id(_ window: NSWindow) -> CGWindowID { CGWindowID(max(0, window.windowNumber)) }
+    /// The window has closed: no picture of it stays.
+    func forget(_ window: NSWindow?) { if let window { pictures.removeAll { $0.wid == Self.id(window) } } }
+
+    /// Into its taskbar button (`out`) or back. `change` orders the window out or in: once for a
+    /// call, at once where there is nothing to fly with (another theme, Reduce Motion, no button,
+    /// another display, no picture). Asked again on the way, the last wish counts after landing.
+    func fly(_ window: NSWindow, out: Bool, change: @escaping (_ out: Bool) -> Void) {
+        let wid = Self.id(window)
+        if ownFlights[wid] != nil { ownFlights[wid]!.wantOut = out; return }
+        guard XPAqua.isOn, wid != 0, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, window.isVisible == out, let edge = Genie.edge,
+              let button = DockController.shared.taskButtonScreenRect(forOwn: window),
+              let screen = NSScreen.screens.first(where: { $0.frame.intersects(window.frame) }), screen.frame.intersects(button) else { change(out); return }
+        if out {
+            pictures.removeAll { $0.wid == wid }
+            if let shot = CGWindowListCreateImage(.null, .optionIncludingWindow, wid, [.boundsIgnoreFraming, .bestResolution]), shot.width > 1 {
+                pictures.append((wid, Self.halved(shot) ?? shot))
+                if pictures.count > 4 { pictures.removeFirst() }
+            }
+        }
+        guard let picture = pictures.first(where: { $0.wid == wid })?.image else { change(out); return }
+        if !out { pictures.removeAll { $0.wid == wid } }
+        let local = { (r: NSRect) in r.offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY) }
+        let strips = Genie.layers(picture, window: local(window.frame), tile: local(button), edge: edge, reverse: !out)
+        let panel = Self.panel(frame: screen.frame)
+        panel.level = min(window.level, .floating)   // under the taskbar, which stands in front of it
+        let host = NSView(frame: NSRect(origin: .zero, size: screen.frame.size))
+        host.wantsLayer = true
+        strips.forEach { host.layer?.addSublayer($0) }
+        panel.contentView = host
+        if out { panel.order(.above, relativeTo: Int(wid)) } else { panel.orderFrontRegardless() }
+        panel.display()
+        CATransaction.flush()
+        let finish = { [weak self] in
+            guard let self, let flight = ownFlights[wid], flight.panel === panel else { return }
+            ownFlights[wid] = nil
+            if !out { change(false) }
+            panel.orderOut(nil)
+            if flight.wantOut != out { fly(window, out: flight.wantOut, change: change) }
+        }
+        ownFlights[wid] = OwnFlight(panel: panel, wantOut: out, finish: finish)
+        if out { change(true) }
+        Genie.animate(strips, on: screen, window: local(window.frame), tile: { local(button) }, edge: edge, reverse: !out, completion: finish)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: finish)   // a display that stopped ticking
     }
 
     /// The minimise's time is up with its still still standing: the still goes, and a window
@@ -449,10 +529,10 @@ final class MinimizeZoom {
         if covers[wid]?.id == id { end(wid) }
     }
 
-    private func putCover(_ panel: NSPanel, for wid: CGWindowID) -> Int {
+    private func putCover(_ panel: NSPanel, for wid: CGWindowID, back: Bool = false) -> Int {
         end(wid)
         nextCoverID += 1
-        covers[wid] = (panel, nextCoverID)
+        covers[wid] = (panel, nextCoverID, back, false)
         return nextCoverID
     }
 

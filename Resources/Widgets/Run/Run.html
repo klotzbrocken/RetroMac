@@ -58,12 +58,22 @@
   #hist{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid #000;display:none;z-index:5;max-height:120px;overflow:auto;}
   #hist div{padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   #hist div:hover{background:#000080;color:#fff;}
+  /* ---- Windows XP · Aqua ---- */
+  body.theme-aqua{font:12px "Lucida Grande","Helvetica Neue",sans-serif;color:#142339;}
+  body.theme-aqua #win{width:420px;background:var(--stripe);border:1px solid #9a9a9a;border-radius:6px 6px 0 0;box-sizing:border-box;overflow:hidden;}
+  body.theme-aqua .body{padding:16px 18px 16px;} body.theme-aqua #ico{image-rendering:auto;} body.theme-aqua .btns{gap:10px;flex-direction:row-reverse;justify-content:flex-start;}
+  body.theme-aqua .btns #browse{margin-right:auto;order:3;} body.theme-aqua u{text-decoration:none;}
+  body.theme-aqua input{font:inherit;width:100%;box-sizing:border-box;height:22px;padding:2px 6px;border:1px solid #949aa3;background:#fff;outline:none;}
+  body.theme-aqua input:focus{box-shadow:0 0 0 2px #3f86da88;}
+  body.theme-aqua #hist{border-color:#757e8e;} body.theme-aqua #hist div{padding:3px 6px;} body.theme-aqua #hist div:hover{background:var(--sel);}
 </style>
+<link rel="stylesheet" href="../xpaqua.css">
 </head>
 <body class="theme-win98">
   <div id="win">
     <div class="w98-title" id="w98title"><span class="w98-cap">Run</span><span class="w98-btn" id="w98help">?</span><span class="w98-btn" id="w98close"></span></div>
     <div class="xp-title" id="xptitle"><span class="xp-cap">Run</span><span class="xp-help" id="xphelp">?</span><span class="xp-close" id="xpclose"></span></div>
+    <div class="aq-title" id="aqtitle"><span class="aq-lights" id="aqlights"><span class="aq-gel c" id="aqclose">&#215;</span><span class="aq-gel m" id="aqmin">&#8722;</span><span class="aq-gel z" id="aqmax">+</span></span><span class="aq-cap"><span class="ico16" id="aqico"></span><b>Run</b></span></div>
     <div class="body">
       <div class="top"><div id="ico"></div><div class="msg">Type the name of a program, folder, document, or Internet resource, and Windows will open it for you.</div></div>
       <div class="open"><label for="cmd"><u>O</u>pen:</label><div class="field"><input id="cmd" autocomplete="off" spellcheck="false"><div id="hist"></div></div></div>
@@ -74,8 +84,8 @@
   const $=id=>document.getElementById(id);
   function post(o){ try{ webkit.messageHandlers.run.postMessage(o); }catch(e){} }
   let history=[];
-  window.setTheme=function(k){ document.body.className = (k==='winxp'||k==='win7') ? 'theme-winxp' : 'theme-win98'; };
-  window.setIcon=function(u){ $('ico').style.backgroundImage = u ? 'url('+u+')' : ''; };
+  window.setTheme=function(k){ if(k==='macosx'){ document.body.className='theme-aqua dialog'; document.querySelectorAll('button').forEach(b=>b.classList.add('aqbtn')); return; } document.body.className = (k==='winxp'||k==='win7') ? 'theme-winxp' : 'theme-win98'; };
+  window.setIcon=function(u){ $('ico').style.backgroundImage = u ? 'url('+u+')' : ''; $('aqico').innerHTML=u?'<img src="'+u+'" alt="">':''; };
   window.setHistory=function(list){ history=list||[]; $('cmd').value=history[0]||''; $('cmd').select(); renderHist(); };
   window.focusField=function(){ $('cmd').focus(); $('cmd').select(); };
   window.setField=function(t){ $('cmd').value=t; $('cmd').focus(); };
@@ -96,11 +106,13 @@
   window.regions=function(){
     const xp=document.body.classList.contains('theme-winxp');
     const R=id=>{const b=$(id).getBoundingClientRect();return[b.x,b.y,b.width,b.height];};
+    if(document.body.classList.contains('theme-aqua')) return [...R('aqtitle'),...R('aqclose')];
     return xp ? [...R('xptitle'),...R('xpclose')] : [...R('w98title'),...R('w98close')];
   };
   window.widgetSize=function(){ const w=$('win'); return [w.offsetWidth, w.offsetHeight]; };
   window.setBtnState=function(slot,state){ const xp=document.body.classList.contains('theme-winxp');
-    const el=$(xp?'xpclose':'w98close'); el.classList.remove('is-hover','is-press'); if(state==='hover')el.classList.add('is-hover'); if(state==='press')el.classList.add('is-press'); };
+    $('aqlights').classList.toggle('over',!!state); 
+    const el=$(document.body.classList.contains('theme-aqua')?'aqclose':xp?'xpclose':'w98close'); el.classList.remove('is-hover','is-press'); if(state==='hover')el.classList.add('is-hover'); if(state==='press')el.classList.add('is-press'); };
 </script>
 </body>
 </html>

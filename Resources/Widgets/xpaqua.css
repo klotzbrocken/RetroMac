@@ -1,0 +1,30 @@
+/* Windows XP · Aqua: what every one of its windows shares (Explorer, Run, Task Manager):
+   AquaChrome's 23 px bar with the gems of AppFolder, and the theme's materials. */
+body.theme-aqua{
+    --stripe:repeating-linear-gradient(to bottom,#fff 0 1px,#efefef 1px 2px,#e8e8e8 2px 3px,#efefef 3px 4px);
+    --gel:linear-gradient(#cef0ff,#81caff 38%,#47a2ea 52%,#a7eaff);--plain:linear-gradient(#e0e1e4,#fff 42%,#e0e1e5 53%,#fff);--sel:linear-gradient(#5e9eed,#2561bd);}
+body:not(.theme-aqua) .aq-title{display:none!important;}
+body.theme-aqua .aq-title{display:flex!important;align-items:center;position:relative;height:23px;flex:0 0 auto;padding-left:9px;box-sizing:border-box;border-bottom:1px solid #919191;
+  background:linear-gradient(to bottom,#cbcbcb 0px 1px,#ffffff 1px 2px,#ffffff 2px 3px,#f4f4f4 3px 4px,#eeeeee 4px 5px,#f4f4f4 5px 6px,#fefefe 6px 7px,#f3f3f3 7px 8px,#ededed 8px 9px,#f2f2f2 9px 10px,#fdfdfd 10px 11px,#f1f1f1 11px 12px,#ebebeb 12px 13px,#f0f0f0 13px 14px,#f9f9f9 14px 15px,#ededed 15px 16px,#e6e6e6 16px 17px,#e9e9e9 17px 18px,#f2f2f2 18px 19px,#e7e7e7 19px 20px,#e0e0e0 20px 21px,#e4e4e4 21px 22px);}
+body.theme-aqua.max .aq-title{box-sizing:content-box;padding-top:var(--strip,0);}
+body.theme-aqua.max #win{border-radius:0;border-width:0;}
+.aq-lights{display:flex;gap:9px;margin-top:-1px;}
+.aq-gel{width:13px;height:13px;border-radius:50%;position:relative;font:700 10px/12px "Lucida Grande",Helvetica,sans-serif;text-align:center;color:transparent;
+  box-shadow:inset 0 1px 0 #080808,inset 0 0 0 1px var(--rim),0 2px 2.5px rgba(0,0,0,.55);
+  background:radial-gradient(circle 8px at 50% 81%,var(--glow) 0,var(--mid) 42%,var(--deep) 72%,var(--deep));}
+.aq-gel::before{content:"";position:absolute;left:2px;right:2px;top:1px;height:3.5px;border-radius:50%;background:linear-gradient(to bottom,rgba(255,255,255,.97),rgba(255,255,255,.4));}
+.aq-lights:hover .aq-gel,.aq-lights.over .aq-gel,.aq-gel:focus-visible{color:rgba(0,0,0,.65);}
+.aq-gel:focus-visible{outline:2px solid #3f86da;outline-offset:1px;} .aq-gel:active,.aq-gel.is-press{filter:brightness(.75);}
+.aq-gel.c{--rim:#7d1105;--deep:#c5493b;--mid:#eb8877;--glow:#ffc9bd;} .aq-gel.m{--rim:#b03d03;--deep:#e8a12e;--mid:#fac95f;--glow:#fffda3;} .aq-gel.z{--rim:#2f6a0c;--deep:#6fb03c;--mid:#9dd364;--glow:#dffbab;}
+body.inactive .aq-lights:not(:hover):not(.over) .aq-gel,body.dialog #aqmin,body.dialog .aq-gel.z{--rim:#8e8e8e;--deep:#c2c2c2;--mid:#dcdcdc;--glow:#f6f6f6;}
+body.dialog .aq-gel.m,body.dialog .aq-gel.z{pointer-events:none;}
+.aq-cap{position:absolute;left:60px;right:60px;bottom:3px;display:flex;justify-content:center;align-items:center;gap:5px;font-weight:700;white-space:nowrap;}
+body.theme-aqua .ico16 img,body.theme-aqua .ico16 svg{width:16px;height:16px;display:block;}
+.aq-cap b{overflow:hidden;text-overflow:ellipsis;} body.inactive .aq-cap{color:#808080;} body.inactive .aq-cap img{opacity:.5;}
+.aq-pill{position:absolute;right:8px;bottom:7px;width:22px;height:10px;box-sizing:border-box;border:1.2px solid #5a5a5a;border-radius:5px;box-shadow:0 1px 1px rgba(0,0,0,.3);
+  background:linear-gradient(to bottom,#f9f9f9 0,#f6f6f6 20%,#dddddd 40%,#d5d5d5 50%,#e8e8e8 62%,#fff 80%,#fff);}
+.aq-pill:active{filter:brightness(.8);} .aq-pill:focus-visible{outline:2px solid #3f86da;} body.dialog .aq-pill,body.dialog #aqmenu{display:none!important;}
+body.theme-aqua .ico16 img,body.theme-aqua .ico16 svg{width:16px;height:16px;display:block;}
+.aqbtn{all:unset;box-sizing:border-box;min-width:82px;height:22px;line-height:20px;padding:0 12px;border:1px solid #949aa3;border-radius:11px;text-align:center;font:13px/20px "Lucida Grande","Helvetica Neue",sans-serif;color:#142339;background:var(--plain);white-space:nowrap;}
+.aqbtn.def{background:var(--gel);border-color:#5481a7;} .aqbtn:active:not(:disabled){filter:brightness(.88);} .aqbtn:disabled{opacity:.45;} .aqbtn:focus-visible{outline:2px solid #3f86da;outline-offset:1px;}
+@media (prefers-contrast:more){ body.theme-aqua{--sel:#185aba;} }

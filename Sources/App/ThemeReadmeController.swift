@@ -176,7 +176,7 @@ final class ThemeReadmeController: NSObject, WKScriptMessageHandler, WKNavigatio
         case "macos9":                   variant = "platinumBox"   // the close box, left, as on every Platinum bar
         case "macos6":                   variant = "classicBox"    // the hollow square of the 1-bit Mac, left
         case "system7":                  variant = "system7Box"    // System 7.1's close box, sunk into the bar, left
-        case "macosx":                   variant = "aquaGem"       // 10.0's glossy close light, left
+        case "macosx", "xpaqua":         variant = "aquaGem"       // 10.0's glossy close light, left
         default:                         variant = isMac ? "macDot" : "neutral"
         }
         return """

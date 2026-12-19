@@ -526,8 +526,8 @@ final class TVBrowserWindow: NSObject {
 
     private func applySnowLeopardChrome(_ win: NSWindow, title: String) {
         let key = RetroFrameTheme.key()
-        guard key == "snowleopard" || key == "macosx", let content = win.contentView else { return }
-        let aqua = key == "macosx"   // 10.0 to 10.4: Aqua's bar, Tiger's metal where the theme has it
+        guard key == "snowleopard" || key == "macosx" || key == "xpaqua", let content = win.contentView else { return }
+        let aqua = key != "snowleopard"   // 10.0 to 10.4: Aqua's bar, Tiger's metal where the theme has it
         let bar = aqua ? AquaChrome.barHeight : SnowLeopardTVChromeView.barH, b = SnowLeopardTVChromeView.border
         let size = win.frame.size
         win.styleMask = [.borderless, .resizable]
@@ -556,7 +556,7 @@ final class TVBrowserWindow: NSObject {
         switch RetroFrameTheme.key() {
         case "winxp":       bar = WinXPTVChromeView.barH
         case "snowleopard": bar = SnowLeopardTVChromeView.barH
-        case "macosx":      bar = AquaChrome.barHeight
+        case "macosx", "xpaqua": bar = AquaChrome.barHeight
         default:            bar = Mac9TVChromeView.barH
         }
         if let h = mac9PreCollapseHeight {

@@ -35,23 +35,25 @@ final class XPSessionDialog {
     func show(_ kind: Kind) {
         close()
         guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
-        let v = XPSessionView(kind: kind)
+        let v = XPAqua.isOn ? AquaSessionView(kind: kind) : XPSessionView(kind: kind)
+        let size = v.frame.size
         v.onChoose = { [weak self] c in
             guard c.unavailable == nil else { return }
             self?.close()
             SessionCommand.perform(c)
         }
         v.onCancel = { [weak self] in self?.close() }
-        let p = KeyableWidgetPanel(contentRect: NSRect(origin: .zero, size: Self.size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        let p = KeyableWidgetPanel(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         p.level = Self.level
         p.hidesOnDeactivate = false
         p.isReleasedWhenClosed = false
-        p.hasShadow = false
+        p.hasShadow = XPAqua.isOn
+        if XPAqua.isOn { p.isOpaque = false; p.backgroundColor = .clear }
         p.title = kind.title
         p.contentView = v
         // In the middle across and a third of the way down.
         let f = screen.frame
-        p.setFrameOrigin(NSPoint(x: (f.midX - Self.size.width / 2).rounded(), y: (f.maxY - (f.height - Self.size.height) / 3 - Self.size.height).rounded()))
+        p.setFrameOrigin(NSPoint(x: (f.midX - size.width / 2).rounded(), y: (f.maxY - (f.height - size.height) / 3 - size.height).rounded()))
         panel = p; view = v
         watch()
         #if DEBUG
@@ -60,7 +62,7 @@ final class XPSessionDialog {
         NSApp.activate(ignoringOtherApps: true)
         p.makeKeyAndOrderFront(nil)
         p.makeFirstResponder(v)
-        fade()
+        if !XPAqua.isOn { fade() }   // the screen turning gray is Luna's
     }
 
     func close() {
@@ -162,11 +164,11 @@ final class XPSessionDialog {
 }
 
 /// The window itself: the dark blue bands, the lit middle, the pictures with their words and Cancel.
-final class XPSessionView: NSView {
+class XPSessionView: NSView {
     let kind: XPSessionDialog.Kind
     var onChoose: ((SessionCommand) -> Void)?
     var onCancel: (() -> Void)?
-    private(set) var buttons: [XPSessionButton] = []
+    fileprivate(set) var buttons: [XPSessionButton] = []
     /// Cancel first, so that Return alone leaves everything as it is.
     private(set) var focus = 0
     /// XP showed the focus once a key was used.
@@ -175,6 +177,16 @@ final class XPSessionView: NSView {
     init(kind: XPSessionDialog.Kind) {
         self.kind = kind
         super.init(frame: NSRect(origin: .zero, size: XPSessionDialog.size))
+        addButtons()
+        focus = buttons.count - 1
+        buttons.forEach(addSubview)
+        setAccessibilityRole(.group)
+        setAccessibilityLabel(kind.title)
+    }
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    /// The choices left to right, Cancel last.
+    fileprivate func addButtons() {
         for (c, x) in zip(kind.choices, kind.places) {
             let b = XPSessionButton(frame: NSRect(x: x - 22, y: 79, width: 77, height: 58), command: c.command, label: c.label)
             b.onPress = { [weak self] in self?.onChoose?(c.command) }
@@ -183,12 +195,7 @@ final class XPSessionView: NSView {
         let cancel = XPSessionButton(frame: NSRect(x: 243, y: 168, width: 60, height: 20), command: nil, label: "Cancel")
         cancel.onPress = { [weak self] in self?.onCancel?() }
         buttons.append(cancel)
-        focus = buttons.count - 1
-        buttons.forEach(addSubview)
-        setAccessibilityRole(.group)
-        setAccessibilityLabel(kind.title)
     }
-    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
     override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { true }
@@ -259,12 +266,61 @@ final class XPSessionView: NSView {
     }
 }
 
+/// The same question on a window of 10.0 (Windows XP · Aqua, A01): one title bar, fine lines, push
+/// buttons. Cancel is the lit one and has the focus, as in XP's.
+final class AquaSessionView: XPSessionView {
+    static let size = NSSize(width: 460, height: 172)
+    override init(kind: XPSessionDialog.Kind) {
+        super.init(kind: kind)
+        setFrameSize(Self.size)
+        setAccessibilityLabel(title)
+    }
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    private var title: String { kind == .turnOff ? "Shut Down" : "Log Out" }
+
+    override fileprivate func addButtons() {
+        let places: [(SessionCommand?, String, CGFloat, CGFloat)] = kind == .turnOff
+            ? [(.sleep, "Sleep", 110, 82), (.restart, "Restart", 20, 86), (.shutDown, "Shut Down", 344, 98), (nil, "Cancel", 250, 90)]
+            : [(.switchUser, "Switch User", 20, 112), (.logOff, "Log Out", 350, 92), (nil, "Cancel", 256, 90)]
+        for (command, label, x, w) in places.sorted(by: { ($0.0 == nil ? 1 : 0, $0.2) < ($1.0 == nil ? 1 : 0, $1.2) }) {
+            let b = XPSessionButton(frame: NSRect(x: x, y: 132, width: w, height: 26), command: command, label: label)
+            b.aqua = true
+            b.onPress = { [weak self] in if let command { self?.onChoose?(command) } else { self?.onCancel?() } }
+            buttons.append(b)
+        }
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let bar = NSRect(x: 0, y: 0, width: bounds.width, height: AquaChrome.barHeight)
+        NSGraphicsContext.saveGraphicsState()
+        AquaChrome.outline(bounds, flipped: true).addClip()
+        XPAqua.porcelain(in: bounds, flipped: true)
+        NSGraphicsContext.restoreGraphicsState()
+        AquaChrome.titleBar(bar, active: true, flipped: true)
+        AquaChrome.title(title, bar: bar, active: true, flipped: true, minX: 0, maxX: bar.maxX)
+        AquaChrome.edge.setStroke()
+        let edge = AquaChrome.outline(bounds.insetBy(dx: 0.5, dy: 0.5), flipped: true); edge.lineWidth = 1; edge.stroke()
+        if let icon = ThemeManager.shared.activeTheme?.iconResource(kind == .turnOff ? "systempreferences.png" : "finder.png").flatMap({ NSImage(contentsOf: $0) }) {
+            icon.draw(in: NSRect(x: 22, y: 42, width: 48, height: 48), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true,
+                      hints: [.interpolation: NSImageInterpolation.high.rawValue])
+        }
+        let text = NSRect(x: 88, y: 40, width: bounds.width - 108, height: 34)
+        let question = kind == .turnOff ? "Are you sure you want to shut down your computer now?" : "Are you sure you want to quit all applications and log out now?"
+        (question as NSString).draw(in: text, withAttributes: [.font: XPAqua.font(13, bold: true), .foregroundColor: XPAqua.ink])
+        ((kind == .turnOff ? SessionCommand.shutDown : .logOff).question!.text as NSString)
+            .draw(in: NSRect(x: 88, y: 76, width: text.width, height: 46), withAttributes: [.font: XPAqua.font(11), .foregroundColor: XPAqua.ink])
+    }
+}
+
 /// One picture with its word under it, or Cancel (without a command).
 final class XPSessionButton: NSView {
     let command: SessionCommand?
     let label: String
     var onPress: (() -> Void)?
     var focused = false { didSet { needsDisplay = true } }
+    /// A push button of 10.0 instead of XP's picture.
+    var aqua = false
     private var hot = false { didSet { if hot != oldValue { needsDisplay = true } } }
     private var pressed = false { didSet { if pressed != oldValue { needsDisplay = true } } }
     var isEnabled: Bool { command?.unavailable == nil }
@@ -305,6 +361,7 @@ final class XPSessionButton: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
+        if aqua { return drawAqua() }
         guard let command else { return drawCancel() }
         let tile = NSRect(x: 22, y: 2, width: 33, height: 33)
         NSGraphicsContext.current?.cgContext.setAlpha(isEnabled ? 1 : 0.45)
@@ -316,6 +373,19 @@ final class XPSessionButton: NSView {
         (label as NSString).draw(at: at.origin, withAttributes: attrs)
         NSGraphicsContext.current?.cgContext.endTransparencyLayer()
         if focused { Self.dots(at.insetBy(dx: -2, dy: -1), .white) }
+    }
+
+    private func drawAqua() {
+        let r = NSRect(x: 3, y: 3, width: bounds.width - 6, height: 20)
+        if focused || (command == nil && !hot) {   // where Return goes: the soft blue ring
+            let ring = NSBezierPath(roundedRect: r.insetBy(dx: -1, dy: -1), xRadius: 11, yRadius: 11)
+            NSColor.fromHex("#3F86DA").withAlphaComponent(focused ? 0.75 : 0).setStroke(); ring.lineWidth = 3; ring.stroke()
+        }
+        NSGraphicsContext.current?.cgContext.setAlpha(isEnabled ? 1 : 0.5)
+        XPAqua.drawButton(in: r, pressed && isEnabled ? .pressed : command == nil ? .active : .rest, radius: 10, flipped: true)
+        let attrs: [NSAttributedString.Key: Any] = [.font: XPAqua.font(), .foregroundColor: XPAqua.ink]
+        let w = (label as NSString).size(withAttributes: attrs)
+        (label as NSString).draw(at: NSPoint(x: (r.midX - w.width / 2).rounded(), y: (r.midY - w.height / 2).rounded()), withAttributes: attrs)
     }
 
     private static func dots(_ r: NSRect, _ c: NSColor) {

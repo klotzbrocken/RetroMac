@@ -1,0 +1,1107 @@
+[
+ {
+  "file": "1password.png",
+  "sha256": "c8f5ea511337e8fb6572a8fa10f0551c7602f2b1f2ceec8edbd04882fc62e291",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/1password.png"
+ },
+ {
+  "file": "activitymonitor.png",
+  "sha256": "6e55754c23ea9b96b2824b275e287be589c73384a2a8832cb5baa101feb80241",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/activitymonitor.png"
+ },
+ {
+  "appID": "affinitydesigner",
+  "file": "affinitydesigner-256.png",
+  "sha256": "db9c2c0a0b7e62218a3d5f1eadc4b8ea944bf27a5086ec53c4064d357e01dd05",
+  "kind": "era-adaptation",
+  "referenceVersion": "Stiladaption",
+  "generated": true,
+  "provenanceType": "KI-Stiladaption · MacOS Cheetah",
+  "generationTool": "built-in image_gen",
+  "prompt": "Create exactly ONE standalone application icon for MacOS Cheetah. Subject: Affinity Designer: blue angular triangular folded geometric emblem. Style: 2001 Mac OS X Cheetah early Aqua. A carefully drawn legible 128x128-era app icon, translucent candy-like material only if suitable for subject, restrained early Aqua dimensionality, crisp silhouette, modest soft shadow. Avoid modern rounded-square app tiles, Big Sur, flat modern icon design or excessive 3D. Full color and alpha are correct for this theme. Square transparent PNG, centered recognizable motif with about 10 percent clear margin. Preserve the recognizable modern app identity but translate it into this historical design language. No words, no letters, no captions, no frame, no added background tile, no extra unrelated objects. This is an explicitly fictional era adaptation, not a historical original. Output only the icon.",
+  "processing": "Proportionaler PNG-Export auf 256×256 mit Alpha",
+  "visibleColors": 12467,
+  "outputSize": [
+   256,
+   256
+  ],
+  "historicalOriginal": false,
+  "visualReview": "passed (Maik, 2026-10-07)",
+  "bundleIDs": [
+   "com.seriflabs.affinitydesigner2",
+   "com.seriflabs.affinitydesigner"
+  ]
+ },
+ {
+  "appID": "affinityphoto",
+  "file": "affinityphoto-256.png",
+  "sha256": "668e1cb380b3971c89faa4c7ddc1be233c33afb70b3d4941401b07fe69184c72",
+  "kind": "era-adaptation",
+  "referenceVersion": "Stiladaption",
+  "generated": true,
+  "provenanceType": "KI-Stiladaption · MacOS Cheetah",
+  "generationTool": "built-in image_gen",
+  "prompt": "Create exactly ONE standalone application icon for MacOS Cheetah. Subject: Affinity Photo: purple magenta angular triangular aperture emblem. Style: 2001 Mac OS X Cheetah early Aqua. A carefully drawn legible 128x128-era app icon, translucent candy-like material only if suitable for subject, restrained early Aqua dimensionality, crisp silhouette, modest soft shadow. Avoid modern rounded-square app tiles, Big Sur, flat modern icon design or excessive 3D. Full color and alpha are correct for this theme. Square transparent PNG, centered recognizable motif with about 10 percent clear margin. Preserve the recognizable modern app identity but translate it into this historical design language. No words, no letters, no captions, no frame, no added background tile, no extra unrelated objects. This is an explicitly fictional era adaptation, not a historical original. Output only the icon.",
+  "processing": "Proportionaler PNG-Export auf 256×256 mit Alpha",
+  "visibleColors": 21094,
+  "outputSize": [
+   256,
+   256
+  ],
+  "historicalOriginal": false,
+  "visualReview": "passed (Maik, 2026-10-07)",
+  "bundleIDs": [
+   "com.seriflabs.affinityphoto2",
+   "com.seriflabs.affinityphoto"
+  ]
+ },
+ {
+  "appID": "affinitypublisher",
+  "file": "affinitypublisher-256.png",
+  "sha256": "c5dbc841a5ac0c2dc7c4fc4be6c18563258c94e7a77fc497c0162408305f4cbc",
+  "kind": "era-adaptation",
+  "referenceVersion": "Stiladaption",
+  "generated": true,
+  "provenanceType": "KI-Stiladaption · MacOS Cheetah",
+  "generationTool": "built-in image_gen",
+  "prompt": "Create exactly ONE standalone application icon for MacOS Cheetah. Subject: Affinity Publisher: orange angular triangular folded emblem. Style: 2001 Mac OS X Cheetah early Aqua. A carefully drawn legible 128x128-era app icon, translucent candy-like material only if suitable for subject, restrained early Aqua dimensionality, crisp silhouette, modest soft shadow. Avoid modern rounded-square app tiles, Big Sur, flat modern icon design or excessive 3D. Full color and alpha are correct for this theme. Square transparent PNG, centered recognizable motif with about 10 percent clear margin. Preserve the recognizable modern app identity but translate it into this historical design language. No words, no letters, no captions, no frame, no added background tile, no extra unrelated objects. This is an explicitly fictional era adaptation, not a historical original. Output only the icon.",
+  "processing": "Proportionaler PNG-Export auf 256×256 mit Alpha",
+  "visibleColors": 18212,
+  "outputSize": [
+   256,
+   256
+  ],
+  "historicalOriginal": false,
+  "visualReview": "passed (Maik, 2026-10-07)",
+  "bundleIDs": [
+   "com.seriflabs.affinitypublisher2",
+   "com.seriflabs.affinitypublisher"
+  ]
+ },
+ {
+  "file": "airportutility.png",
+  "sha256": "78969334daf26ce9912400c9550935e5c8d7f37a970919209fd6a777c42f7ba3",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/airportutility.png"
+ },
+ {
+  "file": "appcleaner.png",
+  "sha256": "139e984602c61f1a13b507cf717c5beab73313ab99aa9d4de85c8f71e998c484",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/appcleaner.png"
+ },
+ {
+  "file": "applications.png",
+  "sha256": "2bb839aedf58228c930a16388e698ff0c9ef0b3b8311ef16fad6d01efe7e93d8",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/applications.png"
+ },
+ {
+  "file": "applicationsfolder.png",
+  "sha256": "cc9b9d79e5588deeb79358605462e61e2c4a3022739df223984b346876955fd4",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/applicationsfolder.png"
+ },
+ {
+  "file": "appstore.png",
+  "sha256": "dc78af930d6dae570994025357ad1f0ea63fdf0af319871a0300b9b39f1249dc",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/appstore.png"
+ },
+ {
+  "appID": "arc",
+  "file": "arc-256.png",
+  "sha256": "4fbeb7d92b7ed2c2eb29fd83e085e39395560025e9855a24976ff78076dceeaf",
+  "kind": "era-adaptation",
+  "referenceVersion": "Stiladaption",
+  "generated": true,
+  "provenanceType": "KI-Stiladaption · MacOS Cheetah",
+  "generationTool": "built-in image_gen",
+  "prompt": "Create exactly ONE standalone application icon for MacOS Cheetah. Subject: Arc browser: recognizable multicolor arch with diagonal stroke, emblem not text. Style: 2001 Mac OS X Cheetah early Aqua. A carefully drawn legible 128x128-era app icon, translucent candy-like material only if suitable for subject, restrained early Aqua dimensionality, crisp silhouette, modest soft shadow. Avoid modern rounded-square app tiles, Big Sur, flat modern icon design or excessive 3D. Full color and alpha are correct for this theme. Square transparent PNG, centered recognizable motif with about 10 percent clear margin. Preserve the recognizable modern app identity but translate it into this historical design language. No words, no letters, no captions, no frame, no added background tile, no extra unrelated objects. This is an explicitly fictional era adaptation, not a historical original. Output only the icon.",
+  "processing": "Proportionaler PNG-Export auf 256×256 mit Alpha",
+  "visibleColors": 21257,
+  "outputSize": [
+   256,
+   256
+  ],
+  "historicalOriginal": false,
+  "visualReview": "passed (Maik, 2026-10-07)",
+  "bundleIDs": [
+   "company.thebrowser.Browser"
+  ]
+ },
+ {
+  "file": "audiomidi.png",
+  "sha256": "e692cf3f217f5aad7c9d68888bbab28c045dee3168b69b49bd5f7dd35d5e6060",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/audiomidi.png"
+ },
+ {
+  "file": "automator.png",
+  "sha256": "a9d61115820f3e51c39294bdb2b50bef5fee1d8c277d27d819f5b16f43045b5e",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/automator.png"
+ },
+ {
+  "file": "bluetoothfileexchange.png",
+  "sha256": "1f69e36bb1cbd968fba0ac71074add7f97a31eaa6a70a739b242e7323fc986da",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/bluetoothfileexchange.png"
+ },
+ {
+  "appID": "brave",
+  "file": "brave-256.png",
+  "sha256": "68abe8032c3752d9a15590cf1f65585f7cd4361d250789e3ec85e02b3ed1c5b1",
+  "kind": "era-adaptation",
+  "referenceVersion": "Stiladaption",
+  "generated": true,
+  "provenanceType": "KI-Stiladaption · MacOS Cheetah",
+  "generationTool": "built-in image_gen",
+  "prompt": "Create exactly ONE standalone application icon for MacOS Cheetah. Subject: Brave: orange frontal lion head geometric silhouette. Style: 2001 Mac OS X Cheetah early Aqua. A carefully drawn legible 128x128-era app icon, translucent candy-like material only if suitable for subject, restrained early Aqua dimensionality, crisp silhouette, modest soft shadow. Avoid modern rounded-square app tiles, Big Sur, flat modern icon design or excessive 3D. Full color and alpha are correct for this theme. Square transparent PNG, centered recognizable motif with about 10 percent clear margin. Preserve the recognizable modern app identity but translate it into this historical design language. No words, no letters, no captions, no frame, no added background tile, no extra unrelated objects. This is an explicitly fictional era adaptation, not a historical original. Output only the icon.",
+  "processing": "Proportionaler PNG-Export auf 256×256 mit Alpha",
+  "visibleColors": 14283,
+  "outputSize": [
+   256,
+   256
+  ],
+  "historicalOriginal": false,
+  "visualReview": "passed (Maik, 2026-10-07)",
+  "bundleIDs": [
+   "com.brave.Browser"
+  ]
+ },
+ {
+  "file": "calculator.png",
+  "sha256": "e04661daa591b56ab0396f7809e7508152f5b5a50766d9920a6ed38da6858882",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/calculator.png"
+ },
+ {
+  "file": "calendar-empty.png",
+  "sha256": "19ae892a0198678db4a6b9b8f72d31b4d851d35690284ad7f107b0fde673eafc",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/calendar-empty.png"
+ },
+ {
+  "file": "calendar.png",
+  "sha256": "a8f5ecf317bcf2be73f6727bafe7c142bb3ff9a2b6a5e3b0aadd6849eab67baf",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/calendar.png"
+ },
+ {
+  "file": "chatgpt.png",
+  "sha256": "0c502677142f2e1c02af7a0a055b291a4ea5e25dc2f49f691c77ecbe71df414e",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/chatgpt.png"
+ },
+ {
+  "file": "chess.png",
+  "sha256": "4002141a50d83edd1b76bff79a22090c55671ae7f2ff14dbe5ea03f78dea1f6c",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/chess.png"
+ },
+ {
+  "file": "chrome.png",
+  "sha256": "84f214ae4030195ec5904f4326e6ad56b526c3ce4ba414fd259218dbd51669c1",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/chrome.png"
+ },
+ {
+  "file": "claude.png",
+  "sha256": "486c468253524e470242e8241c107216883e2116b5fd329e2fb3532cb39d6bf9",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/claude.png"
+ },
+ {
+  "file": "cleanmymac.png",
+  "sha256": "266108287e614406fbd1e0e7a0f8026dae3ea68d686d7bd48261d57abab4a942",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/cleanmymac.png"
+ },
+ {
+  "file": "clock.png",
+  "sha256": "f8a117f025beaa3d5a675e681642e5304d1edd7f9f347689bb866dd0d0b1725c",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/clock.png"
+ },
+ {
+  "file": "colorsync.png",
+  "sha256": "9e9dc889091c6e812d9f16508a547ae8cfab8756d137a8951899f5f3bda744d5",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/colorsync.png"
+ },
+ {
+  "file": "console.png",
+  "sha256": "a7dc90c3ec4687dbfd8e7c7cbfef25352055a81f5d04bf6e1ceaf2077b38a667",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/console.png"
+ },
+ {
+  "file": "contacts.png",
+  "sha256": "03f749b36546b8420238327623241fba225f3c0b6f48d6f6f2ff5ce0071bef21",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/contacts.png"
+ },
+ {
+  "file": "cpuwidget.png",
+  "sha256": "956f6237b54a3d9b9e73b85d4a6be27cd275e31dd875593ec3bd4cfe0aec1599",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/cpuwidget.png"
+ },
+ {
+  "appID": "cursor",
+  "file": "cursor-256.png",
+  "sha256": "1d23fb9e88b0bb114a6eb2fd0fb9cf43cb72a7c379df5ce2bd4e0c73c3a008b8",
+  "kind": "era-adaptation",
+  "referenceVersion": "Stiladaption",
+  "generated": true,
+  "provenanceType": "KI-Stiladaption · MacOS Cheetah",
+  "generationTool": "built-in image_gen",
+  "prompt": "Create exactly ONE standalone application icon for MacOS Cheetah. Subject: Cursor code editor: faceted black gray white three-dimensional cursor cube. Style: 2001 Mac OS X Cheetah early Aqua. A carefully drawn legible 128x128-era app icon, translucent candy-like material only if suitable for subject, restrained early Aqua dimensionality, crisp silhouette, modest soft shadow. Avoid modern rounded-square app tiles, Big Sur, flat modern icon design or excessive 3D. Full color and alpha are correct for this theme. Square transparent PNG, centered recognizable motif with about 10 percent clear margin. Preserve the recognizable modern app identity but translate it into this historical design language. No words, no letters, no captions, no frame, no added background tile, no extra unrelated objects. This is an explicitly fictional era adaptation, not a historical original. Output only the icon.",
+  "processing": "Proportionaler PNG-Export auf 256×256 mit Alpha",
+  "visibleColors": 8523,
+  "outputSize": [
+   256,
+   256
+  ],
+  "historicalOriginal": false,
+  "visualReview": "passed (Maik, 2026-10-07)",
+  "bundleIDs": [
+   "com.todesktop.230313mzl4w4u92"
+  ]
+ },
+ {
+  "file": "cyberduck.png",
+  "sha256": "629a358ef50660053ca7f24c40da86d84d354416423838b9ef31766a421fc0fb",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/cyberduck.png"
+ },
+ {
+  "file": "dictionary.png",
+  "sha256": "15d203ac5134998f14a0759b57a58cc8ce48b2c0448d1efdc3b025fdb2d834aa",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/dictionary.png"
+ },
+ {
+  "file": "digitalcolormeter.png",
+  "sha256": "a7e7dc8d3a17b68c79802c94616e42294073330851ca14d334873342187c5423",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/digitalcolormeter.png"
+ },
+ {
+  "file": "directoryutility.png",
+  "sha256": "540f28872ca77710f45bf461db051793e79e24e37f65008d091d6bd912c7c6d1",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/directoryutility.png"
+ },
+ {
+  "appID": "discord",
+  "file": "discord-256.png",
+  "sha256": "edf5c9d7940bb2c6f8a12ed00bdb1ee6b8a92ddfdfdfa50dcd6464a94aefe1d2",
+  "kind": "era-adaptation",
+  "referenceVersion": "Stiladaption",
+  "generated": true,
+  "provenanceType": "KI-Stiladaption · MacOS Cheetah",
+  "generationTool": "built-in image_gen",
+  "prompt": "Create exactly ONE standalone application icon for MacOS Cheetah. Subject: Discord: purple game-controller face with two eyes. Style: 2001 Mac OS X Cheetah early Aqua. A carefully drawn legible 128x128-era app icon, translucent candy-like material only if suitable for subject, restrained early Aqua dimensionality, crisp silhouette, modest soft shadow. Avoid modern rounded-square app tiles, Big Sur, flat modern icon design or excessive 3D. Full color and alpha are correct for this theme. Square transparent PNG, centered recognizable motif with about 10 percent clear margin. Preserve the recognizable modern app identity but translate it into this historical design language. No words, no letters, no captions, no frame, no added background tile, no extra unrelated objects. This is an explicitly fictional era adaptation, not a historical original. Output only the icon.",
+  "processing": "Proportionaler PNG-Export auf 256×256 mit Alpha",
+  "visibleColors": 12095,
+  "outputSize": [
+   256,
+   256
+  ],
+  "historicalOriginal": false,
+  "visualReview": "passed (Maik, 2026-10-07)",
+  "bundleIDs": [
+   "com.hnc.Discord"
+  ]
+ },
+ {
+  "file": "diskutility.png",
+  "sha256": "ab05b86040ec07177bd5ac13c96bf6d8d0057a1576d090dcbdc5cb3dcf077f91",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/diskutility.png"
+ },
+ {
+  "appID": "docker",
+  "file": "docker-256.png",
+  "sha256": "955897c925b922d37f346b0207b81d94eca4beab446eba7fe6e335dcc38fad55",
+  "kind": "era-adaptation",
+  "referenceVersion": "Stiladaption",
+  "generated": true,
+  "provenanceType": "KI-Stiladaption · MacOS Cheetah",
+  "generationTool": "built-in image_gen",
+  "prompt": "Create exactly ONE standalone application icon for MacOS Cheetah. Subject: Docker: blue whale carrying a stack of container blocks. Style: 2001 Mac OS X Cheetah early Aqua. A carefully drawn legible 128x128-era app icon, translucent candy-like material only if suitable for subject, restrained early Aqua dimensionality, crisp silhouette, modest soft shadow. Avoid modern rounded-square app tiles, Big Sur, flat modern icon design or excessive 3D. Full color and alpha are correct for this theme. Square transparent PNG, centered recognizable motif with about 10 percent clear margin. Preserve the recognizable modern app identity but translate it into this historical design language. No words, no letters, no captions, no frame, no added background tile, no extra unrelated objects. This is an explicitly fictional era adaptation, not a historical original. Output only the icon.",
+  "processing": "Proportionaler PNG-Export auf 256×256 mit Alpha",
+  "visibleColors": 17521,
+  "outputSize": [
+   256,
+   256
+  ],
+  "historicalOriginal": false,
+  "visualReview": "passed (Maik, 2026-10-07)",
+  "bundleIDs": [
+   "com.docker.docker"
+  ]
+ },
+ {
+  "file": "dvdplayer.png",
+  "sha256": "12d3e1ffd1d11da1b976d8ea8acae99a9c5f6ade8574e7438e784e6cadc0f289",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/dvdplayer.png"
+ },
+ {
+  "appID": "edge",
+  "file": "edge-256.png",
+  "sha256": "b721be2bb6a386015107e95dd32726fab3f4b07d83d3ef9e1780203765ba28a6",
+  "kind": "era-adaptation",
+  "referenceVersion": "Stiladaption",
+  "generated": true,
+  "provenanceType": "KI-Stiladaption · MacOS Cheetah",
+  "generationTool": "built-in image_gen",
+  "prompt": "Create exactly ONE standalone application icon for MacOS Cheetah. Subject: Microsoft Edge: recognizable curled blue and green wave swirl. Style: 2001 Mac OS X Cheetah early Aqua. A carefully drawn legible 128x128-era app icon, translucent candy-like material only if suitable for subject, restrained early Aqua dimensionality, crisp silhouette, modest soft shadow. Avoid modern rounded-square app tiles, Big Sur, flat modern icon design or excessive 3D. Full color and alpha are correct for this theme. Square transparent PNG, centered recognizable motif with about 10 percent clear margin. Preserve the recognizable modern app identity but translate it into this historical design language. No words, no letters, no captions, no frame, no added background tile, no extra unrelated objects. This is an explicitly fictional era adaptation, not a historical original. Output only the icon.",
+  "processing": "Proportionaler PNG-Export auf 256×256 mit Alpha",
+  "visibleColors": 21823,
+  "outputSize": [
+   256,
+   256
+  ],
+  "historicalOriginal": false,
+  "visualReview": "passed (Maik, 2026-10-07)",
+  "bundleIDs": [
+   "com.microsoft.edgemac"
+  ]
+ },
+ {
+  "file": "excel.png",
+  "sha256": "a0d0487925d4555d014d3f7209924bfd0fafe128db69109d93517c2934692835",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/excel.png"
+ },
+ {
+  "file": "facetime.png",
+  "sha256": "1ead70ce4bc08aaf4c37195f9b025b8e4ce9918329fe8e9a63a00e83f1a64ac4",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/facetime.png"
+ },
+ {
+  "appID": "figma",
+  "file": "figma-256.png",
+  "sha256": "2a3ccadd638d6d9aea0c22e8149e5c76d9b55881138e1345f35ee8bff8939adc",
+  "kind": "era-adaptation",
+  "referenceVersion": "Stiladaption",
+  "generated": true,
+  "provenanceType": "KI-Stiladaption · MacOS Cheetah",
+  "generationTool": "built-in image_gen",
+  "prompt": "Create exactly ONE standalone application icon for MacOS Cheetah. Subject: Figma: five-part vertical emblem red orange purple blue green, accurate geometry. Style: 2001 Mac OS X Cheetah early Aqua. A carefully drawn legible 128x128-era app icon, translucent candy-like material only if suitable for subject, restrained early Aqua dimensionality, crisp silhouette, modest soft shadow. Avoid modern rounded-square app tiles, Big Sur, flat modern icon design or excessive 3D. Full color and alpha are correct for this theme. Square transparent PNG, centered recognizable motif with about 10 percent clear margin. Preserve the recognizable modern app identity but translate it into this historical design language. No words, no letters, no captions, no frame, no added background tile, no extra unrelated objects. This is an explicitly fictional era adaptation, not a historical original. Output only the icon.",
+  "processing": "Proportionaler PNG-Export auf 256×256 mit Alpha",
+  "visibleColors": 17625,
+  "outputSize": [
+   256,
+   256
+  ],
+  "historicalOriginal": false,
+  "visualReview": "passed (Maik, 2026-10-07)",
+  "bundleIDs": [
+   "com.figma.Desktop"
+  ]
+ },
+ {
+  "file": "finder.png",
+  "sha256": "9ddc9be0d0f119f3a6db3b11d4df7509d3d6d92d703ab57949742bb9407792a3",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/finder.png"
+ },
+ {
+  "file": "firefox.png",
+  "sha256": "07a8694f1d7ecda63469504a5723b2dd11df1b4a62db4ad12143a14bb3794bc0",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/firefox.png"
+ },
+ {
+  "file": "fontbook.png",
+  "sha256": "4232261420bd96fba4982cf69b579823d6adc8d9f3d68fb6aa38b0a5ffb7a425",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/fontbook.png"
+ },
+ {
+  "file": "garageband.png",
+  "sha256": "7368d2e7e2df5d5a247ebad22a6bbdc3755850ed1c7b07f7cb87339c32ce6f01",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/garageband.png"
+ },
+ {
+  "file": "gemini.png",
+  "sha256": "cf8f2ced6964c2c020c856e3005c4237b757c75b0606a11612fc55e261ed1db2",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/gemini.png"
+ },
+ {
+  "file": "generic.png",
+  "sha256": "538ccb6bb4da6cdba40ecc69eb3a6927837120ca91bd91a2a917032ba36e6f14",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/generic.png"
+ },
+ {
+  "file": "genericurl.png",
+  "sha256": "15401dfbca63470d987e366a34454ecdce292ceed177ffbac2cd586f1a4a36a7",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/genericurl.png"
+ },
+ {
+  "appID": "githubdesktop",
+  "file": "githubdesktop-256.png",
+  "sha256": "938396e6c754e3fac9b2da86ee95f419ccd96e1b7fab4ed9d1e7cdd031874d01",
+  "kind": "era-adaptation",
+  "referenceVersion": "Stiladaption",
+  "generated": true,
+  "provenanceType": "KI-Stiladaption · MacOS Cheetah",
+  "generationTool": "built-in image_gen",
+  "prompt": "Create exactly ONE standalone application icon for MacOS Cheetah. Subject: GitHub Desktop: purple disc with white Octocat silhouette. Style: 2001 Mac OS X Cheetah early Aqua. A carefully drawn legible 128x128-era app icon, translucent candy-like material only if suitable for subject, restrained early Aqua dimensionality, crisp silhouette, modest soft shadow. Avoid modern rounded-square app tiles, Big Sur, flat modern icon design or excessive 3D. Full color and alpha are correct for this theme. Square transparent PNG, centered recognizable motif with about 10 percent clear margin. Preserve the recognizable modern app identity but translate it into this historical design language. No words, no letters, no captions, no frame, no added background tile, no extra unrelated objects. This is an explicitly fictional era adaptation, not a historical original. Output only the icon.",
+  "processing": "Proportionaler PNG-Export auf 256×256 mit Alpha",
+  "visibleColors": 15068,
+  "outputSize": [
+   256,
+   256
+  ],
+  "historicalOriginal": false,
+  "visualReview": "passed (Maik, 2026-10-07)",
+  "bundleIDs": [
+   "com.github.GitHubClient"
+  ]
+ },
+ {
+  "file": "grapher.png",
+  "sha256": "1a0183b80f9f4becb449192f3fed01409ecb51cd490c3f7365bb72e5f54e8537",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/grapher.png"
+ },
+ {
+  "file": "harddisk.png",
+  "sha256": "2d4c84ae8b20a8d4c8d0ca7dbcf5e250ae255ebab73546bf690301dff307bbb7",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/harddisk.png"
+ },
+ {
+  "file": "imagecapture.png",
+  "sha256": "97068fa084c710cd78d431fd17c64483e9c3f7e52f2a5495d46cb5de6dc8e7c2",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/imagecapture.png"
+ },
+ {
+  "file": "imovie.png",
+  "sha256": "e6564fa0c8a776ccd0828ee6c4fbf35abadcbd12388f758419918bde7fdcd98f",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/imovie.png"
+ },
+ {
+  "file": "installer.png",
+  "sha256": "021c3dc151ae33f453cef2fa59f3e3a31fc1f107bdb98dd5ed4c60e37b4a01eb",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/installer.png"
+ },
+ {
+  "file": "itunes.png",
+  "sha256": "bf15e7852b451c556ce7d3151f5e5d82a06bb15a575267452455d07d15d83a19",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/itunes.png"
+ },
+ {
+  "file": "jdownloader.png",
+  "sha256": "b79ec5d5983b6fb60a7e8edd8050e9c91ea88ecc1e32671161c228e07a49c6a9",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/jdownloader.png"
+ },
+ {
+  "file": "keychain.png",
+  "sha256": "08dacea4129cbfa0e7207e6531f4599c1b5e42100ba0a86f03a2ac2e96553205",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/keychain.png"
+ },
+ {
+  "file": "keynote.png",
+  "sha256": "44cc4c6f61884a955b7c72fd28dfc7d7596ec43a8870ff5f37ea3d4edbe4018a",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/keynote.png"
+ },
+ {
+  "file": "mail.png",
+  "sha256": "5e33d76220121b16ea97ec976089ba3e0d9cc4476c71a90d536137109d12023f",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/mail.png"
+ },
+ {
+  "file": "messages.png",
+  "sha256": "e3c730b2af48ee1e8f3595cd94f227393ed102a38908a84f8c7ce2a45a572b3c",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/messages.png"
+ },
+ {
+  "file": "migration.png",
+  "sha256": "d579a4faa6fc3d4d2622e7c067a95d77362afc63267f601895c4dea8638cdcd6",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/migration.png"
+ },
+ {
+  "file": "networkutility.png",
+  "sha256": "e19f98c4d2d0b6d81d68ab88909fadfbed3af62bbcdf37eeb994d8afdc6c0257",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/networkutility.png"
+ },
+ {
+  "file": "notes.png",
+  "sha256": "76aff89402f4b0a15f817ff2f7cb8c565ab67cf246544e61d806c8974cbfa8d6",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/notes.png"
+ },
+ {
+  "file": "notion.png",
+  "sha256": "d5986bd752c25e98df64832ea79ba8a92a491e3ff491107553ef4d4986bedc48",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/notion.png"
+ },
+ {
+  "file": "numbers.png",
+  "sha256": "62a77bbf4fa5d3735583ef45eef211c79c651cec9aebc3434a4072d58de1b5ba",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/numbers.png"
+ },
+ {
+  "file": "obsidian.png",
+  "sha256": "2fcc1844947886c0428b0093b3212ca9f07011281944b45bac6211ef17c014c2",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/obsidian.png"
+ },
+ {
+  "appID": "onenote",
+  "file": "onenote-256.png",
+  "sha256": "ab88cae679870039028e5eef2f540316c115f660a94721561d1feaf4c70dea8b",
+  "kind": "era-adaptation",
+  "referenceVersion": "Stiladaption",
+  "generated": true,
+  "provenanceType": "KI-Stiladaption · MacOS Cheetah",
+  "generationTool": "built-in image_gen",
+  "prompt": "Create exactly ONE standalone application icon for MacOS Cheetah. Subject: Microsoft OneNote: purple spiral notebook with projecting section tabs, no letter. Style: 2001 Mac OS X Cheetah early Aqua. A carefully drawn legible 128x128-era app icon, translucent candy-like material only if suitable for subject, restrained early Aqua dimensionality, crisp silhouette, modest soft shadow. Avoid modern rounded-square app tiles, Big Sur, flat modern icon design or excessive 3D. Full color and alpha are correct for this theme. Square transparent PNG, centered recognizable motif with about 10 percent clear margin. Preserve the recognizable modern app identity but translate it into this historical design language. No words, no letters, no captions, no frame, no added background tile, no extra unrelated objects. This is an explicitly fictional era adaptation, not a historical original. Output only the icon.",
+  "processing": "Proportionaler PNG-Export auf 256×256 mit Alpha",
+  "visibleColors": 18527,
+  "outputSize": [
+   256,
+   256
+  ],
+  "historicalOriginal": false,
+  "visualReview": "passed (Maik, 2026-10-07)",
+  "bundleIDs": [
+   "com.microsoft.onenote.mac"
+  ]
+ },
+ {
+  "file": "outlook.png",
+  "sha256": "add0ab4739e8f850588c125318b31be685d62caafdae9bf5e8dd5fd8f3bc2688",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/outlook.png"
+ },
+ {
+  "file": "pages.png",
+  "sha256": "bc922e12134b709145eed8f79b01659e6289dcec6e81be137081580fc56e1c0b",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/pages.png"
+ },
+ {
+  "file": "photobooth.png",
+  "sha256": "65d94ff0ec2cb4625f87617112ada882029bf6e7c1885cdc6dadb9869228b189",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/photobooth.png"
+ },
+ {
+  "file": "photos.png",
+  "sha256": "7e0b9b7cbf1eecbdcd19fbe677f400fddf04fd978b5c1b62e8c8099230f375c7",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/photos.png"
+ },
+ {
+  "file": "powerpoint.png",
+  "sha256": "385e40188881ae6c0fd28f2381be6b8ba8fa7875b40417d3c2528eea9acf7185",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/powerpoint.png"
+ },
+ {
+  "file": "preview_app.png",
+  "sha256": "29095e68105d11f8d25a13371c63b246382158c57ddc9d88362fc0b38c621cd2",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/preview_app.png"
+ },
+ {
+  "file": "quicktime.png",
+  "sha256": "48f62487494ff68fee6bb546af4535e4120159f0fa60e9d38cb820affbe8ac6f",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/quicktime.png"
+ },
+ {
+  "file": "reminders.png",
+  "sha256": "6e8755ffd17c7396e88246e366f9de4a94cecc0eff98e52fb0e6e38cf1c41c44",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/reminders.png"
+ },
+ {
+  "file": "retro-printer.png",
+  "sha256": "e98ba7eb5a6de04a720e8a514b1a7ecf86c7b9236a6b5109ad1ad8b7a5d01890",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/retro-printer.png"
+ },
+ {
+  "file": "safari.png",
+  "sha256": "49a02a7f5a7f9c736143e8bc86e7b8b569ed3b234b93e698c5435287b39ce525",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/safari.png"
+ },
+ {
+  "file": "screensaver.png",
+  "sha256": "dea622b75194198c1715fa8b2cf9292ea1dc35721384720c0432f3bbc05729d6",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/screensaver.png"
+ },
+ {
+  "file": "screenshot.png",
+  "sha256": "21c74287bcd64c36779d4427fee95d3403672a8ed670cd30d816189b15102367",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/screenshot.png"
+ },
+ {
+  "file": "sherlock.png",
+  "sha256": "a0451942f5ab4911c45b2b2effe0bad22088a562d54353bbae309d3fd3220587",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/sherlock.png"
+ },
+ {
+  "appID": "signal",
+  "file": "signal-256.png",
+  "sha256": "c9980400645d798b1dc1c67785b08f76fc1ee55c0e6d56f1918db823fb93caf6",
+  "kind": "era-adaptation",
+  "referenceVersion": "Stiladaption",
+  "generated": true,
+  "provenanceType": "KI-Stiladaption · MacOS Cheetah",
+  "generationTool": "built-in image_gen",
+  "prompt": "Create exactly ONE standalone application icon for MacOS Cheetah. Subject: Signal: blue speech bubble with broken-line perimeter. Style: 2001 Mac OS X Cheetah early Aqua. A carefully drawn legible 128x128-era app icon, translucent candy-like material only if suitable for subject, restrained early Aqua dimensionality, crisp silhouette, modest soft shadow. Avoid modern rounded-square app tiles, Big Sur, flat modern icon design or excessive 3D. Full color and alpha are correct for this theme. Square transparent PNG, centered recognizable motif with about 10 percent clear margin. Preserve the recognizable modern app identity but translate it into this historical design language. No words, no letters, no captions, no frame, no added background tile, no extra unrelated objects. This is an explicitly fictional era adaptation, not a historical original. Output only the icon.",
+  "processing": "Proportionaler PNG-Export auf 256×256 mit Alpha",
+  "visibleColors": 11676,
+  "outputSize": [
+   256,
+   256
+  ],
+  "historicalOriginal": false,
+  "visualReview": "passed (Maik, 2026-10-07)",
+  "bundleIDs": [
+   "org.whispersystems.signal-desktop"
+  ]
+ },
+ {
+  "appID": "slack",
+  "file": "slack-256.png",
+  "sha256": "44feb021d92fdd8f0849080e6a17a5f071376a0cb10ab429313ed5d37ae57ad7",
+  "kind": "era-adaptation",
+  "referenceVersion": "Stiladaption",
+  "generated": true,
+  "provenanceType": "KI-Stiladaption · MacOS Cheetah",
+  "generationTool": "built-in image_gen",
+  "prompt": "Create exactly ONE standalone application icon for MacOS Cheetah. Subject: Slack: recognizable four colored bar-and-dot pairs forming octothorpe. Style: 2001 Mac OS X Cheetah early Aqua. A carefully drawn legible 128x128-era app icon, translucent candy-like material only if suitable for subject, restrained early Aqua dimensionality, crisp silhouette, modest soft shadow. Avoid modern rounded-square app tiles, Big Sur, flat modern icon design or excessive 3D. Full color and alpha are correct for this theme. Square transparent PNG, centered recognizable motif with about 10 percent clear margin. Preserve the recognizable modern app identity but translate it into this historical design language. No words, no letters, no captions, no frame, no added background tile, no extra unrelated objects. This is an explicitly fictional era adaptation, not a historical original. Output only the icon.",
+  "processing": "Proportionaler PNG-Export auf 256×256 mit Alpha",
+  "visibleColors": 16736,
+  "outputSize": [
+   256,
+   256
+  ],
+  "historicalOriginal": false,
+  "visualReview": "passed (Maik, 2026-10-07)",
+  "bundleIDs": [
+   "com.tinyspeck.slackmacgap"
+  ]
+ },
+ {
+  "file": "softwareupdate.png",
+  "sha256": "d8cfcaa391211599b64e81d5cb132a25e82caeb7aa48c06cbd572eee59aee5f3",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/softwareupdate.png"
+ },
+ {
+  "file": "spotify.png",
+  "sha256": "af601077fa4796307d083c57bc6de2858ac5a1df99054b6e8ee596886cbe66dd",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/spotify.png"
+ },
+ {
+  "file": "stickies.png",
+  "sha256": "b1e72790aad1769a529503a78be2eb7b8d6d900703e42d3fefcde6a32514a351",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/stickies.png"
+ },
+ {
+  "file": "systempreferences.png",
+  "sha256": "0bc8c82dfb95672f79727a03a7cf654c53d784b05397b5ed20b40f9d6c3c5cf2",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/systempreferences.png"
+ },
+ {
+  "file": "systemprofiler.png",
+  "sha256": "c76e5b51859b4755bb4ef80086852b7a991605401838c0019d403dd3a1f11968",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/systemprofiler.png"
+ },
+ {
+  "file": "teams.png",
+  "sha256": "7760fb67367dcec33f53fa54b03481cac3487ea3de5473c1888eed7a9d8c3a1f",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/teams.png"
+ },
+ {
+  "file": "terminal.png",
+  "sha256": "37a09951d0098bf5aab6d73db249593fca464c3d55308a6d0b429cd9f51805a9",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/terminal.png"
+ },
+ {
+  "file": "textedit.png",
+  "sha256": "3c4fb7149823e9baca6fbe40c20e7a3c2fb524231414db3c787cbaf2b659420c",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/textedit.png"
+ },
+ {
+  "file": "things-3.png",
+  "sha256": "3e787d0f2edd37d2bb27d450d8e25df6a296b2dba1a762fe1d472fcfe7fba786",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/things-3.png"
+ },
+ {
+  "file": "trash.png",
+  "sha256": "00cc1b69ccc2c753eea9a9078e6d634fbe038b5850b739f9f07fb77384ca47c7",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/trash.png"
+ },
+ {
+  "file": "trash_full.png",
+  "sha256": "93bb7eadeda69bd3238ff44754dbfe10cd451a79fe92868b3f0c09b6a6d58835",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/trash_full.png"
+ },
+ {
+  "file": "vlc.png",
+  "sha256": "a0c303e4ae3961d9201c8e95a2700a79d6eb9b2dffcd9f35ea15bcb2c362a229",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/vlc.png"
+ },
+ {
+  "file": "voiceover.png",
+  "sha256": "f8b010d3054a3d070b28949a3e4801d7b33854957d3a7826dd46292112e1ee5e",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/voiceover.png"
+ },
+ {
+  "appID": "vscode",
+  "file": "vscode-256.png",
+  "sha256": "bc2924e9e17588f26e5f04635393bc6b65b23892460a2b64458d1a7fa23cc3ee",
+  "kind": "era-adaptation",
+  "referenceVersion": "Stiladaption",
+  "generated": true,
+  "provenanceType": "KI-Stiladaption · MacOS Cheetah",
+  "generationTool": "built-in image_gen",
+  "prompt": "Create exactly ONE standalone application icon for MacOS Cheetah. Subject: Visual Studio Code: recognizable blue folded angular ribbon. Style: 2001 Mac OS X Cheetah early Aqua. A carefully drawn legible 128x128-era app icon, translucent candy-like material only if suitable for subject, restrained early Aqua dimensionality, crisp silhouette, modest soft shadow. Avoid modern rounded-square app tiles, Big Sur, flat modern icon design or excessive 3D. Full color and alpha are correct for this theme. Square transparent PNG, centered recognizable motif with about 10 percent clear margin. Preserve the recognizable modern app identity but translate it into this historical design language. No words, no letters, no captions, no frame, no added background tile, no extra unrelated objects. This is an explicitly fictional era adaptation, not a historical original. Output only the icon.",
+  "processing": "Proportionaler PNG-Export auf 256×256 mit Alpha",
+  "visibleColors": 13850,
+  "outputSize": [
+   256,
+   256
+  ],
+  "historicalOriginal": false,
+  "visualReview": "passed (Maik, 2026-10-07)",
+  "bundleIDs": [
+   "com.microsoft.VSCode"
+  ]
+ },
+ {
+  "file": "webex.png",
+  "sha256": "b2df6aa69f7ade0f33c182c4058e1eb95dca64204abd0d86a8eaabd2061cdec3",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/webex.png"
+ },
+ {
+  "file": "whatsapp.png",
+  "sha256": "d536e419989919a9b068c697db77708a8db2d9bc8845dc74ed6075f3544584b4",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/whatsapp.png"
+ },
+ {
+  "file": "word.png",
+  "sha256": "5754c4ea2ee18dfff0456a6c8107356853c8ef4ddfcce859bdd7985779087399",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/word.png"
+ },
+ {
+  "file": "xcode.png",
+  "sha256": "a7cf87cdfc6a71703dbc075e8c3a6601221f808a02302f06727f7e9ad5a63b06",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/xcode.png"
+ },
+ {
+  "file": "zoom.png",
+  "sha256": "316560f3a891bf53ca88157de6bbca89c2d073af08043e99cd2544c29ca72115",
+  "kind": "taken over",
+  "from": "MacOSX-Cheetah.retromactheme/icons/zoom.png"
+ },
+ {
+  "file": "documents.png",
+  "sha256": "6b05e8aa6f964b51539eb3aa006a0342cb50df6cf873322cdaa1c936191e8867",
+  "kind": "era-adaptation",
+  "referenceVersion": "Drawn for Windows XP · Aqua in the style of Cheetah",
+  "smallSizes": [
+   16,
+   17,
+   24,
+   32,
+   34,
+   48,
+   96
+  ],
+  "historicalOriginal": false
+ },
+ {
+  "file": "eject.png",
+  "sha256": "32361b2237e459bb4f817071206f1714cb635c4b95802eb5777bf1e6dae09ec7",
+  "kind": "era-adaptation",
+  "referenceVersion": "Drawn for Windows XP · Aqua in the style of Cheetah",
+  "smallSizes": [
+   16,
+   17,
+   24,
+   32,
+   34,
+   48,
+   96
+  ],
+  "historicalOriginal": false
+ },
+ {
+  "file": "help.png",
+  "sha256": "0b3a2c7ff6e7d718f39915c3046d165a86cb5e5f9df2d8af83d872253e4cdaa8",
+  "kind": "era-adaptation",
+  "referenceVersion": "Drawn for Windows XP · Aqua in the style of Cheetah",
+  "smallSizes": [
+   16,
+   17,
+   24,
+   32,
+   34,
+   48,
+   96
+  ],
+  "historicalOriginal": false
+ },
+ {
+  "file": "minesweeper.png",
+  "sha256": "51031dbd7588c2925d1f6aa0be178bb34b61518527e6cd86ff251b54e39492e7",
+  "kind": "era-adaptation",
+  "referenceVersion": "Drawn for Windows XP · Aqua in the style of Cheetah",
+  "smallSizes": [
+   16,
+   17,
+   24,
+   32,
+   34,
+   48,
+   96
+  ],
+  "historicalOriginal": false
+ },
+ {
+  "file": "music.png",
+  "sha256": "a1f415d0773f1ad7424a18e3cee0c26770c602dd242b6305da0de4bb0544fdb6",
+  "kind": "era-adaptation",
+  "referenceVersion": "Drawn for Windows XP · Aqua in the style of Cheetah",
+  "smallSizes": [
+   16,
+   17,
+   24,
+   32,
+   34,
+   48,
+   96
+  ],
+  "historicalOriginal": false
+ },
+ {
+  "file": "paint.png",
+  "sha256": "d72da8d54ddb6f1f898567ebf31902265c6ff5d83064c978556e1b48c3537910",
+  "kind": "era-adaptation",
+  "referenceVersion": "Drawn for Windows XP · Aqua in the style of Cheetah",
+  "smallSizes": [
+   16,
+   17,
+   24,
+   32,
+   34,
+   48,
+   96
+  ],
+  "historicalOriginal": false
+ },
+ {
+  "file": "pictures.png",
+  "sha256": "4df3cbb33cba40122971d2cbbfff575db17376b2050db75ce08c99a26c8342d3",
+  "kind": "era-adaptation",
+  "referenceVersion": "Drawn for Windows XP · Aqua in the style of Cheetah",
+  "smallSizes": [
+   16,
+   17,
+   24,
+   32,
+   34,
+   48,
+   96
+  ],
+  "historicalOriginal": false
+ },
+ {
+  "file": "pinball.png",
+  "sha256": "1d7586586767a1f519073bc7060176cb42d12e92ddc99c923d067939182f7ee2",
+  "kind": "era-adaptation",
+  "referenceVersion": "Drawn for Windows XP · Aqua in the style of Cheetah",
+  "smallSizes": [
+   16,
+   17,
+   24,
+   32,
+   34,
+   48,
+   96
+  ],
+  "historicalOriginal": false
+ },
+ {
+  "file": "removable.png",
+  "sha256": "e584d58b42abefeeca3bd8b3ec8e412c25343e01123907d9560e32225b1c25be",
+  "kind": "era-adaptation",
+  "referenceVersion": "Drawn for Windows XP · Aqua in the style of Cheetah",
+  "smallSizes": [
+   16,
+   17,
+   24,
+   32,
+   34,
+   48,
+   96
+  ],
+  "historicalOriginal": false
+ },
+ {
+  "file": "seti.png",
+  "sha256": "14e54c09ba14cb9348df783f185de58e4ed4ec2816538976f3f3e7f5f7a821f5",
+  "kind": "era-adaptation",
+  "referenceVersion": "Drawn for Windows XP · Aqua in the style of Cheetah",
+  "smallSizes": [
+   16,
+   17,
+   24,
+   32,
+   34,
+   48,
+   96
+  ],
+  "historicalOriginal": false
+ },
+ {
+  "file": "shared.png",
+  "sha256": "669fc8227391c1961f4bd1eb79ecf4fe4a5be44f83a6ba1cb964b3f562316699",
+  "kind": "era-adaptation",
+  "referenceVersion": "Drawn for Windows XP · Aqua in the style of Cheetah",
+  "smallSizes": [
+   16,
+   17,
+   24,
+   32,
+   34,
+   48,
+   96
+  ],
+  "historicalOriginal": false
+ },
+ {
+  "file": "sheep.png",
+  "sha256": "b73cd22d17b236bff96fd42685ce736e9c6e3537e164ff442969d88473ae5d20",
+  "kind": "era-adaptation",
+  "referenceVersion": "Drawn for Windows XP · Aqua in the style of Cheetah",
+  "smallSizes": [
+   16,
+   17,
+   24,
+   32,
+   34,
+   48,
+   96
+  ],
+  "historicalOriginal": false
+ },
+ {
+  "file": "solitaire.png",
+  "sha256": "364e085415118995f65262a68c0a535c60eee666f5bc9a574297e1152476f517",
+  "kind": "era-adaptation",
+  "referenceVersion": "Drawn for Windows XP · Aqua in the style of Cheetah",
+  "smallSizes": [
+   16,
+   17,
+   24,
+   32,
+   34,
+   48,
+   96
+  ],
+  "historicalOriginal": false
+ },
+ {
+  "file": "task-manager.png",
+  "sha256": "a351baa14836cace5e4f415fba4cbe72b71c2f8f82fbf4d14023c74562370631",
+  "kind": "era-adaptation",
+  "referenceVersion": "Drawn for Windows XP · Aqua in the style of Cheetah",
+  "smallSizes": [
+   16,
+   17,
+   24,
+   32,
+   34,
+   48,
+   96
+  ],
+  "historicalOriginal": false
+ },
+ {
+  "file": "tv.png",
+  "sha256": "5c73a07d5ef2e3baa9f57eb9f328ebc743a86c6902ca63c7b95e59936ce60169",
+  "kind": "era-adaptation",
+  "referenceVersion": "Drawn for Windows XP · Aqua in the style of Cheetah",
+  "smallSizes": [
+   16,
+   17,
+   24,
+   32,
+   34,
+   48,
+   96
+  ],
+  "historicalOriginal": false
+ },
+ {
+  "file": "zip100.png",
+  "sha256": "f1e9d6518f19e0ae71576a91110ad61cf78a0f9c0ff141d95438b190c36d64d8",
+  "kind": "era-adaptation",
+  "referenceVersion": "Drawn for Windows XP · Aqua in the style of Cheetah",
+  "smallSizes": [
+   16,
+   17,
+   24,
+   32,
+   34,
+   48,
+   96
+  ],
+  "historicalOriginal": false
+ }
+]

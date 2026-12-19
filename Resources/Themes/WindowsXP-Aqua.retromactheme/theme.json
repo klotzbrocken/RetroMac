@@ -1,0 +1,339 @@
+{
+  "schemaVersion": 2,
+  "id": "com.retromac.microsoft.windowsxp-aqua",
+  "family": {
+    "id": "microsoft",
+    "name": "Microsoft Windows",
+    "order": 2
+  },
+  "release": {
+    "label": "Windows XP · Aqua (concept)",
+    "year": 2001
+  },
+  "experienceLevel": "full",
+  "chrome": {
+    "style": "xpaqua"
+  },
+  "name": "Windows XP · Aqua",
+  "finder": "explorer",
+  "hideMenuBarDefault": true,
+  "version": "1.0",
+  "author": "RetroMac",
+  "boot": {
+    "firmware": "award600"
+  },
+  "splashScreen": "splash.png",
+  "splashFullscreen": true,
+  "wallpaper": "wallpaper.jpg",
+  "wallpapers": [
+    {
+      "name": "Aqua Blue",
+      "file": "wallpaper.jpg"
+    }
+  ],
+  "dock": {
+    "height": 36,
+    "iconSize": 24,
+    "padding": 6,
+    "spacing": 4,
+    "cornerRadius": 0,
+    "backgroundColor": "#F2F4F7FF",
+    "backgroundGradientTop": "#FFFFFF",
+    "backgroundGradientBottom": "#E2E7EF",
+    "backgroundImage": null,
+    "backgroundImageMode": "tile",
+    "borderColor": "#939CA7FF",
+    "borderWidth": 1,
+    "shadowEnabled": false,
+    "shadowColor": "#00000000",
+    "shadowRadius": 0,
+    "bevelTopColor": "#FFFFFFFF",
+    "bevelBottomColor": "#C5CAD1FF",
+    "bevelWidth": 0,
+    "orientation": "horizontal",
+    "position": "bottom",
+    "fullWidth": true,
+    "startButton": true,
+    "startButtonLabel": "Start",
+    "showClock": true,
+    "magnification": false,
+    "showTrash": false,
+    "startMenuStyle": "xp",
+    "gradientTop": "#FFFFFFFF",
+    "gradientBottom": "#E2E7EFFF"
+  },
+  "icon": {
+    "renderStyle": "smooth",
+    "reflectionEnabled": false,
+    "reflectionOpacity": 0,
+    "hoverScale": 1.0,
+    "hoverAnimationDuration": 0.08
+  },
+  "indicator": {
+    "style": "none",
+    "color": "#5B9BD5",
+    "size": 3,
+    "offset": 2
+  },
+  "desktopIconsSide": "left",
+  "desktopIcons": [
+    {
+      "name": "SETI@home",
+      "icon": "seti.png",
+      "type": "seti",
+      "gridX": 1,
+      "gridY": 7
+    },
+    {
+      "name": "My Computer",
+      "icon": "finder.png",
+      "type": "folder",
+      "path": "/",
+      "gridX": 0,
+      "gridY": 0
+    },
+    {
+      "name": "All Programs",
+      "icon": "applications.png",
+      "type": "appfolder",
+      "gridX": 0,
+      "gridY": 1
+    },
+    {
+      "name": "Recycle Bin",
+      "icon": "trash.png",
+      "iconFull": "trash_full.png",
+      "type": "trash",
+      "gridX": 0,
+      "gridY": 2
+    },
+    {
+      "name": "CPU",
+      "icon": "cpuwidget.png",
+      "type": "cpumonitor",
+      "gridX": 0,
+      "gridY": 3
+    },
+    {
+      "name": "Internet Explorer",
+      "icon": "genericurl.png",
+      "type": "webapp",
+      "url": "https://98.js.org/programs/explorer/index.html?address=https%3A%2F%2Fwww.amazon.com",
+      "args": [
+        "1020",
+        "740"
+      ],
+      "gridX": 0,
+      "gridY": 4
+    },
+    {
+      "name": "Notepad",
+      "icon": "textedit.png",
+      "type": "notepad",
+      "gridX": 0,
+      "gridY": 5
+    },
+    {
+      "name": "Paint",
+      "icon": "paint.png",
+      "type": "webapp",
+      "url": "https://98.js.org/programs/jspaint/index.html",
+      "args": [
+        "920",
+        "640"
+      ],
+      "gridX": 0,
+      "gridY": 6
+    },
+    {
+      "name": "Minesweeper",
+      "icon": "minesweeper.png",
+      "type": "webapp",
+      "url": "https://98.js.org/programs/minesweeper/index.html",
+      "args": [
+        "360",
+        "460"
+      ],
+      "gridX": 1,
+      "gridY": 0
+    },
+    {
+      "name": "Solitaire",
+      "icon": "solitaire.png",
+      "type": "webapp",
+      "url": "https://98.js.org/programs/js-solitaire/index.html",
+      "args": [
+        "800",
+        "600"
+      ],
+      "gridX": 1,
+      "gridY": 1
+    },
+    {
+      "name": "3D Pinball",
+      "icon": "pinball.png",
+      "type": "webapp",
+      "url": "https://98.js.org/programs/pinball/space-cadet.html",
+      "args": [
+        "640",
+        "620"
+      ],
+      "gridX": 1,
+      "gridY": 2
+    },
+    {
+      "name": "sheep.exe",
+      "icon": "sheep.png",
+      "type": "sheep",
+      "gridX": 1,
+      "gridY": 3
+    },
+    {
+      "name": "Screen Saver",
+      "icon": "screensaver.png",
+      "type": "screensaver",
+      "gridX": 1,
+      "gridY": 4
+    },
+    {
+      "name": "Calculator",
+      "icon": "calculator.png",
+      "type": "calculator",
+      "gridX": 1,
+      "gridY": 5
+    },
+    {
+      "name": "TV",
+      "icon": "tv.png",
+      "type": "tvfolder",
+      "gridX": 0,
+      "gridY": 7
+    },
+    {
+      "name": "Clock",
+      "icon": "clock.png",
+      "type": "clock",
+      "gridX": 0,
+      "gridY": 8
+    },
+    {
+      "name": "ZIP 100 (D:)",
+      "icon": "zip100.png",
+      "type": "zipdrive",
+      "gridX": 1,
+      "gridY": 6
+    }
+  ],
+  "fallbackIcon": "generic.png",
+  "defaultPreset": "lcd-retro-lite",
+  "iconMappings": {
+    "Cisco-Systems.Spark": "webex.png",
+    "com.cisco.webexmeetingsapp": "webex.png",
+    "ch.sudo.cyberduck": "cyberduck.png",
+    "org.jdownloader.launcher": "jdownloader.png",
+    "com.1password.1password": "1password.png",
+    "com.agilebits.onepassword7": "1password.png",
+    "desktop.WhatsApp": "whatsapp.png",
+    "com.google.GeminiMacOS": "gemini.png",
+    "com.culturedcode.ThingsMac": "things-3.png",
+    "md.obsidian": "obsidian.png",
+    "notion.id": "notion.png",
+    "net.freemacsoft.AppCleaner": "appcleaner.png",
+    "com.macpaw.CleanMyMac5": "cleanmymac.png",
+    "com.macpaw.CleanMyMac4": "cleanmymac.png",
+    "com.macpaw.CleanMyMac": "cleanmymac.png",
+    "com.anthropic.claudefordesktop": "claude.png",
+    "com.openai.chat": "chatgpt.png",
+    "com.openai.codex": "chatgpt.png",
+    "com.google.Chrome": "chrome.png",
+    "org.mozilla.firefox": "firefox.png",
+    "com.microsoft.teams2": "teams.png",
+    "com.microsoft.teams": "teams.png",
+    "com.microsoft.Outlook": "outlook.png",
+    "com.apple.dt.Xcode": "xcode.png",
+    "com.microsoft.Word": "word.png",
+    "com.microsoft.Excel": "excel.png",
+    "com.microsoft.Powerpoint": "powerpoint.png",
+    "com.apple.finder": "finder.png",
+    "com.apple.Safari": "safari.png",
+    "com.apple.mail": "mail.png",
+    "com.apple.Photos": "photos.png",
+    "com.apple.MobileSMS": "messages.png",
+    "com.apple.Notes": "notes.png",
+    "com.apple.iCal": "calendar.png",
+    "com.apple.systempreferences": "systempreferences.png",
+    "com.apple.Terminal": "terminal.png",
+    "com.apple.Music": "itunes.png",
+    "com.apple.iTunes": "itunes.png",
+    "com.apple.AppStore": "appstore.png",
+    "com.apple.FaceTime": "facetime.png",
+    "com.apple.AddressBook": "contacts.png",
+    "com.apple.reminders": "reminders.png",
+    "com.apple.Preview": "preview_app.png",
+    "com.apple.TextEdit": "textedit.png",
+    "com.apple.calculator": "calculator.png",
+    "com.apple.Dictionary": "dictionary.png",
+    "com.apple.QuickTimePlayerX": "quicktime.png",
+    "com.apple.DiskUtility": "diskutility.png",
+    "com.apple.ActivityMonitor": "activitymonitor.png",
+    "com.apple.Console": "console.png",
+    "com.apple.iMovieApp": "imovie.png",
+    "com.apple.Automator": "automator.png",
+    "com.apple.FontBook": "fontbook.png",
+    "com.apple.Chess": "chess.png",
+    "com.apple.Stickies": "stickies.png",
+    "com.apple.PhotoBooth": "photobooth.png",
+    "com.apple.Image_Capture": "imagecapture.png",
+    "com.apple.grapher": "grapher.png",
+    "com.apple.DVDPlayer": "dvdplayer.png",
+    "com.apple.keychainaccess": "keychain.png",
+    "com.apple.clock": "clock.png",
+    "com.apple.garageband10": "garageband.png",
+    "com.apple.garageband": "garageband.png",
+    "com.apple.installer": "installer.png",
+    "com.apple.iWork.Keynote": "keynote.png",
+    "com.apple.Keynote": "keynote.png",
+    "com.apple.MigrateAssistant": "migration.png",
+    "com.apple.NetworkUtility": "networkutility.png",
+    "com.apple.iWork.Numbers": "numbers.png",
+    "com.apple.Numbers": "numbers.png",
+    "com.apple.iWork.Pages": "pages.png",
+    "com.apple.Pages": "pages.png",
+    "com.apple.screenshot.launcher": "screenshot.png",
+    "com.apple.SystemProfiler": "systemprofiler.png",
+    "com.apple.ColorSyncUtility": "colorsync.png",
+    "com.apple.audio.AudioMIDISetup": "audiomidi.png",
+    "com.apple.BluetoothFileExchange": "bluetoothfileexchange.png",
+    "com.apple.DigitalColorMeter": "digitalcolormeter.png",
+    "com.apple.VoiceOverUtility": "voiceover.png",
+    "com.apple.airport.airportutility": "airportutility.png",
+    "com.apple.DirectoryUtility": "directoryutility.png",
+    "com.microsoft.onenote.mac": "onenote-256.png",
+    "com.microsoft.edgemac": "edge-256.png",
+    "com.brave.Browser": "brave-256.png",
+    "company.thebrowser.Browser": "arc-256.png",
+    "com.todesktop.230313mzl4w4u92": "cursor-256.png",
+    "com.tinyspeck.slackmacgap": "slack-256.png",
+    "com.hnc.Discord": "discord-256.png",
+    "us.zoom.xos": "zoom.png",
+    "org.whispersystems.signal-desktop": "signal-256.png",
+    "net.whatsapp.WhatsApp": "whatsapp.png",
+    "com.microsoft.VSCode": "vscode-256.png",
+    "com.docker.docker": "docker-256.png",
+    "com.github.GitHubClient": "githubdesktop-256.png",
+    "com.spotify.client": "spotify.png",
+    "org.videolan.vlc": "vlc.png",
+    "com.seriflabs.affinitydesigner2": "affinitydesigner-256.png",
+    "com.seriflabs.affinitydesigner": "affinitydesigner-256.png",
+    "com.seriflabs.affinityphoto2": "affinityphoto-256.png",
+    "com.seriflabs.affinityphoto": "affinityphoto-256.png",
+    "com.seriflabs.affinitypublisher2": "affinitypublisher-256.png",
+    "com.seriflabs.affinitypublisher": "affinitypublisher-256.png",
+    "com.figma.Desktop": "figma-256.png"
+  },
+  "desktopIconSize": 48,
+  "splashVideo": "boot.mp4",
+  "screensaver": "pipes",
+  "appearance": "light",
+  "accentColor": "blue"
+}

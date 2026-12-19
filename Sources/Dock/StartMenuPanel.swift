@@ -23,11 +23,13 @@ final class StartMenuPanel: NSPanel {
         var subtitle: String? = nil
         /// Windows' menu check at the row's right end (the window in front, in the taskbar's » list).
         var isChecked = false
+        /// Windows XP · Aqua: a shortcut or a window's state at the row's right end.
+        var detail: String?
         /// Greyed and not chosen: what the Mac cannot do (Windows 7's Switch user and Lock).
         var isEnabled = true
         /// Why it is greyed: its tooltip, and what VoiceOver adds to the name.
         var note: String?
-        var spoken: String { isEnabled ? title : "\(title), \(L("not available"))" + (note.map { ". " + $0 } ?? "") }
+        var spoken: String { isEnabled ? title + (detail.map { ", " + $0 } ?? "") : "\(title), \(L("not available"))" + (note.map { ". " + $0 } ?? "") }
 
         init(title: String, icon: NSImage? = nil, action: (() -> Void)? = nil, submenuItems: [MenuItem]? = nil, isBold: Bool = false, bundleID: String? = nil) {
             self.title = title
@@ -133,6 +135,11 @@ final class StartMenuPanel: NSPanel {
         return nil
     }
 
+    /// The menu view itself, which a list taller than the screen holds in a scroll view.
+    var hostView: NSView? { menuContentView ?? flyoutView ?? contentView }
+    /// A flyout's view where it scrolls; `menuContentView` is the root's alone, it holds the keys.
+    var flyoutView: NSView?
+
     init() {
         super.init(
             contentRect: NSRect(x: 0, y: 0, width: 200, height: 300),
@@ -166,6 +173,7 @@ final class StartMenuPanel: NSPanel {
     /// menu style, its bottom right corner on the top right of `anchor` (parentView coordinates).
     /// Taller than the screen, it scrolls; the arrow keys keep the selection in view.
     func showTaskOverflow(items: [MenuItem], anchor: NSRect, in parentView: NSView, light: Bool = false) {
+        if XPAqua.isOn { showAqua(items: items, anchor: anchor, in: parentView); return }
         guard let window = parentView.window else { return }
         keyName = "taskOverflow"
         var width: CGFloat = 0
@@ -194,6 +202,41 @@ final class StartMenuPanel: NSPanel {
         let x = min(max(screenAnchor.maxX - size.width, visible.minX), visible.maxX - size.width)
         let origin = window.convertPoint(fromScreen: NSPoint(x: x, y: screenAnchor.maxY))
         positionAndShow(size: size, at: parentView.convert(origin, from: nil), in: parentView, startButtonRect: anchor)
+    }
+
+    /// Windows XP · Aqua: a white menu of the taskbar, its bottom right corner on the top right of
+    /// `anchor` (parentView coordinates); taller than the screen, it scrolls.
+    func showAqua(items: [MenuItem], anchor: NSRect, in parentView: NSView) {
+        guard let window = parentView.window else { return }
+        keyName = "taskOverflow"
+        let (content, full) = SubmenuContentView.aqua(items)
+        content.onDismiss = { [weak self] in self?.dismiss() }
+        menuContentView = content
+        let at = window.convertToScreen(parentView.convert(anchor, to: nil))
+        let visible = (window.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let size = NSSize(width: full.width, height: min(full.height, max(60, visible.maxY - at.maxY - 4)))
+        contentView = content.scrolling(in: size)
+        let x = min(max(at.maxX - size.width + 6, visible.minX), visible.maxX - size.width)
+        let origin = window.convertPoint(fromScreen: NSPoint(x: x, y: at.maxY))
+        positionAndShow(size: size, at: parentView.convert(origin, from: nil), in: parentView, startButtonRect: anchor)
+    }
+
+    /// Windows XP · Aqua's two columns, flush on the taskbar.
+    func showXPAqua(data: XPMenuData, at point: NSPoint, in parentView: NSView, startButtonRect: NSRect) {
+        let visible = (parentView.window?.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let foot = parentView.window?.convertPoint(toScreen: parentView.convert(point, to: nil)).y ?? 0
+        let content = XPAquaStartMenuView(data: data, maxWidth: visible.width - 20)
+        content.onDismiss = { [weak self] in self?.dismiss() }
+        menuContentView = content
+        let size = NSSize(width: content.frame.width, height: min(content.frame.height, max(120, visible.maxY - foot - 4)))
+        if size.height < content.frame.height {
+            let scroll = NSScrollView(frame: NSRect(origin: .zero, size: size))
+            scroll.drawsBackground = false
+            scroll.documentView = content
+            contentView = scroll
+            content.scroll(NSPoint(x: 0, y: content.frame.height))   // the foot and All Programs first
+        } else { contentView = content }
+        positionAndShow(size: size, at: point, in: parentView, startButtonRect: startButtonRect)
     }
 
     /// A right-click menu in the classic style (the free taskbar's, 64a W07), its bottom left at
@@ -305,7 +348,7 @@ final class StartMenuPanel: NSPanel {
             var host = self.menuContentView as? StartMenuPanel.SubmenuHost
             while let sub = host?.submenuPanel {
                 if event.window == sub { return event }
-                host = sub.contentView as? StartMenuPanel.SubmenuHost
+                host = sub.hostView as? StartMenuPanel.SubmenuHost
             }
             // Click on dock window: only pass through if on start button (DockView toggles)
             if event.window == self.dockWindow {
@@ -323,7 +366,7 @@ final class StartMenuPanel: NSPanel {
         MenuKeyboard.attach(keyName, levels: { [weak self] in self?.keyLevels ?? [] }, close: { [weak self] level in
             guard let self else { return }
             // Escape in Vista's and 7's menu closes what hangs off it first.
-            if level == 0, self.menuContentView is Win7StartMenuContentView, let open = self.hostChain.last(where: { $0.submenuPanel != nil }) {
+            if level == 0, self.menuContentView is Win7StartMenuContentView || XPAqua.isOn, let open = self.hostChain.last(where: { $0.submenuPanel != nil }) {
                 open.dismissSubmenu(); return
             }
             if level == 0 { self.dismiss() } else if level - 1 < self.hostChain.count { self.hostChain[level - 1].dismissSubmenu() }
@@ -332,7 +375,7 @@ final class StartMenuPanel: NSPanel {
 
     private var keyLevels: [KeyMenuLevel] {
         guard isVisible, let root = menuContentView as? KeyMenuLevel else { return [] }
-        return [root] + hostChain.compactMap { $0.submenuPanel?.contentView as? KeyMenuLevel }
+        return [root] + hostChain.compactMap { $0.submenuPanel?.hostView as? KeyMenuLevel }
     }
 
     /// The menu and each open flyout below it that can open one of its own, top down.
@@ -341,7 +384,7 @@ final class StartMenuPanel: NSPanel {
         var host = menuContentView as? StartMenuPanel.SubmenuHost
         while let h = host {
             chain.append(h)
-            host = h.submenuPanel?.contentView as? StartMenuPanel.SubmenuHost
+            host = h.submenuPanel?.hostView as? StartMenuPanel.SubmenuHost
         }
         return chain
     }
@@ -355,7 +398,7 @@ final class StartMenuPanel: NSPanel {
 
     func dismiss() {
         if typingAttached { StartMenuTyping.shared.detach(); typingAttached = false }
-        ((menuContentView ?? contentView) as? StartMenuPanel.SubmenuHost)?.dismissSubmenu()   // every level below
+        (hostView as? StartMenuPanel.SubmenuHost)?.dismissSubmenu()   // every level below
         orderOut(nil)
         if let monitor = globalMonitor { NSEvent.removeMonitor(monitor); globalMonitor = nil }
         if let monitor = localMonitor { NSEvent.removeMonitor(monitor); localMonitor = nil }
@@ -2434,7 +2477,7 @@ private final class ClassicStartMenuContentView: NSView, StartMenuPanel.SubmenuH
 
 /// A Start menu row that stands for a program runs when the button comes up over it, not when it
 /// goes down, so that the row can be dragged to Quick Launch instead.
-private final class ProgramDrag: NSObject, NSDraggingSource {
+final class ProgramDrag: NSObject, NSDraggingSource {
     private var pressed: (item: StartMenuPanel.MenuItem, at: NSPoint)?
     private var onEnd: (() -> Void)?
 
@@ -2473,11 +2516,11 @@ private final class ProgramDrag: NSObject, NSDraggingSource {
 
 // MARK: - Submenu Content View (no blue banner)
 
-private final class SubmenuContentView: NSView {
+final class SubmenuContentView: NSView {
     /// Which era's flyout to draw. The Win9x bevel would look like a visitor from another
     /// operating system hanging off an XP Luna menu. (Windows 7 needs no case here: its
     /// All Programs list replaces the left pane instead of opening a flyout.)
-    enum Style { case classic, xp }
+    enum Style { case classic, xp, aqua }
 
     private let items: [StartMenuPanel.MenuItem]
     private let itemHeight: CGFloat
@@ -2505,6 +2548,11 @@ private final class SubmenuContentView: NSView {
         guard openIndex != i else { return }
         dismissSubmenu()
         guard let sub = items[i].submenuItems, !sub.isEmpty, let window else { return }
+        if style == .aqua {
+            submenuPanel = Self.aquaFlyout(sub, title: items[i].title, row: rowRect(i), in: self, onDismiss: onDismiss)
+            openIndex = i
+            return
+        }
         let visible = (window.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         // No scrolling in these menus: a list taller than the screen ends in "More…".
         var shown = sub
@@ -2546,6 +2594,95 @@ private final class SubmenuContentView: NSView {
         panel.orderFrontRegardless()
         submenuPanel = panel
         openIndex = i
+    }
+
+    // MARK: Windows XP · Aqua
+
+    private static let aquaRow: CGFloat = 22, aquaLeft: CGFloat = 22, aquaIcon: CGFloat = 16
+
+    /// A white menu of `items` at its full size: 22 a row, wide enough for the longest up to 420.
+    static func aqua(_ items: [StartMenuPanel.MenuItem], minWidth: CGFloat = 150) -> (view: SubmenuContentView, size: NSSize) {
+        func wide(_ s: String) -> CGFloat { (s as NSString).size(withAttributes: [.font: XPAqua.font()]).width }
+        var w = minWidth
+        for it in items where !it.isSeparator {
+            w = max(w, aquaLeft + aquaIcon + 8 + wide(it.title) + (it.detail.map { 24 + wide($0) } ?? 0) + (it.submenuItems?.isEmpty == false ? 24 : 0) + 18)
+        }
+        w = min(420, ceil(w))
+        let v = SubmenuContentView(items: items, itemHeight: aquaRow, menuWidth: w, bevelWidth: 4, iconSize: aquaIcon, style: .aqua)
+        let size = NSSize(width: w, height: items.reduce(10) { $0 + ($1.isSeparator ? 9 : aquaRow) })
+        v.frame = NSRect(origin: .zero, size: size)
+        return (v, size)
+    }
+
+    /// The view itself, or in a scroll view, from the top, where it has less room.
+    func scrolling(in size: NSSize) -> NSView {
+        guard size.height < frame.height else { return self }
+        let scroll = NSScrollView(frame: NSRect(origin: .zero, size: size))
+        scroll.drawsBackground = false
+        scroll.documentView = self
+        self.scroll(NSPoint(x: 0, y: bounds.maxY))
+        return scroll
+    }
+
+    /// Beside its row without a gap, at the left where the right has no room; level with the row,
+    /// moved up as far as it must to end on the menu's own foot.
+    static func aquaFlyout(_ items: [StartMenuPanel.MenuItem], title: String, row: NSRect, in view: NSView, onDismiss: (() -> Void)?) -> StartMenuPanel? {
+        guard !items.isEmpty, let window = view.window else { return nil }
+        let (content, full) = aqua(items, minWidth: 214)
+        content.onDismiss = onDismiss
+        let visible = (window.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let at = window.convertToScreen(view.convert(row, to: nil))
+        let frame = aquaPlace(size: full, row: at, menu: window.frame, screen: visible)
+        let panel = StartMenuPanel()
+        panel.title = title
+        panel.flyoutView = content
+        panel.contentView = content.scrolling(in: frame.size)
+        panel.setFrame(frame, display: true)
+        if NSClassFromString("XCTestCase") == nil { panel.orderFrontRegardless() }
+        return panel
+    }
+
+    static func aquaPlace(size: NSSize, row: NSRect, menu: NSRect, screen: NSRect) -> NSRect {
+        let foot = max(screen.minY, min(menu.minY, row.minY))
+        let h = min(size.height, screen.maxY - foot)
+        var x = menu.maxX - 1
+        if x + size.width > screen.maxX, menu.minX - size.width >= screen.minX { x = menu.minX - size.width + 1 }
+        x = min(max(x, screen.minX), screen.maxX - size.width)
+        return NSRect(x: x, y: min(max(row.maxY + 5 - h, foot), screen.maxY - h), width: size.width, height: h)
+    }
+
+    private func drawAqua() {
+        let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 4, yRadius: 4)
+        NSColor(white: 1, alpha: 0.97).setFill(); path.fill()
+        NSColor.fromHex("#757E8E").setStroke(); path.lineWidth = 1; path.stroke()
+        for (i, item) in items.enumerated() {
+            let r = rowRect(i)
+            if item.isSeparator {
+                NSColor.fromHex("#B9BEC5").setFill(); NSRect(x: 11, y: r.midY.rounded(), width: bounds.width - 22, height: 1).fill()
+                continue
+            }
+            let on = hoveredIndex == i && item.isEnabled
+            if on { XPAqua.drawSelection(in: NSRect(x: 1, y: r.minY, width: bounds.width - 2, height: r.height)) }
+            let color: NSColor = on ? .white : item.isEnabled ? XPAqua.ink : XPAqua.ink.withAlphaComponent(0.45)
+            if item.isChecked {
+                let p = NSBezierPath(), y = r.midY
+                p.move(to: NSPoint(x: 8, y: y)); p.line(to: NSPoint(x: 11, y: y - 4)); p.line(to: NSPoint(x: 16, y: y + 5))
+                p.lineWidth = 1.8; color.setStroke(); p.stroke()
+            }
+            let icon = NSRect(x: Self.aquaLeft, y: r.midY - iconSize / 2, width: iconSize, height: iconSize)
+            item.icon?.draw(in: icon, from: .zero, operation: .sourceOver, fraction: item.isEnabled ? 1 : 0.5)
+            let attrs: [NSAttributedString.Key: Any] = [.font: XPAqua.font(), .foregroundColor: color]
+            var right = bounds.width - 12
+            if item.submenuItems?.isEmpty == false { XPAqua.drawArrow(at: NSPoint(x: right - 5, y: r.midY), color: color); right -= 18 }
+            if let d = item.detail {
+                let w = (d as NSString).size(withAttributes: attrs).width
+                (d as NSString).draw(at: NSPoint(x: right - w, y: r.midY - 8), withAttributes: attrs); right -= w + 12
+            }
+            let p = NSMutableParagraphStyle(); p.lineBreakMode = .byTruncatingTail
+            // Without any picture in the list the words begin where the pictures would.
+            let x = items.contains { $0.icon != nil } ? icon.maxX + 8 : icon.minX
+            (item.title as NSString).draw(in: NSRect(x: x, y: r.midY - 8, width: right - x, height: 16), withAttributes: attrs.merging([.paragraphStyle: p]) { $1 })
+        }
     }
 
     /// Row `i` in this view's coordinates.
@@ -2648,7 +2785,7 @@ private final class SubmenuContentView: NSView {
             let h = item.isSeparator ? 9.0 : itemHeight
             y -= h
             guard !item.isSeparator else { continue }
-            parts.append(AccessibleHotspot.make(in: self, label: item.isChecked ? "\(item.title) ✓" : item.spoken, rect: NSRect(x: bevelWidth, y: y, width: bounds.width - bevelWidth * 2, height: h),
+            parts.append(AccessibleHotspot.make(in: self, label: item.isChecked ? "\(item.spoken) ✓" : item.spoken, rect: NSRect(x: bevelWidth, y: y, width: bounds.width - bevelWidth * 2, height: h),
                                            role: .menuItem) { [weak self] in
                                                guard item.isEnabled else { return }
                                                item.action?(); self?.onDismiss?() })
@@ -2732,6 +2869,7 @@ private final class SubmenuContentView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
+        if style == .aqua { drawAqua(); return }
         if style != .classic { drawModern(); return }
         let gray = Win98Scheme.activeFaceColor() ?? NSColor(red: 0.75, green: 0.75, blue: 0.75, alpha: 1)
         let bw = bevelWidth

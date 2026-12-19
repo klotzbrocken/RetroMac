@@ -20,19 +20,23 @@ final class PanelTask {
         }
         isOpen = true; minimized = false; Self.changed()
     }
-    func closed() { isOpen = false; minimized = false; Self.changed() }
-    func minimize() { guard isOpen else { return }; minimized = true; panel?.orderOut(nil); Self.changed() }
-    func restore() {
-        minimized = false
-        NSApp.activate(ignoringOtherApps: true)
-        panel?.makeKeyAndOrderFront(nil)
-        Self.changed()
+    func closed() { isOpen = false; minimized = false; MinimizeZoom.shared.forget(panel); Self.changed() }
+    func minimize() { guard isOpen else { return }; show(false) }
+    func restore() { show(true) }
+    private func show(_ on: Bool) {
+        minimized = !on
+        guard let panel else { Self.changed(); return }
+        MinimizeZoom.shared.fly(panel, out: !on) { [weak self] out in
+            guard let self, isOpen else { return }   // closed on its way
+            if out { panel.orderOut(nil) } else { NSApp.activate(ignoringOtherApps: true); panel.makeKeyAndOrderFront(nil) }
+            Self.changed()
+        }
     }
 
     /// The taskbar entry, nil while the panel is closed.
     func task(_ title: String) -> (title: String, active: Bool, toggle: () -> Void, window: NSWindow?)? {
         guard isOpen, let p = panel else { return nil }
-        let active = !minimized && p.isKeyWindow
+        let active = !minimized && (p.isKeyWindow || MinimizeZoom.shared.flies(p))
         return (title, active, { [weak self] in active ? self?.minimize() : self?.restore() }, p)
     }
 

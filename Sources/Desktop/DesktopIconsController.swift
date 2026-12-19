@@ -631,7 +631,7 @@ final class DesktopIconsController {
         // The Zip drive of the Retro Crashes: RetroMac's own artwork, not the theme's, because
         // the same drive sits on every Windows desktop and `iconResource` is confined to the
         // theme's own icons directory.
-        if entry.type == "zipdrive",
+        if entry.type == "zipdrive", !XPAqua.isOn,   // which has a drive of its own drawing
            let url = Bundle.main.resourceURL?.appendingPathComponent("Crashes/zipdrive.png"),
            let img = NSImage(contentsOf: url) {
             return img
@@ -643,7 +643,7 @@ final class DesktopIconsController {
         }
         if entry.type == "johnnycastaway", let img = JohnnyCastaway.icon { return img }
         if let theme = theme, let iconURL = theme.iconResource(entry.icon) {
-            if let img = NSImage(contentsOf: iconURL) {
+            if let img = XPAqua.icon(contentsOf: iconURL) {
                 return img
             }
         }
@@ -702,7 +702,7 @@ final class DesktopIconsController {
 
     private func loadIconImageByName(_ name: String, theme: ThemeBundle?, size: CGFloat) -> NSImage? {
         guard let theme = theme, let iconURL = theme.iconResource(name) else { return nil }
-        return NSImage(contentsOf: iconURL)
+        return XPAqua.icon(contentsOf: iconURL)
     }
 
     // MARK: - Actions

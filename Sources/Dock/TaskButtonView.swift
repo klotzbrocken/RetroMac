@@ -5,7 +5,7 @@ import AppKit
 /// pressed/sunken. Used only by the Win98/XP taskbar; click is handled by DockView.
 final class TaskButtonView: NSView {
 
-    enum Style { case win98, winxp, win7 }
+    enum Style { case win98, winxp, win7, aqua }
 
     private let title: String
     private let icon: NSImage?
@@ -40,6 +40,8 @@ final class TaskButtonView: NSView {
     var windowCount: Int?
     /// The Superbar button's windows, for closing them all and for a minimise to fly in.
     var axWindows: [AXUIElement] = []
+    /// Windows XP · Aqua: its window is minimized, and the button says so.
+    var isAway = false
     /// The overflow list is open: the » button stays pressed.
     var isOpen = false { didSet { if isOpen != oldValue { needsDisplay = true } } }
 
@@ -49,7 +51,7 @@ final class TaskButtonView: NSView {
     override func accessibilityLabel() -> String? { title }
     override func accessibilityValue() -> Any? {
         if let n = windowCount { return n == 0 ? nil : n == 1 ? (isActive ? "active" : "1 window") : "\(n) windows" }
-        return isActive ? "active" : nil
+        return isActive ? "active" : isAway ? "minimized" : nil
     }
     override func isAccessibilityExpanded() -> Bool { isOpen }
     override func accessibilityPerformPress() -> Bool { onClick?(); return true }
@@ -133,6 +135,7 @@ final class TaskButtonView: NSView {
             if isActive, let u = unit { drawActiveDither(ctx, unit: u) }
         case .winxp: drawXP(ctx, sunken: sunken, hovered: hovered && !sunken)
         case .win7:  drawWin7(ctx, sunken: sunken, hovered: hovered && !sunken)
+        case .aqua:  drawAqua(); return
         }
         drawContent(sunken: sunken)
     }
@@ -195,6 +198,35 @@ final class TaskButtonView: NSView {
         ctx.fill(NSRect(x: b.minX, y: b.minY, width: b.width, height: 1.5))
         NSGraphicsContext.current?.restoreGraphicsState()
         border.setStroke(); path.lineWidth = 1; path.stroke()
+    }
+
+    // MARK: - Windows XP · Aqua
+
+    /// 26 of the 28 points that take the click; the gel of the window in front, porcelain for the rest.
+    private func drawAqua() {
+        let u = unit ?? 1
+        let r = NSRect(x: 0, y: u, width: bounds.width, height: bounds.height - 2 * u)
+        if !isOverflow || pressed || isOpen || hovered {
+            XPAqua.drawButton(in: r, pressed ? .pressed : isActive || isOpen ? .active : hovered ? .hover : isAway ? .away : .rest, radius: 6 * u)
+        }
+        if isOverflow {
+            let s = XPAqua.glyph * u
+            XPAqua.glyph("task-overflow")?.draw(in: NSRect(x: (r.midX - s / 2).rounded(), y: (r.midY - s / 2).rounded(), width: s, height: s))
+            return
+        }
+        let side = 17 * u
+        var x = 10 * u
+        if let icon {
+            let at = NSRect(x: x, y: (r.midY - side / 2).rounded(), width: side, height: side)
+            icon.draw(in: at, from: .zero, operation: .sourceOver, fraction: isAway ? 0.55 : 1)
+            if let badge { DockBadgeArt.drawWin7Overlay(badge, over: at) }
+            x += side + 7 * u
+        }
+        let font = XPAqua.font(13 * u)
+        let p = NSMutableParagraphStyle(); p.lineBreakMode = .byTruncatingTail
+        let h = ceil(font.ascender - font.descender)
+        (title as NSString).draw(in: NSRect(x: x, y: (r.midY - h / 2).rounded(), width: max(0, r.maxX - x - 9 * u), height: h),
+                                 withAttributes: [.font: font, .foregroundColor: isAway ? XPAqua.ink.withAlphaComponent(0.72) : XPAqua.ink, .paragraphStyle: p])
     }
 
     // MARK: - Win7 Aero glass tab
@@ -443,7 +475,7 @@ enum TaskButtonMenu {
         let buttons = available(window)
         switch style {
         case .win7: break
-        case .win98, .winxp:
+        case .win98, .winxp, .aqua:
             item("Restore", enabled: minimized) {
                 TitleBarOverlayController.axQueue(for: window).async {
                     AXUIElementSetAttributeValue(window, kAXMinimizedAttribute as CFString, kCFBooleanFalse)

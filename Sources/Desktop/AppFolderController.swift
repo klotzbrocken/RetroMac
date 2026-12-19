@@ -187,7 +187,7 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         // Theme the window chrome (BeOS tab vs Mac OS 9 Platinum) before populating.
         // Warp's Presentation Manager frame goes over the Windows 98 furniture, as on the widgets.
-        webView.evaluateJavaScript(RetroFrameTheme.widgetThemeJS(Self.isWarp ? RetroFrameTheme.widgetKey() : RetroFrameTheme.key()))
+        webView.evaluateJavaScript(RetroFrameTheme.widgetThemeJS(Self.isWarp || RetroFrameTheme.isXPAqua ? RetroFrameTheme.widgetKey() : RetroFrameTheme.key()))
         // The chrome key alone cannot tell Windows Me from 95 and 98 — see `eraSlug`. The window
         // furniture differs between them, so the page gets the era as well.
         let era = RetroFrameTheme.eraSlug()
@@ -1005,7 +1005,7 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
         // A themed music/TV icon (used by the Mac OS 9 / Windows XP grids that show it.img).
         var img: String? = nil
         if let dir = ThemeManager.shared.activeTheme?.iconsDirectory {
-            for cand in ["TVStreams.icns", "xp_music.png", "music.png", "video.png", "tv.png", "quicktime.png"] {
+            for cand in XPAqua.isOn ? ["tv.png"] : ["TVStreams.icns", "xp_music.png", "music.png", "video.png", "tv.png", "quicktime.png"] {
                 let u = dir.appendingPathComponent(cand)
                 if FileManager.default.fileExists(atPath: u.path), let i = NSImage(contentsOf: u) {
                     img = pngDataURL(i); break
@@ -1092,7 +1092,7 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
     private static func installedApps() -> [[String: String]] {
         let k = RetroFrameTheme.key()
         let themed = (k == "macos6" || k == "system7" || k == "macos9" || k == "winxp" || k == "maiksfav"
-                      || k == "macosx" || k == "snowleopard" || k == "win98" || k == "cde" || k == "os2")
+                      || k == "macosx" || k == "xpaqua" || k == "snowleopard" || k == "win98" || k == "cde" || k == "os2")
         let fm = FileManager.default
         let dirs = appSearchDirs
         var seen = Set<String>()

@@ -165,7 +165,7 @@ final class CoolSwitch {
             select = { [weak f] in f?.select($0) }
             v = f; size = f.layout.size
         } else {
-            let look: CoolSwitchLayout.Look = ThemeManager.shared.activeTheme?.config.isXPStartMenu == true ? .luna : .classic
+            let look: CoolSwitchLayout.Look = ThemeManager.shared.activeTheme?.config.isXPStartMenu == true ? (XPAqua.isOn ? .aqua : .luna) : .classic
             let c = CoolSwitchView(targets: targets, look: look)
             select = { [weak c] in c?.select($0) }
             v = c; size = c.layout.size
@@ -217,7 +217,7 @@ final class CoolSwitch {
 /// with 21 windows is 330 × 193 (7 × 3, 43-pixel cells, the title box from y 158), Luna with 12 is
 /// 322 × 160 (6 × 2). Up to 7 columns and 3 rows; more windows scroll by rows.
 struct CoolSwitchLayout {
-    enum Look { case classic, luna }
+    enum Look { case classic, luna, aqua }   // aqua: Luna's measures, XP · Aqua's materials
     static let cell: CGFloat = 43
     /// shortcut: the narrowest panel is 5 cells wide so a title has room; Windows' own minimum is not
     /// measured yet (64a, "Noch zu belegen"), change it once a reference with 2 to 4 windows is in.
@@ -241,7 +241,7 @@ struct CoolSwitchLayout {
         let row = i / columns - firstRow
         guard (0..<rows).contains(row) else { return nil }
         let grid = CGFloat(columns) * Self.cell
-        let left = ((size.width - grid) / 2).rounded(.up) + (look == .luna ? 3 : 0)
+        let left = ((size.width - grid) / 2).rounded(.up) + (look == .classic ? 0 : 3)
         return NSRect(x: left + CGFloat(i % columns) * Self.cell, y: (look == .classic ? 19 : 18) + CGFloat(row) * Self.cell,
                       width: Self.cell, height: Self.cell)
     }
@@ -294,6 +294,7 @@ final class CoolSwitchView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
+        if layout.look == .aqua { drawAqua(); return }
         let k = colors
         k.face.setFill(); bounds.fill()
         // Raised edge: light and highlight top left, dark shadow and shadow bottom right.
@@ -328,6 +329,22 @@ final class CoolSwitchView: NSView {
         }
         let h = (text as NSString).size(withAttributes: attrs).height
         (text as NSString).draw(at: NSPoint(x: box.minX + inset, y: (box.midY - h / 2).rounded()), withAttributes: attrs)
+    }
+
+    private func drawAqua() {
+        XPAqua.porcelain(in: bounds, flipped: true)
+        NSColor.fromHex("#757E8E").setStroke(); NSBezierPath(rect: bounds.insetBy(dx: 0.5, dy: 0.5)).stroke()
+        for i in targets.indices {
+            guard let r = layout.cell(i, firstRow: firstRow) else { continue }
+            if i == selected { XPAqua.drawButton(in: r, .active, flipped: true) }
+            icons[i].draw(in: NSRect(x: r.minX + 5.5, y: r.minY + 5.5, width: 32, height: 32), from: .zero, operation: .sourceOver,
+                          fraction: 1, respectFlipped: true, hints: [.interpolation: NSImageInterpolation.high.rawValue])
+        }
+        guard targets.indices.contains(selected) else { return }
+        let style = NSMutableParagraphStyle(); style.alignment = .center; style.lineBreakMode = .byTruncatingTail
+        let attrs: [NSAttributedString.Key: Any] = [.font: XPAqua.font(13), .foregroundColor: XPAqua.ink, .paragraphStyle: style]
+        let box = layout.titleBox, h = (title(selected) as NSString).size(withAttributes: attrs).height
+        (title(selected) as NSString).draw(in: NSRect(x: box.minX, y: (box.midY - h / 2).rounded(), width: box.width, height: h), withAttributes: attrs)
     }
 
     private func bevel(_ r: NSRect, outerTL: NSColor, innerTL: NSColor, outerBR: NSColor, innerBR: NSColor) {

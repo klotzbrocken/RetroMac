@@ -73,7 +73,7 @@ final class ClassicMenuBarTests: XCTestCase {
                 if theme.chrome?.style == "win31" { XCTAssertFalse(theme.hasClock) }
                 else {
                     XCTAssertTrue(theme.hasClock, bundle.lastPathComponent)
-                    XCTAssertTrue(["win98", "winxp", "win7"].contains(theme.chrome?.style ?? ""), bundle.lastPathComponent)
+                    XCTAssertTrue(["win98", "winxp", "win7", "xpaqua"].contains(theme.chrome?.style ?? ""), bundle.lastPathComponent)
                 }
             }
         }

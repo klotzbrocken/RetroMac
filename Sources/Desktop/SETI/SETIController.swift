@@ -109,7 +109,7 @@ final class SETIController: NSObject, WKScriptMessageHandler {
         if p != "auto" { return p }
         switch RetroFrameTheme.key() {
         case "system7", "macos9", "macos6": return "mac"
-        case "macosx", "snowleopard": return "macosx"
+        case "macosx", "xpaqua", "snowleopard": return "macosx"
         default: return "windows"
         }
     }
@@ -300,7 +300,7 @@ final class SETIController: NSObject, WKScriptMessageHandler {
         guard let button = telescope?.button else { return }
         if button.image == nil {
             // Mac OS X drew its menu extras as glyphs the bar tints; the classic Mac in colour.
-            let glyph = RetroFrameTheme.key() == "macosx"
+            let glyph = ["macosx", "xpaqua"].contains(RetroFrameTheme.key())
             button.image = Self.telescopeImage(ink: glyph ? .black : nil)
             button.image?.isTemplate = glyph
         }

@@ -36,7 +36,8 @@ enum RetroFrameTheme {
     /// their Windows 98 furniture and `CDEWidgetChrome` / `PhotonWidgetChrome` / `KDEWidgetChrome` / `OS2WidgetChrome` /
     /// `GEMWidgetChrome` repaint it.
     static func widgetKey(_ key: String = key()) -> String {
-        ["cde", "photon", "kde", "gem", "os2"].contains(key) ? "win98" : key
+        if key == "xpaqua" { return "macosx" }   // Windows XP · Aqua wears 10.0's windows
+        return ["cde", "photon", "kde", "gem", "os2"].contains(key) ? "win98" : key
     }
 
     static func key() -> String {
@@ -71,6 +72,7 @@ enum RetroFrameTheme {
         if name.contains("windows nt") { return "win98" }   // NT 4.0 wore 95's chrome
         if name.contains("windows 2000") { return "win98" }   // 2000 kept the 98 frame, recoloured
         if name.contains("windows 3") { return "win31" }   // flat pre-3D window frame
+        if name.contains("windows xp"), name.contains("aqua") { return "xpaqua" }
         if name.contains("windows xp") || name == "xp" || name.hasPrefix("xp ") { return "winxp" }
         if name.contains("longhorn") { return "winxp" }   // Longhorn 4051 wears XP's chrome in Slate
         if name.contains("rhapsody") { return "macos9" }  // Rhapsody DR2 wore Mac OS 8's Platinum
@@ -104,6 +106,10 @@ enum RetroFrameTheme {
     static var isLonghorn: Bool {
         key() == "winxp" && ThemeManager.shared.activeTheme?.config.id == "com.retromac.microsoft.longhorn4051"
     }
+
+    /// Windows XP · Aqua, the concept theme: XP's taskbar and Start menu, 10.0's windows. Its own
+    /// chrome key, so that neither XP's Luna nor the Mac's Dock is taken for it.
+    static var isXPAqua: Bool { key() == "xpaqua" }
 
     /// Rhapsody DR2 declares Mac OS 9's chrome key ("macos9"): Platinum windows and the
     /// Application menu, with NeXT's Workspace Manager behind them. Ask this where DR2 differs.

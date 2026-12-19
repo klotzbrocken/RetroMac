@@ -64,7 +64,7 @@ final class VolumePopup {
 
 /// Drawn rather than assembled from AppKit controls: an NSSlider and an NSButton would bring
 /// their own macOS look into a Windows 98 taskbar.
-private final class VolumePopupView: NSView {
+final class VolumePopupView: NSView {
 
     /// Fired after the device has actually been changed, not after the guess.
     var onChange: (() -> Void)?
@@ -92,7 +92,29 @@ private final class VolumePopupView: NSView {
 
     override var isFlipped: Bool { false }
 
+    /// Windows XP · Aqua's: the same three things in its own materials.
+    private func drawAqua() {
+        XPAqua.porcelain(in: bounds)
+        XPAqua.edge.setStroke(); NSBezierPath(rect: bounds.insetBy(dx: 0.5, dy: 0.5)).stroke()
+        let attrs: [NSAttributedString.Key: Any] = [.font: XPAqua.font(11), .foregroundColor: XPAqua.ink]
+        let w = ("Volume" as NSString).size(withAttributes: attrs)
+        ("Volume" as NSString).draw(at: NSPoint(x: bounds.midX - w.width / 2, y: bounds.maxY - w.height - 6), withAttributes: attrs)
+        let t = trackRect.insetBy(dx: -1, dy: 0), y = t.minY + t.height * level
+        NSColor.fromHex("#C3C9D1").setFill(); NSBezierPath(roundedRect: t, xRadius: 3, yRadius: 3).fill()
+        NSColor.fromHex("#47A2EA").setFill(); NSBezierPath(roundedRect: NSRect(x: t.minX, y: t.minY, width: t.width, height: max(6, y - t.minY)), xRadius: 3, yRadius: 3).fill()
+        XPAqua.drawButton(in: NSRect(x: bounds.midX - 8, y: min(max(y - 8, t.minY - 4), t.maxY - 12), width: 16, height: 16), dragging ? .pressed : .active, radius: 7.5)
+        let m = muteRect
+        XPAqua.drawButton(in: m, muted ? .active : .rest, radius: 3)
+        if muted {
+            let tick = NSBezierPath(); tick.lineWidth = 1.8
+            tick.move(to: NSPoint(x: m.minX + 3, y: m.midY)); tick.line(to: NSPoint(x: m.midX - 0.5, y: m.minY + 3)); tick.line(to: NSPoint(x: m.maxX - 2.5, y: m.maxY - 2.5))
+            XPAqua.ink.setStroke(); tick.stroke()
+        }
+        ("Mute" as NSString).draw(at: NSPoint(x: m.maxX + 5, y: m.minY - 1), withAttributes: attrs)
+    }
+
     override func draw(_ dirtyRect: NSRect) {
+        if XPAqua.isOn { drawAqua(); return }
         let bevel = Win98Scheme.activeBevelColors()
         face.setFill()
         bounds.fill()
@@ -152,7 +174,7 @@ private final class VolumePopupView: NSView {
         guard dragging else { return }
         setLevel(at: convert(event.locationInWindow, from: nil))
     }
-    override func mouseUp(with event: NSEvent) { dragging = false }
+    override func mouseUp(with event: NSEvent) { dragging = false; needsDisplay = true }
 
     private func setLevel(at p: NSPoint) {
         let t = trackRect

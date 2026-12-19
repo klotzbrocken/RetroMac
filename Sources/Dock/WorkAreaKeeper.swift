@@ -223,6 +223,13 @@ enum WorkArea {
         return full == v || ThemeManager.menuBarWindowHeight(on: screen) == nil ? full : v
     }
 
+    /// What a maximised window of RetroMac's own fills: everything but the theme's taskbar.
+    static func maximized(on screen: NSScreen) -> NSRect {
+        let area = visible(of: screen)
+        guard let bar = DockController.shared.currentBarFrame(), bar.intersects(screen.frame) else { return area }
+        return usable(visible: area, bar: bar)
+    }
+
     /// The camera housing stays out: what could be clicked there would lie under it or the menu
     /// bar that slides in.
     static func upToTop(visible: NSRect, screen: NSRect, notch: CGFloat) -> NSRect {

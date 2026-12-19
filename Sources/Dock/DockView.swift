@@ -62,7 +62,7 @@ final class DockView: NSView {
         guard !clockFrame.isEmpty else { return .zero }
         let icons = RetroFrameTheme.key() == "win7"
             ? [win7NetFrame, win7VolFrame, trayBatteryFrame]
-            : [trayNetworkFrame, trayBatteryFrame, trayIconFrame, trayDiskFrame, traySpeakerFrame]
+            : [trayNetworkFrame, trayBatteryFrame, trayIconFrame, trayDiskFrame, traySpeakerFrame] + aquaTray.map(\.frame)
         let rightmost = icons.filter { !$0.isEmpty && $0.intersects(clockFrame) }.map(\.maxX).max()
         let left = min(clockFrame.maxX, rightmost.map { $0 + 4 } ?? clockFrame.minX)
         return NSRect(x: left, y: clockFrame.minY, width: clockFrame.maxX - left, height: clockFrame.height)
@@ -312,6 +312,16 @@ final class DockView: NSView {
 
     /// Vista's bar: the dock's factor, once (document 77); nil under every other theme.
     private var vistaUnit: CGFloat? { VistaTaskbar.isOn && !isControlStrip ? dockBarRect.height / VistaTaskbar.bar : nil }
+
+    /// Windows XP · Aqua's bar: the dock's factor over its 36 points; nil under every other theme.
+    private var aquaUnit: CGFloat? { XPAqua.isOn && !isVertical && !isControlStrip ? dockBarRect.height / XPAqua.bar : nil }
+    /// Its tray's signs with the 16 points each is drawn in, and the ones a narrow bar leaves to the arrow.
+    private var aquaTray: [(role: XPAqua.TrayRole, frame: NSRect)] = []
+    private var aquaHidden: [XPAqua.TrayRole] = []
+    private var aquaOpen: XPAqua.TrayRole?
+    private var aquaTips: [(tag: NSView.ToolTipTag, text: NSString)] = []   // the texts too: see `trayDiskTipText`
+    /// The windows behind », so that only one of them flies there.
+    private var overflowModels: [TaskModel] = []
 
     /// The dotted focus frame inside the pressed Start button of 95, NT 4.0, 98 and Me, 3 pixels in;
     /// 2000 hides it until the keyboard is used.
@@ -992,10 +1002,14 @@ final class DockView: NSView {
         overflowButton?.removeFromSuperview()
         overflowButton = nil
         // An open » list closes with its button; if the new bar has one again, it reopens there.
-        reopenOverflow = overflowPanel?.isVisible == true
-        DispatchQueue.main.async { [weak self] in self?.reopenOverflow = false }   // only for this rebuild
-        overflowPanel?.onClose = nil
-        overflowPanel?.dismiss()
+        // A menu of Windows XP · Aqua's tray stays: what it hangs from does not move.
+        if aquaOpen == nil || !XPAqua.isOn {
+            aquaOpen = nil
+            reopenOverflow = overflowPanel?.isVisible == true
+            DispatchQueue.main.async { [weak self] in self?.reopenOverflow = false }   // only for this rebuild
+            overflowPanel?.onClose = nil
+            overflowPanel?.dismiss()
+        }
         separatorX = nil
         separatorY = nil
         trashSeparatorX = nil
@@ -1006,6 +1020,7 @@ final class DockView: NSView {
         startButtonImages = nil
         diskFreeFrame = .zero
         quickLaunchFrame = .zero
+        aquaTray = []; aquaHidden = []; overflowModels = []
 
         guard let theme = ThemeManager.shared.activeTheme?.config else { return }
         let scale = CGFloat(AppSettings.shared.dockIconScale) * dynamicScale
@@ -1095,6 +1110,8 @@ final class DockView: NSView {
 
                 if let v = vistaUnit {   // the orb, over the bar's top edge
                     btnHeight = VistaTaskbar.overhangs ? VistaTaskbar.orb * v : barRect.height; btnWidth = btnHeight; btnY = 0
+                } else if let a = aquaUnit {
+                    btnHeight = barRect.height; btnWidth = XPAqua.start * a; btnY = 0
                 } else if isXP, let imgs = startButtonImages {
                     // XP Luna bitmap start button: fills the full bar height (no top/bottom
                     // margin), width follows the sprite's aspect ratio, drawn 1:1.
@@ -1156,7 +1173,7 @@ final class DockView: NSView {
 
                 let isSunkenLayout = theme.dock.startButtonStyle == "sunken"
                 startButtonFrame = onPixels(NSRect(x: barRect.minX + (vistaUnit.map { VistaTaskbar.orbLeft * $0 } ?? win9xUnit.map { 2 * $0 } ?? (isXP || isSunkenLayout ? 0 : 3)), y: btnY, width: btnWidth, height: btnHeight))
-                x = vistaUnit.map { barRect.minX + VistaTaskbar.quickLeft * $0 } ?? startButtonFrame.maxX + spacing
+                x = vistaUnit.map { barRect.minX + VistaTaskbar.quickLeft * $0 } ?? startButtonFrame.maxX + (aquaUnit.map { 6 * $0 } ?? spacing)
                 if let u = win9xUnit {
                     // 98: an etched line 2 after Start, its grip, the first Quick Launch button at +11.
                     // 95 had no bands at all: its first task button sits 4 after Start.
@@ -1246,6 +1263,7 @@ final class DockView: NSView {
                     }
                 }
                 if let v = vistaUnit { clockWidth = vistaTrayWidth(v) }
+                if let a = aquaUnit { clockWidth = layOutAquaTray(rightEdge: rightEdge, bar: barRect, unit: a) }
                 let isSunkenClock = theme.dock.startButtonStyle == "sunken"
                 if isXP || isSunkenClock {
                     clockFrame = NSRect(x: rightEdge - clockWidth, y: barRect.minY, width: clockWidth, height: barRect.height)
@@ -1341,6 +1359,8 @@ final class DockView: NSView {
                 addSuperbarGroups(startX: x, rightEdge: rightEdge - 2 - chevron, barRect: barRect, themePins: theme.dock.apps ?? [])
             } else if winTaskbar, let v = vistaUnit {
                 addVistaStrip(startX: x, rightEdge: rightEdge, barRect: barRect, theme: theme, unit: v)
+            } else if winTaskbar, let a = aquaUnit {
+                addAquaStrip(startX: x, rightEdge: rightEdge, barRect: barRect, theme: theme, unit: a)
             } else if winTaskbar {
                 // Authentic Win98/XP layout: Start | Quick Launch (pinned apps as small icon
                 // tiles) | separator | task buttons (one elongated button per open window).
@@ -1604,7 +1624,7 @@ final class DockView: NSView {
             let trayPad: CGFloat = 3
             // The Windows taskbars (95 to Vista) by their chrome, not their English names: a
             // theme saved under a new name keeps its tray.
-            if ["win98", "winxp", "win7"].contains(RetroFrameTheme.key()) {
+            if ["win98", "winxp", "win7", "xpaqua"].contains(RetroFrameTheme.key()) {
                 hasTrayIcon = true
                 traySize = (win9xUnit ?? vistaUnit).map { 16 * $0 } ?? max(14, iconSize * 0.55)
             } else {
@@ -2019,6 +2039,7 @@ final class DockView: NSView {
         switch RetroFrameTheme.key() {
         case "win7":  style = .win7
         case "winxp": style = .winxp
+        case "xpaqua": style = .aqua
         default:      style = theme.isXPStartMenu ? .winxp : .win98
         }
         let models = buildTaskModels()
@@ -2189,6 +2210,177 @@ final class DockView: NSView {
             if reopenOverflow { reopenOverflow = false; btn.onClick?() }
         }
         SuperbarPreview.shared.keep(owners: Set(strip.places.filter { $0.windows.count == 1 }.map { Self.previewOwner(models[$0.windows[0]]) }))
+    }
+
+    /// Windows XP · Aqua's Quick Launch and window buttons (A02): who gets the room is `XPAqua.strip`'s.
+    /// A starter starts its program, a button is one window.
+    private func addAquaStrip(startX: CGFloat, rightEdge: CGFloat, barRect: NSRect, theme: DockThemeConfig, unit u: CGFloat) {
+        let px = window?.backingScaleFactor ?? 2
+        func snap(_ r: NSRect) -> NSRect { VistaTaskbar.snap(r, scale: px) }
+        let quick = theme.showQuickLaunch && !SidebarController.shared.holdsQuickLaunch
+        let apps = quick ? AppManager.shared.apps : []
+        let models = buildTaskModels()
+        let limited = MinimizedWindowTracker.shared.isLimited
+        let side = XPAqua.button * u, y = barRect.midY - side / 2
+        let notice: CGFloat = limited ? XPAqua.button + XPAqua.gap : 0
+        var room = max(0, (rightEdge - startX) / u - 6 - notice)
+        if quickLaunchRoom { room -= XPAqua.quickCell }
+        if let w = Double(ProcessInfo.processInfo.environment["RETROMAC_TASK_STRIP_WIDTH"] ?? "") { room = min(room, CGFloat(w)) }
+        let strip = XPAqua.strip(room: room, quick: apps.count, windows: models.count)
+        func more(_ label: String, _ items: [StartMenuPanel.MenuItem], x: CGFloat) -> TaskButtonView {
+            let btn = TaskButtonView(frame: snap(NSRect(x: x, y: y, width: XPAqua.more * u, height: side)), title: label, icon: nil, style: .aqua,
+                                     isActive: false, maxIconSize: 0)
+            btn.isOverflow = true; btn.unit = u; btn.toolTip = label
+            openList(items, from: btn)
+            addSubview(btn)
+            return btn
+        }
+
+        var x = startX
+        let item = XPAqua.quickItem * u
+        for app in apps.prefix(strip.quick) {
+            addItem(bundleID: app.bundleID, frame: snap(NSRect(x: x + (XPAqua.quickCell * u - item) / 2, y: barRect.midY - item / 2, width: item, height: item)),
+                    theme: theme, iconSize: item)
+            x += XPAqua.quickCell * u
+        }
+        if quickLaunchRoom { x += XPAqua.quickCell * u }
+        if strip.quick < apps.count {
+            let hidden = apps.dropFirst(strip.quick).map { app in
+                StartMenuPanel.MenuItem(title: app.displayName, icon: ThemeManager.shared.icon(for: app.bundleID, size: 16), action: { Self.start(app) })
+            }
+            taskButtonViews.append(more(L("More programs"), hidden, x: x))
+            x += XPAqua.more * u
+        }
+        if quick, x > startX {
+            quickLaunchFrame = NSRect(x: startX - 4, y: barRect.minY, width: x - startX + 4, height: barRect.height)
+            separatorX = x + 5 * u
+            x += XPAqua.groupGap * u
+        }
+        if limited {
+            let note = TaskbarNoticeView(frame: snap(NSRect(x: x, y: y, width: side, height: side)), style: .aqua)
+            note.toolTip = "Showing programs, not windows: RetroMac has no Accessibility permission. Click to grant it and get a button per window, minimised ones included."
+            note.onClick = { TaskbarNoticeView.requestAccessibility() }
+            addSubview(note)
+            x += notice * u
+        }
+        for m in models.prefix(strip.visible) {
+            let btn = windowButton(m, frame: snap(NSRect(x: x, y: y, width: strip.width * u, height: side)), style: .aqua, maxIcon: 17 * u, unit: u)
+            btn.isAway = Self.isAway(m)
+            if btn.toolTip == nil { btn.toolTip = m.label }
+            addSubview(btn)
+            taskButtonViews.append(btn)
+            x += (strip.width + XPAqua.gap) * u
+        }
+        overflowModels = Array(models.dropFirst(strip.visible))
+        if strip.overflow {
+            var rows = windowListItems(overflowModels)
+            for (i, m) in overflowModels.enumerated() where Self.isAway(m) { rows[i].detail = L("minimized") }
+            let btn = more(String(format: L("More windows (%d)"), overflowModels.count), rows, x: x)
+            overflowButton = btn
+            if reopenOverflow { reopenOverflow = false; btn.onClick?() }
+        }
+    }
+
+    private static func isAway(_ m: TaskModel) -> Bool {
+        m.window.flatMap { MinimizedWindowTracker.shared.entry(for: $0)?.isMinimized } ?? (m.own.map { !$0.isVisible } ?? false)
+    }
+
+    /// What a click on a starter does.
+    private static func start(_ app: DockApp) {
+        if let path = app.folderPath {
+            guard FileManager.default.fileExists(atPath: path) else { offerRemoval(of: path); return }
+            NSWorkspace.shared.open(URL(fileURLWithPath: path)); return
+        }
+        MinimizedWindowTracker.shared.restoreForDockClick(bundleID: app.bundleID)
+        AppLauncher.launchOrActivate(bundleID: app.bundleID)
+    }
+
+    /// A03, from the clock leftward: the signs this Mac has, as many as the bar has room for.
+    /// Returns how wide the tray is.
+    private func layOutAquaTray(rightEdge: CGFloat, bar: NSRect, unit u: CGFloat) -> CGFloat {
+        EjectableDrives.shared.watch { [weak self] in self?.rebuildItems() }
+        let status = MenuHardwareStatus.current
+        var present: [XPAqua.TrayRole] = [.more]
+        if !EjectableDrives.shared.urls.isEmpty { present.append(.drives) }
+        present += [.network, .volume]
+        if status.battery != nil { present.append(.battery) }
+        let (shown, hidden) = XPAqua.tray(present: present, width: bar.width / u)
+        aquaHidden = hidden
+        let time = ceil((clockString as NSString).size(withAttributes: [.font: XPAqua.font(13 * u)]).width)
+        let step = (XPAqua.glyph + XPAqua.trayGap) * u, side = XPAqua.glyph * u
+        let width = 13 * u + CGFloat(shown.count) * step + time + 13 * u
+        var x = rightEdge - width + 13 * u
+        aquaTray = shown.map { role in
+            defer { x += step }
+            return (role, NSRect(x: x.rounded(), y: (bar.midY - side / 2).rounded(), width: side, height: side))
+        }
+        return width
+    }
+
+    private func aquaGlyph(_ role: XPAqua.TrayRole, white: Bool) -> NSImage? {
+        let s = MenuHardwareStatus.current
+        switch role {
+        case .more: return XPAqua.glyph("tray-overflow", white: white)
+        case .drives: return XPAqua.glyph(EjectableDrives.shared.failed.isEmpty ? "usb" : "usb-error", white: white)
+        case .network: return XPAqua.glyph(XPAqua.networkRole(s), white: white)
+        case .volume: return XPAqua.glyph(XPAqua.volumeRole(level: SystemVolume.level, muted: SystemVolume.isMuted), white: white)
+        case .battery: return XPAqua.glyph(XPAqua.batteryRole(fraction: s.battery ?? 0, charging: s.charging), white: white)
+        }
+    }
+
+    private func drawAquaTray(unit u: CGFloat) {
+        XPAqua.separator(x: clockFrame.minX, in: dockBarRect, unit: u)
+        for t in aquaTray {
+            let open = aquaOpen == t.role
+            if open { XPAqua.drawSelection(in: NSRect(x: t.frame.minX - 6 * u, y: clockFrame.minY, width: t.frame.width + 12 * u, height: clockFrame.height - 1)) }
+            aquaGlyph(t.role, white: open)?.draw(in: t.frame, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        }
+        let attrs: [NSAttributedString.Key: Any] = [.font: XPAqua.font(13 * u), .foregroundColor: XPAqua.ink]
+        let size = (clockString as NSString).size(withAttributes: attrs)
+        (clockString as NSString).draw(at: NSPoint(x: clockFrame.maxX - 13 * u - size.width, y: (clockFrame.midY - size.height / 2).rounded()), withAttributes: attrs)
+    }
+
+    private func aquaTrayLabel(_ role: XPAqua.TrayRole) -> String {
+        let s = MenuHardwareStatus.current
+        switch role {
+        case .more: return "Show hidden status items"
+        case .drives: return "Removable drives"
+        case .network: return s.networkLabel
+        case .volume: return "Volume"
+        case .battery: return s.batteryLabel
+        }
+    }
+
+    private func aquaTrayRole(at p: NSPoint) -> XPAqua.TrayRole? {
+        aquaTray.first { $0.frame.insetBy(dx: -XPAqua.trayGap / 2, dy: -10).contains(p) }?.role
+    }
+
+    private func openAquaTray(_ role: XPAqua.TrayRole) {
+        guard let frame = aquaTray.first(where: { $0.role == role })?.frame else { return }
+        let again = aquaOpen == role
+        overflowPanel?.dismiss()
+        if again { return }
+        if role == .volume {
+            VolumePopup.shared.onChange = { [weak self] in self?.needsDisplay = true }
+            VolumePopup.shared.toggle(anchor: window?.convertToScreen(convert(NSRect(x: frame.minX, y: frame.minY, width: frame.width, height: dockBarRect.maxY - frame.minY), to: nil)) ?? frame)
+            return
+        }
+        let items: [StartMenuPanel.MenuItem]
+        switch role {
+        case .more: items = XPAqua.statusMenu(hidden: aquaHidden)
+        case .drives: items = XPAqua.drivesMenu()
+        case .network: items = XPAqua.networkMenu()
+        case .battery: items = XPAqua.batteryMenu()
+        case .volume: return
+        }
+        guard !items.isEmpty else { return }
+        let panel = StartMenuPanel()
+        panel.title = aquaTrayLabel(role)
+        panel.onClose = { [weak self] in self?.aquaOpen = nil; self?.needsDisplay = true }
+        overflowPanel = panel
+        aquaOpen = role
+        needsDisplay = true
+        panel.showAqua(items: items, anchor: NSRect(x: frame.minX, y: dockBarRect.minY, width: frame.width, height: dockBarRect.height), in: self)
     }
 
     /// Vista's double arrow: what had no room, in a light list over it.
@@ -2625,10 +2817,24 @@ final class DockView: NSView {
 
     /// Where a window's taskbar button is on screen, for the minimise to fly into: a window in
     /// the » list flies into the » button.
+    /// Windows XP · Aqua goes by the window alone: » only for one that stands behind it.
     func taskButtonScreenRect(for window: AXUIElement) -> NSRect? {
+        if XPAqua.isOn {
+            return aquaButtonRect(taskButtonViews.first { $0.axWindow.map { CFEqual($0, window) } == true }
+                                  ?? (overflowModels.contains { $0.window.map { CFEqual($0, window) } == true } ? overflowButton : nil))
+        }
         guard let btn = taskButtonViews.first(where: { b in
                   b.axWindow.map { CFEqual($0, window) } == true || b.axWindows.contains { CFEqual($0, window) } }) ?? overflowButton,
               let win = btn.window else { return nil }
+        return win.convertToScreen(btn.convert(btn.bounds, to: nil))
+    }
+
+    /// The same for one of RetroMac's own windows.
+    func taskButtonScreenRect(forOwn window: NSWindow) -> NSRect? {
+        aquaButtonRect(taskButtonViews.first { $0.own?.window === window } ?? (overflowModels.contains { $0.own === window } ? overflowButton : nil))
+    }
+    private func aquaButtonRect(_ btn: TaskButtonView?) -> NSRect? {
+        guard let btn, let win = btn.window, win.isVisible else { return nil }
         return win.convertToScreen(btn.convert(btn.bounds, to: nil))
     }
 
@@ -3884,7 +4090,9 @@ final class DockView: NSView {
         if theme.isXPStartMenu && !theme.isVertical {
             ctx.saveGState()
             bgPath.addClip()
-            if AeroLook.current != nil {
+            if aquaUnit != nil {
+                XPAqua.drawBar(in: rect)
+            } else if AeroLook.current != nil {
                 // Its light is part of drawTaskbar.
             } else if let luna = LunaPalette.current {
                 luna.taskbar.draw(in: rect, flipped: false)
@@ -4122,7 +4330,7 @@ final class DockView: NSView {
         }
         if let startSepX = startSeparatorX { drawTaskbarSeparator(atX: startSepX) }
         // Separator between pinned (quick launch) and running apps
-        if let sepX = separatorX { drawTaskbarSeparator(atX: sepX) }
+        if let sepX = separatorX { if let u = aquaUnit { XPAqua.separator(x: sepX, in: dockBarRect, unit: u) } else { drawTaskbarSeparator(atX: sepX) } }
         for sepY in [separatorY, trashSeparatorY].compactMap({ $0 }) {
             let sepColor = theme.parsedBorderColor.withAlphaComponent(0.4)
             sepColor.setFill()
@@ -4204,7 +4412,9 @@ final class DockView: NSView {
             let pressOffset: CGFloat = startButtonDown ? 1 : 0
             let isXPStyle = theme.isXPStartMenu
 
-            if isXPStyle {
+            if let u = aquaUnit {
+                XPAqua.drawStart(in: startButtonFrame, open: startButtonDown, hover: startButtonHovered, unit: u)
+            } else if isXPStyle {
                 // XP Luna start button
                 let btnRect = startButtonFrame
                 let btnH = btnRect.height
@@ -4407,7 +4617,9 @@ final class DockView: NSView {
             let isWin7Tray = RetroFrameTheme.key() == "win7"
             let isXPClock = theme.isXPStartMenu && !isWin7Tray
 
-            if isWin7Tray {
+            if let u = aquaUnit {
+                drawAquaTray(unit: u)
+            } else if isWin7Tray {
                 drawWin7Systray(clockFrame: clockFrame, scale: scale, theme: theme)
                 drawWin7PeekStrip()
             } else if isXPClock {
@@ -5065,6 +5277,9 @@ final class DockView: NSView {
             if !win7NetFrame.isEmpty { parts.append(AccessibleHotspot.make(in: self, label: MenuHardwareStatus.current.networkLabel, rect: win7NetFrame) { [weak self] in self?.openSettingsPane("com.apple.Network-Settings.extension") }) }
             if !win7VolFrame.isEmpty { parts.append(AccessibleHotspot.make(in: self, label: "Volume", rect: win7VolFrame) { [weak self] in self?.openSettingsPane("com.apple.Sound-Settings.extension") }) }
         }
+        for t in aquaTray {
+            parts.append(AccessibleHotspot.make(in: self, label: aquaTrayLabel(t.role), rect: t.frame) { [weak self] in self?.openAquaTray(t.role) })
+        }
         axParts = parts
         return (super.accessibilityChildren() ?? []) + parts
     }
@@ -5110,6 +5325,8 @@ final class DockView: NSView {
         if handleControlStripCollapseClick(at: local) { return }
         if handleAmiDockBarClick(at: local) { return }
 
+        if let role = aquaTrayRole(at: local) { openAquaTray(role); return }
+
         if !clockFrame.isEmpty, trayNetworkFrame.contains(local) {
             openSettingsPane("com.apple.Network-Settings.extension")
             return
@@ -5152,7 +5369,7 @@ final class DockView: NSView {
             }
         }
 
-        let clockHit = ["win98", "winxp", "win7"].contains(RetroFrameTheme.key())
+        let clockHit = ["win98", "winxp", "win7", "xpaqua"].contains(RetroFrameTheme.key())
             ? clockButtonFrame
             : NSRect(x: clockFrame.minX, y: 0, width: bounds.maxX - clockFrame.minX, height: bounds.height)
         if !clockFrame.isEmpty, clockHit.contains(local) {
@@ -6376,6 +6593,12 @@ final class DockView: NSView {
     private func updateTrayDiskTip() {
         if let tag = trayDiskTip { removeToolTip(tag); trayDiskTip = nil }
         if !trayDiskFrame.isEmpty { trayDiskTip = addToolTip(trayDiskFrame, owner: trayDiskTipText, userData: nil) }
+        aquaTips.forEach { removeToolTip($0.tag) }
+        aquaTips = aquaUnit == nil ? [] : (aquaTray.map { ($0.frame, aquaTrayLabel($0.role)) }
+            + [(clockButtonFrame, DateFormatter.localizedString(from: Date(), dateStyle: .full, timeStyle: .none))]).map { frame, text in
+                let text = text as NSString
+                return (addToolTip(frame, owner: text, userData: nil), text)
+            }
     }
 
     /// Vista's and 7's notification area from their own pictures: aero.msstyles' chevron, then the
@@ -6525,8 +6748,7 @@ final class DockView: NSView {
             }
             let reampXPIcon: NSImage? = {
                 guard let themeBundle = ThemeManager.shared.activeTheme else { return nil }
-                let url = themeBundle.iconsDirectory.appendingPathComponent("reamp.png")
-                guard let img = NSImage(contentsOf: url) else { return nil }
+                guard let url = themeBundle.iconResource("reamp.png"), let img = NSImage(contentsOf: url) else { return nil }
                 img.size = NSSize(width: xpIconSize, height: xpIconSize)
                 return img
             }()
@@ -6541,8 +6763,7 @@ final class DockView: NSView {
         // Right column: system locations with authentic XP icons
         let xpIcon = { (filename: String) -> NSImage? in
             guard let themeBundle = ThemeManager.shared.activeTheme else { return nil }
-            let url = themeBundle.iconsDirectory.appendingPathComponent(filename)
-            return NSImage(contentsOf: url)
+            return themeBundle.iconResource(filename).flatMap { XPAqua.icon(contentsOf: $0) }
         }
 
         var rightItems: [MI] = [
@@ -6579,7 +6800,8 @@ final class DockView: NSView {
             leftItems = Self.longhornPinned(leftItems)
             rightItems = Self.longhornPlaces(xpIcon)
         }
-        if TaskManagerController.wanted,   // XP's Task Manager, under its Control Panel entries
+        if XPAqua.isOn { (leftItems, rightItems) = Self.aquaColumns(programs: leftItems, places: rightItems, icon: xpIcon) }
+        else if TaskManagerController.wanted,   // XP's Task Manager, under its Control Panel entries
            let at = rightItems.firstIndex(where: { $0.title == "RetroMac Settings" }) {
             rightItems.insert(MI(title: "Task Manager", icon: xpIcon("xp_taskmgr.png"), action: {
                 TaskManagerController.shared.show()   // also Ctrl+Option+Delete
@@ -6606,7 +6828,33 @@ final class DockView: NSView {
         panel.onClose = { [weak self] in self?.needsDisplay = true }
         // Longhorn's menu stands right on the taskbar (Maik's 4051 screenshot), XP's 2 pt above.
         let pt = NSPoint(x: startButtonFrame.minX, y: startButtonFrame.maxY + (RetroFrameTheme.isLonghorn ? 0 : 2))
+        if XPAqua.isOn {
+            panel.showXPAqua(data: data, at: NSPoint(x: startButtonFrame.minX, y: startButtonFrame.maxY), in: self, startButtonRect: startButtonFrame)
+            return
+        }
         panel.showXP(data: data, at: pt, in: self, startButtonRect: startButtonFrame)
+    }
+
+    /// Windows XP · Aqua's columns (Icons/Start.png): the programs, then RetroMac's own three; the
+    /// places, then the Mac's settings. Every row of XP's menu is there, in the theme's order.
+    private static func aquaColumns(programs: [StartMenuPanel.MenuItem], places: [StartMenuPanel.MenuItem],
+                                    icon: (String) -> NSImage?) -> (left: [StartMenuPanel.MenuItem], right: [StartMenuPanel.MenuItem]) {
+        typealias MI = StartMenuPanel.MenuItem
+        func xp(_ title: String, as name: String? = nil) -> [MI] {
+            places.filter { $0.title == title }.map { p in
+                MI(title: name ?? p.title, icon: p.icon, action: p.action, submenuItems: p.submenuItems)
+            }
+        }
+        let rule = [MI(separator: true)]
+        let left = programs + (programs.isEmpty ? [] : rule) + xp("RetroMac Settings")
+            + [MI(title: "Task Manager", icon: icon("task-manager.png"), action: { TaskManagerController.shared.show() })] + xp("Help and Support")
+        let right = xp("My Computer") + xp("My Documents") + xp("My Recent Documents") + xp("My Pictures") + xp("My Music")
+            + [MI(title: "Shared Documents", icon: icon("shared.png"), action: { DesktopLauncher.openFolder(URL(fileURLWithPath: "/Users/Shared")) })]
+            + rule + xp("Control Panel")
+            + [MI(title: "Printers and Faxes", icon: icon("retro-printer.png"), action: { XPAqua.openPane("com.apple.Print-Scan-Settings.extension") }),
+               MI(title: "Network", icon: icon("network.png"), action: { XPAqua.openPane("com.apple.Network-Settings.extension") })]
+            + rule + xp("Search", as: "Search…") + xp("Run…")
+        return (left, right)
     }
 
     /// My Music in the Start menus: the TV bookmarks, each opening its stream in the stream window,
@@ -6927,7 +7175,7 @@ final class DockView: NSView {
         }
 
         // SETI@home Classic, where the Windows client ran (95 to XP).
-        if ["win98", "winxp"].contains(RetroFrameTheme.key()), ThemeManager.shared.activeTheme?.config.dock.startMenuProfile != "gaming1999" {
+        if ["win98", "winxp", "xpaqua"].contains(RetroFrameTheme.key()), ThemeManager.shared.activeTheme?.config.dock.startMenuProfile != "gaming1999" {
             programItems.append(MI(separator: true))
             programItems.append(MI(title: "SETI@home", icon: startMenuIcon("seti.png") ?? SETIController.telescopeImage(), action: {
                 SETIController.shared.showWindow()
@@ -7150,7 +7398,7 @@ final class DockView: NSView {
         // of the "Win98 menu icons missing" report. Returning the unmodified image makes
         // the classic Win98 path identical to the working XP path.
         guard let theme = ThemeManager.shared.activeTheme, let iconURL = theme.iconResource(name) else { return nil }
-        return NSImage(contentsOf: iconURL)
+        return XPAqua.icon(contentsOf: iconURL)
     }
 
     // MARK: - Clock

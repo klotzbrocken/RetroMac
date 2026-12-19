@@ -27,6 +27,7 @@ final class WindowsSounds: ObservableObject {
         "com.retromac.microsoft.windowsme": "(2000) Windows Me",
         "com.retromac.microsoft.windows2000": "(2000) Windows 2000 (RTM)",
         "com.retromac.microsoft.windowsxp": "(2001) Windows XP",
+        "com.retromac.microsoft.windowsxp-aqua": "(2001) Windows XP",
         "com.retromac.microsoft.longhorn4051": "(2001) Windows XP",
         "com.retromac.microsoft.windowsvista": "(2006) Windows Vista",
         "com.retromac.microsoft.windows7": "(2009) Windows 7",

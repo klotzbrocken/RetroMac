@@ -62,6 +62,7 @@ final class TitleBarOverlayController {
             case .system6, .nextstep, .gem: return nil
             case .amiga: return .zoom
             case .win31, .win98, .luna, .aero, .cde, .photon, .kde, .os2: return .zoom
+            case .aqua where XPAqua.isOn: return .zoom   // Windows XP · Aqua: XP's double-click
             case .aqua, .snowLights, .fireLights, .beos: return .minimize   // BeOS: a double-click on the tab hid the window
             }
         }
@@ -168,7 +169,7 @@ final class TitleBarOverlayController {
         case "win98":       return .win98      // Windows 95, 98 and Me
         case "winxp":       return .luna
         case "win7":        return .aero
-        case "macosx":      return .aqua       // the white pinstriped bar, the gems and the pill
+        case "macosx", "xpaqua": return .aqua       // the white pinstriped bar, the gems and the pill
         case "snowleopard": return .snowLights // and Mountain Lion, which declares the same chrome
         case "halloween":   return .fireLights
         default:            return nil
@@ -263,6 +264,7 @@ final class TitleBarOverlayController {
         guard running else { return }
         running = false
         MinimizeZoom.shared.setHotKey(false)
+        MinimizeZoom.shared.stop()
         syncGeneration += 1
         syncTimer?.invalidate(); syncTimer = nil
         let nc = NSWorkspace.shared.notificationCenter
@@ -575,7 +577,7 @@ final class TitleBarOverlayController {
             // as the WarpCenter's tray: the theme's small drawing, else the Mac's own icon
             let pid = info.pid
             icon = KDEMenus.miniIcon(bundleID: NSRunningApplication(processIdentifier: pid)?.bundleIdentifier, pid: pid)
-        } else if drawStyle.isWindows && drawStyle != .win31 && drawStyle != .cde {
+        } else if drawStyle.isWindows && drawStyle != .win31 && drawStyle != .cde || drawStyle == .aqua && XPAqua.isOn {
             icon = Self.icon(for: info.pid)
         } else {
             icon = nil
@@ -2029,7 +2031,13 @@ final class TitleBarOverlayController {
         // Mac Dock would have taken it; a window without a button yet minimises the Mac's way.
         var zoomed = false
         if attr == kAXMinimizeButtonAttribute, MinimizeZoom.wanted, let o = overlays[wid] {
-            if MinimizeZoom.intoDockIcon {
+            if XPAqua.isOn {
+                // The genie into the window's own button; without one the window goes the Mac's way.
+                if let button = DockController.shared.taskButtonScreenRect(for: w) {
+                    zoomed = MinimizeZoom.shared.begin(wid: wid, windowBounds: o.bounds, bar: o.panel, barView: o.view,
+                                                       patch: o.patch, corner: o.corner, icon: button)
+                }
+            } else if MinimizeZoom.intoDockIcon {
                 let bundleID = NSRunningApplication(processIdentifier: o.pid)?.bundleIdentifier
                 // AmigaOS: to the icon it becomes on the Workbench (DesktopIconsController).
                 let icon = (DesktopIconsController.iconifiesToWorkbench ? DesktopIconsController.shared.nextIconifyScreenRect() : nil)
@@ -3205,7 +3213,7 @@ final class TitleBarOverlayView: NSView {
             if overLights { SnowLeopardChrome.drawGlyph(light, in: r) }
             left = max(left, r.maxX)
         }
-        AquaChrome.title(title, bar: b, active: isFront, flipped: true, minX: left, maxX: right)
+        AquaChrome.title(title, bar: b, active: isFront, flipped: true, minX: left, maxX: right, icon: icon)
     }
 
     /// The bar the Applications widget draws (os9.ca's CSS), line for line — see `PlatinumBar`.

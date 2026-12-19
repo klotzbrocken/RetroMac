@@ -1321,7 +1321,7 @@ final class ThemeManager {
         }
 
         if let theme = activeTheme, let iconURL = theme.iconURL(for: bundleID) {
-            if let img = NSImage(contentsOf: iconURL) {
+            if let img = XPAqua.icon(contentsOf: iconURL) {
                 img.size = NSSize(width: size, height: size)
                 // Mapped/custom artwork is shown crisp (hi-res) — only un-mapped system
                 // apps get auto-pixelated (below) so they blend into a pixel theme. A

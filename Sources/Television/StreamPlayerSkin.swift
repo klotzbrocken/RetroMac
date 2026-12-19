@@ -146,7 +146,7 @@ class StreamPlayerSkinView: NSView {
         case "com.retromac.microsoft.windowsvista": return WMP11Skin.self
         case "com.retromac.microsoft.windows7": return WMP12Skin.self
         case "com.retromac.apple.macos9-authentic", "com.retromac.apple.macos9": return QuickTime4Skin.self
-        case "com.retromac.apple.aqua-cheetah": return QuickTime5Skin.self
+        case "com.retromac.apple.aqua-cheetah", "com.retromac.microsoft.windowsxp-aqua": return QuickTime5Skin.self
         case "com.retromac.apple.tiger": return QuickTime7Skin.self
         // QuickTime Player X from 10.6 on; 10.8 and 10.9 kept its dark title bar and floating controller.
         case "com.retromac.apple.snow-leopard", "com.retromac.apple.mountain-lion", "com.retromac.apple.mavericks": return QuickTimeXSkin.self

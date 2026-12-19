@@ -114,6 +114,15 @@ final class WebAppController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDo
 
     @objc private func themeChanged() { close() }
 
+    /// Windows XP · Aqua's green gem and double-click: the work area without the taskbar, and back.
+    private var restFrame: NSRect?
+    private func toggleMaximized() {
+        guard let p = panel, let screen = p.screen ?? NSScreen.main else { return }
+        if let f = restFrame { p.setFrame(f, display: true); restFrame = nil; return }
+        restFrame = p.frame
+        p.setFrame(WorkArea.maximized(on: screen), display: true)
+    }
+
     private func show() {
         let frame = NSRect(origin: .zero, size: size)
         // A window is a trusted self-contained 98.js app ONLY if it is served from the exact
@@ -132,6 +141,10 @@ final class WebAppController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDo
         chrome.onClose = { [weak self] in self?.close() }
         if let taskbar {
             chrome.drawsWindowControls = true
+            if XPAqua.isOn {   // the gems beside the red one work too
+                chrome.windowControls = true
+                chrome.onZoom = { [weak self] in self?.toggleMaximized() }
+            }
             chrome.onMinimize = { taskbar.minimize() }
         }
 
@@ -555,7 +568,7 @@ final class WebAppChromeView: NSView {
         case "macos6": style = .system6;    chromeStyle = ChromeStyleFactory.system6()
         case "system7": style = .system7;   chromeStyle = ChromeStyleFactory.system7()
         case "nextstep": style = .nextstep; chromeStyle = ChromeStyleFactory.nextstep()
-        case "macosx": style = .aqua;       chromeStyle = ChromeStyleFactory.snowLeopard()   // the tracker's lights
+        case "macosx", "xpaqua": style = .aqua;       chromeStyle = ChromeStyleFactory.snowLeopard()   // the tracker's lights
         case "snowleopard": style = .snowLeopard; chromeStyle = ChromeStyleFactory.snowLeopard()
         case "futurama": style = .futurama; chromeStyle = nil
         case "amiga":  style = .amiga;      chromeStyle = nil
@@ -717,7 +730,8 @@ final class WebAppChromeView: NSView {
             AquaGem.draw(r, k, active: active && live, pressed: live && tracker.state(for: b) == .pressed, flipped: true)
         }
         if active && tracker.state(for: .close) == .hovered { SnowLeopardChrome.drawGlyph(.close, in: lights[0]) }
-        AquaChrome.title(title, bar: bar, active: active, flipped: true, minX: lights[2].maxX, maxX: b.width - lights[2].maxX)
+        AquaChrome.title(title, bar: bar, active: active, flipped: true, minX: lights[2].maxX, maxX: b.width - lights[2].maxX,
+                          icon: XPAqua.isOn ? iconImage : nil)
         // The grey edge down the sides and along the bottom.
         (active ? AquaChrome.edge : AquaDark.current?.color(\.edgeInactive) ?? AquaChrome.edge).setStroke()
         outline.lineWidth = 2
@@ -1362,7 +1376,7 @@ final class WebAppChromeView: NSView {
         }
         if backHit.contains(p) { onBack?(); return }
         if fwdHit.contains(p) { onForward?(); return }
-        if style == .amiga, p.y <= titleH, event.clickCount == 2, windowControls { onZoom?(); return }
+        if style == .amiga || XPAqua.isOn, p.y <= titleH, event.clickCount == 2, windowControls { onZoom?(); return }
         if p.y <= pad + titleH + 2 { window?.dragWithMouse(from: event) }
     }
 

@@ -43,7 +43,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     /// what a click on its button does (minimise the one in front, bring back any other).
     static var tasks: [(title: String, active: Bool, toggle: () -> Void, window: NSWindow?, close: () -> Void, minimize: () -> Void, maximize: () -> Void)] {
         windows.filter { $0.dialog == nil && $0.panel != nil }.map { w in
-            let active = !w.minimized && w.panel?.isKeyWindow == true
+            let active = !w.minimized && (w.panel?.isKeyWindow == true || w.panel.map(MinimizeZoom.shared.flies) == true)
             return (w.title, active, { active ? w.minimize() : w.restore() }, w.panel, { w.finish(nil) }, { w.minimize() }, { w.restore(); w.toggleMaximize() })
         }
     }
@@ -128,7 +128,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         current = url
         // Windows 7's window as measured in 7-Bibliotheken-normal.png.
         let size = fileManager ? NSSize(width: 640, height: 440) : dialog != nil ? NSSize(width: 560, height: 400)
-            : Self.isAero ? NSSize(width: 832, height: 540) : NSSize(width: 720, height: 480)
+            : XPAqua.isOn ? NSSize(width: 920, height: 428) : Self.isAero ? NSSize(width: 832, height: 540) : NSSize(width: 720, height: 480)
         let frame = NSRect(origin: .zero, size: size)
         let cfg = WKWebViewConfiguration()
         cfg.websiteDataStore = .nonPersistent()
@@ -152,6 +152,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         wv.setValue(false, forKey: "drawsBackground")
         let ov = DragOverlayView(frame: .zero)
         ov.onClose = { [weak self] in self?.finish(nil) }
+        ov.onDoubleClick = { [weak self] in self?.toggleMaximize() }
         ov.onButtonState = { [weak self] slot, state in
             self?.webView?.evaluateJavaScript("window.setBtnState && window.setBtnState('\(slot)','\(state)')")
         }
@@ -200,13 +201,16 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     }
 
     /// Into its taskbar button: a borderless panel cannot miniaturise, so it is put away.
-    private func minimize() { minimized = true; panel?.orderOut(nil); Self.changed() }
-
-    private func restore() {
-        minimized = false
-        NSApp.activate(ignoringOtherApps: true)
-        panel?.makeKeyAndOrderFront(nil)
-        Self.changed()
+    private func minimize() { show(false) }
+    private func restore() { show(true) }
+    private func show(_ on: Bool) {
+        minimized = !on
+        guard let panel else { return }
+        MinimizeZoom.shared.fly(panel, out: !on) { [weak self] out in
+            guard let self, self.panel === panel else { return }   // closed on its way
+            if out { panel.orderOut(nil) } else { NSApp.activate(ignoringOtherApps: true); panel.makeKeyAndOrderFront(nil) }
+            Self.changed()
+        }
     }
 
     /// Closes the window; a dialog answers its caller first.
@@ -218,6 +222,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         keyObservers = []
         mountObservers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
         mountObservers = []
+        MinimizeZoom.shared.forget(panel)
         panel?.orderOut(nil)
         panel = nil; webView = nil
         query?.stop(); query = nil
@@ -296,12 +301,14 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         let tree = Self.is95 && dialog == nil, opened = treeOpened, closed = treeClosed
         let seven = Self.isAero && dialog == nil && !fileManager, libraries = Self.isSeven, found = found
         let searchIn = searchBase.map(ExplorerListing.placeTitle) ?? "Computer"
+        let aqua = XPAqua.isOn && !fileManager
         let folders = UserDefaults.standard.bool(forKey: "explorerFolders")
         renderSerial += 1
         let serial = renderSerial, wait = navigation ? p120Wait(at) : nil
         DispatchQueue.global(qos: .userInitiated).async {
             var listing = ExplorerListing.placeName(at).map { ExplorerListing.placePage($0, found: found, searchIn: searchIn) }
                 ?? ExplorerListing.build(at, onlyExtensions: own)
+            if aqua { listing = ExplorerListing.aqua(listing, at: at) }
             if seven { listing.merge(ExplorerListing.seven(at, searchIn: searchIn, libraries: libraries)) { _, new in new } }
             if vista {
                 if at == nil { listing.merge(ExplorerListing.vistaComputer(listing)) { _, new in new } }
@@ -323,7 +330,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
                 for item in listing["items"] as? [[String: Any]] ?? [] {
                     guard let key = item["icon"] as? String, key.hasPrefix("app:"), icons[key] == nil,
                           let bid = Bundle(url: URL(fileURLWithPath: String(key.dropFirst(4))))?.bundleIdentifier else { continue }
-                    icons[key] = ExplorerListing.pngDataURL(ThemeManager.shared.icon(for: bid, size: 32))
+                    icons[key] = ExplorerListing.pngDataURL(ThemeManager.shared.icon(for: bid, size: aqua ? 96 : 32))
                 }
                 page["icons"] = icons
                 page["canBack"] = !self.back.isEmpty
@@ -447,6 +454,11 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
             UserDefaults.standard.set(b["open"] as? Bool == true, forKey: "explorerFolders")
             render()
         case "system": NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.SystemProfiler.AboutExtension")!)
+        case "home": go(FileManager.default.homeDirectoryForCurrentUser)
+        case "eject": if let u = path { EjectableDrives.shared.eject(u) }
+        case "shared": go(URL(fileURLWithPath: "/Users/Shared"))
+        case "printers": XPAqua.openPane("com.apple.Print-Scan-Settings.extension")
+        case "tv": DesktopLauncher.launch(DockThemeConfig.DesktopIconEntry(name: "TV", icon: "tv.png", type: "tvfolder"))
         case "programs": go(URL(fileURLWithPath: "/Applications"))
         case "public": go(FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Public"))
         case "changed": recentlyChanged()
@@ -874,6 +886,30 @@ enum ExplorerListing {
         }
         items.append(["name": "Control Panel", "path": "", "special": "control", "folder": false, "icon": "control", "size": -1, "type": "System Folder", "mod": 0])
         return ["title": "My Computer", "address": "My Computer", "path": "", "items": items, "free": ""]
+    }
+
+    /// Windows XP · Aqua: My Computer holds the places beside the drives (Icons/Explorer.png), and
+    /// a drive says whether it can be ejected.
+    static func aqua(_ page: [String: Any], at: URL?) -> [String: Any] {
+        var page = page
+        guard let at else {
+            var items = (page["items"] as? [[String: Any]] ?? []).map { it in
+                var it = it
+                if let p = it["path"] as? String, !p.isEmpty, EjectableDrives.canEject(URL(fileURLWithPath: p)) { it["eject"] = true }
+                return it
+            }
+            func place(_ title: String, _ special: String, _ icon: String? = nil, _ type: String = "System Folder") -> [String: Any] {
+                ["name": title, "path": "", "special": special, "folder": false, "icon": icon ?? special, "size": -1, "type": type, "mod": 0]
+            }
+            items.insert(place("Network", "network"), at: items.firstIndex { $0["special"] as? String == "control" } ?? items.count)
+            items += [place("Printers", "printers"), place("My Documents", "mydocs", nil, "File Folder"), place("My Pictures", "pictures", nil, "File Folder"),
+                      place("My Music", "music", nil, "File Folder"), place("Shared Documents", "shared", nil, "File Folder"),
+                      place("Applications", "programs", nil, "File Folder"), place("TV", "tv", nil, "Program")]
+            page["items"] = items
+            return page
+        }
+        if at.isFileURL, let v = (try? at.resourceValues(forKeys: [.volumeURLKey]))?.volume, EjectableDrives.canEject(v) { page["eject"] = v.path }
+        return page
     }
 
     /// Vista's Computer: the drives by kind, only the kinds there are, and the machine in the details pane.

@@ -35,7 +35,7 @@ enum AquaChrome {
     static let stripes: [UInt8] = [0xFF, 0xFF, 0xF4, 0xEE, 0xF4, 0xFE, 0xF3, 0xED, 0xF2, 0xFD, 0xF1,
                                    0xEB, 0xF0, 0xF9, 0xED, 0xE6, 0xE9, 0xF2, 0xE7, 0xE0, 0xE4]
 
-    static var titleFont: NSFont { NSFont(name: "LucidaGrande", size: 13) ?? .systemFont(ofSize: 13) }
+    static var titleFont: NSFont { XPAqua.font(13, bold: XPAqua.isOn) }
 
     private static func grey(_ v: Int) -> NSColor { NSColor(srgbRed: CGFloat(v) / 255, green: CGFloat(v) / 255, blue: CGFloat(v) / 255, alpha: 1) }
 
@@ -180,7 +180,7 @@ enum AquaChrome {
     }
 
     /// The title, centred on the bar and kept between `minX` and `maxX`.
-    static func title(_ title: String, bar: NSRect, active: Bool, flipped: Bool, minX: CGFloat, maxX: CGFloat) {
+    static func title(_ title: String, bar: NSRect, active: Bool, flipped: Bool, minX: CGFloat, maxX: CGFloat, icon: NSImage? = nil) {
         guard !title.isEmpty else { return }
         let para = NSMutableParagraphStyle(); para.lineBreakMode = .byTruncatingTail
         var attrs: [NSAttributedString.Key: Any] = [.font: titleFont, .paragraphStyle: para,
@@ -195,8 +195,13 @@ enum AquaChrome {
         let lo = minX + 8, hi = maxX - 8
         guard hi > lo else { return }
         let size = title.size(withAttributes: attrs)
-        let w = min(size.width.rounded(.up), hi - lo)
-        let x = max(lo, min(hi - w, (bar.midX - w / 2).rounded()))
+        // Windows XP · Aqua names the object by its picture as well, the two centred together.
+        let sign: CGFloat = icon == nil ? 0 : 16 + 5
+        let w = min(size.width.rounded(.up), hi - lo - sign)
+        let x = max(lo, min(hi - w - sign, (bar.midX - (w + sign) / 2).rounded())) + sign
+        guard w > 0 else { return }
+        icon?.draw(in: NSRect(x: x - sign, y: (bar.minY + (bar.height - 1 - 16) / 2).rounded(), width: 16, height: 16), from: .zero, operation: .sourceOver,
+                   fraction: active ? 1 : 0.5, respectFlipped: true, hints: [.interpolation: NSImageInterpolation.high.rawValue])
         let y = (bar.minY + (bar.height - 1 - size.height) / 2).rounded()
         (title as NSString).draw(in: NSRect(x: x, y: y, width: w, height: size.height), withAttributes: attrs)
     }

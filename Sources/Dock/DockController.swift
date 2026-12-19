@@ -46,6 +46,7 @@ final class DockController {
     }
     #endif
     func taskButtonScreenRect(for window: AXUIElement) -> NSRect? { dockView?.taskButtonScreenRect(for: window) }
+    func taskButtonScreenRect(forOwn window: NSWindow) -> NSRect? { dockView?.taskButtonScreenRect(forOwn: window) }
     /// QA (RETROMAC_OPEN_TASK_OVERFLOW): the taskbar's » list, as its button opens it.
     func openTaskOverflow() { dockView?.openTaskOverflow() }
     func offerProgram(_ id: String, at screen: NSPoint) -> Bool { window?.isVisible == true && dockView?.offerProgram(id, at: screen) == true }

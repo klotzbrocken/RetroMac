@@ -488,7 +488,7 @@ extension LookTab {
             VStack(spacing: 0) {
                 RMRow(label: "Match macOS appearance", hint: hint("matchAppearance", "macOS appearance and accent colour to fit the theme.")) { sw(\.themeAdaptAppearance) }
                 RMRow(label: "Match cursor", hint: hint("matchCursor", "The theme's own pointer set, system-wide.")) { sw(\.themeAdaptCursor) }
-                if cfg.name == "Windows XP" {
+                if ["Windows XP", "Windows XP · Aqua"].contains(cfg.name) {
                     RMRow(label: "XP cursor size", hint: hint("cursorSize")) {
                         Picker("", selection: option(\.xpCursorSize)) { Text("Normal").tag(0); Text("Large").tag(1); Text("XL").tag(2) }
                             .pickerStyle(.segmented).labelsHidden().frame(width: 180)
@@ -609,7 +609,7 @@ extension LookTab {
     // MARK: - Theme extras
 
     /// Windows 98 and XP: Winamp's shortcut in the taskbar, which Ferramp stands in for.
-    private var hasFerramp: Bool { ["Windows 98", "Windows XP"].contains(cfg.name) }
+    private var hasFerramp: Bool { ["Windows 98", "Windows XP", "Windows XP · Aqua"].contains(cfg.name) }
     private var hasMessenger: Bool { ["Windows 95", "Windows 98", "Windows Me"].contains(cfg.name) }
     private var hasSandra: Bool { cfg.desktopIcons?.contains { $0.type == "sandra" } == true }
     private var hasOwnExtras: Bool {

@@ -143,7 +143,12 @@ final class ThemeBundle {
     /// the fence to wherever it points.
     private var fence: URL { isBuiltIn ? url.deletingLastPathComponent() : url }
     /// Confined lookup in the theme's `icons/` directory.
-    func iconResource(_ name: String?) -> URL? { Self.confinedResource(name, under: iconsDirectory, within: fence) }
+    func iconResource(_ name: String?) -> URL? {
+        if let url = Self.confinedResource(name, under: iconsDirectory, within: fence) { return url }
+        // XP's code asks for XP's pictures by name; Windows XP · Aqua has them under 10.0's.
+        guard config.chrome?.style == "xpaqua", let name, let own = XPAqua.alias(name) else { return nil }
+        return Self.confinedResource(own, under: iconsDirectory, within: fence)
+    }
     /// Confined lookup at the theme bundle root.
     func rootResource(_ name: String?) -> URL? { Self.confinedResource(name, under: url, within: fence) }
 

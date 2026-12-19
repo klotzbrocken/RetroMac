@@ -123,10 +123,13 @@ protocol KeyMenuLevel: AnyObject {
     func activateKeyRow(_ i: Int)
     /// Left on the first open level: for a menu whose submenu took its parent's place (Win 3.1).
     func keyBack()
+    /// Right on a row without a submenu: for a menu whose columns stand side by side.
+    func keyForward()
 }
 
 extension KeyMenuLevel {
     func keyBack() {}
+    func keyForward() {}
 }
 
 /// The arrow keys in a drawn menu: Up/Down move the highlight, Right/Return open a submenu,
@@ -168,7 +171,10 @@ enum MenuKeyNavigator {
             return highlight(level, step(rows, from: level.keyHighlight, by: key == .up ? -1 : 1))
         case .right, .enter:
             guard let i = level.keyHighlight, rows.indices.contains(i), rows[i].selectable else { return nil }
-            if !rows[i].submenu && key == .right { return nil }
+            if !rows[i].submenu && key == .right {
+                level.keyForward()
+                return level.keyHighlight.flatMap { $0 != i && rows.indices.contains($0) ? describe(rows[$0]) : nil }
+            }
             level.activateKeyRow(i)
             let now = levels()
             // Levels are compared by place, not identity: an engine may hand out fresh ones.

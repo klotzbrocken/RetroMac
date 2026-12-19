@@ -200,6 +200,7 @@ final class MinimizedWindowTracker {
         #if DEBUG
         if testWindows != nil { testLog.append("activate \(e.wid)"); return }
         #endif
+        if MinimizeZoom.shared.clickedInFlight(e.wid) { return }
         let app = NSRunningApplication(processIdentifier: e.pid)
         if e.isAppLevel {
             app?.unhide()
@@ -254,10 +255,18 @@ final class MinimizedWindowTracker {
         refreshSoon()
     }
 
+    /// A window clicked again on its way: the other way, now that it has landed.
+    func turnBack(_ wid: CGWindowID, minimize: Bool) {
+        guard var e = allWindows.first(where: { $0.wid == wid }) else { return }
+        e.isMinimized = !minimize   // as it is now, which the last scan may not know yet
+        if minimize { self.minimize(e) } else { activate(e) }
+    }
+
     func minimize(_ e: Entry) {
         #if DEBUG
         if testWindows != nil { testLog.append("minimize \(e.wid)"); return }
         #endif
+        if MinimizeZoom.shared.clickedInFlight(e.wid) { return }
         if e.isAppLevel {
             NSRunningApplication(processIdentifier: e.pid)?.hide()
         } else if !TitleBarOverlayController.shared.minimizeThroughBar(e.window) {

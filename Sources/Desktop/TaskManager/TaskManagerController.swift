@@ -13,7 +13,7 @@ final class TaskManagerController: NSObject, WKScriptMessageHandler, WKNavigatio
     /// The themes that had a Task Manager with tabs. Windows 95, 98 and Me had only the
     /// "Close Program" list.
     /// Windows XP only for now: Windows 7 gets it with Task Manager 6.1's own look, not XP's.
-    static var wanted: Bool { RetroFrameTheme.key() == "winxp" }
+    static var wanted: Bool { ["winxp", "xpaqua"].contains(RetroFrameTheme.key()) }
 
     private var panel: NSPanel?
     private var webView: WKWebView?
@@ -79,6 +79,8 @@ final class TaskManagerController: NSObject, WKScriptMessageHandler, WKNavigatio
         let ov = DragOverlayView(frame: .zero)
         ov.onClose = { [weak self] in self?.close() }
         ov.onCollapse = { [weak self] in self?.taskbar.minimize() }
+        ov.onZoom = { [weak self] in self?.toggleZoom() }
+        ov.onDoubleClick = { [weak self] in self?.toggleZoom() }
         ov.onButtonState = { [weak self] slot, state in
             self?.webView?.evaluateJavaScript("window.setBtnState && window.setBtnState('\(slot)','\(state)')")
         }
@@ -103,7 +105,15 @@ final class TaskManagerController: NSObject, WKScriptMessageHandler, WKNavigatio
         keyTokens.append(NotificationCenter.default.addObserver(forName: NSWindow.didMoveNotification, object: p, queue: .main) { [weak self] _ in
             self?.saveOrigin()
         })
-        wv.loadFileURL(html, allowingReadAccessTo: html.deletingLastPathComponent())
+        wv.loadFileURL(html, allowingReadAccessTo: html.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent())   // its sheet and XP · Aqua's icon
+    }
+
+    private var restFrame: NSRect?
+    /// The green light of Windows XP · Aqua, up to the taskbar and back; XP's own box stays as it was.
+    private func toggleZoom() {
+        guard XPAqua.isOn, let p = panel, let screen = p.screen ?? NSScreen.main else { return }
+        if let r = restFrame { restFrame = nil; p.setFrame(r, display: true) } else { restFrame = p.frame; p.setFrame(WorkArea.maximized(on: screen), display: true) }
+        captureRegions()
     }
 
     /// Hide, keep the page (and its history graphs) for the next time.
@@ -270,7 +280,7 @@ final class TaskManagerController: NSObject, WKScriptMessageHandler, WKNavigatio
 
     private func saveOrigin() {
         guard let panel, panel.isVisible else { return }
-        UserDefaults.standard.set(NSStringFromPoint(panel.frame.origin), forKey: posKey)
+        UserDefaults.standard.set(NSStringFromPoint((restFrame ?? panel.frame).origin), forKey: posKey)
     }
 
     private func restorePosition() {

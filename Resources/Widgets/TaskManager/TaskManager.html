@@ -95,9 +95,29 @@
   .status{height:22px;flex:0 0 22px;display:flex;align-items:center;border-top:1px solid #d0cec8;margin:0 -4px -4px;padding:0 4px;background:#ece9d8;}
   .status span{padding:0 6px;border-right:1px solid #d0cec8;height:16px;line-height:16px;white-space:nowrap;}
   .status span:last-child{border-right:none;}
-</style></head>
+
+  /* ---------- Windows XP · Aqua: the same pages in 10.0's window ---------- */
+  body.theme-aqua{font:11px "Lucida Grande","Helvetica Neue",sans-serif;color:#142339;}
+  body.theme-aqua .xp-title{display:none;}
+  body.theme-aqua #win{background:var(--stripe);border:1px solid #9a9a9a;border-radius:6px 6px 0 0;box-shadow:none;}
+  body.theme-aqua .inner{margin:0;} body.theme-aqua .menubar{height:22px;flex-basis:22px;padding:0 8px;background:none;border-bottom:1px solid #c3c7cd;box-shadow:none;font-size:13px;}
+  body.theme-aqua .menubar > span{padding:3px 9px 0;} body.theme-aqua .menubar > span.open{background:var(--sel);}
+  body.theme-aqua .menu{background:rgba(255,255,255,.97);border:1px solid #757e8e;border-radius:0 0 5px 5px;padding:4px 0;min-width:214px;font-size:13px;box-shadow:0 6px 13px #00143855,0 1px 3px #0003;}
+  body.theme-aqua .menu div{height:22px;line-height:22px;padding:0 14px 0 22px;box-sizing:border-box;} body.theme-aqua .menu div:hover{background:var(--sel);color:#fff;}
+  body.theme-aqua .menu div.dis,body.theme-aqua .menu div.dis:hover{background:none;color:#9aa1ab;} body.theme-aqua .menu div.sep{height:0;margin:4px 11px;border-color:#b9bec5;background:none;} body.theme-aqua .menu div.dot::before{content:"\2713";font-size:13px;top:0;}
+  body.theme-aqua .tabs{justify-content:center;margin:10px 8px -11px;z-index:3;} body.theme-aqua .tab{margin:0;padding:0 9px;height:22px;line-height:20px;border:1px solid #949aa3;border-left-width:0;border-radius:0;background:var(--plain);box-shadow:none;}
+  body.theme-aqua .tab:first-child{border-left-width:1px;border-radius:11px 0 0 11px;} body.theme-aqua .tab:last-child{border-radius:0 11px 11px 0;} body.theme-aqua .tab.on{background:var(--gel);}
+  body.theme-aqua .page{margin:0 10px 8px;border:1px solid #c3c7cd;border-radius:3px;background:rgba(255,255,255,.6);box-shadow:none;padding-top:22px;}
+  body.theme-aqua .page .lv{top:20px;border-color:#a3a9b1;} body.theme-aqua #page-net{padding-top:9px;} body.theme-aqua #netGraphs{top:22px;}
+  body.theme-aqua .meterbox,body.theme-aqua .histbox{height:95px;} body.theme-aqua .nums{height:62px;}
+  body.theme-aqua .grp{border-color:#c3c7cd;padding-top:12px;} body.theme-aqua .grp > b{color:#142339;background:#fbfbfc;border-radius:3px;} body.theme-aqua canvas{border-color:#a3a9b1;}
+  body.theme-aqua .lv th{background:var(--plain);box-shadow:none;border-right:1px solid #b5bac2;border-bottom:1px solid #949aa3;} body.theme-aqua .lv tr:nth-child(odd) td{background:#eef4fc;} body.theme-aqua .lv tr.sel td{background:#3562ad;}
+  body.theme-aqua .status{margin:0;background:none;border-top:1px solid #a3a9b1;justify-content:center;} body.theme-aqua .status span{border-right-color:#b5bac2;}
+</style>
+<link rel="stylesheet" href="../xpaqua.css"></head>
 <body>
 <div id="win">
+  <div class="aq-title" id="aqtitle"><span class="aq-lights" id="aqlights"><span class="aq-gel c" id="aqclose">&#215;</span><span class="aq-gel m" id="aqmin">&#8722;</span><span class="aq-gel z" id="aqmax">+</span></span><span class="aq-cap"><span class="ico16"><img src="../../Themes/WindowsXP-Aqua.retromactheme/icons/small/16/task-manager.png" srcset="../../Themes/WindowsXP-Aqua.retromactheme/icons/small/32/task-manager.png 2x" alt=""></span><b>Windows Task Manager</b></span></div>
   <div class="xp-title" id="xptitle">
     <svg class="xp-ico" viewBox="0 0 16 16"><rect x="1" y="2" width="14" height="10" rx="1" fill="#3a6ea5" stroke="#0a246a"/><rect x="2.5" y="3.5" width="11" height="7" fill="#000"/><path d="M3 9l2-2 2 1 2-3 2 2 2-2" stroke="#0f0" fill="none" stroke-width="1"/><rect x="5" y="12" width="6" height="2" fill="#bdbdbd"/></svg>
     <span class="xp-cap">Windows Task Manager</span>
@@ -381,16 +401,20 @@
   document.addEventListener('mousedown',e=>{ if(openMenu && !openMenu.contains(e.target)) closeMenus(); });
 
   // ---------- host hooks ----------
-  window.setTheme=function(){};   // one look for now: XP's (Windows 7 gets its own later)
-  window.setActive=function(a){ $('win').classList.toggle('inactive',!a); };
+  let aqua=false;
+  window.setTheme=function(k){ aqua=k==='xpaqua'; document.body.classList.toggle('theme-aqua',aqua);   // else XP's (Windows 7 gets its own later)
+    document.querySelectorAll('.xpbtn').forEach(b=>b.classList.toggle('aqbtn',aqua)); render(); };
+  window.setActive=function(a){ $('win').classList.toggle('inactive',!a); document.body.classList.toggle('inactive',!a); };
   window.setBtnState=function(slot,state){
-    const el=$({close:'xpclose',collapse:'xpmin',zoom:'xpmax'}[slot]); if(!el) return;
+    $('aqlights').classList.toggle('over',!!state); 
+    const el=$((aqua?{close:'aqclose',collapse:'aqmin',zoom:'aqmax'}:{close:'xpclose',collapse:'xpmin',zoom:'xpmax'})[slot]); if(!el) return;
     el.classList.remove('is-hover','is-press'); if(state==='hover') el.classList.add('is-hover'); else if(state==='press') el.classList.add('is-press');
   };
   // [title, close, minimise, maximise] in CSS px, top-left: the host lays its drag and button
   // overlay over them.
   window.regions=function(){
     const R=id=>{const b=$(id).getBoundingClientRect();return[b.x,b.y,b.width,b.height];};
+    if(aqua) return [...R('aqtitle'),...R('aqclose'),...R('aqmin'),...R('aqmax')];
     return [...R('xptitle'),...R('xpclose'),...R('xpmin'),...R('xpmax')];
   };
   window.addEventListener('resize',render);

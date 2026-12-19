@@ -317,6 +317,7 @@ final class DragOverlayView: NSView {
     var onClose: (() -> Void)?
     var onCollapse: (() -> Void)?       // Mac OS 9 WindowShade (collapse box)
     var onZoom: (() -> Void)?           // Mac OS 9 zoom box
+    var onDoubleClick: (() -> Void)?    // Windows XP · Aqua: maximise and back
     var onHover: ((Bool) -> Void)?      // title-bar hover (Aqua reveals traffic-light glyphs)
     /// Per-button interaction feedback: (slot, state) where slot ∈ "close"/"collapse"/"zoom"
     /// and state ∈ "hover"/"press"/"normal". The widget's JS toggles a class on the button so
@@ -410,6 +411,7 @@ final class DragOverlayView: NSView {
         if event.clickCount == 2 {
             let k = RetroFrameTheme.key()
             if k == "macos9" || k == "macos6" || k == "system7" { onCollapse?(); return }
+            if XPAqua.isOn, let onDoubleClick { onDoubleClick(); return }
         }
         window?.dragWithMouse(from: event)
     }
