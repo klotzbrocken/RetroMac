@@ -6,6 +6,12 @@ import XCTest
 /// picture has something in it. With RETROMAC_GALLERY=<folder> it also writes the pictures and a
 /// gallery.html beside them (Scripts/render-gallery.sh); see docs/fidelity/README.md.
 final class TitleBarGalleryTests: XCTestCase {
+    /// The old Macs' faces, which the app has and the test runner does not.
+    private static let fonts = ["Fonts/ClioSans97-RetroMac.otf", "Themes/MacOS6-Classic.retromactheme/fonts/Chicago-12.ttf"].map {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Resources/" + $0)
+    }
+    override func setUp() { for f in Self.fonts { CTFontManagerRegisterFontsForURL(f as CFURL, .process, nil) } }
+    override func tearDown() { for f in Self.fonts { CTFontManagerUnregisterFontsForURL(f as CFURL, .process, nil) } }
 
     func testEveryTitleBarDrawsAndTheGalleryIsWritten() throws {
         let out = ProcessInfo.processInfo.environment["RETROMAC_GALLERY"].map { URL(fileURLWithPath: $0) }

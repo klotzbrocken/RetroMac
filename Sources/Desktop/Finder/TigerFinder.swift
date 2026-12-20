@@ -419,7 +419,7 @@ extension TigerFinder: NSOutlineViewDataSource, NSOutlineViewDelegate {
         guard let item = item as? FinderItem, let col else { return nil }
         let cell = NSTableCellView()
         let text = NSTextField(labelWithString: "")
-        text.font = luna ? MacLuna.font(11) : .systemFont(ofSize: 11)
+        text.font = RetroFonts.mac(11) ?? .systemFont(ofSize: 11)
         text.lineBreakMode = .byTruncatingMiddle
         text.translatesAutoresizingMaskIntoConstraints = false
         cell.addSubview(text); cell.textField = text
@@ -473,7 +473,7 @@ extension TigerFinder: NSBrowserDelegate {
         let pic = NSTextAttachment(); pic.image = img
         pic.bounds = NSRect(x: 0, y: -3, width: 16, height: 16)
         let s = NSMutableAttributedString(attachment: pic)
-        s.append(NSAttributedString(string: "  " + item.name, attributes: [.font: luna ? MacLuna.font(12) : NSFont.systemFont(ofSize: 12)]))
+        s.append(NSAttributedString(string: "  " + item.name, attributes: [.font: RetroFonts.mac(12) ?? .systemFont(ofSize: 12)]))
         return s
     }
 }
@@ -558,7 +558,7 @@ final class FinderView: NSView {
 
         sideScroll.documentView = sidebar
         sideScroll.hasVerticalScroller = true
-        status.font = .systemFont(ofSize: 11)
+        status.font = RetroFonts.mac(11) ?? .systemFont(ofSize: 11)
         status.alignment = .center
         status.textColor = NSColor(white: 0.15, alpha: 1)
 
@@ -879,7 +879,7 @@ final class FinderSidebar: NSTableView, NSTableViewDataSource, NSTableViewDelega
         if case let .header(title) = rows[row] {
             // 10.6's group heading: grey capitals in bold, 11 points.
             let h = NSTextField(labelWithString: title)
-            h.font = .boldSystemFont(ofSize: 11); h.textColor = AquaDark.current?.color(\.textSecondary) ?? NSColor(white: 85 / 255, alpha: 1)
+            h.font = RetroFonts.mac(11, bold: true) ?? .boldSystemFont(ofSize: 11); h.textColor = AquaDark.current?.color(\.textSecondary) ?? NSColor(white: 85 / 255, alpha: 1)
             h.setAccessibilityRole(.staticText)
             let cell = NSTableCellView(); h.translatesAutoresizingMaskIntoConstraints = false; cell.addSubview(h)
             NSLayoutConstraint.activate([h.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 8),
@@ -893,7 +893,7 @@ final class FinderSidebar: NSTableView, NSTableViewDataSource, NSTableViewDelega
         let cell = NSTableCellView()
         let img = NSImageView(image: Self.icon(picture, for: url))
         let text = NSTextField(labelWithString: name)
-        text.font = .systemFont(ofSize: snow ? 13 : 12)
+        text.font = RetroFonts.mac(snow ? 13 : 12) ?? .systemFont(ofSize: snow ? 13 : 12)
         for v in [img, text] { v.translatesAutoresizingMaskIntoConstraints = false; cell.addSubview(v) }
         cell.imageView = img; cell.textField = text
         NSLayoutConstraint.activate([img.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: snow ? 14 : 4),
@@ -954,7 +954,7 @@ final class FinderIconCell: NSCollectionViewItem {
         picture.imageScaling = .scaleProportionallyUpOrDown
         label.frame = NSRect(x: 4, y: 0, width: 128, height: 30)
         label.alignment = .center
-        label.font = .systemFont(ofSize: 11)
+        label.font = RetroFonts.mac(11) ?? .systemFont(ofSize: 11)
         label.maximumNumberOfLines = 2
         label.lineBreakMode = .byTruncatingMiddle
         label.wantsLayer = true

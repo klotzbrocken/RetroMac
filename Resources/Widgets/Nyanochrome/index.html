@@ -224,7 +224,7 @@ function titleBarPlatinum() {
   g.strokeStyle = '#6a6a76'; g.lineWidth = 1; g.strokeRect(cx + 0.5, cy + 0.5, cs - 1, cs - 1);
   g.strokeStyle = '#f2f2f7'; g.strokeRect(cx + 1.5, cy + 1.5, cs - 3, cs - 3);
   if (closePressed) { g.fillStyle = '#9a9aa2'; g.fillRect(cx + 3, cy + 3, cs - 6, cs - 6); }
-  const label = 'NyanCat'; g.font = 'bold 12px Charcoal, "ChicagoFLF", Geneva, sans-serif';
+  const label = 'NyanCat'; g.font = '12px Charcoal, Geneva, sans-serif';
   g.textBaseline = 'middle'; g.textAlign = 'center';
   const tw = g.measureText(label).width + 16, tx = (W - tw) / 2;
   g.fillStyle = '#e8e8e8'; g.fillRect(tx, 2, tw, TBH - 4);
@@ -240,7 +240,7 @@ function titleBar() {
   g.fillStyle = '#fff'; g.fillRect(8, 4, 14, 14); g.fillStyle = '#000'; g.strokeStyle = '#000'; g.lineWidth = 2;
   g.strokeRect(9, 5, 12, 12);                                             // close box
   if (closePressed) { g.fillStyle = '#000'; g.fillRect(12, 8, 6, 6); }    // pressed feedback
-  const label = 'NyanCat'; g.font = 'bold 13px Geneva, Chicago, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center';
+  const label = 'NyanCat'; g.font = theme === 'macos6' ? '16px Chicago, Geneva, sans-serif' : 'bold 13px Geneva, Chicago, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center';
   const tw = g.measureText(label).width + 12, tx = (W - tw) / 2;
   g.fillStyle = '#fff'; g.fillRect(tx, 2, tw, TBH - 4); g.fillStyle = '#000'; g.strokeRect(tx + 1, 3, tw - 2, TBH - 6);
   g.fillText(label, W / 2, TBH / 2 + 1);

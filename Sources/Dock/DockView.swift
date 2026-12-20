@@ -6283,7 +6283,6 @@ final class DockView: NSView {
         let lbl: NSTextField
         if let l = hoverLabel { lbl = l } else {
             let l = NSTextField(labelWithString: "")
-            l.font = NSFont(name: "Lucida Grande", size: 12) ?? .systemFont(ofSize: 12)
             l.textColor = .white
             l.alignment = .center
             l.drawsBackground = false
@@ -6294,6 +6293,7 @@ final class DockView: NSView {
             l.layer?.zPosition = 10_000   // above the magnified icons (which raise zPosition)
             hoverLabel = l; lbl = l
         }
+        lbl.font = RetroFonts.mac(12) ?? NSFont(name: "Lucida Grande", size: 12) ?? .systemFont(ofSize: 12)
         lbl.stringValue = text
         let tw = ceil((text as NSString).size(withAttributes: [.font: lbl.font as Any]).width)
         let w = tw + 16, h: CGFloat = 18

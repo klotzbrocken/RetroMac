@@ -297,8 +297,7 @@ enum ChromeStyleFactory {
     // Values lifted from `Mac9TVChromeView` (Platinum). classic.css / ChicagoFLF inform the
     // reference look; no Apple-copyrighted pattern bitmaps are used — the pinstripe is drawn.
     static func macClassic() -> ChromeStyle {
-        let font = NSFont(name: "Charcoal", size: 12)
-            ?? NSFont(name: "ChicagoFLF", size: 12) ?? .boldSystemFont(ofSize: 12)
+        let font = RetroFonts.charcoal(12)
         return ChromeStyle(
             titleHeight: 22, windowBorder: 0,
             buttonSize: NSSize(width: 11, height: 11), buttonSpacing: 5, buttonInset: 8,

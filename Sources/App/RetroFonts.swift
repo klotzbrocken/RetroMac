@@ -1,14 +1,14 @@
 import AppKit
 
 /// The bitmap faces RetroMac ships for its own chrome, registered for this process on first
-/// use. Chicago's stand-in for Platinum menus, Pixel Operator for desktop labels.
+/// use. Charcoal for Mac OS 9, Chicago's stand-in for the menus before it.
 enum RetroFonts {
     private static var registered = false
 
     private static func registerIfNeeded() {
         guard !registered else { return }
         registered = true
-        for name in ["Fonts/ChiKareGo2.ttf", "Fonts/PixelOperator.ttf", "Fonts/DejaVuSans.ttf", "Fonts/DejaVuSans-Bold.ttf", "Fonts/DejaVuSans-Oblique.ttf",
+        for name in ["Fonts/ClioSans97-RetroMac.otf", "Fonts/ChiKareGo2.ttf", "Fonts/DejaVuSans.ttf", "Fonts/DejaVuSans-Bold.ttf", "Fonts/DejaVuSans-Oblique.ttf",
                      "Widgets/AppFolder/FindersKeepers.woff2"] {
             guard let u = Bundle.main.resourceURL?.appendingPathComponent(name),
                   FileManager.default.fileExists(atPath: u.path) else { continue }
@@ -20,7 +20,27 @@ enum RetroFonts {
     /// 16 for clean pixels; anything else blurs.
     static func chicago(_ size: CGFloat = 16) -> NSFont {
         registerIfNeeded()
-        return NSFont(name: "ChiKareGo2", size: size) ?? NSFont(name: "Charcoal", size: size) ?? .systemFont(ofSize: size)
+        return NSFont(name: "ChiKareGo2", size: size) ?? NSFont(name: "ClioSans97-RetroMac", size: size) ?? .systemFont(ofSize: size)
+    }
+
+    /// Charcoal, the system face of Mac OS 8 and 9, in its free stand-in Clio Sans 97 (clio.css, MIT;
+    /// its accented letters from Scripts/clio-sans-accents.py). Charcoal itself is not free.
+    static func charcoal(_ size: CGFloat) -> NSFont {
+        registerIfNeeded()
+        return NSFont(name: "ClioSans97-RetroMac", size: size) ?? chicago(16)
+    }
+
+    /// The system face of the Mac a theme shows, for text that would otherwise be in today's:
+    /// Chicago (one size) in System 6, Charcoal in Mac OS 9, Lucida Grande in Mac OS X, Tahoma in
+    /// Luna. Nil for every other theme.
+    static func mac(_ size: CGFloat, bold: Bool = false) -> NSFont? {
+        switch ClassicMenuBarProfile.active {
+        case .system6: return chicago(16)
+        case .macOS9: return charcoal(size)
+        case .luna: return MacLuna.font(size, bold: bold)
+        case let p? where p.aqua: return XPAqua.font(size, bold: bold)
+        default: return nil
+        }
     }
 
     /// FindersKeepers (Giles Booth): Geneva 9 as a 16 px bitmap, the Finder's names. It has ASCII

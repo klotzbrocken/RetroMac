@@ -171,7 +171,7 @@ final class SpotlightPanel: NSPanel, NSSearchFieldDelegate, NSTableViewDataSourc
         band.layer?.backgroundColor = (dark?.color(\.bar) ?? NSColor(srgbRed: 0.84, green: 0.89, blue: 0.97, alpha: 1)).cgColor
         band.autoresizingMask = [.minYMargin, .width]
         let title = NSTextField(labelWithString: "Spotlight")
-        title.font = .boldSystemFont(ofSize: 13)
+        title.font = RetroFonts.mac(13, bold: true) ?? .boldSystemFont(ofSize: 13)
         if let dark { title.textColor = dark.color(\.text) }
         title.frame = NSRect(x: 12, y: 11, width: 76, height: 18)
         field.frame = NSRect(x: 88, y: 9, width: 260, height: 22)
@@ -297,14 +297,14 @@ final class SpotlightPanel: NSPanel, NSSearchFieldDelegate, NSTableViewDataSourc
         let label = NSTextField(labelWithString: ""), group = NSTextField(labelWithString: "")
         group.alignment = .right
         group.textColor = .secondaryLabelColor
-        group.font = .systemFont(ofSize: 11)
-        label.font = .systemFont(ofSize: 12)
+        group.font = RetroFonts.mac(11) ?? .systemFont(ofSize: 11)
+        label.font = RetroFonts.mac(12) ?? .systemFont(ofSize: 12)
         label.lineBreakMode = .byTruncatingMiddle
         group.frame = NSRect(x: 0, y: 2, width: 110, height: 16)
         label.frame = NSRect(x: 140, y: 2, width: 210, height: 16)
         cell.addSubview(group); cell.addSubview(label)
         switch rows[row] {
-        case .showAll(let n): label.stringValue = "Show All (\(n))"; label.font = .boldSystemFont(ofSize: 12)
+        case .showAll(let n): label.stringValue = "Show All (\(n))"; label.font = RetroFonts.mac(12, bold: true) ?? .boldSystemFont(ofSize: 12)
         case .searching: label.stringValue = "Searching\u{2026}"; label.textColor = .secondaryLabelColor
         case .none: label.stringValue = "No results"; label.textColor = .secondaryLabelColor
         case .hit(let g, let h):

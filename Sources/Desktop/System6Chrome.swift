@@ -25,9 +25,7 @@ enum System6Chrome {
     /// so the bars fell back to ChiKareGo2 at 12 pt, a third smaller than Chicago 12.
     static var titleFont: NSFont {
         NSFont(name: "Chicago12-Medium", size: 12)
-            ?? NSFont(name: "ChiKareGo2", size: 16)
-            ?? NSFont(name: "ChicagoFLF", size: 12)
-            ?? .boldSystemFont(ofSize: 12)
+            ?? RetroFonts.chicago(16)
     }
 
     private static func fill(_ r: NSRect, _ c: NSColor) { c.setFill(); NSBezierPath(rect: r).fill() }

@@ -175,8 +175,8 @@ enum CrashDialogRenderer {
     /// Mac OS X's "has unexpectedly quit": a plain Aqua sheet, the application icon's place taken
     /// by a caution triangle, and the three buttons that arrived with crash reporting.
     static func aquaDialog(_ dialog: ErrorDialog, scale: CGFloat) -> Rendered {
-        let title = NSFont.boldSystemFont(ofSize: 13)
-        let font = NSFont.systemFont(ofSize: 11)
+        let title = XPAqua.font(13, bold: true)   // Lucida Grande
+        let font = XPAqua.font(11)
         let lineH: CGFloat = 15, pad: CGFloat = 20
         let buttonH: CGFloat = 22, buttonW: CGFloat = 84, iconSide: CGFloat = 48
 
@@ -221,7 +221,7 @@ enum CrashDialogRenderer {
                 }
                 NSColor(white: 0.55, alpha: 1).setStroke(); p.lineWidth = 1; p.stroke()
                 let attrs: [NSAttributedString.Key: Any] = [
-                    .font: NSFont.systemFont(ofSize: 12),
+                    .font: XPAqua.font(12),
                     .foregroundColor: isDefault ? NSColor.white : NSColor.black]
                 let s = (label as NSString).size(withAttributes: attrs)
                 (label as NSString).draw(at: NSPoint(x: r.midX - s.width / 2, y: r.midY - s.height / 2),
@@ -484,8 +484,8 @@ enum CrashDialogRenderer {
     static func macAlert(_ alert: MacAlert, scale: CGFloat) -> Rendered {
         let isSix = alert.style == .system6
         let bodyFont = isSix
-            ? (NSFont(name: "ChiKareGo2", size: 12) ?? NSFont(name: "Chicago", size: 12) ?? NSFont.boldSystemFont(ofSize: 12))
-            : (NSFont(name: "Charcoal", size: 12) ?? NSFont.boldSystemFont(ofSize: 12))
+            ? System6Chrome.titleFont
+            : RetroFonts.charcoal(12)
 
         let lineH: CGFloat = 16
         let pad: CGFloat = 13

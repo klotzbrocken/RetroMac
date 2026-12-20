@@ -298,8 +298,8 @@
   "accentColor": "graphite",
   "desktopIconSize": 32,
   "desktopLabel": {
-    "font": "PixelOperator",
-    "size": 16,
+    "font": "ClioSans97-RetroMac",
+    "size": 12,
     "color": "#000000",
     "background": "#CFCFE1"
   }

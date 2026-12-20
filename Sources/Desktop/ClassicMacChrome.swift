@@ -188,8 +188,7 @@ enum PlatinumBar {
     /// before the text, Charcoal 13; an inactive bar shows it at half strength. Kept between
     /// `minX` and `maxX`, the title shortened in the middle when it would not fit.
     static func drawTitle(_ title: String, icon: NSImage?, in b: NSRect, active: Bool, minX: CGFloat, maxX: CGFloat) {
-        let font = NSFont(name: "Charcoal", size: 13) ?? NSFont(name: "ChicagoFLF", size: 13)
-            ?? (isCopland ? RetroFonts.covering(title, RetroFonts.chicago(16), else: .systemFont(ofSize: 13)) : .systemFont(ofSize: 13))
+        let font = isCopland ? RetroFonts.covering(title, RetroFonts.chicago(16), else: .systemFont(ofSize: 13)) : RetroFonts.charcoal(13)
         let colour = NSColor.black.withAlphaComponent(active ? 1 : 0.5)
         let style = NSMutableParagraphStyle(); style.lineBreakMode = .byTruncatingMiddle
         let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: colour, .paragraphStyle: style]

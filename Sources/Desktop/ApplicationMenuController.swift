@@ -117,7 +117,7 @@ final class ApplicationMenuController: NSObject {
         let iconOnly = ThemeManager.shared.activeTheme?.config.applicationMenuIsIconOnly == true
         button.title = iconOnly || Self.rhapsodyNameHidden ? "" : Self.displayName(front)
         button.setAccessibilityLabel("Application menu, \(Self.displayName(front))")   // icon-only in 7.1: VoiceOver read nothing
-        button.font = RetroFonts.chicago(16)
+        button.font = PlatinumMenuController.font
     }
 
     /// The theme's own icon for an app it knows (the Finder's, TextEdit's…), the app's icon

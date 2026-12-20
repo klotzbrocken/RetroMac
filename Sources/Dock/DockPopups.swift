@@ -134,7 +134,7 @@ private final class DockPreviewView: NSView {
         let titleRect = NSRect(x: 0, y: 0, width: bounds.width, height: titleH)
         NSColor(calibratedRed: 0.10, green: 0.10, blue: 0.12, alpha: 1).setFill(); titleRect.fill()
         let attrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: 10, weight: .semibold),
+            .font: RetroFonts.mac(10) ?? .systemFont(ofSize: 10, weight: .semibold),
             .foregroundColor: NSColor(calibratedRed: 1.0, green: 0.85, blue: 0.0, alpha: 1)
         ]
         let s = title.size(withAttributes: attrs)
@@ -885,7 +885,7 @@ final class DockStackView: NSView, NSDraggingSource {
             let border = NSBezierPath(rect: bounds.insetBy(dx: 1, dy: 1)); border.lineWidth = dropActive ? 2 : 1; border.stroke()
             headerInk = dark.color(\.text)
             title.draw(at: NSPoint(x: canGoBack ? backRect.maxX + 6 : 8, y: 4),
-                       withAttributes: [.font: NSFont.systemFont(ofSize: 11, weight: .bold), .foregroundColor: headerInk])
+                       withAttributes: [.font: RetroFonts.mac(11, bold: true) ?? .systemFont(ofSize: 11, weight: .bold), .foregroundColor: headerInk])
         } else {
             NSColor(calibratedWhite: 0.96, alpha: 0.98).setFill(); bounds.fill()
             (dropActive ? NSColor(calibratedRed: 0.2, green: 0.5, blue: 1, alpha: 1)
@@ -893,7 +893,7 @@ final class DockStackView: NSView, NSDraggingSource {
             let border = NSBezierPath(rect: bounds.insetBy(dx: 1, dy: 1)); border.lineWidth = dropActive ? 2 : 1; border.stroke()
             NSColor(calibratedRed: 0.16, green: 0.16, blue: 0.18, alpha: 1).setFill(); header.fill()
             let hAttrs: [NSAttributedString.Key: Any] = [
-                .font: NSFont.systemFont(ofSize: 11, weight: .bold),
+                .font: RetroFonts.mac(11, bold: true) ?? .systemFont(ofSize: 11, weight: .bold),
                 .foregroundColor: NSColor(calibratedRed: 1.0, green: 0.85, blue: 0.0, alpha: 1)]
             title.draw(at: NSPoint(x: canGoBack ? backRect.maxX + 6 : 8, y: 4), withAttributes: hAttrs)
             headerInk = NSColor(calibratedRed: 1.0, green: 0.85, blue: 0.0, alpha: 1)
@@ -901,7 +901,7 @@ final class DockStackView: NSView, NSDraggingSource {
         if canGoBack { drawBack(ink: headerInk, plate: snowLeopard) }
 
         if files.isEmpty {
-            let a: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 12),
+            let a: [NSAttributedString.Key: Any] = [.font: RetroFonts.mac(12) ?? .systemFont(ofSize: 12),
                                                     .foregroundColor: AquaDark.current?.color(\.textSecondary) ?? NSColor.secondaryLabelColor]
             "Drop files here".draw(at: NSPoint(x: pad + 4, y: headerH + 12), withAttributes: a)
         }
@@ -910,7 +910,7 @@ final class DockStackView: NSView, NSDraggingSource {
                .foregroundColor: NSColor(calibratedWhite: 1, alpha: 0.95),
                .shadow: { let sh = NSShadow(); sh.shadowColor = NSColor.black.withAlphaComponent(0.8)
                           sh.shadowBlurRadius = 2; sh.shadowOffset = .zero; return sh }()]
-            : [.font: NSFont.systemFont(ofSize: 10),
+            : [.font: RetroFonts.mac(10) ?? .systemFont(ofSize: 10),
                .foregroundColor: AquaDark.current?.color(\.text) ?? NSColor(calibratedWhite: 0.12, alpha: 1)]
 
         NSGraphicsContext.saveGraphicsState()
@@ -960,7 +960,7 @@ final class DockStackView: NSView, NSDraggingSource {
         let fAttrs: [NSAttributedString.Key: Any] = snowLeopard
             ? [.font: NSFont(name: "Lucida Grande", size: 11) ?? .systemFont(ofSize: 11),
                .foregroundColor: NSColor(calibratedWhite: 1, alpha: 0.9)]
-            : [.font: NSFont.systemFont(ofSize: 11, weight: .medium),
+            : [.font: RetroFonts.mac(11) ?? .systemFont(ofSize: 11, weight: .medium),
                .foregroundColor: AquaDark.current?.color(\.text) ?? NSColor(calibratedWhite: 0.15, alpha: 1)]
         "Open in Finder".draw(at: NSPoint(x: 8, y: f.midY - 7), withAttributes: fAttrs)
     }

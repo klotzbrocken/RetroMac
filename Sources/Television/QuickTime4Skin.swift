@@ -19,7 +19,7 @@ final class QuickTime4Skin: StreamPlayerSkinView {
     private var drag: (y: CGFloat, volume: Float, moved: Bool)?
     private var gripStart: (mouse: NSPoint, frame: NSRect)?
 
-    private let titleFont = RetroFonts.chicago(16)   // Chicago 12 in clean pixels, Charcoal's stand-in
+    private let titleFont = RetroFonts.charcoal(12)
     private let lcdFont = NSFont(name: "Geneva", size: 9) ?? .systemFont(ofSize: 9)
 
     // MARK: Geometry (window-relative, flipped, in the capture's pixels)

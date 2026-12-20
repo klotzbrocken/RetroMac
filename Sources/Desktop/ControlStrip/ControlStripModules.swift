@@ -414,7 +414,7 @@ final class ResolutionModule: ControlStripModule {
     var isAvailable: Bool { true }
     var width: CGFloat { 20 + textWidth + 4 }
     private var textWidth: CGFloat { (label as NSString).size(withAttributes: Self.font).width.rounded(.up) }
-    static let font: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 10), .foregroundColor: NSColor.black]
+    static var font: [NSAttributedString.Key: Any] { [.font: RetroFonts.mac(10) ?? .systemFont(ofSize: 10), .foregroundColor: NSColor.black] }
     var display: CGDirectDisplayID = CGMainDisplayID()
     private(set) var label = ""
     /// Set after a switch: the mode to go back to unless the user keeps the new one.

@@ -124,6 +124,32 @@ enum RetroFrameTheme {
         return env
     }
 
+    /// The face of System 6, Mac OS 9 or Mac OS X for a widget page. A page may read only its own
+    /// folder, so the font goes in with the script.
+    static func macFaceJS() -> String {
+        // --mac-font is what the clock's canvas writes in.
+        let text = "body,body button,body select,body .k,body .tab b,body .be-item .lbl,body .m9-info,body .np-status"
+        var css = ""
+        func face(_ name: String, _ file: String) -> String {
+            let data = Bundle.main.resourceURL.flatMap { try? Data(contentsOf: $0.appendingPathComponent(file)) }
+            return data.map { "@font-face{font-family:\(name);src:url(data:font/opentype;base64,\($0.base64EncodedString()));}" } ?? ""
+        }
+        switch ClassicMenuBarProfile.active {
+        case .system6: css = face("Chicago", "Widgets/AppFolder/ChiKareGo2.woff2")
+            + "\(text){font-family:Chicago,Geneva,sans-serif!important;font-size:16px!important;font-weight:400!important;}body{--mac-font:16px Chicago;}"
+        case .macOS9: css = face("Charcoal", "Fonts/ClioSans97-RetroMac.otf") 
+            + "\(text),#npfile{font-family:Charcoal,Geneva,sans-serif!important;font-weight:400!important;}body .k{font-size:12px!important;}body{--mac-font:13px Charcoal;}"
+        case let p? where p.aqua && p != .luna: 
+            css = "\(text){font-family:'Lucida Grande',sans-serif!important;}body .k{font-size:12px!important;}body{--mac-font:bold 12px 'Lucida Grande';}"
+        default: break
+        }
+        return """
+        (function(){var f=document.getElementById('rm-macface'),css=`\(css)`;
+        if(!f){f=document.createElement('style');f.id='rm-macface';document.head.appendChild(f);}
+        if(f.textContent!==css)f.textContent=css;})();
+        """
+    }
+
     /// What a widget page runs to dress itself: its `setTheme`, and under a theme with 10.4's
     /// metal (`chrome.titleBar: "brushed"`) a layer that turns the Aqua bar and frame into it,
     /// with the same profile `AquaChrome.brushedBar` draws natively.
@@ -144,7 +170,7 @@ enum RetroFrameTheme {
         if(!u){u=document.createElement('style');u.id='rm-luna';u.textContent=`\(lunaCSS)`;document.head.appendChild(u);}
         document.body.classList.toggle('luna',\(key == "macosx" && MacLuna.isOn));})();
         """
-        return js + WindowsAppearance.widgetJS(key)   // XP's Luna scheme, the glass colour of Vista and 7
+        return js + macFaceJS() + WindowsAppearance.widgetJS(key)   // XP's Luna scheme, the glass colour of Vista and 7
     }
 
     /// Longhorn 4051's Slate over the widgets' Luna: the graphite frame, the caption that changes

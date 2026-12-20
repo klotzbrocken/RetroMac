@@ -75,8 +75,9 @@ final class ThemeReadmeController: NSObject, WKScriptMessageHandler, WKNavigatio
             webView = wv
         }
         window?.title = ThemeManager.displayName(for: theme.config.name)
-        // Read access to the whole bundle so the page can reference the theme's own icons/wallpaper.
-        webView?.loadFileURL(readme, allowingReadAccessTo: theme.url)
+        // Read access to the whole bundle so the page can reference the theme's own icons/wallpaper;
+        // RetroMac's own themes also reach its fonts.
+        webView?.loadFileURL(readme, allowingReadAccessTo: theme.isBuiltIn ? Bundle.main.resourceURL ?? theme.url : theme.url)
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }

@@ -279,5 +279,11 @@
   "menuBarApple": "off",
   "appearance": "light",
   "accentColor": "graphite",
-  "desktopIconSize": 50
+  "desktopIconSize": 50,
+  "desktopLabel": {
+    "font": "ChiKareGo2",
+    "size": 16,
+    "color": "#000000",
+    "background": "#FFFFFF"
+  }
 }

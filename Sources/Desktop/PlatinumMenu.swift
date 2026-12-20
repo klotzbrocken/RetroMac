@@ -97,8 +97,8 @@ final class PlatinumMenuController {
 
     static let rowHeight: CGFloat = 20
     static let separatorHeight: CGFloat = 9
-    /// Chicago 12 of the day: ChiKareGo2 at its 16 px bitmap size.
-    static var font: NSFont { RetroFonts.chicago(16) }
+    /// Charcoal 12 in Mac OS 9; before it Chicago 12, ChiKareGo2 at its 16 px bitmap size.
+    static var font: NSFont { ClassicMenuBarProfile.active == .macOS9 ? RetroFonts.charcoal(12) : RetroFonts.chicago(16) }
     /// Mac OS X 10.0, measured from 10.0.4: 19 px rows, a blank 12 px between groups (no
     /// line), Lucida Grande 14.
     static let aquaRowHeight: CGFloat = 19

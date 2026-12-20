@@ -362,7 +362,7 @@
     let digital;
     if(use24){ digital = p2(now.getHours())+':'+p2(mm); }
     else { const h12=now.getHours()%12||12, ap=now.getHours()<12?'AM':'PM'; digital = h12+':'+p2(mm)+' '+ap; }
-    ctx.font='bold 13px Tahoma,"Segoe UI",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.font=getComputedStyle(document.body).getPropertyValue('--mac-font')||'bold 13px Tahoma,"Segoe UI",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
     ctx.fillStyle=s.tick; ctx.fillText(digital, cx, cy+rad*0.52);
   }
   setInterval(draw, 1000); draw();

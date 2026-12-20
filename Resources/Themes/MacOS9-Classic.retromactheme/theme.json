@@ -256,5 +256,11 @@
   "splashVideo": "boot.mp4",
   "splashFullscreen": true,
   "appearance": "light",
-  "accentColor": "graphite"
+  "accentColor": "graphite",
+  "desktopLabel": {
+    "font": "ClioSans97-RetroMac",
+    "size": 12,
+    "color": "#000000",
+    "background": "#CFCFE1"
+  }
 }

@@ -78,8 +78,7 @@ final class Mac9TVChromeView: NSView {
     private let plaque = NSColor(calibratedWhite: 0.855, alpha: 1)          // #DADADA
     private let bevHi  = NSColor(calibratedWhite: 1.0, alpha: 1)            // inset top-left
     private let bevLo  = NSColor(calibratedWhite: 0.6, alpha: 1)            // #999 bottom-right
-    private let titleFont = NSFont(name: "Charcoal", size: 12)
-        ?? NSFont(name: "ChicagoFLF", size: 12) ?? .boldSystemFont(ofSize: 12)
+    private let titleFont = RetroFonts.charcoal(12)
     private let boxS: CGFloat = 11
     private var tracker = ChromeButtonTracker()
 

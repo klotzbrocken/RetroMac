@@ -9,7 +9,7 @@ import ObjectiveC
 final class CoplandTests: XCTestCase {
     private static let resources = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Resources")
-    private static let fonts = ["Fonts/ChiKareGo2.ttf", "Fonts/PixelOperator.ttf", "Fonts/DejaVuSans.ttf", "Fonts/DejaVuSans-Bold.ttf", "Fonts/DejaVuSans-Oblique.ttf",
+    private static let fonts = ["Fonts/ChiKareGo2.ttf", "Fonts/DejaVuSans.ttf", "Fonts/DejaVuSans-Bold.ttf", "Fonts/DejaVuSans-Oblique.ttf",
                                 "Widgets/AppFolder/FindersKeepers.woff2"].map(resources.appendingPathComponent)
     private var folder: URL!
     private var original: Method?, saved: IMP?

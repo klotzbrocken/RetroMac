@@ -59,7 +59,7 @@ final class DesktopIconView: NSView {
         label = NSTextField(labelWithString: entry.name)
         // Windows 95 to 2000 named their icons in the same 8-point font as the taskbar and menus.
         label.font = Win9xText.isActive ? Win9xText.font(size: 11 * (Win9xText.hasSizeSteps ? CGFloat(AppSettings.shared.effectiveDesktopIconScale) : 1))
-                                          : NSFont.systemFont(ofSize: 11, weight: .medium)
+                                          : RetroFonts.mac(12) ?? .systemFont(ofSize: 11, weight: .medium)
         label.textColor = .white
         label.alignment = .center
         label.lineBreakMode = .byWordWrapping     // wrap to a second line instead of clipping
@@ -72,7 +72,13 @@ final class DesktopIconView: NSView {
         if let style = labelStyle {
             // The theme's own lettering: its font, its colour, and no shadow — the plate
             // behind the text (drawn in `draw`) is what keeps it readable.
-            if let name = style.font, let f = RetroFonts.named(name, size: style.size ?? 16) { label.font = name == "FindersKeepers" ? RetroFonts.covering(entry.name, f, else: NSFont(name: "Geneva", size: 9)) : f }
+            if let name = style.font, let f = RetroFonts.named(name, size: style.size ?? 16) {
+                switch name {   // both lack letters: a name with one of those is set whole in the face next to it
+                case "FindersKeepers": label.font = RetroFonts.covering(entry.name, f, else: NSFont(name: "Geneva", size: 9))
+                case "ChiKareGo2": label.font = RetroFonts.covering(entry.name, f, else: RetroFonts.charcoal(12))
+                default: label.font = f
+                }
+            }
             label.textColor = style.color.map { NSColor.fromHex($0) } ?? .black
             if style.shadow == true {
                 let shadow = NSShadow()

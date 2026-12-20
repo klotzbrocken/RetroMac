@@ -339,7 +339,7 @@ final class LaunchpadView: NSView {
             shadow.shadowBlurRadius = 2; shadow.shadowOffset = NSSize(width: 0, height: -1)
             let para = NSMutableParagraphStyle(); para.alignment = .center; para.lineBreakMode = .byTruncatingTail
             b.attributedTitle = NSAttributedString(string: app.name, attributes: [
-                .font: NSFont.systemFont(ofSize: label, weight: .medium), .foregroundColor: NSColor.white,
+                .font: RetroFonts.mac(label) ?? .systemFont(ofSize: label, weight: .medium), .foregroundColor: NSColor.white,
                 .shadow: shadow, .paragraphStyle: para])
             b.target = self
             b.action = #selector(pick(_:))

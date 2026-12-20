@@ -97,7 +97,9 @@ final class NyanochromeController: NSObject, WKNavigationDelegate {
 
     /// Hand the active theme to the widget so it can switch chrome (System 6 b/w vs System 9 colour).
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        webView.evaluateJavaScript("window.setTheme && window.setTheme('\(RetroFrameTheme.key())')")
+        webView.evaluateJavaScript("window.setTheme && window.setTheme('\(RetroFrameTheme.key())');" + RetroFrameTheme.macFaceJS()
+            // A canvas does not wait for its font.
+            + "Promise.all(['Chicago','Charcoal'].map(n=>document.fonts.load('16px '+n))).then(()=>window.render&&render());0")
     }
 
     // MARK: - Position persistence

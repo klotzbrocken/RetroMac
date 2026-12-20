@@ -242,7 +242,7 @@ its top.
 | `screensaver` | `pipes`, `flowerbox`, `flying-toasters`, `flurry` or `none` |
 | `defaultPreset` | The shader preset the theme suggests |
 | `menuBarApple` | What covers the Apple menu: `off`, `rainbow`, `aqua`, `aqua-classic`, `hell`, `futurama`, `mono` (solid black, the 1-bit Mac's) |
-| `desktopLabel` | How the desktop icons are labelled: `font` (PostScript name of an installed or shipped face — `PixelOperator`, `ChiKareGo2`, `Px437_IBM_VGA_9x16`), `size`, `color`, and `background`, a plate behind the text (Mac OS 9 (authentic): Pixel Operator 16 on `#CFCFE1`). Absent: white system text with a shadow |
+| `desktopLabel` | How the desktop icons are labelled: `font` (PostScript name of an installed or shipped face — `ClioSans97-RetroMac`, `ChiKareGo2`, `Px437_IBM_VGA_9x16`), `size`, `color`, and `background`, a plate behind the text (Mac OS 9 (authentic): Pixel Operator 16 on `#CFCFE1`). Absent: white system text with a shadow |
 | `desktopStyle` | `"windows"`: the desktop behaves like Windows 98's. Icons flow from the top left, each `gridX` group in columns of its own (`gridY` is ignored); the arrow keys move, Return opens, the selected name is navy in a dotted frame and shown whole; no Read Me icon; Settings offers the wallpaper's position |
 | `desktopCellWidth` | Width of a desktop icon's cell in points |
 | `<icon>-sel.png` | Beside a desktop icon in `icons/`: its selected picture, shown instead of the highlight behind the name (AmigaOS's …Sel images) |
