@@ -30,8 +30,9 @@ Maik hat unter Snow Leopard, Tiger und Mac OS 9 getestet, ich unter Snow Leopard
 | T09/T10 Pille | Snow Leopard ok. Tiger ok, aber „Ampel kurz zu sehen“. Ansicht bleibt beim Einklappen, wie 10.4 und 10.6. | Rückfrage offen |
 | T11 Grün | Passt die Größe an, maximiert nicht. | ok |
 | T11 Vollbild | Doppelklick: Vollbild mit gezeichneter Titelleiste, zweiter Doppelklick ohne Wirkung. | behoben: Im gezeichneten Rahmen füllt das Bild allein den Schirm wie beim Theme-Player, der Doppelklick sitzt auf dem Bild und wirkt auch im Vollbild |
-| T11 Gelb | „klappt ein und aus, geht nicht ins Dock“ (Snow Leopard). Code ruft das Minimieren in die Task auf. | Rückfrage offen |
-| T11 Tiger | Kein TV-Ordner zu sehen. Theme und gespeicherter Desktop führen ihn (Position 1242/790). | Rückfrage offen |
+| T11 Gelb | Gemeint war der TV-Ordner (Desktop-Symbol „TV“), nicht der Player: unter Snow Leopard rollte Gelb ihn ein, unter Tiger minimierte es nicht. Der Ordner meldete Gelb als WindowShade-Box von Mac OS 9. | behoben: unter Tiger und Snow Leopard minimiert Gelb den Ordner wie beim eigenen Finder, das Desktop-Symbol holt ihn zurück |
+| T08 Safari | Tab-Wechsel per AppleScript im hinteren Safari-Fenster: kein zusätzliches Fenster, Rahmen und Reihenfolge bleiben. Messung mit Safari vorne steht aus. | offen |
+| T11 Tiger | Kein TV-Ordner zu sehen: er lag an einer gespeicherten Position (1242/790) unter Maiks Fenstern. | Positionen von TV und Applications gelöscht (Sicherung im Scratchpad), beide stehen wieder in der Spalte |
 | T08 Tab-Wechsel | Unter Tiger flackern kurz die echten Ampeln. Nachgestellt mit TextEdit-Tabs: macOS tauscht pro Tab das Fenster, die neue Leiste wartet auf Vermessung und Foto, nach einem Fehlfoto bis 5 s. | behoben: Ein Fenster derselben App im selben Rahmen innerhalb 1,5 s übernimmt Vermessung und Patch-Bild, ein übernommenes Bild bleibt bei einem Fehlfoto |
 | T01 Mac OS 9 | Doppelklick rollt ein und aus. Eingerollt fehlte der untere Rand. | behoben: eingerollte Platinum-Leiste mit Rahmen und Kante unten |
 

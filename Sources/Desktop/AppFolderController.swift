@@ -132,6 +132,7 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
                 panel.setFrame(Self.fitted(NSRect(x: last.frame.minX + 20, y: last.frame.maxY - 20 - panel.frame.height, width: panel.frame.width, height: panel.frame.height), in: vf), display: false)
             }
         }
+        if panel?.isMiniaturized == true { panel?.deminiaturize(nil) }   // minimised under Mac OS X: the icon brings it back
         if PlatinumBar.isCopland { panel?.makeKeyAndOrderFront(nil) } else { panel?.orderFrontRegardless() }
     }
 
@@ -250,6 +251,13 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
                 overlay.zoomRect = local(12)
                 overlay.onCollapse = { [weak self] in self?.toggleCollapse() }
                 overlay.onZoom = { [weak self] in self?.toggleZoom() }
+                // Mac OS X's yellow minimised, as the Finder's does; WindowShade was Mac OS 8 and 9.
+                if ["macosx", "snowleopard"].contains(RetroFrameTheme.key()) {
+                    overlay.onCollapse = { [weak self] in
+                        guard let p = self?.panel else { return }
+                        p.styleMask.insert(.miniaturizable); p.miniaturize(nil)
+                    }
+                }
             } else {
                 overlay.collapseRect = .zero; overlay.zoomRect = .zero
             }
