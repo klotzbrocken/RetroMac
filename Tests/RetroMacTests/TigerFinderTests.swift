@@ -134,3 +134,32 @@ final class TigerAboutTests: XCTestCase {
         }
     }
 }
+
+/// Lastenheft 81, P2-04: RetroMac's own windows draw their era's look for a window behind
+/// others, not always the active one (inactive-<theme>-front/behind.png with RETROMAC_SNAPSHOT_DIR).
+final class InactiveChromeTests: XCTestCase {
+    private var dock = false
+    override func setUp() { dock = AppSettings.shared.dockEnabled; AppSettings.shared.dockEnabled = true }
+    override func tearDown() { ThemeManager.shared.useForTesting(nil); AppSettings.shared.dockEnabled = dock }
+
+    @MainActor
+    func testWindowsBehindLookBehind() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let out = ProcessInfo.processInfo.environment["RETROMAC_SNAPSHOT_DIR"].map { URL(fileURLWithPath: $0) }
+        for dir in ["NeXTSTEP", "MacOS6-Classic", "MacOS7-Authentic", "MacOS9-Authentic", "WindowsXP", "Windows7"] {
+            ThemeManager.shared.useForTesting(try ThemeBundle(url: root.appendingPathComponent("Resources/Themes/\(dir).retromactheme"), isBuiltIn: true))
+            var pictures: [Data?] = []
+            for front in [true, false] {
+                let chrome = WebAppChromeView(frame: NSRect(x: 0, y: 0, width: 360, height: 120), title: "Calculator")
+                let w = NSWindow(contentRect: chrome.frame, styleMask: .borderless, backing: .buffered, defer: true)
+                if !front { w.contentView = chrome }   // in a window that is not key; without one it counts as in front
+                let rep = try XCTUnwrap(chrome.bitmapImageRepForCachingDisplay(in: chrome.bounds))
+                chrome.cacheDisplay(in: chrome.bounds, to: rep)
+                let png = rep.representation(using: .png, properties: [:])
+                pictures.append(png)
+                if let out { try png?.write(to: out.appendingPathComponent("inactive-\(dir)-\(front ? "front" : "behind").png")) }
+            }
+            XCTAssertNotEqual(pictures[0], pictures[1], "\(dir): the window behind looks like the one in front")
+        }
+    }
+}

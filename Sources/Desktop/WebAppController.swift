@@ -587,8 +587,9 @@ final class WebAppChromeView: NSView {
 
     override var isFlipped: Bool { true }
 
-    /// 10.6 draws an unfocused window with a lighter caption and colourless traffic lights, so the
-    /// chrome has to know about key changes. Other styles ignore it; the extra redraw is harmless.
+    /// Every era drew a window behind others differently (Lastenheft 81, P2-04): 10.6 a lighter
+    /// caption and colourless lights, the classic Mac a bar without stripes or boxes, NeXT a grey
+    /// bar, Windows its inactive caption. The chrome follows key changes for all of them.
     private var isActiveWindow: Bool { window?.isKeyWindow ?? true }
 
     private var keyTokens: [NSObjectProtocol] = []
@@ -599,7 +600,8 @@ final class WebAppChromeView: NSView {
         keyTokens.forEach { NotificationCenter.default.removeObserver($0) }
         keyTokens = []
         guard let win = window else { return }
-        for n in [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification] {
+        for n in [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification,
+                  NSWindow.didBecomeMainNotification, NSWindow.didResignMainNotification] {   // NeXT's main state
             keyTokens.append(NotificationCenter.default.addObserver(forName: n, object: win, queue: .main) { [weak self] note in
                 if note.name == NSWindow.didResignKeyNotification { self?.tracker.cancelPress() }
                 self?.needsDisplay = true
@@ -884,9 +886,11 @@ final class WebAppChromeView: NSView {
         NeXTChrome.face.setFill(); ctx.fill(b)
         NeXTChrome.bevel(b, raised: true, width: 2, flipped: true, in: ctx)
 
-        // Title bar across the top (flipped: y=0 is the top). A desktop widget is always "key".
+        // Title bar across the top (flipped: y=0 is the top): black for the key window, dark grey
+        // for the main one, light grey behind.
         let bar = NSRect(x: 2, y: 2, width: b.width - 4, height: titleH)
-        NeXTChrome.titleBar(bar, title: title, state: .key, in: ctx)
+        let state: NeXTChrome.WindowState = isActiveWindow ? .key : window?.isMainWindow == true ? .main : .inactive
+        NeXTChrome.titleBar(bar, title: title, state: state, in: ctx)
 
         // Close top-RIGHT. No miniaturize button: a widget does not miniaturize, and a NeXT
         // window that could not left the button out, as panels did.
@@ -903,7 +907,8 @@ final class WebAppChromeView: NSView {
         let cs = chromeStyle ?? ChromeStyleFactory.system6()
         NSColor.white.setFill(); ctx.fill(b)                        // white body
         let bar = NSRect(x: 0, y: 0, width: b.width, height: titleH)   // flipped: title bar at top
-        System6Chrome.titleBar(bar, active: true)                   // racing stripes
+        let active = isActiveWindow
+        System6Chrome.titleBar(bar, active: active)                 // racing stripes, none behind
         // 1px black line along the bar's last row, as the title-bar overlay draws it, + the window frame
         System6Chrome.black.setFill(); ctx.fill(NSRect(x: 0, y: bar.maxY - 1, width: b.width, height: 1))
         System6Chrome.windowFrame(b)
@@ -913,11 +918,13 @@ final class WebAppChromeView: NSView {
         let closeR = NSRect(x: cs.buttonInset, y: boxY, width: boxS, height: boxS)
         let zoomR  = NSRect(x: b.width - cs.buttonInset - boxS, y: boxY, width: boxS, height: boxS)
         tracker.reset()
-        tracker.add(.close, closeR.insetBy(dx: -3, dy: -3), interactive: true)
-        tracker.add(.zoom, zoomR.insetBy(dx: -3, dy: -3), interactive: true)
-        System6Chrome.closeBox(closeR, state: tracker.state(for: .close))
-        System6Chrome.resizeBox(zoomR, state: tracker.state(for: .zoom), flipped: true)
-        System6Chrome.titlePlaque(title, bar: bar, font: cs.titleFont, active: true)
+        if active {   // a window behind shows no boxes; a click only brings it forward
+            tracker.add(.close, closeR.insetBy(dx: -3, dy: -3), interactive: true)
+            tracker.add(.zoom, zoomR.insetBy(dx: -3, dy: -3), interactive: true)
+            System6Chrome.closeBox(closeR, state: tracker.state(for: .close))
+            System6Chrome.resizeBox(zoomR, state: tracker.state(for: .zoom), flipped: true)
+        }
+        System6Chrome.titlePlaque(title, bar: bar, font: cs.titleFont, active: active)
     }
 
     // ---- System 7.1 at 256 colours — shared with the TV window and the title bars via System7Chrome ----
@@ -925,15 +932,18 @@ final class WebAppChromeView: NSView {
         NSColor.white.setFill(); b.fill()
         System7Chrome.frame(b)
         let bar = NSRect(x: 0, y: 0, width: b.width, height: titleH)   // flipped: the bar at the top
-        System7Chrome.titleBar(bar, active: true, flipped: true)
+        let active = isActiveWindow
+        System7Chrome.titleBar(bar, active: active, flipped: true)
         let closeR = System7Chrome.closeRect(in: bar, flipped: true)
         let zoomR = System7Chrome.zoomRect(in: bar, flipped: true)
         tracker.reset()
-        tracker.add(.close, closeR.insetBy(dx: -3, dy: -3), interactive: true)
-        tracker.add(.zoom, zoomR.insetBy(dx: -3, dy: -3), interactive: true)
-        System7Chrome.closeBox(closeR, pressed: tracker.state(for: .close) == .pressed, flipped: true)
-        System7Chrome.zoomBox(zoomR, pressed: tracker.state(for: .zoom) == .pressed, flipped: true)
-        System7Chrome.title(title, bar: bar, active: true, flipped: true, minX: closeR.maxX, maxX: zoomR.minX,
+        if active {   // a window behind shows no boxes
+            tracker.add(.close, closeR.insetBy(dx: -3, dy: -3), interactive: true)
+            tracker.add(.zoom, zoomR.insetBy(dx: -3, dy: -3), interactive: true)
+            System7Chrome.closeBox(closeR, pressed: tracker.state(for: .close) == .pressed, flipped: true)
+            System7Chrome.zoomBox(zoomR, pressed: tracker.state(for: .zoom) == .pressed, flipped: true)
+        }
+        System7Chrome.title(title, bar: bar, active: active, flipped: true, minX: closeR.maxX, maxX: zoomR.minX,
                             font: (chromeStyle ?? ChromeStyleFactory.system7()).titleFont)
     }
 
@@ -944,15 +954,18 @@ final class WebAppChromeView: NSView {
         // The bar as the Applications widget draws it (`PlatinumBar`, from os9.ca's CSS), so
         // every Platinum window in RetroMac wears the same one.
         let bar = NSRect(x: 0, y: 0, width: b.width, height: titleH)   // flipped: title bar at top
-        PlatinumBar.drawBar(bar, active: true)
+        let active = isActiveWindow
+        PlatinumBar.drawBar(bar, active: active, stripes: active)
         let boxes = PlatinumBar.boxRects(width: b.width)
         tracker.reset()
-        tracker.add(.close, boxes.close.insetBy(dx: -4, dy: -4), interactive: true)
         // Only the close box: Platinum left out the zoom and collapse boxes of a window that
-        // could not do either, and a widget does neither.
-        PlatinumBar.drawBox(boxes.close, active: true, state: tracker.state(for: .close))
+        // could not do either, and a widget does neither. Behind, the box goes too.
+        if active {
+            tracker.add(.close, boxes.close.insetBy(dx: -4, dy: -4), interactive: true)
+            PlatinumBar.drawBox(boxes.close, active: true, state: tracker.state(for: .close))
+        }
         let proxy = iconImage.map { img -> NSImage in let c = img.copy() as! NSImage; c.size = NSSize(width: 16, height: 16); return c }
-        PlatinumBar.drawTitle(title, icon: proxy, in: bar, active: true, minX: boxes.close.maxX + 8, maxX: b.width - boxes.close.maxX - 8)
+        PlatinumBar.drawTitle(title, icon: proxy, in: bar, active: active, minX: boxes.close.maxX + 8, maxX: b.width - boxes.close.maxX - 8)
     }
 
     // ---- Windows 98 (SPEC: #C4C4C4 surface, 4-step bevel, #00007B→#1085D2 caption) ----
@@ -1108,7 +1121,7 @@ final class WebAppChromeView: NSView {
             (NSColor(srgbRed: 0.02, green: 0.31, blue: 0.86, alpha: 1), 0.50),    // dip
             (NSColor(srgbRed: 0.06, green: 0.27, blue: 0.83, alpha: 1), 0.55),
             (NSColor(srgbRed: 0.10, green: 0.33, blue: 0.88, alpha: 1), 1.0))     // flows into the frame blue
-        if let luna { luna.caption.draw(in: cap, flipped: true) } else {
+        if let luna { (isActiveWindow ? luna.caption : luna.captionInactive).draw(in: cap, flipped: true) } else {
             grad?.draw(in: cap, angle: -90)
             // Subtle 1px top highlight only — no heavy gloss dome.
             NSColor.white.withAlphaComponent(0.45).setFill()
@@ -1205,7 +1218,7 @@ final class WebAppChromeView: NSView {
         let shadow = NSShadow(); shadow.shadowColor = NSColor(white: 0, alpha: 0.5)
         shadow.shadowOffset = NSSize(width: 1, height: -1)
         (title as NSString).draw(at: NSPoint(x: titleX, y: (titleH - 16) / 2),
-                                 withAttributes: luna?.titleAttributes(font, active: true)
+                                 withAttributes: luna?.titleAttributes(font, active: isActiveWindow)
                                      ?? [.font: font, .foregroundColor: NSColor.white, .shadow: shadow])
     }
 
@@ -1225,9 +1238,9 @@ final class WebAppChromeView: NSView {
         framePath.addClip()
         let look = AeroLook.current   // the chosen glass colour, or Basic
         if let look {
-            look.frame(active: true).setFill()
+            look.frame(active: isActiveWindow).setFill()
             NSRect(x: 0, y: titleH, width: b.width, height: b.height - titleH).fill(using: .sourceOver)
-            look.drawCaption(in: cap, active: true)
+            look.drawCaption(in: cap, active: isActiveWindow)
         } else {
             // faint blue frost over the whole glass frame, stronger on the title bar
             NSColor(srgbRed: 0.271, green: 0.502, blue: 0.769, alpha: 0.16).setFill()
@@ -1272,7 +1285,7 @@ final class WebAppChromeView: NSView {
 
         if look?.basic == true {
             for (k, r) in [(ChromeButtonKind.minimize, minR), (.maximize, maxR), (.close, closeR)] {
-                AeroLook.drawBasicButton(k, in: r.insetBy(dx: 1, dy: 0), state: k == .close ? sClose : .normal, active: true)
+                AeroLook.drawBasicButton(k, in: r.insetBy(dx: 1, dy: 0), state: k == .close ? sClose : .normal, active: isActiveWindow)
             }
         } else {
         let cluster = NSRect(x: minR.minX, y: by, width: closeR.maxX - minR.minX, height: bh)
@@ -1301,7 +1314,7 @@ final class WebAppChromeView: NSView {
         glow.shadowOffset = .zero; glow.shadowBlurRadius = 4
         look?.drawHaze(behind: NSRect(origin: NSPoint(x: 10, y: (titleH - 16) / 2), size: (title as NSString).size(withAttributes: [.font: cs.titleFont])))
         (title as NSString).draw(at: NSPoint(x: 10, y: (titleH - 16) / 2),
-                                 withAttributes: look?.titleAttributes(cs.titleFont, active: true)
+                                 withAttributes: look?.titleAttributes(cs.titleFont, active: isActiveWindow)
                                      ?? [.font: cs.titleFont, .foregroundColor: NSColor.black, .shadow: glow])
     }
 
