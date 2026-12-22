@@ -68,7 +68,7 @@ final class TitleBarOverlayController {
         }
     }
 
-    private final class Overlay {
+    final class Overlay {
         let panel: NSPanel
         let view: TitleBarOverlayView
         var bounds: CGRect          // target bounds, top-left global
@@ -805,8 +805,10 @@ final class TitleBarOverlayController {
 
     /// Create or refresh the patch that hides the real lights. The sample is retaken when the
     /// window's front state changes, because the real bar changes colour with it.
-    private func updatePatch(_ o: Overlay, info: WindowInfo, isFront: Bool) {
-        guard let offsets = lightOffsets[info.id], let close = offsets[.close] else { return }
+    func updatePatch(_ o: Overlay, info: WindowInfo, isFront: Bool) {
+        // No measurement (it failed, or the lights are gone): the real lights must take the very
+        // next click, so a patch shown before lets the mouse through and hides at once.
+        guard let offsets = lightOffsets[info.id], let close = offsets[.close] else { disarm(o, window: info.id); return }
         let last = offsets.values.map { $0.maxX }.max() ?? close.maxX
         let top = offsets.values.map { $0.minY }.min() ?? close.minY
         let bottom = offsets.values.map { $0.maxY }.max() ?? close.maxY
@@ -881,6 +883,17 @@ final class TitleBarOverlayController {
             }
         }
         if created || reorderDue, let patch = o.patch { orderPatch(patch, above: info.id) }
+    }
+
+    /// The patch out of the way: clear, mouse through, its picture dropped, and any photograph
+    /// still on its way thrown away when it comes (its generation is past).
+    private func disarm(_ o: Overlay, window wid: CGWindowID) {
+        guard let p = o.patch else { return }
+        o.sampleGeneration += 1
+        o.patchSampledFront = nil
+        p.ignoresMouseEvents = true
+        setAlpha(0, of: p, window: wid)
+        o.patchView?.image = nil
     }
 
     private func orderPatch(_ patch: NSPanel, above target: CGWindowID) {
@@ -2299,7 +2312,7 @@ final class TitleBarOverlayController {
 
     // MARK: - Window enumeration
 
-    private struct WindowInfo {
+    struct WindowInfo {
         let id: CGWindowID
         let pid: pid_t
         let bounds: CGRect

@@ -331,3 +331,24 @@ final class TitleBarPressTests: XCTestCase {
         pointer = start
     }
 }
+
+/// Lastenheft 81, P1-02: a patch shown over the real lights before lets the next click through
+/// as soon as the lights' measurement is gone, and a late photograph cannot bring it back.
+final class TitleBarPatchTests: XCTestCase {
+    func testAPatchWithoutMeasurementLetsTheClickThrough() {
+        typealias C = TitleBarOverlayController
+        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 200, height: 22), styleMask: [.borderless], backing: .buffered, defer: true)
+        let o = C.Overlay(panel: panel, view: TitleBarOverlayView(frame: .zero), bounds: CGRect(x: 0, y: 100, width: 400, height: 300), level: 0, pid: 1)
+        let patch = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 60, height: 20), styleMask: [.borderless], backing: .buffered, defer: true)
+        let view = LightsPatchView(frame: patch.contentLayoutRect)
+        view.image = NSImage(size: NSSize(width: 1, height: 1))
+        patch.ignoresMouseEvents = false; patch.alphaValue = 1
+        o.patch = patch; o.patchView = view; o.patchSampledFront = true
+        let generation = o.sampleGeneration
+        // A window id nothing has measured: as after a failed measurement.
+        C.shared.updatePatch(o, info: C.WindowInfo(id: 0xFFFF_FFF0, pid: 1, bounds: o.bounds, title: "", ownerName: ""), isFront: true)
+        XCTAssertTrue(patch.ignoresMouseEvents); XCTAssertEqual(patch.alphaValue, 0)
+        XCTAssertNil(view.image); XCTAssertNil(o.patchSampledFront)
+        XCTAssertGreaterThan(o.sampleGeneration, generation)   // a photograph still on its way is not wanted
+    }
+}
