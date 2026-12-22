@@ -737,7 +737,10 @@ final class WebAppChromeView: NSView {
             let live = k == .close || windowControls
             AquaGem.draw(r, k, active: active && (live || luna), pressed: live && tracker.state(for: b) == .pressed, flipped: true, enabled: live, zoomed: zoomed)
         }
-        if active && !luna && tracker.state(for: .close) == .hovered { SnowLeopardChrome.drawGlyph(.close, in: lights[0]) }
+        // Over the group, gaps included, every live light shows its sign at once.
+        if active && !luna && tracker.overLights {
+            for ((k, _), r) in zip(kinds, lights) where k == .close || windowControls { SnowLeopardChrome.drawGlyph(k, in: r) }
+        }
         if onToolbar != nil {
             let pill = AquaChrome.pillRect(in: bar, flipped: true)
             tracker.add(.collapse, pill.insetBy(dx: -3, dy: -4), interactive: true)
@@ -798,9 +801,17 @@ final class WebAppChromeView: NSView {
             SnowLeopardChrome.drawLight(closeR, .close, active: active, flipped: true)
             SnowLeopardChrome.drawLight(collapseR, .minimize, active: active && windowControls, flipped: true)
             SnowLeopardChrome.drawLight(zoomR, .zoom, active: active && windowControls, flipped: true)
-            if active && tracker.state(for: .close) == .hovered {
+            if active && tracker.overLights {
                 SnowLeopardChrome.drawGlyph(.close, in: closeR)
+                if windowControls { SnowLeopardChrome.drawGlyph(.minimize, in: collapseR); SnowLeopardChrome.drawGlyph(.zoom, in: zoomR) }
             }
+        }
+        // 10.6's pill at the right of the title row, on a window that has a toolbar to hide (the Finder).
+        if onToolbar != nil, !MavericksLook.isActive {
+            let s = AquaChrome.pillSize
+            let pill = NSRect(x: b.width - 8 - s.width, y: SnowLeopardChrome.windowLightCentreY - s.height / 2, width: s.width, height: s.height)
+            tracker.add(.collapse, pill.insetBy(dx: -3, dy: -4), interactive: true)
+            AquaChrome.pill(pill, active: active, pressed: tracker.state(for: .collapse) == .pressed, flipped: true)
         }
 
         let inset = zoomR.maxX + 8

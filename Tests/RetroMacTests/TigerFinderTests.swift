@@ -63,6 +63,59 @@ final class TigerFinderTests: XCTestCase {
     }
 }
 
+/// Lastenheft 81, P2-02: the own Finder under Tiger and Snow Leopard has the pill that takes
+/// toolbar and sidebar away, and its lights show their signs together while the pointer is over
+/// the group (tiger-pill-*.png and snow-pill-*.png with RETROMAC_SNAPSHOT_DIR).
+final class FinderPillTests: XCTestCase {
+    private var dock = false
+    override func setUp() { dock = AppSettings.shared.dockEnabled; AppSettings.shared.dockEnabled = true }
+    override func tearDown() { ThemeManager.shared.useForTesting(nil); AppSettings.shared.dockEnabled = dock }
+
+    private func picture(_ v: NSView) -> NSBitmapImageRep {
+        let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds)!
+        v.cacheDisplay(in: v.bounds, to: rep)
+        return rep
+    }
+
+    @MainActor
+    func testPillAndSharedLights() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        for (dir, name) in [("MacOSX-Tiger", "tiger"), ("MacOSX-SnowLeopard", "snow")] {
+            ThemeManager.shared.useForTesting(try ThemeBundle(url: root.appendingPathComponent("Resources/Themes/\(dir).retromactheme"), isBuiltIn: true))
+            let f = TigerFinder()
+            f.wire()
+            f.go(to: FileManager.default.temporaryDirectory, record: false)
+            let size = NSSize(width: 600, height: 300)
+            let chrome = WebAppChromeView(frame: NSRect(origin: .zero, size: size), title: "Documents", showNav: false)
+            chrome.windowControls = true
+            chrome.embed(f.view)
+            chrome.layoutSubtreeIfNeeded()
+            let plain = picture(chrome).tiffRepresentation
+            chrome.onToolbar = {}
+            let pill = picture(chrome)
+            XCTAssertNotEqual(plain, pill.tiffRepresentation, "\(name): no pill drawn")
+            // The pointer over the yellow light: the window shows ×, − and + at once.
+            let snow = name == "snow"
+            let centre = snow ? NSPoint(x: SnowLeopardChrome.windowLightCentres[1], y: SnowLeopardChrome.windowLightCentreY)
+                : { let r = AquaChrome.lightRects(in: NSRect(x: 0, y: 0, width: size.width, height: AquaChrome.barHeight), flipped: true)[1]; return NSPoint(x: r.midX, y: r.midY) }()
+            let moved = NSEvent.mouseEvent(with: .mouseMoved, location: NSPoint(x: centre.x, y: size.height - centre.y), modifierFlags: [], timestamp: 0,
+                                           windowNumber: 0, context: nil, eventNumber: 0, clickCount: 0, pressure: 0)!
+            chrome.mouseMoved(with: moved)
+            let hover = picture(chrome)
+            XCTAssertNotEqual(pill.tiffRepresentation, hover.tiffRepresentation, "\(name): no signs over the lights")
+            // Toolbar and sidebar away: the files start at the top.
+            f.view.toolbarHidden = true; f.view.layoutParts()
+            XCTAssertTrue(f.view.toolbar.isHidden)
+            let collapsed = picture(chrome)
+            if let out = ProcessInfo.processInfo.environment["RETROMAC_SNAPSHOT_DIR"].map({ URL(fileURLWithPath: $0) }) {
+                for (rep, n) in [(pill, "pill"), (hover, "hover"), (collapsed, "collapsed")] {
+                    try rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent("\(name)-pill-\(n).png"))
+                }
+            }
+        }
+    }
+}
+
 /// Tiger's About This Mac, drawn offscreen (tiger-about.png with RETROMAC_SNAPSHOT_DIR).
 final class TigerAboutTests: XCTestCase {
     @MainActor

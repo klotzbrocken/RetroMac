@@ -23,10 +23,11 @@ final class TigerFinder: NSObject {
     private static var windows: [TigerFinder] = []
 
     /// A new window on `url` (a folder; a file opens its folder with the file selected).
-    static func show(_ url: URL) {
+    static func show(_ url: URL, toolbarHidden: Bool = false) {
         let f = TigerFinder()
         windows.append(f)
         f.present()
+        if toolbarHidden { f.toggleToolbar() }
         let isDir = (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
         f.go(to: isDir ? url : url.deletingLastPathComponent(), record: false)
     }
@@ -84,7 +85,10 @@ final class TigerFinder: NSObject {
         chrome.onClose = { [weak self] in self?.close() }
         chrome.onZoom = { [weak self] in self?.toggleZoom() }
         chrome.onMinimize = { [weak self] in self?.panel?.miniaturize(nil) }
-        if luna { chrome.onToolbar = { [weak self] in self?.view.lunaBar?.isHidden.toggle(); self?.view.layoutParts() } }
+        chrome.onToolbar = { [weak self] in
+            guard let self else { return }
+            if self.luna { self.view.lunaBar?.isHidden.toggle(); self.view.layoutParts() } else { self.toggleToolbar() }
+        }
         chrome.windowControls = true
         chrome.unified = snow   // 10.6: the toolbar right under the title bar
         view.setSnow(snow)
@@ -264,7 +268,23 @@ final class TigerFinder: NSObject {
     }
 
     private func open(_ item: FinderItem) {
-        if item.isFolder { go(to: item.url) } else { NSWorkspace.shared.open(item.url) }
+        // Without its toolbar the window is a plain folder window, as 10.4 and 10.6 had it: a
+        // folder opens in a window of its own, without toolbar too.
+        if item.isFolder, view.toolbarHidden { Self.show(item.url, toolbarHidden: true) }
+        else if item.isFolder { go(to: item.url) } else { NSWorkspace.shared.open(item.url) }
+    }
+
+    /// The pill: toolbar and sidebar off or back on. The top edge stays where it is and the window
+    /// gives up or takes back the toolbar's row, within its least height and the screen.
+    func toggleToolbar() {
+        guard let p = panel else { return }
+        view.toolbarHidden.toggle()
+        var f = p.frame
+        let h = max(p.minSize.height, f.height + (view.toolbarHidden ? -FinderView.toolbarH : FinderView.toolbarH))
+        f.origin.y += f.height - h; f.size.height = h
+        if let vf = p.screen?.visibleFrame, f.minY < vf.minY { f.size.height -= vf.minY - f.minY; f.origin.y = vf.minY }
+        p.setFrame(f, display: true)
+        view.layoutParts(); view.needsDisplay = true
     }
 
     private func openSelection() { selection.forEach(open) }
@@ -498,6 +518,9 @@ final class FinderView: NSView {
     private let sideScroll = NSScrollView()
     /// Mac OS X · Luna: its own toolbar in the place of Tiger's, and no sidebar.
     let lunaBar = TigerFinder.isLuna ? LunaToolbar(frame: .zero) : nil
+    static let toolbarH: CGFloat = 38
+    /// The pill took toolbar and sidebar away (10.4, 10.6).
+    var toolbarHidden = false
 
     override var isFlipped: Bool { true }
     private var snow = false
@@ -597,10 +620,11 @@ final class FinderView: NSView {
             status.frame = NSRect(x: 16, y: bounds.height - bottom + 3, width: max(0, bounds.width - 32), height: 16)
             return
         }
-        let b = bounds, top: CGFloat = 38, bottom: CGFloat = 20, side: CGFloat = 150
-        toolbar.frame = NSRect(x: 0, y: 0, width: b.width, height: top)
+        let b = bounds, top: CGFloat = toolbarHidden ? 0 : Self.toolbarH, bottom: CGFloat = 20, side: CGFloat = toolbarHidden ? 0 : 150
+        toolbar.frame = NSRect(x: 0, y: 0, width: b.width, height: Self.toolbarH)
+        toolbar.isHidden = toolbarHidden; sideScroll.isHidden = toolbarHidden
         // 10.6: sidebar and files edge to edge between toolbar and status bar, a line between.
-        let inset: CGFloat = snow ? 0 : 6, gap: CGFloat = snow ? 1 : 4
+        let inset: CGFloat = snow ? 0 : 6, gap: CGFloat = toolbarHidden ? 0 : snow ? 1 : 4
         sideScroll.frame = NSRect(x: inset, y: top, width: side, height: b.height - top - bottom)
         let main = NSRect(x: inset + side + gap, y: top, width: b.width - side - gap - 2 * inset, height: b.height - top - bottom)
         iconScroll.frame = main; listScroll.frame = main; columns.frame = main
@@ -612,12 +636,13 @@ final class FinderView: NSView {
     /// The metal under everything: the title bar's profile, carried down the window.
     override func draw(_ dirtyRect: NSRect) {
         if lunaBar != nil { MacLuna.face.setFill(); bounds.fill(); return }
+        let top = toolbarHidden ? 0 : Self.toolbarH
         if snow, let dark = AquaDark.current {
             dark.color(\.content).setFill(); bounds.fill()
             dark.color(\.rule).setFill()
-            NSRect(x: 150, y: 38, width: 1, height: bounds.height - 58).fill()
+            if !toolbarHidden { NSRect(x: 150, y: top, width: 1, height: bounds.height - top - 20).fill() }
             // The toolbar goes on where the title bar ends.
-            ColorRun((0, 0x3A3D43), (1, 0x303237)).draw(in: NSRect(x: 0, y: 0, width: bounds.width, height: 38), flipped: true)
+            ColorRun((0, 0x3A3D43), (1, 0x303237)).draw(in: NSRect(x: 0, y: 0, width: bounds.width, height: top), flipped: true)
             ColorRun((0, 0x3A3D43), (1, 0x323439)).draw(in: NSRect(x: 0, y: bounds.height - 20, width: bounds.width, height: 20), flipped: true)
             return
         }
@@ -625,9 +650,9 @@ final class FinderView: NSView {
             // 10.6: a silver toolbar (200 to 171 grey), the status bar's flat 214, a line between parts.
             NSColor(white: 0.93, alpha: 1).setFill(); bounds.fill()   // under the scrollers
             NSColor(white: 0.55, alpha: 1).setFill()                   // the line between sidebar and files
-            NSRect(x: 150, y: 38, width: 1, height: bounds.height - 58).fill()
+            if !toolbarHidden { NSRect(x: 150, y: top, width: 1, height: bounds.height - top - 20).fill() }
             NSGradient(starting: NSColor(white: 200 / 255, alpha: 1), ending: NSColor(white: 171 / 255, alpha: 1))?
-                .draw(in: NSRect(x: 0, y: 0, width: bounds.width, height: 38), angle: 90)
+                .draw(in: NSRect(x: 0, y: 0, width: bounds.width, height: top), angle: 90)
             NSColor(white: 214 / 255, alpha: 1).setFill()
             NSRect(x: 0, y: bounds.height - 20, width: bounds.width, height: 20).fill()
             return
