@@ -79,7 +79,7 @@ final class MinimizeZoom {
         guard Self.intoWindowTile else { return [] }
         let known = Set(MinimizedWindowTracker.shared.entries.filter { !$0.isAppLevel && $0.wid != 0 }.map(\.wid))
         arriving = arriving.filter { !known.contains($0.key) && Date().timeIntervalSince($0.value) < 3 }
-        let all = known.union(arriving.keys)
+        let all = known.union(arriving.keys).union(ownTiles.keys)
         tileOrder = tileOrder.filter(all.contains) + all.subtracting(tileOrder).sorted()
         thumbs = thumbs.filter { all.contains($0.key) }
         wantedBack.formIntersection(all)
@@ -448,7 +448,44 @@ final class MinimizeZoom {
         pictures = []
         for wid in covers.keys { covers[wid]!.turned = false; end(wid) }
         ownFlights.values.forEach { $0.finish() }
+        ownTiles.values.forEach { $0.orderFront(nil) }   // no tile left to bring them back from
+        ownTiles = [:]
         Genie.land()
+    }
+
+    // MARK: RetroMac's own windows on a Mac OS X dock
+
+    /// The Finder's and the folders' windows: the Mac Dock they would minimise into is hidden,
+    /// so each gets a window tile beside the Trash, as other apps' windows do, and comes back from it.
+    private var ownTiles: [CGWindowID: NSWindow] = [:]
+
+    /// False where windows do not become tiles (another theme, no dock): the caller minimises as before.
+    func minimizeOwn(_ w: NSWindow, bundleID: String) -> Bool {
+        let wid = Self.id(w)
+        guard Self.intoWindowTile, AppSettings.shared.dockEnabled, wid != 0, w.isVisible,
+              let shot = CGWindowListCreateImage(.null, .optionIncludingWindow, wid, [.boundsIgnoreFraming, .bestResolution]), shot.width > 1 else { return false }
+        ownTiles[wid] = w
+        let tile = makeTile(wid, bundleID: bundleID, picture: NSImage(cgImage: shot, size: w.frame.size))
+        fly(w, out: true, to: tile) { out in if out { w.orderOut(nil) } }
+        return true
+    }
+
+    /// A click on an own window's tile: the window flies back out of it. False for another app's tile.
+    func restoreOwn(_ wid: CGWindowID) -> Bool {
+        guard let w = ownTiles.removeValue(forKey: wid) else { return false }
+        let tile = DockController.shared.itemScreenRect(bundleID: DockView.windowTileID(wid))
+        fly(w, out: false, to: tile) { out in
+            guard !out else { return }
+            NSApp.activate(ignoringOtherApps: true); w.makeKeyAndOrderFront(nil)
+            NotificationCenter.default.post(name: .minimizedWindowsChanged, object: nil)
+        }
+        return true
+    }
+
+    /// The window was opened again from elsewhere (its desktop icon): its tile goes.
+    func dropOwn(_ w: NSWindow) {
+        guard ownTiles.removeValue(forKey: Self.id(w)) != nil else { return }
+        NotificationCenter.default.post(name: .minimizedWindowsChanged, object: nil)
     }
 
     // MARK: RetroMac's own windows, under Windows XP · Aqua
@@ -464,11 +501,12 @@ final class MinimizeZoom {
     /// Into its taskbar button (`out`) or back. `change` orders the window out or in: once for a
     /// call, at once where there is nothing to fly with (another theme, Reduce Motion, no button,
     /// another display, no picture). Asked again on the way, the last wish counts after landing.
-    func fly(_ window: NSWindow, out: Bool, change: @escaping (_ out: Bool) -> Void) {
+    /// `target`: a Mac OS X dock's window tile instead of the taskbar button.
+    func fly(_ window: NSWindow, out: Bool, to target: NSRect? = nil, change: @escaping (_ out: Bool) -> Void) {
         let wid = Self.id(window)
         if ownFlights[wid] != nil { ownFlights[wid]!.wantOut = out; return }
-        guard XPAqua.isOn, wid != 0, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, window.isVisible == out, let edge = Genie.edge,
-              let button = DockController.shared.taskButtonScreenRect(forOwn: window),
+        guard XPAqua.isOn || target != nil, wid != 0, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, window.isVisible == out, let edge = Genie.edge,
+              let button = target ?? DockController.shared.taskButtonScreenRect(forOwn: window),
               let screen = NSScreen.screens.first(where: { $0.frame.intersects(window.frame) }), screen.frame.intersects(button) else { change(out); return }
         if out {
             pictures.removeAll { $0.wid == wid }
@@ -495,7 +533,7 @@ final class MinimizeZoom {
             ownFlights[wid] = nil
             if !out { change(false) }
             panel.orderOut(nil)
-            if flight.wantOut != out { fly(window, out: flight.wantOut, change: change) }
+            if flight.wantOut != out { fly(window, out: flight.wantOut, to: target, change: change) }
         }
         ownFlights[wid] = OwnFlight(panel: panel, wantOut: out, finish: finish)
         if out { change(true) }

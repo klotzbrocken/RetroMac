@@ -3058,6 +3058,7 @@ final class DockView: NSView {
         item.updateIcon(image)
         item.updateTheme(theme)
         item.onLeftClick = { bid in
+            if MinimizeZoom.shared.restoreOwn(wid) { return }   // one of RetroMac's own windows
             if let e = Self.windowTileEntry(bid) { MinimizedWindowTracker.shared.activate(e) }
             else { MinimizeZoom.shared.wantBack(wid) }   // not reported minimised yet: as soon as it is
         }
@@ -4202,7 +4203,7 @@ final class DockView: NSView {
         // Border — vertical docks stroke only the 3 visible sides (top, bottom, and
         // the interior side toward screen center); the screen-edge side stays flush.
         if theme.dock.borderWidth > 0, LunaPalette.current == nil, !(theme.hasFrostedShelf && !theme.isVertical) {
-            (dark?.color(\.dockEdge, theme.has3DShelf ? 0.45 : 0.9) ?? (theme.hasFrostedShelf ? NSColor.white.withAlphaComponent(0.28) : theme.parsedBorderColor)).setStroke()
+            (dark?.color(\.dockRim, theme.has3DShelf ? 0.45 : 0.9) ?? (theme.hasFrostedShelf ? NSColor.white.withAlphaComponent(0.28) : theme.parsedBorderColor)).setStroke()
             let strokePath = verticalBorderPath ?? bgPath
             strokePath.lineWidth = theme.dock.borderWidth
             strokePath.stroke()

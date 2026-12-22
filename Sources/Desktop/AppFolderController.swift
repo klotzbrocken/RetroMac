@@ -132,7 +132,9 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
                 panel.setFrame(Self.fitted(NSRect(x: last.frame.minX + 20, y: last.frame.maxY - 20 - panel.frame.height, width: panel.frame.width, height: panel.frame.height), in: vf), display: false)
             }
         }
-        if panel?.isMiniaturized == true { panel?.deminiaturize(nil) }   // minimised under Mac OS X: the icon brings it back
+        // Minimised under Mac OS X: the icon brings it back, and its dock tile goes.
+        if let p = panel { MinimizeZoom.shared.dropOwn(p) }
+        if panel?.isMiniaturized == true { panel?.deminiaturize(nil) }
         if PlatinumBar.isCopland { panel?.makeKeyAndOrderFront(nil) } else { panel?.orderFrontRegardless() }
     }
 
@@ -255,6 +257,7 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
                 if ["macosx", "snowleopard"].contains(RetroFrameTheme.key()) {
                     overlay.onCollapse = { [weak self] in
                         guard let p = self?.panel else { return }
+                        if MinimizeZoom.shared.minimizeOwn(p, bundleID: "com.apple.finder") { return }
                         p.styleMask.insert(.miniaturizable); p.miniaturize(nil)
                     }
                 }

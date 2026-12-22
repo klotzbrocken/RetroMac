@@ -129,6 +129,8 @@ struct AquaDark: Equatable {
     var edgeInactive: UInt32 { pick(0x3D4A57, 0x4A4C51, 0x47555A) }
     /// The contour of the dock.
     var dockEdge: UInt32 { pick(0x7FB2E4, 0xD5DAE2, 0xC9DADB) }
+    /// The line round the bar: 10.6's anthracite, a light grey one read as a white rim (Maik, 22.12.2026).
+    var dockRim: UInt32 { pick(0x7FB2E4, 0x3A3D43, 0xC9DADB) }
 
     /// The title bar from top to bottom: the concept's bar colour in the middle of the run.
     /// A window behind is flat and nearly grey.
@@ -283,14 +285,15 @@ struct AquaDark: Equatable {
     }
     static let indicatorStrip: CGFloat = 8
 
-    /// 10.6's smoked glass: dark at the back, a little lighter towards the bright front edge.
+    /// 10.6's smoked glass: dark at the back, a little lighter towards the anthracite front edge.
     private func drawSmokedShelf(_ r: NSRect, path: NSBezierPath, alpha: CGFloat) {
         NSGraphicsContext.saveGraphicsState()
         path.addClip()
         NSGradient(starting: .fromRGB(0x3C3F46, glass(0.80 * alpha)), ending: .fromRGB(0x1E2024, glass(0.70 * alpha)))?.draw(in: r, angle: 90)
-        NSColor.fromRGB(0x8D929B, glass(0.95 * alpha)).setFill()
+        // The front face anthracite, its top edge a shade lighter: a light grey one read as a white rim (Maik, 22.12.2026).
+        NSColor.fromRGB(0x383B41, glass(0.95 * alpha)).setFill()
         NSRect(x: r.minX, y: r.minY, width: r.width, height: 3).fill(using: .sourceOver)   // the front face
-        NSColor.fromRGB(dockEdge, glass(alpha)).setFill()
+        NSColor.fromRGB(0x5A5E66, glass(alpha)).setFill()
         NSRect(x: r.minX, y: r.minY + 2, width: r.width, height: 1).fill(using: .sourceOver)
         NSGraphicsContext.restoreGraphicsState()
     }

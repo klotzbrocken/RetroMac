@@ -84,7 +84,10 @@ final class TigerFinder: NSObject {
         let chrome = WebAppChromeView(frame: frame, title: "", showNav: false)
         chrome.onClose = { [weak self] in self?.close() }
         chrome.onZoom = { [weak self] in self?.toggleZoom() }
-        chrome.onMinimize = { [weak self] in self?.panel?.miniaturize(nil) }
+        chrome.onMinimize = { [weak self] in
+            guard let p = self?.panel else { return }
+            if !MinimizeZoom.shared.minimizeOwn(p, bundleID: "com.apple.finder") { p.miniaturize(nil) }
+        }
         chrome.onToolbar = { [weak self] in
             guard let self else { return }
             if self.luna { self.view.lunaBar?.isHidden.toggle(); self.view.layoutParts() } else { self.toggleToolbar() }

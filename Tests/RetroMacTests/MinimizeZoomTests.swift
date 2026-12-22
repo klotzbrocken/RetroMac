@@ -6,6 +6,15 @@ final class MinimizeZoomTests: XCTestCase {
     private let window = NSRect(x: 300, y: 200, width: 200, height: 300)   // top 500, right 500
 
     /// The still covers the window and the way to the Mac Dock's edge, never less.
+    /// Without a Mac OS X dock an own window gets no tile: the caller minimises as before, and a
+    /// click on another app's tile is not taken for one of ours.
+    func testOwnWindowsGetATileOnlyOnAMacOSXDock() {
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 100, height: 80), styleMask: [.borderless], backing: .buffered, defer: false)
+        XCTAssertFalse(MinimizeZoom.shared.minimizeOwn(w, bundleID: "com.apple.finder"))
+        XCTAssertFalse(MinimizeZoom.shared.restoreOwn(CGWindowID(max(0, w.windowNumber))))
+        XCTAssertFalse(MinimizeZoom.shared.restoreOwn(424242))
+    }
+
     func testCoverReachesTheDockEdge() {
         XCTAssertEqual(MinimizeZoom.coverRect(window: window, screen: screen, dockEdge: "bottom"),
                        NSRect(x: 0, y: 0, width: 1000, height: 500))
