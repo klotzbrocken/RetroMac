@@ -314,7 +314,7 @@ final class QuickTime7Skin: StreamPlayerSkinView {
         switch pr {
         case .close: controls?.closePlayer()
         case .minimize: controls?.minimizePlayer()
-        case .zoom: controls?.toggleFullscreen()
+        case .zoom: controls?.zoomPlayer()   // full screen stays with a double click on the picture
         case .play: controls?.togglePlay()
         // A click steps ten seconds; held, the arrows scan (pressScan).
         case .rewind: controls?.step(-10)

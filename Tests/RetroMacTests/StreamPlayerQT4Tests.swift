@@ -15,6 +15,7 @@ final class StreamPlayerQT4Tests: XCTestCase {
         func setVolume(_ v: Float) { volumes.append(v) }
         func toggleMute() {}
         func toggleFullscreen() {}
+        func zoomPlayer() {}
         func closePlayer() {}
         func minimizePlayer() {}
         func retry() {}

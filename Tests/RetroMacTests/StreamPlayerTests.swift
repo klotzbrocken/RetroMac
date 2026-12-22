@@ -138,6 +138,7 @@ final class StreamPlayerTests: XCTestCase {
         func setVolume(_ v: Float) {}
         func toggleMute() {}
         func toggleFullscreen() {}
+        func zoomPlayer() {}
         func closePlayer() {}
         func minimizePlayer() {}
         func retry() {}
@@ -277,5 +278,18 @@ final class StreamPlayerTests: XCTestCase {
         XCTAssertEqual(Win95MediaPlayerSkin.markJump(from: 70.3, marks: [20, 70], range: r, forward: true), 100, "standing on a mark goes on past it")
         XCTAssertEqual(Win95MediaPlayerSkin.markJump(from: 20.2, marks: [20, 70], range: r, forward: false), 0)
         XCTAssertEqual(Win95MediaPlayerSkin.markJump(from: 50, marks: [-5, 70], range: 10...100, forward: false), 10, "a mark the live window left behind is gone")
+    }
+}
+
+/// Lastenheft 81, P2-03: green sizes the player to what plays and keeps it on the visible screen,
+/// its top-left corner where it was where there is room.
+final class TVZoomTests: XCTestCase {
+    func testZoomedFrameStaysOnTheScreen() {
+        let vf = NSRect(x: 0, y: 0, width: 1440, height: 875)
+        XCTAssertEqual(TVBrowserWindow.clamped(NSRect(x: 100, y: 200, width: 640, height: 400), in: vf), NSRect(x: 100, y: 200, width: 640, height: 400))
+        // Past the right and bottom edges: moved back in, the size kept.
+        XCTAssertEqual(TVBrowserWindow.clamped(NSRect(x: 1000, y: -100, width: 640, height: 400), in: vf), NSRect(x: 800, y: 0, width: 640, height: 400))
+        // Larger than the screen: the screen.
+        XCTAssertEqual(TVBrowserWindow.clamped(NSRect(x: 0, y: 0, width: 2000, height: 1200), in: vf), vf)
     }
 }

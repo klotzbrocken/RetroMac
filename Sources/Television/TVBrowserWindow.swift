@@ -8,6 +8,7 @@ import WebKit
 final class TVBrowserWindow: NSObject {
     private var window: NSWindow?
     private var savedFrame: NSRect?   // non-nil while in manual full-screen
+    private var zoomedFrom: NSRect?   // the frame before green, while zoomed
     private var mac9PreCollapseHeight: CGFloat?   // non-nil while Mac OS 9 WindowShade-collapsed
     private var player: AVPlayer?
     private var playerView: AVPlayerView?
@@ -141,6 +142,7 @@ final class TVBrowserWindow: NSObject {
         guard let media else { return }
         media.removeFromSuperview()
         skin = nil
+        zoomedFrom = nil   // a new frame: green starts from it
         let title = currentBookmark?.name ?? "TV"
         let win: KeyableWindow
         if let type = skinType {
@@ -541,8 +543,14 @@ final class TVBrowserWindow: NSObject {
         chrome.aqua = aqua
         chrome.title = title
         chrome.onClose = { [weak self] in self?.window?.close() }
-        chrome.onMin = { [weak self] in self?.toggleMac9Collapse() }   // roll up (no taskbar here)
-        chrome.onMax = { [weak self] in self?.toggleTVFullscreen() }
+        if key == "xpaqua" {   // Windows XP · Aqua works as XP did
+            chrome.onMin = { [weak self] in self?.toggleMac9Collapse() }   // roll up (no taskbar here)
+            chrome.onMax = { [weak self] in self?.toggleTVFullscreen() }
+        } else {   // Mac OS X: yellow into the Dock, green to the size of what plays
+            win.styleMask.insert(.miniaturizable)
+            chrome.onMin = { [weak self] in self?.minimizePlayer() }
+            chrome.onMax = { [weak self] in self?.zoomPlayer() }
+        }
         chrome.addSubview(content)
         win.contentView = chrome
     }
@@ -803,7 +811,7 @@ final class TVBrowserWindow: NSObject {
         stateTimer?.invalidate(); stateTimer = nil
         if let o = themeObserver { NotificationCenter.default.removeObserver(o); themeObserver = nil }
         if let m = keyMonitor { NSEvent.removeMonitor(m); keyMonitor = nil }
-        media = nil; skin = nil; videoSize = nil; savedFrame = nil
+        media = nil; skin = nil; videoSize = nil; savedFrame = nil; zoomedFrom = nil
         webStatus = ""; webFailed = false
         NextMiniwindowsController.shared.removeOwn(id: Self.nextMiniID)   // a closed player leaves no tile
     }
@@ -1045,6 +1053,34 @@ extension TVBrowserWindow: StreamPlayerControls {
     func setVolume(_ v: Float) { player?.volume = v; player?.isMuted = false; pushState() }
     func toggleMute() { player?.isMuted.toggle(); pushState() }
     func toggleFullscreen() { toggleTVFullscreen() }
+    func zoomPlayer() {
+        guard let win = window, savedFrame == nil, let vf = (win.screen ?? NSScreen.main)?.visibleFrame else { return }
+        if let back = zoomedFrom { zoomedFrom = nil; win.setFrame(back, display: true, animate: true); return }
+        // What the frame adds around the picture: bar, edges, a player's controls.
+        let media = skin?.mediaRect.size ?? win.contentView?.subviews.first { $0 === self.media }?.frame.size ?? win.frame.size
+        let extra = NSSize(width: win.frame.width - media.width, height: win.frame.height - media.height)
+        var size: NSSize
+        if let v = videoSize {   // the film at its own size, smaller only where the screen ends
+            let room = NSSize(width: vf.width - extra.width, height: vf.height - extra.height)
+            let film = v.width <= room.width && v.height <= room.height ? v : fit(v, in: room)
+            size = skin?.frameSize(forMedia: film) ?? NSSize(width: film.width + extra.width, height: film.height + extra.height)
+        } else {
+            size = skin?.minimumSize ?? win.minSize   // radio: the player at its compact size
+        }
+        size = NSSize(width: max(size.width, win.minSize.width), height: max(size.height, win.minSize.height))
+        guard size != win.frame.size else { return }
+        zoomedFrom = win.frame
+        let f = NSRect(x: win.frame.minX, y: win.frame.maxY - size.height, width: size.width, height: size.height)
+        win.setFrame(Self.clamped(f, in: vf), display: true, animate: true)
+    }
+    /// A zoomed window keeps its top-left corner and stays on the visible screen.
+    static func clamped(_ f: NSRect, in vf: NSRect) -> NSRect {
+        var f = f
+        f.size.width = min(f.width, vf.width); f.size.height = min(f.height, vf.height)
+        f.origin.x = min(max(f.minX, vf.minX), vf.maxX - f.width)
+        f.origin.y = min(max(f.minY, vf.minY), vf.maxY - f.height)
+        return f
+    }
     func closePlayer() { close() }
     /// Into its taskbar button or Dock tile while a themed desktop has one; else into the Mac's Dock.
     func minimizePlayer() { AppSettings.shared.dockEnabled ? task.minimize() : window?.miniaturize(nil) }

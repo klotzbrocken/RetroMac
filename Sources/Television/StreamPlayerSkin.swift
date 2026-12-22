@@ -34,6 +34,8 @@ protocol StreamPlayerControls: AnyObject {
     func setVolume(_ v: Float)
     func toggleMute()
     func toggleFullscreen()
+    /// Green: between the frame the window had and one that fits what plays (Lastenheft 81, P2-03).
+    func zoomPlayer()
     func closePlayer()
     func minimizePlayer()
     func retry()

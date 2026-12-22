@@ -405,7 +405,8 @@ private final class QTXOverlay: NSView {
         switch p {
         case .close: c.closePlayer()
         case .minimize: c.minimizePlayer()
-        case .zoom, .fullscreen: c.toggleFullscreen()
+        case .zoom: c.zoomPlayer()
+        case .fullscreen: c.toggleFullscreen()
         case .play: c.togglePlay()
         // A click steps ten seconds; held, the arrows scan (pressScan). QuickTime X's own sped up with each click.
         case .rewind: c.step(-10)
