@@ -371,6 +371,7 @@ final class TitleBarOverlayController {
     }
 
     private func stopOverlays() {
+        endDrag(); dragTarget = nil   // a drag cut off by a theme switch moves nothing later
         for o in overlays.values { o.panel.alphaValue = 0; o.patch?.alphaValue = 0; o.panel.orderOut(nil); o.patch?.orderOut(nil); o.corner?.orderOut(nil) }
         overlays.removeAll()
         axWindows.removeAll()
@@ -1247,6 +1248,8 @@ final class TitleBarOverlayController {
     /// measurement keeps its retry schedule this way — dropping that with the overlay meant the
     /// next sync asked again at once, every second, for every window without buttons.
     func drop(for wid: CGWindowID) {
+        if dragWindow == wid { endDrag() }
+        if dragTarget?.wid == wid { dragTarget = nil }   // the window is gone: no late move
         zoomedFrom.removeValue(forKey: wid)
         zoomedTo.removeValue(forKey: wid)
         guard let o = overlays[wid] else { return }
@@ -2349,8 +2352,10 @@ final class TitleBarOverlayView: NSView {
     var onActivate: (() -> Void)?
     var onDrag: ((NSPoint) -> Void)?
     var onDragEnd: (() -> Void)?
-    /// Every mouse-down on the bar, before anything else: a drag starts afresh from here.
+    /// A mouse-down that may become a drag (not a button, not a double click): it starts afresh from here.
     var onPress: (() -> Void)?
+    /// Where the pointer is, on screen; tests put their own here.
+    var pointer: () -> NSPoint = { NSEvent.mouseLocation }
 
     private var style: TitleBarOverlayController.Style = .platinum
     private var title = ""
@@ -2370,7 +2375,7 @@ final class TitleBarOverlayView: NSView {
     private var tracker = ChromeButtonTracker()
     var currentStyle: TitleBarOverlayController.Style { style }
     var isBarPanel: Bool { style.isBar }
-    private var buttonRects: [(ChromeButtonKind, NSRect)] = []
+    private(set) var buttonRects: [(ChromeButtonKind, NSRect)] = []
     private var dragStart: NSPoint?
     private var dragging = false
 
@@ -3301,7 +3306,6 @@ final class TitleBarOverlayView: NSView {
 
     override func mouseDown(with event: NSEvent) {
         let p = convert(event.locationInWindow, from: nil)
-        onPress?()
         // A click on a window that is not in front brings it there first, as the real bar would.
         if !isFront { onActivate?() }
         // Platinum shows no boxes on an inactive window: the click only brings it forward.
@@ -3309,7 +3313,10 @@ final class TitleBarOverlayView: NSView {
         if !boxesHidden, tracker.mouseDown(at: p) { needsDisplay = true; return }
         if deadZone.contains(p) {
             if event.clickCount == 2 { if let action = style.doubleClickAction { onAction?(action) }; return }
-            dragStart = NSEvent.mouseLocation
+            // Only a press that may become a drag prepares one: a button or a double click
+            // that did left a drag half begun, which held up the room above and the next drag.
+            onPress?()
+            dragStart = pointer()
             dragging = false
         }
     }
@@ -3318,7 +3325,7 @@ final class TitleBarOverlayView: NSView {
         let p = convert(event.locationInWindow, from: nil)
         if tracker.mouseDragged(to: p) { needsDisplay = true }
         guard let start = dragStart else { return }
-        let now = NSEvent.mouseLocation
+        let now = pointer()
         let delta = NSPoint(x: now.x - start.x, y: now.y - start.y)
         if !dragging, abs(delta.x) < 3, abs(delta.y) < 3 { return }
         dragging = true
@@ -3361,7 +3368,9 @@ final class LightsPatchView: NSView {
     var onDrag: ((NSPoint) -> Void)?
     var onDragEnd: (() -> Void)?
     var onPress: (() -> Void)?
+    var pointer: () -> NSPoint = { NSEvent.mouseLocation }
     private var dragStart: NSPoint?
+    private var dragging = false
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override func draw(_ dirtyRect: NSRect) {
@@ -3369,13 +3378,16 @@ final class LightsPatchView: NSView {
         image.draw(in: bounds, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true,
                    hints: [.interpolation: NSImageInterpolation.high])
     }
-    override func mouseDown(with event: NSEvent) { onPress?(); onActivate?(); dragStart = NSEvent.mouseLocation }
+    override func mouseDown(with event: NSEvent) { onPress?(); onActivate?(); dragStart = pointer(); dragging = false }
     override func mouseDragged(with event: NSEvent) {
         guard let start = dragStart else { return }
-        let now = NSEvent.mouseLocation
-        onDrag?(NSPoint(x: now.x - start.x, y: now.y - start.y))
+        let now = pointer()
+        let delta = NSPoint(x: now.x - start.x, y: now.y - start.y)
+        if !dragging, abs(delta.x) < 3, abs(delta.y) < 3 { return }   // the bar's own threshold
+        dragging = true
+        onDrag?(delta)
     }
-    override func mouseUp(with event: NSEvent) { if dragStart != nil { dragStart = nil; onDragEnd?() } }
+    override func mouseUp(with event: NSEvent) { if dragStart != nil { dragStart = nil; dragging = false; onDragEnd?() } }
 }
 
 /// One of Halloween's fireballs in place of a traffic light: a hot core going red to the edge,

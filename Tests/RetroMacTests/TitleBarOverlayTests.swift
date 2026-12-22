@@ -259,3 +259,75 @@ final class TitleBarPillTitleTests: XCTestCase {
         XCTAssertTrue(t.show.isDisjoint(with: t.hide))
     }
 }
+
+/// Lastenheft 81, P1-01: a click on a button or a double click leaves no drag half begun, and
+/// a drag starts only past 3 points, on the bar and on the patch over the real lights alike.
+final class TitleBarPressTests: XCTestCase {
+    private var pointer = NSPoint(x: 500, y: 500)
+
+    private func event(_ type: NSEvent.EventType, at p: NSPoint, clicks: Int = 1) -> NSEvent {
+        NSEvent.mouseEvent(with: type, location: p, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+                           eventNumber: 0, clickCount: clicks, pressure: 1)!
+    }
+
+    private func bar(_ style: TitleBarOverlayController.Style) -> (TitleBarOverlayView, Log) {
+        let v = TitleBarOverlayView(frame: NSRect(x: 0, y: 0, width: 400, height: 22))
+        v.configure(style: style, title: "Untitled", icon: nil, isFront: true, lights: [:], deadZoneWidth: 0, zoomed: false)
+        let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds)!
+        v.cacheDisplay(in: v.bounds, to: rep)   // lays the buttons out
+        let log = Log()
+        v.pointer = { [unowned self] in self.pointer }
+        v.onPress = { log.press += 1 }; v.onDragEnd = { log.end += 1 }
+        v.onDrag = { log.drags.append($0) }; v.onAction = { log.actions.append($0) }
+        return (v, log)
+    }
+    final class Log { var press = 0, end = 0, drags: [NSPoint] = [], actions: [ChromeButtonKind] = [] }
+
+    func testAButtonPreparesNoDrag() throws {
+        let (v, log) = bar(.luna)
+        let close = try XCTUnwrap(v.buttonRects.first { $0.0 == .close }?.1)
+        let p = NSPoint(x: close.midX, y: close.midY)
+        v.mouseDown(with: event(.leftMouseDown, at: p)); v.mouseUp(with: event(.leftMouseUp, at: p))
+        XCTAssertEqual(log.actions, [.close]); XCTAssertEqual(log.press, 0); XCTAssertEqual(log.end, 0)
+        // Pressed, dragged off and let go outside: no command and no drag.
+        v.mouseDown(with: event(.leftMouseDown, at: p)); pointer.x -= 40
+        v.mouseDragged(with: event(.leftMouseDragged, at: NSPoint(x: 10, y: 11)))
+        v.mouseUp(with: event(.leftMouseUp, at: NSPoint(x: 10, y: 11)))
+        XCTAssertEqual(log.actions, [.close]); XCTAssertEqual(log.press, 0); XCTAssertTrue(log.drags.isEmpty)
+    }
+
+    func testADoubleClickRunsOnceAndLeavesNoDrag() {
+        let (v, log) = bar(.luna)
+        let p = NSPoint(x: 200, y: 11)
+        v.mouseDown(with: event(.leftMouseDown, at: p)); v.mouseUp(with: event(.leftMouseUp, at: p))
+        XCTAssertEqual(log.press, 1); XCTAssertEqual(log.end, 1)   // a single click: begun and ended
+        v.mouseDown(with: event(.leftMouseDown, at: p, clicks: 2)); v.mouseUp(with: event(.leftMouseUp, at: p, clicks: 2))
+        XCTAssertEqual(log.actions, [.zoom]); XCTAssertEqual(log.press, 1); XCTAssertEqual(log.end, 1)
+    }
+
+    func testADragStartsAtThreePoints() {
+        for (dx, dy, drags) in [(2.0, 2.0, false), (3.0, 0.0, true), (0.0, 3.0, true)] {
+            let (v, log) = bar(.luna)
+            let start = pointer
+            v.mouseDown(with: event(.leftMouseDown, at: NSPoint(x: 200, y: 11)))
+            pointer = NSPoint(x: start.x + dx, y: start.y + dy)
+            v.mouseDragged(with: event(.leftMouseDragged, at: NSPoint(x: 200, y: 11)))
+            v.mouseUp(with: event(.leftMouseUp, at: NSPoint(x: 200, y: 11)))
+            XCTAssertEqual(!log.drags.isEmpty, drags, "\(dx),\(dy)"); XCTAssertEqual(log.end, 1)
+            pointer = start
+        }
+        // The patch over the real lights keeps the same threshold.
+        let patch = LightsPatchView(frame: NSRect(x: 0, y: 0, width: 60, height: 20))
+        var moved = [NSPoint](), ended = 0
+        patch.pointer = { [unowned self] in self.pointer }
+        patch.onDrag = { moved.append($0) }; patch.onDragEnd = { ended += 1 }
+        let start = pointer
+        patch.mouseDown(with: event(.leftMouseDown, at: NSPoint(x: 10, y: 10)))
+        pointer.x += 2; pointer.y += 2; patch.mouseDragged(with: event(.leftMouseDragged, at: .zero))
+        XCTAssertTrue(moved.isEmpty)
+        pointer.x += 1; patch.mouseDragged(with: event(.leftMouseDragged, at: .zero))
+        XCTAssertEqual(moved, [NSPoint(x: 3, y: 2)])
+        patch.mouseUp(with: event(.leftMouseUp, at: .zero)); XCTAssertEqual(ended, 1)
+        pointer = start
+    }
+}
