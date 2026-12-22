@@ -169,11 +169,18 @@ final class WindowBorderController {
         // A closed window: the WindowServer's destroy event can trail the close by as long as the
         // app keeps the NSWindow around, but the Accessibility element goes at once.
         AXObserverAddNotification(observer, appEl, kAXUIElementDestroyedNotification as CFString, ctx)
+        // A renamed window (a tab or a document changed) for the title bars; an app that refuses
+        // it has its front window's title asked for again once a second instead.
+        if AXObserverAddNotification(observer, appEl, kAXTitleChangedNotification as CFString, ctx) == .success { titleWatched.insert(pid) }
         CFRunLoopAddSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .defaultMode)
         axObservers[pid] = observer
     }
 
+    private var titleWatched = Set<pid_t>()
+    func watchesTitles(of pid: pid_t) -> Bool { titleWatched.contains(pid) }
+
     func removeMinimizeObserver(pid: pid_t) {
+        titleWatched.remove(pid)
         guard let observer = axObservers.removeValue(forKey: pid) else { return }
         CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .defaultMode)
     }
@@ -183,6 +190,7 @@ final class WindowBorderController {
             CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .defaultMode)
         }
         axObservers.removeAll()
+        titleWatched.removeAll()
     }
 
     /// Drop a window's border immediately (called the instant AX reports a minimize).
@@ -765,6 +773,8 @@ private func axWindowNotify(_ observer: AXObserver, _ element: AXUIElement,
         // frame and bar made both flash; only a window the server no longer has is gone.
         if gotWid { if PrivateWindowAPI.bounds(of: wid) == nil { controller.dropBorder(for: wid) } }
         else { controller.dropGone() }                  // a destroyed element rarely resolves; drop what is off screen
+    } else if name == (kAXTitleChangedNotification as String) {
+        if gotWid { TitleBarOverlayController.shared.titleChanged(wid) }   // anything else renamed: not ours
     } else if name == (kAXWindowMiniaturizedNotification as String) {
         if gotWid { controller.dropBorder(for: wid) }   // remove the specific border, before the genie
         else { controller.resync() }

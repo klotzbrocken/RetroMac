@@ -251,8 +251,12 @@ final class TitleBarOverlayController {
         }
         // A safety net behind the WindowServer and Accessibility events, not the main path.
         let t = Timer(timeInterval: 1.0, repeats: true) { [weak self] _ in
-            guard !AppDelegate.screensAway else { return }
-            self?.sync()
+            guard !AppDelegate.screensAway, let self else { return }
+            // An app that refused the title notification: its front window's title is asked
+            // for again here, once a second, and no other window's.
+            if let o = self.overlays[self.frontWindowID], !WindowBorderController.shared.watchesTitles(of: o.pid),
+               Self.refreshesTitle(self.titles[self.frontWindowID]?.title) { self.staleTitles.insert(self.frontWindowID) }
+            self.sync()
         }
         t.tolerance = 0.3
         RunLoop.main.add(t, forMode: .common)
@@ -379,7 +383,7 @@ final class TitleBarOverlayController {
         staleLights.removeAll()
         disabledLights.removeAll()
         lightOffsetsRetry.removeAll()
-        titles.removeAll()
+        titles.removeAll(); staleTitles.removeAll()
         zoomedFrom.removeAll()
         zoomedTo.removeAll()
     }
@@ -495,7 +499,7 @@ final class TitleBarOverlayController {
                     // A title that came through Accessibility (no name on the window list) is
                     // asked for again when its window comes forward: a document or tab may
                     // have changed. (The WindowServer's front-change event names no window.)
-                    if Self.refreshesTitle(titles[wid]?.title) { titles.removeValue(forKey: wid) }
+                    if Self.refreshesTitle(titles[wid]?.title) { staleTitles.insert(wid) }
                     frontWindowID = wid
                 }
             }
@@ -1304,7 +1308,7 @@ final class TitleBarOverlayController {
         staleLights.remove(wid)
         disabledLights.removeValue(forKey: wid)
         lightOffsetsRetry.removeValue(forKey: wid)
-        titles.removeValue(forKey: wid)
+        titles.removeValue(forKey: wid); staleTitles.remove(wid)
         axWindows.removeValue(forKey: wid)
         pillAsked.removeValue(forKey: wid)
     }
@@ -1524,15 +1528,33 @@ final class TitleBarOverlayController {
     /// window that yields none is asked again after 1, 2, 4 … 30 seconds, not twice a second.
     private struct TitleEntry { var title: String?; var nextTry: Date; var failures: Int }
     private var titles: [CGWindowID: TitleEntry] = [:]
+    /// Titles that may have changed (the app said so, or the window came forward): the last one
+    /// stays on the bar until the new answer is in, so the bar never flashes the app's name.
+    private var staleTitles = Set<CGWindowID>()
+
+    /// The app renamed a window (a tab or a document changed): its title is asked for again,
+    /// and one sync a moment later puts it up, however many renames came meanwhile.
+    func titleChanged(_ wid: CGWindowID) {
+        guard running, overlays[wid] != nil else { return }
+        if titles[wid]?.title != nil { staleTitles.insert(wid) }
+        guard !titleSyncDue else { return }
+        titleSyncDue = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in self?.titleSyncDue = false; self?.sync() }
+    }
+    private var titleSyncDue = false
 
     private func title(for info: WindowInfo) -> String {
-        if !info.title.isEmpty { titles.removeValue(forKey: info.id); return info.title }
+        if !info.title.isEmpty { titles.removeValue(forKey: info.id); staleTitles.remove(info.id); return info.title }
+        let last = titles[info.id]?.title
         if let e = titles[info.id] {
-            if let t = e.title { return t }
-            if Date() < e.nextTry { return info.ownerName }
+            if let t = e.title, !staleTitles.contains(info.id) { return t }
+            if e.title == nil, Date() < e.nextTry { return info.ownerName }
         }
-        guard !fetchingTitle.contains(info.id) else { return info.ownerName }
+        // One request at a time per window; the app's queue answers in order, so a rename that
+        // comes meanwhile is asked for after it and the last answer is the newest title.
+        guard !fetchingTitle.contains(info.id) else { return last ?? info.ownerName }
         fetchingTitle.insert(info.id)
+        staleTitles.remove(info.id)
         let wid = info.id, pid = info.pid, known = axWindows[wid], session = syncGeneration
         Self.axQueue(pid).async {
             let w = known ?? Self.findAXWindow(wid, pid: pid)
@@ -1550,6 +1572,8 @@ final class TitleBarOverlayController {
                 if let w { self.axWindows[wid] = w }
                 if let title {
                     self.titles[wid] = TitleEntry(title: title, nextTry: .distantFuture, failures: 0)
+                } else if self.titles[wid]?.title != nil {
+                    // A fresh ask that got nothing keeps the title it had; the next rename asks again.
                 } else {
                     let failures = self.titles[wid]?.failures ?? 0
                     let wait = min(30, pow(2, Double(failures)))
@@ -1558,7 +1582,7 @@ final class TitleBarOverlayController {
                 self.sync()
             }
         }
-        return info.ownerName
+        return last ?? info.ownerName
     }
 
     private static var icons: [pid_t: NSImage] = [:]
