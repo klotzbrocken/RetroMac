@@ -80,6 +80,7 @@ final class TitleBarOverlayController {
         var patchSampledFront: Bool?   // the front state the sample was taken in
         var sampleGeneration = 0       // the request whose picture is still wanted
         var sampleRetryAfter = Date.distantPast   // a failed capture is not repeated every sync
+        var patchBorrowed = false      // the picture came with a tab switch (`Handoff`), not photographed here
         /// Behind the window, its top band in the window's own colour: a window opened before the
         /// bars went on keeps its rounded corners, and under the square bar the desktop showed
         /// through them. Hidden by the window everywhere else.
@@ -596,6 +597,7 @@ final class TitleBarOverlayController {
             if MavericksLook.isActive || MacLuna.isOn, o.view.isFront != isFront { staleLights.insert(info.id) }
             o.bounds = info.bounds
             if o.panel.frame != frame { o.panel.setFrame(frame, display: false) }
+            o.view.shaded = shaded[info.id] != nil
             if shaded[info.id] != nil {
                 o.patch?.orderOut(nil)   // the real lights are in the corner with the window
                 o.corner?.orderOut(nil)
@@ -850,6 +852,11 @@ final class TitleBarOverlayController {
             o.patch = panel
             o.patchView = v
             panel.orderFrontRegardless()
+            if let h = handoff, h.fits(info), let image = h.image {
+                v.image = image; o.patchBorrowed = true
+                setAlpha(1, of: panel, window: info.id)
+                panel.ignoresMouseEvents = false
+            }
         } else if o.patch!.frame != frame {
             o.patch!.setFrame(frame, display: false)
         }
@@ -879,12 +886,14 @@ final class TitleBarOverlayController {
                     // asks again, not before five seconds have passed.
                     o.patchSampledFront = nil
                     o.sampleRetryAfter = Date().addingTimeInterval(5)
+                    self.count("sample.failed")
+                    // A picture taken over from the tab before is still right: it stays.
+                    guard !o.patchBorrowed else { return }
                     if let p = o.patch { self.setAlpha(0, of: p, window: wid) }
                     o.patch?.ignoresMouseEvents = true
-                    self.count("sample.failed")
                     return
                 }
-                o.patchView?.image = image
+                o.patchView?.image = image; o.patchBorrowed = false
                 if let p = o.patch { self.setAlpha(1, of: p, window: wid) }
                 o.patch?.ignoresMouseEvents = false
             }
@@ -904,7 +913,7 @@ final class TitleBarOverlayController {
         o.patchSampledFront = nil
         p.ignoresMouseEvents = true
         setAlpha(0, of: p, window: wid)
-        o.patchView?.image = nil
+        o.patchView?.image = nil; o.patchBorrowed = false
     }
 
     private func orderPatch(_ patch: NSPanel, above target: CGWindowID) {
@@ -1281,6 +1290,9 @@ final class TitleBarOverlayController {
         zoomedFrom.removeValue(forKey: wid)
         zoomedTo.removeValue(forKey: wid)
         guard let o = overlays[wid] else { return }
+        if let offsets = lightOffsets[wid] {
+            handoff = Handoff(pid: o.pid, bounds: o.bounds, offsets: offsets, disabled: disabledLights[wid], image: o.patchView?.image, at: Date())
+        }
         // Alpha first: an orderOut on a panel ordered relative to another app's window can take
         // the WindowServer a few hundred milliseconds to honour, and the lights sat over the
         // minimise genie for exactly that long. Alpha is immediate.
@@ -1292,6 +1304,20 @@ final class TitleBarOverlayController {
         o.corner?.orderOut(nil)
         overlays.removeValue(forKey: wid)
     }
+
+    /// A tab switch swaps one window for another of the same app in the same frame (macOS keeps
+    /// every tab a window of its own): the newcomer takes over the lights' measurement and the
+    /// patch's picture of the one just gone, so the real lights do not show while it is measured
+    /// and photographed again.
+    struct Handoff {
+        let pid: pid_t, bounds: CGRect, offsets: [ChromeButtonKind: CGRect], disabled: Set<ChromeButtonKind>?, image: NSImage?, at: Date
+        func fits(_ info: WindowInfo, now: Date = Date()) -> Bool {
+            pid == info.pid && now.timeIntervalSince(at) < 1.5
+                && abs(bounds.minX - info.bounds.minX) < 1 && abs(bounds.minY - info.bounds.minY) < 1
+                && abs(bounds.width - info.bounds.width) < 1 && abs(bounds.height - info.bounds.height) < 1
+        }
+    }
+    private(set) var handoff: Handoff?
 
     /// A window on its way out by our hand (close, minimise): the overlay goes now, and the
     /// next second's syncs leave the window alone — its genie is still on screen, and a fresh
@@ -1434,6 +1460,9 @@ final class TitleBarOverlayController {
     }
 
     private func lightOffsets(for info: WindowInfo) -> [ChromeButtonKind: CGRect]? {
+        if lightOffsets[info.id] == nil, let h = handoff, h.fits(info) {
+            lightOffsets[info.id] = h.offsets; disabledLights[info.id] = h.disabled
+        }
         let cached = lightOffsets[info.id]
         if cached != nil, !staleLights.contains(info.id) { return cached }
         if cached == nil, let r = lightOffsetsRetry[info.id], Date() < r.next { return nil }
@@ -2428,6 +2457,8 @@ final class TitleBarOverlayView: NSView {
     var currentTitle: String { title }
     private var icon: NSImage?
     private(set) var isFront = true
+    /// Rolled up (WindowShade): the bar stands alone, so its frame closes at the bottom too.
+    var shaded = false { didSet { if shaded != oldValue { needsDisplay = true } } }
     private var disabled: Set<ChromeButtonKind> = []
     private var lights: [ChromeButtonKind: NSRect] = [:]
     private var deadZoneWidth: CGFloat = 0
@@ -3296,7 +3327,7 @@ final class TitleBarOverlayView: NSView {
     /// title on a flat bar. Copland D11E4 wears the same bar with its own boxes (StandardTheme
     /// `pixs` 3100 – 3121).
     private func drawPlatinum(_ b: NSRect) {
-        PlatinumBar.drawBar(b, active: isFront, stripes: isFront)
+        PlatinumBar.drawBar(b, active: isFront, stripes: isFront, closed: shaded)
         if isFront {
             for (k, r) in buttonRects {
                 if PlatinumBar.isCopland {

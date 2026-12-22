@@ -19,6 +19,22 @@ Für die Zähler RetroMac Dev mit `RETROMAC_TITLEBAR_STATS=1` starten. Die Zahle
 | F02 | Ein Fenster 10 s lang ziehen und in der Größe ändern, Zähler ansehen. | Während der Bewegung kein `sample` und kein `corner.sample`, danach je eins. |
 | F04 | Zehn Fenster öffnen, Zähler `sample`/`sync` ansehen. | Messung schneller als bisher. Gezählt werden nur die Aufnahmen, nicht die Accessibility-Abfragen. |
 
+## Live-Ergebnisse 22.12.2026
+
+Maik hat unter Snow Leopard, Tiger und Mac OS 9 getestet, ich unter Snow Leopard und Mac OS 9 mit Zählern und TextEdit.
+
+| Fall | Ergebnis | Folge |
+|---|---|---|
+| F02 | Ruhe: 11–12 Leisten, ein Abgleich pro Sekunde (1,4–1,8 ms), keine Aufnahme. 29 Bewegungen: Abgleich 2,5 ms, Ampeln danach richtig. | ok |
+| F04 | Vierfach-Abfrage misst alle Fenster. Ein Vorschau-Fenster meldet keine Ampeln, auch nicht der alten Einzelabfrage. | ok |
+| T09/T10 Pille | Snow Leopard ok. Tiger ok, aber „Ampel kurz zu sehen“. Ansicht bleibt beim Einklappen, wie 10.4 und 10.6. | Rückfrage offen |
+| T11 Grün | Passt die Größe an, maximiert nicht. | ok |
+| T11 Vollbild | Doppelklick: Vollbild mit gezeichneter Titelleiste, zweiter Doppelklick ohne Wirkung. | behoben: Im gezeichneten Rahmen füllt das Bild allein den Schirm wie beim Theme-Player, der Doppelklick sitzt auf dem Bild und wirkt auch im Vollbild |
+| T11 Gelb | „klappt ein und aus, geht nicht ins Dock“ (Snow Leopard). Code ruft das Minimieren in die Task auf. | Rückfrage offen |
+| T11 Tiger | Kein TV-Ordner zu sehen. Theme und gespeicherter Desktop führen ihn (Position 1242/790). | Rückfrage offen |
+| T08 Tab-Wechsel | Unter Tiger flackern kurz die echten Ampeln. Nachgestellt mit TextEdit-Tabs: macOS tauscht pro Tab das Fenster, die neue Leiste wartet auf Vermessung und Foto, nach einem Fehlfoto bis 5 s. | behoben: Ein Fenster derselben App im selben Rahmen innerhalb 1,5 s übernimmt Vermessung und Patch-Bild, ein übernommenes Bild bleibt bei einem Fehlfoto |
+| T01 Mac OS 9 | Doppelklick rollt ein und aus. Eingerollt fehlte der untere Rand. | behoben: eingerollte Platinum-Leiste mit Rahmen und Kante unten |
+
 ## Nicht geprüft
 
 - T14 bis T20: passive Mitte, titellose Fenster, Pixel-Ampeln aus Heft 80, Rückweg, Vollbild/Stage Manager/Display abziehen, VoiceOver, globale Ecken. Diese Fälle gehören zur vertagten Runde.

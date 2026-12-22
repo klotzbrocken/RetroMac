@@ -8,6 +8,8 @@ import WebKit
 final class TVBrowserWindow: NSObject {
     private var window: NSWindow?
     private var savedFrame: NSRect?   // non-nil while in manual full-screen
+    private weak var fullscreenClick: NSClickGestureRecognizer?   // the double-click on the picture
+    private var fullscreenHost: (view: NSView, mediaFrame: NSRect)?   // the frame round the picture while it fills the screen
     private var zoomedFrom: NSRect?   // the frame before green, while zoomed
     private var mac9PreCollapseHeight: CGFloat?   // non-nil while Mac OS 9 WindowShade-collapsed
     private var player: AVPlayer?
@@ -180,13 +182,17 @@ final class TVBrowserWindow: NSObject {
             applySystem6Chrome(win, title: title)
             applyNextChrome(win, title: title)
             applySnowLeopardChrome(win, title: title)
-            if let cv = win.contentView {   // double-click the picture: full screen
-                let dbl = NSClickGestureRecognizer(target: self, action: #selector(toggleTVFullscreen))
-                dbl.numberOfClicksRequired = 2
-                dbl.delaysPrimaryMouseButtonEvents = false
-                cv.addGestureRecognizer(dbl)
-            }
         }
+        // Double-click the picture: full screen and back. On the picture itself, so it still
+        // answers when the picture alone fills the screen; a theme player has its own until then.
+        if fullscreenClick?.view !== media {
+            let dbl = NSClickGestureRecognizer(target: self, action: #selector(toggleTVFullscreen))
+            dbl.numberOfClicksRequired = 2
+            dbl.delaysPrimaryMouseButtonEvents = false
+            media.addGestureRecognizer(dbl)
+            fullscreenClick = dbl
+        }
+        fullscreenClick?.isEnabled = skin == nil
         // The normal window keeps the film's shape; QuickTime 4 and 5 centre a film narrower than their well.
         if let v = videoSize { win.contentAspectRatio = v }
         (playerView)?.controlsStyle = skin == nil ? .floating : .none   // the player's own buttons only in the normal window
@@ -583,18 +589,23 @@ final class TVBrowserWindow: NSObject {
     /// full-screen because the TV window floats at an elevated level.
     @objc private func toggleTVFullscreen() {
         guard let win = window, let screen = win.screen ?? NSScreen.main else { return }
-        if let skin, let media {
-            // The theme player: the picture alone fills the screen, the player comes back after.
+        // A drawn frame (the theme player, or the theme's own title bar): the picture alone fills
+        // the screen, the frame comes back after.
+        if let media, let host = fullscreenHost?.view ?? skin ?? (win.contentView !== media ? win.contentView : nil) {
             if savedFrame == nil {
-                savedFrame = win.frame
+                savedFrame = win.frame; fullscreenHost = (host, media.frame)
                 media.removeFromSuperview(); media.frame = NSRect(origin: .zero, size: screen.frame.size)
                 win.contentView = media
                 win.setFrame(screen.frame, display: true)
+                fullscreenClick?.isEnabled = true
             } else {
-                media.removeFromSuperview(); skin.addSubview(media)
-                win.contentView = skin
+                let back = fullscreenHost?.mediaFrame
+                media.removeFromSuperview(); host.addSubview(media)
+                win.contentView = host
                 if let f = savedFrame { win.setFrame(f, display: true) }
-                savedFrame = nil
+                if let back { media.frame = back }
+                savedFrame = nil; fullscreenHost = nil
+                fullscreenClick?.isEnabled = skin == nil
             }
             installContextMenu(on: win)
             return
@@ -811,7 +822,7 @@ final class TVBrowserWindow: NSObject {
         stateTimer?.invalidate(); stateTimer = nil
         if let o = themeObserver { NotificationCenter.default.removeObserver(o); themeObserver = nil }
         if let m = keyMonitor { NSEvent.removeMonitor(m); keyMonitor = nil }
-        media = nil; skin = nil; videoSize = nil; savedFrame = nil; zoomedFrom = nil
+        media = nil; skin = nil; videoSize = nil; savedFrame = nil; fullscreenHost = nil; zoomedFrom = nil
         webStatus = ""; webFailed = false
         NextMiniwindowsController.shared.removeOwn(id: Self.nextMiniID)   // a closed player leaves no tile
     }

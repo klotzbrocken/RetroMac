@@ -353,6 +353,22 @@ final class TitleBarPatchTests: XCTestCase {
     }
 }
 
+/// Maik's acceptance of Lastenheft 81: a tab switch swaps the window, and the newcomer takes
+/// over what the one before had only when it is the same app's window in the same frame, at once.
+final class TitleBarHandoffTests: XCTestCase {
+    func testOnlyATabOfTheSameWindowTakesOver() {
+        typealias C = TitleBarOverlayController
+        let t = Date()
+        let h = C.Handoff(pid: 7, bounds: CGRect(x: 10, y: 50, width: 600, height: 500), offsets: [.close: .zero], disabled: nil, image: nil, at: t)
+        func info(_ pid: pid_t, _ b: CGRect) -> C.WindowInfo { C.WindowInfo(id: 2, pid: pid, bounds: b, title: "", ownerName: "") }
+        XCTAssertTrue(h.fits(info(7, h.bounds), now: t.addingTimeInterval(0.2)))
+        XCTAssertFalse(h.fits(info(8, h.bounds), now: t), "another app")
+        XCTAssertFalse(h.fits(info(7, h.bounds.offsetBy(dx: 30, dy: 0)), now: t), "another place")
+        XCTAssertFalse(h.fits(info(7, CGRect(x: 10, y: 50, width: 600, height: 400)), now: t), "another size")
+        XCTAssertFalse(h.fits(info(7, h.bounds), now: t.addingTimeInterval(2)), "too late: a new window, not a tab")
+    }
+}
+
 /// Lastenheft 81, F02 and F04: no screen photograph while a window is on the move, and the
 /// traffic lights measured in four Accessibility round trips, their enabled state included.
 final class TitleBarCostTests: XCTestCase {

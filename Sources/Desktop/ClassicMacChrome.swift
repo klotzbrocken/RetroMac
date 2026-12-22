@@ -131,7 +131,7 @@ enum PlatinumBar {
     static var isCopland: Bool { ThemeManager.shared.activeTheme?.config.id == "com.retromac.apple.copland" }
 
     /// The bar's own picture: fill, frame, bevel, stripes. Boxes and title go on top.
-    static func drawBar(_ b: NSRect, active: Bool, stripes: Bool = true) {
+    static func drawBar(_ b: NSRect, active: Bool, stripes: Bool = true, closed: Bool = false) {
         fill(b, bar)
         // Frame: top and both sides (the bottom joins the window), and the bevel inside it.
         let line = active ? frame : frameBlur
@@ -144,6 +144,11 @@ enum PlatinumBar {
         // The pinstripe band: 12 rows from 5 px down, white and grey by turns.
         for row in 0..<12 where stripes {
             fill(NSRect(x: b.minX + 2, y: b.minY + 5 + CGFloat(row), width: b.width - 4, height: 1), row % 2 == 0 ? stripeLt : stripeDk)
+        }
+        // A rolled-up window is its bar alone: the frame and bevel close at the bottom too.
+        if closed {
+            fill(NSRect(x: b.minX + 1, y: b.maxY - 2, width: b.width - 2, height: 1), bevelLo)
+            fill(NSRect(x: b.minX, y: b.maxY - 1, width: b.width, height: 1), line)
         }
     }
 
