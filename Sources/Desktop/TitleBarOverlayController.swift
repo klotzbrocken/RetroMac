@@ -86,6 +86,7 @@ final class TitleBarOverlayController {
         var corner: NSPanel?
         var cornerSampledFront: Bool?
         var cornerGeneration = 0
+        var cornerRetryAfter = Date.distantPast
         init(panel: NSPanel, view: TitleBarOverlayView, bounds: CGRect, level: Int32, pid: pid_t) {
             self.panel = panel; self.view = view; self.bounds = bounds; self.level = level; self.pid = pid
         }
@@ -852,7 +853,9 @@ final class TitleBarOverlayController {
         } else if o.patch!.frame != frame {
             o.patch!.setFrame(frame, display: false)
         }
-        if o.patchSampledFront != isFront, Date() >= o.sampleRetryAfter {
+        // No photograph while a window is dragged or resized (Lastenheft 81, F02): it would be of
+        // a bar on the move, and the capture costs most then. The sync after the button is let go takes it.
+        if o.patchSampledFront != isFront, Date() >= o.sampleRetryAfter, Self.capturesAllowed(dragging: dragWindow != nil) {
             o.patchSampledFront = isFront
             // A strip of the real bar from the gap between the first two lights: plain on every
             // title bar, and away from the corner, which on a window opened before the bars went
@@ -888,6 +891,10 @@ final class TitleBarOverlayController {
         }
         if created || reorderDue, let patch = o.patch { orderPatch(patch, above: info.id) }
     }
+
+    /// Screen photographs wait while the mouse button is down (a drag or resize of ours or of the
+    /// window's own) or one of our drags runs.
+    static func capturesAllowed(dragging: Bool, buttons: Int = NSEvent.pressedMouseButtons) -> Bool { !dragging && buttons == 0 }
 
     /// The patch out of the way: clear, mouse through, its picture dropped, and any photograph
     /// still on its way thrown away when it comes (its generation is past).
@@ -960,14 +967,18 @@ final class TitleBarOverlayController {
             corner.level = o.panel.level
             corner.order(.below, relativeTo: Int(info.id))   // straight in behind, never over it
         }
-        guard o.cornerSampledFront != isFront else { return }
+        guard o.cornerSampledFront != isFront, Date() >= o.cornerRetryAfter, Self.capturesAllowed(dragging: dragWindow != nil) else { return }
         o.cornerSampledFront = isFront
+        count("corner.sample")
         let sample = CGRect(x: info.bounds.width / 2 - 20, y: 2, width: 40, height: 2)   // in the window
         o.cornerGeneration += 1
         let generation = o.cornerGeneration, wid = info.id
         NativeBarSampler.sample(sample, window: wid) { [weak self, weak requester = o] image in
             guard let self, let o = self.overlays[wid], o === requester, o.cornerGeneration == generation else { return }
-            guard let image, let colour = Self.averageColour(of: image) else { o.cornerSampledFront = nil; return }
+            guard let image, let colour = Self.averageColour(of: image) else {
+                // As the patch: asked again by a later sync, not before five seconds.
+                o.cornerSampledFront = nil; o.cornerRetryAfter = Date().addingTimeInterval(5); self.count("corner.sample.failed"); return
+            }
             o.corner?.backgroundColor = colour
             if let c = o.corner { self.setAlpha(1, of: c, window: wid) }
         }
@@ -1432,8 +1443,9 @@ final class TitleBarOverlayController {
         let wid = info.id, pid = info.pid, known = axWindows[wid], session = syncGeneration, luna = MacLuna.isOn, mavericks = MavericksLook.isActive || luna
         Self.axQueue(pid).async {
             let w = known ?? Self.findAXWindow(wid, pid: pid)
-            let offsets = w.flatMap { Self.measureLights(of: $0, fallbackOrigin: info.bounds.origin) }
-            var off = mavericks ? w.map { w in Set(offsets?.keys.filter { !Self.isEnabled($0, of: w) } ?? []) } : nil
+            let measured = w.flatMap { Self.measureLights(of: $0, fallbackOrigin: info.bounds.origin, enabled: mavericks) }
+            let offsets = measured?.offsets
+            var off = mavericks && w != nil ? measured?.disabled ?? [] : nil
             // Luna draws all three; one the window does not have is as little use as one switched off.
             if luna, let offsets { off?.formUnion([.close, .minimize, .zoom].filter { offsets[$0] == nil }) }
             DispatchQueue.main.async { [weak self] in
@@ -1456,28 +1468,45 @@ final class TitleBarOverlayController {
     }
 
     /// The three lights relative to the window's top-left corner, the corner taken from the
-    /// same source as the buttons so a window still sliding into place gives one answer.
-    private static func measureLights(of w: AXUIElement, fallbackOrigin: CGPoint) -> [ChromeButtonKind: CGRect]? {
+    /// same source as the buttons so a window still sliding into place gives one answer. Four
+    /// Accessibility round trips (Lastenheft 81, F04): the window's corner and its three buttons
+    /// in one, then each button's place and size, and whether it is enabled when asked, in one each.
+    static func measureLights(of w: AXUIElement, fallbackOrigin: CGPoint, enabled: Bool = false)
+        -> (offsets: [ChromeButtonKind: CGRect], disabled: Set<ChromeButtonKind>)? {
+        let kinds: [ChromeButtonKind] = [.close, .minimize, .zoom]
+        guard let top = readAttributes(w, [kAXPositionAttribute, kAXCloseButtonAttribute, kAXMinimizeButtonAttribute, kAXZoomButtonAttribute]) else { return nil }
         var origin = fallbackOrigin
-        var oRef: CFTypeRef?
-        var op = CGPoint.zero
-        if AXUIElementCopyAttributeValue(w, kAXPositionAttribute as CFString, &oRef) == .success, let oRef,
-           AXValueGetValue(oRef as! AXValue, .cgPoint, &op) { origin = op }
-        var out: [ChromeButtonKind: CGRect] = [:]
-        for (kind, attr) in [(ChromeButtonKind.close, kAXCloseButtonAttribute),
-                             (.minimize, kAXMinimizeButtonAttribute), (.zoom, kAXZoomButtonAttribute)] {
-            var ref: CFTypeRef?
-            guard AXUIElementCopyAttributeValue(w, attr as CFString, &ref) == .success, let ref else { continue }
-            let button = ref as! AXUIElement
-            var pRef: CFTypeRef?, sRef: CFTypeRef?
-            var p = CGPoint.zero, sz = CGSize.zero
-            guard AXUIElementCopyAttributeValue(button, kAXPositionAttribute as CFString, &pRef) == .success, let pRef,
-                  AXValueGetValue(pRef as! AXValue, .cgPoint, &p),
-                  AXUIElementCopyAttributeValue(button, kAXSizeAttribute as CFString, &sRef) == .success, let sRef,
-                  AXValueGetValue(sRef as! AXValue, .cgSize, &sz), sz.width > 0 else { continue }
+        if let v = top[0], let p = point(v) { origin = p }
+        var out: [ChromeButtonKind: CGRect] = [:], disabled = Set<ChromeButtonKind>()
+        let asked = enabled ? [kAXPositionAttribute, kAXSizeAttribute, kAXEnabledAttribute] : [kAXPositionAttribute, kAXSizeAttribute]
+        for (kind, ref) in zip(kinds, top.dropFirst()) {
+            guard let ref, CFGetTypeID(ref) == AXUIElementGetTypeID(),
+                  let v = readAttributes(ref as! AXUIElement, asked),
+                  let pv = v[0], let p = point(pv), let sv = v[1] else { continue }
+            var sz = CGSize.zero
+            guard CFGetTypeID(sv) == AXValueGetTypeID(), AXValueGetValue(sv as! AXValue, .cgSize, &sz), sz.width > 0 else { continue }
             out[kind] = CGRect(x: p.x - origin.x, y: p.y - origin.y, width: sz.width, height: sz.height)
+            if enabled, (v[2] as? Bool) == false { disabled.insert(kind) }   // no answer counts as enabled
         }
-        return out[.close] != nil ? out : nil
+        return out[.close] != nil ? (out, disabled) : nil
+    }
+
+    private static func point(_ v: CFTypeRef) -> CGPoint? {
+        var p = CGPoint.zero
+        guard CFGetTypeID(v) == AXValueGetTypeID(), AXValueGetValue(v as! AXValue, .cgPoint, &p) else { return nil }
+        return p
+    }
+
+    /// Several attributes of one element in one Accessibility round trip; one the element lacks
+    /// comes back nil. Tests put a counting reader here.
+    static var readAttributes: (AXUIElement, [String]) -> [CFTypeRef?]? = { element, names in
+        var values: CFArray?
+        guard AXUIElementCopyMultipleAttributeValues(element, names as CFArray, AXCopyMultipleAttributeOptions(rawValue: 0), &values) == .success,
+              let list = values as [AnyObject]?, list.count == names.count else { return nil }
+        return list.map { v -> CFTypeRef? in
+            if CFGetTypeID(v) == AXValueGetTypeID(), AXValueGetType(v as! AXValue) == .axError { return nil }
+            return v
+        }
     }
 
     /// Whether the app lets this button of its window be pressed; no answer counts as yes.

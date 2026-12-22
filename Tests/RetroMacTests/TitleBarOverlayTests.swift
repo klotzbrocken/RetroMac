@@ -352,3 +352,42 @@ final class TitleBarPatchTests: XCTestCase {
         XCTAssertGreaterThan(o.sampleGeneration, generation)   // a photograph still on its way is not wanted
     }
 }
+
+/// Lastenheft 81, F02 and F04: no screen photograph while a window is on the move, and the
+/// traffic lights measured in four Accessibility round trips, their enabled state included.
+final class TitleBarCostTests: XCTestCase {
+    override func tearDown() { TitleBarOverlayController.readAttributes = saved }
+    private let saved = TitleBarOverlayController.readAttributes
+
+    func testNoCaptureWhileTheMouseIsDown() {
+        typealias C = TitleBarOverlayController
+        XCTAssertTrue(C.capturesAllowed(dragging: false, buttons: 0))
+        XCTAssertFalse(C.capturesAllowed(dragging: true, buttons: 0))
+        XCTAssertFalse(C.capturesAllowed(dragging: false, buttons: 1))   // the window's own resize
+    }
+
+    func testLightsAreMeasuredInFourReads() throws {
+        // Stand-ins only: creating an element asks no process anything.
+        let window = AXUIElementCreateApplication(99_990)
+        let buttons = (1...3).map { AXUIElementCreateApplication(99_990 + Int32($0)) }
+        func point(_ x: CGFloat, _ y: CGFloat) -> CFTypeRef { var p = CGPoint(x: x, y: y); return AXValueCreate(.cgPoint, &p)! }
+        func size(_ w: CGFloat) -> CFTypeRef { var s = CGSize(width: w, height: w); return AXValueCreate(.cgSize, &s)! }
+        var reads = 0
+        TitleBarOverlayController.readAttributes = { element, names in
+            reads += 1
+            if CFEqual(element, window) { return [point(100, 200)] + buttons.map { $0 as CFTypeRef } }
+            let i = try! XCTUnwrap(buttons.firstIndex { CFEqual($0, element) })
+            let values: [CFTypeRef?] = [point(100 + 8 + CGFloat(i) * 20, 206), size(14), (i != 2) as CFBoolean]
+            return Array(values.prefix(names.count))
+        }
+        let plain = try XCTUnwrap(TitleBarOverlayController.measureLights(of: window, fallbackOrigin: .zero))
+        XCTAssertEqual(reads, 4)
+        XCTAssertEqual(plain.offsets[.close], CGRect(x: 8, y: 6, width: 14, height: 14))
+        XCTAssertEqual(plain.offsets[.zoom], CGRect(x: 48, y: 6, width: 14, height: 14))
+        XCTAssertTrue(plain.disabled.isEmpty)
+        reads = 0
+        let mavericks = try XCTUnwrap(TitleBarOverlayController.measureLights(of: window, fallbackOrigin: .zero, enabled: true))
+        XCTAssertEqual(reads, 4)   // was 16: the enabled state comes with place and size
+        XCTAssertEqual(mavericks.disabled, [.zoom])
+    }
+}
