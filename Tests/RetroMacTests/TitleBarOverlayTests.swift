@@ -369,6 +369,21 @@ final class TitleBarHandoffTests: XCTestCase {
     }
 }
 
+/// The front window's cover stands a level higher only while nothing else lies over its lights:
+/// it would show through that.
+final class TitleBarLiftTests: XCTestCase {
+    func testOnlyWithNothingOverTheLights() {
+        typealias C = TitleBarOverlayController
+        func w(_ id: CGWindowID, _ x: CGFloat) -> C.WindowInfo { C.WindowInfo(id: id, pid: 7, bounds: CGRect(x: x, y: 50, width: 600, height: 500), title: "", ownerName: "") }
+        let cover = CGRect(x: 110, y: 60, width: 67, height: 21), over = CGRect(x: 100, y: 0, width: 300, height: 300)
+        XCTAssertTrue(C.mayLift(1, cover: cover, windows: [w(1, 100), w(2, 90)], own: []), "the other one is behind")
+        XCTAssertTrue(C.mayLift(1, cover: cover, windows: [w(2, 300), w(1, 100)], own: []), "in front, but beside the lights")
+        XCTAssertFalse(C.mayLift(1, cover: cover, windows: [w(2, 90), w(1, 100)], own: []), "in front, over the lights")
+        XCTAssertFalse(C.mayLift(1, cover: cover, windows: [w(1, 100)], own: [over]), "a window of RetroMac's")
+        XCTAssertFalse(C.mayLift(3, cover: cover, windows: [w(1, 100)], own: []), "not on screen")
+    }
+}
+
 /// Lastenheft 81, F02 and F04: no screen photograph while a window is on the move, and the
 /// traffic lights measured in four Accessibility round trips, their enabled state included.
 final class TitleBarCostTests: XCTestCase {

@@ -143,6 +143,7 @@ final class TitleBarOverlayController {
     private var overlays: [CGWindowID: Overlay] = [:]
     private var axWindows: [CGWindowID: AXUIElement] = [:]
     private var wsTokens: [NSObjectProtocol] = []
+    private var ownTokens: [NSObjectProtocol] = []   // our own windows moving and coming up
     private var syncTimer: Timer?
 
     // MARK: - Lifecycle
@@ -251,6 +252,11 @@ final class TitleBarOverlayController {
                 self.sync()
             })
         }
+        for name in [NSWindow.didMoveNotification, NSWindow.didChangeOcclusionStateNotification] {
+            ownTokens.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] in
+                self?.ownWindowChanged($0.object as? NSWindow)
+            })
+        }
         // A safety net behind the WindowServer and Accessibility events, not the main path.
         let t = Timer(timeInterval: 1.0, repeats: true) { [weak self] _ in
             guard !AppDelegate.screensAway, let self else { return }
@@ -276,6 +282,8 @@ final class TitleBarOverlayController {
         let nc = NSWorkspace.shared.notificationCenter
         wsTokens.forEach { nc.removeObserver($0) }
         wsTokens.removeAll()
+        ownTokens.forEach { NotificationCenter.default.removeObserver($0) }
+        ownTokens.removeAll()
         endOutlines()
         undoAutoGeometry()   // before the element cache goes
         unshadeAll()          // likewise: every rolled-up window back where it was
@@ -380,6 +388,7 @@ final class TitleBarOverlayController {
         endDrag(); dragTarget = nil   // a drag cut off by a theme switch moves nothing later
         for o in overlays.values { o.panel.alphaValue = 0; o.patch?.alphaValue = 0; o.panel.orderOut(nil); o.patch?.orderOut(nil); o.corner?.orderOut(nil) }
         overlays.removeAll()
+        lifted = 0
         axWindows.removeAll()
         lightOffsets.removeAll()
         staleLights.removeAll()
@@ -451,9 +460,10 @@ final class TitleBarOverlayController {
         for (i, wid) in order.enumerated() { index[wid] = i }
         let buried = overlays.contains { target, o in
             guard let t = index[target] else { return false }
-            let p = index[CGWindowID(o.panel.windowNumber)] ?? Int.max
+            // A lifted cover is not on this list of one level: not buried.
+            let p = target == self.lifted && !o.view.isBarPanel ? 0 : index[CGWindowID(o.panel.windowNumber)] ?? Int.max
             // A rolled-up window's patch is out on purpose: not buried.
-            let q = self.shaded[target] != nil ? 0 : o.patch.map { index[CGWindowID($0.windowNumber)] ?? Int.max } ?? 0
+            let q = self.shaded[target] != nil || target == self.lifted ? 0 : o.patch.map { index[CGWindowID($0.windowNumber)] ?? Int.max } ?? 0
             return p > t || q > t
         }
         reorderDue = others != lastOrderSignature || buried
@@ -512,6 +522,8 @@ final class TitleBarOverlayController {
                                                        ownerName: info.ownerName, bundleID: info.bundleID) } ?? info
             apply(placed, level: outLevel[i], style: style, isFront: wid == frontWID, screens: screens)
         }
+        let lift = cover(of: frontWID).map { Self.mayLift(frontWID, cover: Self.quartz($0.frame), windows: windows, own: ownWindows().map { Self.quartz($0.frame) }) } ?? false
+        setLifted(lift ? frontWID : 0)
         WindowBorderController.shared.setFront(frontWID)
         if let o = overlays[frontWID] { askPill(frontWID, pid: o.pid) }
         // A rolled-up window parked off screen may drop off the list; while it exists, its bar
@@ -918,8 +930,53 @@ final class TitleBarOverlayController {
 
     private func orderPatch(_ patch: NSPanel, above target: CGWindowID) {
         count("order")
-        patch.level = overlays[target]?.panel.level ?? .normal
-        patch.order(.above, relativeTo: Int(target))
+        patch.level = coverLevel(overlays[target]?.level ?? 0, of: target)
+        if target == lifted { patch.orderFrontRegardless() } else { patch.order(.above, relativeTo: Int(target)) }
+    }
+
+    // MARK: The front window's cover, one level up
+
+    /// Safari and Chrome raise their window at every tab switch, over the panel on its lights, and
+    /// putting that back took 12 to 35 ms: the real lights flashed (measured 23.12.2026; 5 ms at
+    /// best). So the front window's cover stands one level higher, where a raise does not reach
+    /// it, for as long as nothing else lies over the lights: there it would show through.
+    private var lifted: CGWindowID = 0
+
+    private func coverLevel(_ level: Int32, of target: CGWindowID) -> NSWindow.Level {
+        NSWindow.Level(rawValue: Int(level) + (target == lifted ? 1 : 0))
+    }
+
+    /// The panel over a window's lights: the patch under a bar, else the drawn lights themselves.
+    private func cover(of wid: CGWindowID) -> NSPanel? {
+        guard shaded[wid] == nil, let o = overlays[wid] else { return nil }
+        return o.view.isBarPanel ? o.patch : o.panel
+    }
+
+    /// `windows` front to back: whether `wid`'s cover may stand above them all. RetroMac's own
+    /// (`own`) count wherever they stand, as nobody reports when one of them is raised.
+    static func mayLift(_ wid: CGWindowID, cover: CGRect, windows: [WindowInfo], own: [CGRect]) -> Bool {
+        guard let i = windows.firstIndex(where: { $0.id == wid }) else { return false }
+        return !windows[..<i].contains { $0.bounds.intersects(cover) } && !own.contains { $0.intersects(cover) }
+    }
+
+    private func setLifted(_ wid: CGWindowID) {
+        guard wid != lifted else { return }
+        let before = lifted
+        lifted = wid
+        for w in [before, wid] { if let o = overlays[w] { order(o, above: w) } }
+    }
+
+    /// RetroMac's own ordinary windows (Finder, folders, players), not the pieces put on other apps' windows.
+    private func ownWindows() -> [NSWindow] {
+        let pieces = Set(overlays.values.flatMap { [$0.panel, $0.patch, $0.corner].compactMap { $0 } }.map(ObjectIdentifier.init))
+        return NSApp.windows.filter { $0.isVisible && $0.level == .normal && !pieces.contains(ObjectIdentifier($0)) }
+    }
+
+    /// One of our own windows moved or came up: over the lights, the cover steps down at once.
+    private func ownWindowChanged(_ w: NSWindow?) {
+        guard lifted != 0, let w, w.isVisible, w.level == .normal, let c = cover(of: lifted), w.frame.intersects(c.frame),
+              ownWindows().contains(w) else { return }
+        setLifted(0)
     }
 
     /// Directly above the target, at the target's level, so a buried window's bar is buried with
@@ -927,10 +984,15 @@ final class TitleBarOverlayController {
     /// border windows; the transaction itself leaves an AppKit window invisible.
     private func order(_ o: Overlay, above target: CGWindowID) {
         count("order")
-        o.panel.level = NSWindow.Level(rawValue: Int(o.level))
-        // Above the border window when there is one, so the bar is never under the frame.
-        let anchor = WindowBorderController.shared.borderWindowID(for: target) ?? target
-        o.panel.order(.above, relativeTo: Int(anchor))
+        if target == lifted, !o.view.isBarPanel {
+            o.panel.level = coverLevel(o.level, of: target)
+            o.panel.orderFrontRegardless()
+        } else {
+            o.panel.level = NSWindow.Level(rawValue: Int(o.level))
+            // Above the border window when there is one, so the bar is never under the frame.
+            let anchor = WindowBorderController.shared.borderWindowID(for: target) ?? target
+            o.panel.order(.above, relativeTo: Int(anchor))
+        }
         // A rolled-up window's lights are parked in the corner with it: its patch stays out, or
         // every re-order showed it for a moment over the bar left behind.
         if let patch = o.patch, shaded[target] == nil { orderPatch(patch, above: target) }
@@ -1207,6 +1269,10 @@ final class TitleBarOverlayController {
         case PrivateWindowAPI.EVENT_WINDOW_MINIMIZE, PrivateWindowAPI.EVENT_WINDOW_DESTROY:
             forget(wid)
         case PrivateWindowAPI.EVENT_WINDOW_REORDER, PrivateWindowAPI.EVENT_FRONT_CHANGE:
+            // Another window comes up, or another app: the lifted cover must not show through it.
+            // The lifted window's own raise (a tab switch) changes nothing.
+            if lifted != 0, wid != lifted,
+               wid != 0 || NSWorkspace.shared.frontmostApplication?.processIdentifier != overlays[lifted]?.pid { lifted = 0 }
             for (target, o) in overlays { order(o, above: target) }
             sync()   // the front window changed, and with it which bar draws active
         case PrivateWindowAPI.EVENT_WINDOW_CREATE:
@@ -1289,6 +1355,7 @@ final class TitleBarOverlayController {
         if dragTarget?.wid == wid { dragTarget = nil }   // the window is gone: no late move
         zoomedFrom.removeValue(forKey: wid)
         zoomedTo.removeValue(forKey: wid)
+        if lifted == wid { lifted = 0 }
         guard let o = overlays[wid] else { return }
         if let offsets = lightOffsets[wid] {
             handoff = Handoff(pid: o.pid, bounds: o.bounds, offsets: offsets, disabled: disabledLights[wid], image: o.patchView?.image, at: Date())
