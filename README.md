@@ -62,7 +62,8 @@ More, and the videos, at [myretromac.app](https://myretromac.app).
   Mac OS 9 (and an authentic cut with the Control Strip of system modules and the Application
   menu instead of a dock), Mac OS X Cheetah, Tiger, Snow Leopard, Mountain Lion, Mavericks; Windows Vista with its
   Sidebar; Solaris 8 with CDE's Front Panel and QNX 6.2.1 with Photon's shelf; BeOS, OS/2 Warp 4,
-  SGI IRIX, AmigaOS Workbench 4.1, NeXTSTEP, Futurama, and two of the maintainer's own.
+  SGI IRIX, AmigaOS Workbench 4.1, NeXTSTEP, Futurama, two that never existed (Mac OS X · Luna and Windows XP · Aqua), and two of the
+  maintainer's own.
 - **Rescue Desktop** — ⌃⌥⌘R turns every theme and effect off and brings back windows you
   cannot reach, whatever state the desktop is in.
 - **Window switchers of the era** — ⌃⌥Tab does what the theme's era did, and nothing it did not.

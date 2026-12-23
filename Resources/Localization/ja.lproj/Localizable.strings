@@ -2453,3 +2453,33 @@
 "Resume %@" = "%@を再開";
 "Mute %@" = "%@を消音";
 "Unmute %@" = "%@の消音を解除";
+
+/* What's New in 3.4 */
+"Two desktops that never were, a Stream Deck on your iPad, and a screen like paper" = "実在しなかった2つのデスクトップ、iPadのStream Deck、そして紙のような画面";
+"Also in 3.3" = "3.3でも追加";
+"Mac OS X · Luna" = "Mac OS X · Luna";
+"Mac OS X 10.0 dressed as Windows XP. It never existed." = "Windows XPの装いをしたMac OS X 10.0。実在しなかったデスクトップです。";
+"Windows XP · Aqua" = "Windows XP · Aqua";
+"The other way round: XP in porcelain, gems and genie." = "その逆：白磁とジェムとジーニーエフェクトのXP。";
+"Your iPhone or iPad as keys for apps, themes and shaders. The Mac allows it first." = "iPhoneやiPadがアプリ、テーマ、シェーダのキーに。まずMac側で許可します。";
+"The screen like paper, in five profiles. No screen recording." = "画面を紙のように。5つのプロファイル、画面収録は不要です。";
+"Windows Vista" = "Windows Vista";
+"A taskbar, Start menu and Explorer of its own." = "専用のタスクバー、スタートメニュー、エクスプローラ。";
+"Windows 7" = "Windows 7";
+"Rest on a taskbar picture and that window alone is shown." = "タスクバーの縮小表示にポインタを置くと、そのウインドウだけが見えます。";
+"Copland" = "Copland";
+"The disk and folders open in windows of its own." = "ディスクとフォルダが専用のウインドウで開きます。";
+"OS X Mavericks" = "OS X Mavericks";
+"Its own lights and shelf, on every display." = "専用の信号ボタンと棚を、すべてのディスプレイで。";
+"Macintosh Glass" = "Macintosh Glass";
+"The glass of a compact Mac. System 6 starts with it, on its own gray." = "コンパクトMacのガラス。System 6は本来のグレーの上でこれを使って始まります。";
+"Worn CRT (Premium)" = "Worn CRT（プレミアム）";
+"An office tube after twenty years, still readable." = "20年使われたオフィスのブラウン管。それでも読めます。";
+"Every Mac in its typeface" = "それぞれのMacに本来の書体";
+"Charcoal’s letters, Lucida Grande and Chicago where they belong." = "Charcoalの字形、Lucida Grande、Chicagoを、それぞれの場所に。";
+"Windows asks before it leaves" = "Windowsは終了前に確認します";
+"XP in its own window, the others with one question." = "XPは専用のウインドウで、ほかは確認をひとつ表示します。";
+"Your Mac’s own menu bar and icons" = "Mac本来のメニューバーとアイコン";
+"Keep them under a theme: Complete the look, Desktop." = "テーマの使用中も残せます：「見た目を仕上げる」の「デスクトップ」。";
+"28 fixes" = "28件の修正";
+"Calmer title bars, and windows that minimise into the theme’s Dock." = "より落ち着いたタイトルバーと、テーマのDockにしまわれるウインドウ。";
