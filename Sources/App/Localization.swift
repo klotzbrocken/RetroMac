@@ -11,7 +11,7 @@ func L(_ english: String) -> String {
 
 enum AppLanguage {
     /// Code and the language's name in itself.
-    static let all: [(code: String, name: String)] = [("en", "English"), ("ja", "日本語")]
+    static let all: [(code: String, name: String)] = [("en", "English"), ("ja", "日本語"), ("zh-Hans", "简体中文")]
 
     /// The language RetroMac is showing: the one chosen here, else the Mac's own if RetroMac has it.
     static var current: String {
