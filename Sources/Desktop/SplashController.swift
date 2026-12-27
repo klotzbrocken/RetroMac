@@ -68,6 +68,7 @@ final class SplashController {
     /// `soft`: the user changed the theme, so without a boot screen the switch happens in the dark
     /// between two fades (`fade`). A theme coming on by itself at launch does not fade.
     func cover(for theme: ThemeBundle, soft: Bool = false, then work: @escaping () -> Void) {
+        if soft { caption = String(format: L("Setting up %@\u{2026}"), ThemeManager.displayName(for: theme.name, marker: false)) }
         switch dark {
         case .falling: onceDark(work); return
         case .full: work(); lightsUp(after: Self.settle); return
@@ -105,6 +106,21 @@ final class SplashController {
     /// windows fly into the Dock, and the desktop's icons and widgets come a moment later.
     static let settle: TimeInterval = 0.9
     private var shades: [CALayer] = []
+    /// The one line in the middle of the main screen, part of the black: it comes and goes with it.
+    private var caption = "" { didSet { showCaption() } }
+    private func showCaption() {
+        guard let i = windows.firstIndex(where: { $0.screen == NSScreen.main }) ?? windows.indices.first, shades.indices.contains(i) else { return }
+        shades[i].sublayers = [Self.captionLayer(caption, in: shades[i].bounds, scale: windows[i].backingScaleFactor)]
+    }
+    static func captionLayer(_ text: String, in bounds: CGRect, scale: CGFloat) -> CATextLayer {
+        let line = NSAttributedString(string: text, attributes: [.font: NSFont.systemFont(ofSize: 17), .foregroundColor: NSColor(white: 1, alpha: 0.8)])
+        let size = line.size(), layer = CATextLayer()
+        layer.string = line
+        layer.alignmentMode = .center
+        layer.contentsScale = scale
+        layer.frame = CGRect(x: 0, y: (bounds.midY - size.height / 2).rounded(), width: bounds.width, height: ceil(size.height))
+        return layer
+    }
     private var screenObserver: NSObjectProtocol?
 
     /// Runs `step` once the screen is dark, after the steps already waiting for that; at once when
@@ -162,6 +178,7 @@ final class SplashController {
             windows.append(win)
             shades.append(shade)
         }
+        showCaption()
         armWatchdog()
         // A theme can change the display's resolution (the notch): the shades follow it.
         screenObserver = screenObserver ?? NotificationCenter.default.addObserver(

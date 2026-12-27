@@ -55,6 +55,24 @@ final class ThemeFadeTests: XCTestCase {
         XCTAssertEqual(ran, 1)
     }
 
+    /// The line sits in the middle of the black (looked at in 1x and 2x).
+    func testTheLineNamesTheTheme() throws {
+        let name = "Setting up Windows XP \u{00B7} BeOS\u{2026}", size = CGSize(width: 900, height: 300)
+        for scale in [1.0, 2.0] {
+            let black = CALayer(); black.backgroundColor = NSColor.black.cgColor; black.frame = CGRect(origin: .zero, size: size)
+            let line = SplashController.captionLayer(name, in: black.bounds, scale: scale)
+            XCTAssertEqual(line.frame.midY, size.height / 2, accuracy: 1)
+            black.addSublayer(line)
+            guard let dir = ProcessInfo.processInfo.environment["RETROMAC_SNAPSHOT_DIR"] else { continue }
+            let rep = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * scale), pixelsHigh: Int(size.height * scale), bitsPerSample: 8,
+                                                     samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+            let ctx = try XCTUnwrap(NSGraphicsContext(bitmapImageRep: rep)).cgContext
+            ctx.scaleBy(x: scale, y: scale)
+            line.displayIfNeeded(); black.render(in: ctx)
+            try rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: dir).appendingPathComponent("fade-line@\(Int(scale))x.png"))
+        }
+    }
+
     func testAThemeComingOnByItselfDoesNotFade() throws {
         var ran = 0
         splash.cover(for: try theme()) { ran += 1 }
