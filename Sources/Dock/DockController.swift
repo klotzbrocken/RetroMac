@@ -1107,6 +1107,7 @@ final class DockController {
                     if AppSettings.shared.dockOnly {
                         ThemeManager.shared.restoreWallpapers()
                     } else {
+                        if switched { MinimizedWindowTracker.shared.clearDesktop() }
                         // Before the wallpaper, never after — see syncMenuBarVisibility.
                         ThemeManager.shared.syncMenuBarVisibility()
                         ThemeManager.shared.applyWallpaper()
@@ -1122,7 +1123,7 @@ final class DockController {
                     if switched { NotificationCenter.default.post(name: .dockThemeChanged, object: nil) }
                 }
                 if !AppSettings.shared.dockOnly, let theme = ThemeManager.shared.activeTheme {
-                    SplashController.shared.cover(for: theme, then: apply)
+                    SplashController.shared.cover(for: theme, soft: switched, then: apply)
                 } else {
                     apply()
                 }

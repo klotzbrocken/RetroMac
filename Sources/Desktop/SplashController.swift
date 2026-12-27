@@ -64,10 +64,18 @@ final class SplashController {
     /// The deadline is not optional. This cover is a full-screen window at `.screenSaver` level
     /// that takes every keystroke and click, so it must never be able to outlive the thing it is
     /// covering — an earlier version without one turned a slow switch into an unusable Mac.
-    func cover(for theme: ThemeBundle, then work: @escaping () -> Void) {
+    ///
+    /// `soft`: the user changed the theme, so without a boot screen the switch happens in the dark
+    /// between two fades (`fade`). A theme coming on by itself at launch does not fade.
+    func cover(for theme: ThemeBundle, soft: Bool = false, then work: @escaping () -> Void) {
+        switch dark {
+        case .falling: onceDark(work); return
+        case .full: work(); lightsUp(after: Self.settle); return
+        case .no, .lifting: break
+        }
         // Already covered by an earlier step of this same switch (setActiveTheme raises the
         // cover, then the dockTheme sink asks again). Run behind the cover that is already up.
-        if isPresenting || pendingWork != nil { work(); return }
+        if dark == .no, isPresenting || pendingWork != nil { work(); return }
 
         // One switch, one attempt. When a cover gives up, the work it was holding runs, and that
         // drives the next step of the same switch straight back in here — without this, that step
@@ -78,9 +86,110 @@ final class SplashController {
         // full-screen key window above everything it took the focus and every key, a system
         // prompt's too.
         let mode = Self.mode(for: theme)
-        guard mode != .desktop else { work(); return }
+        guard mode != .desktop else {
+            // Not under VoiceOver: a dark screen tells its user nothing and only costs time.
+            if soft, ThemeSpaces.shared.showsThemeHere, !NSWorkspace.shared.isVoiceOverEnabled { fade(then: work) } else { work() }
+            return
+        }
 
         if !present(theme: theme, completion: nil, onVisible: work, firmware: mode == .full) { work() }
+    }
+
+    // MARK: - Fade (a switch without a boot screen)
+
+    /// Down to black, the switch, and up again on the new desktop.
+    enum Darkness { case no, falling, full, lifting }
+    private(set) var dark = Darkness.no
+    static let fadeOut: TimeInterval = 0.4, fadeIn: TimeInterval = 0.7
+    /// How long it stays dark after the last step: macOS blends the desktop picture itself, the
+    /// windows fly into the Dock, and the desktop's icons and widgets come a moment later.
+    static let settle: TimeInterval = 0.9
+    private var shades: [CALayer] = []
+    private var screenObserver: NSObjectProtocol?
+
+    /// Runs `step` once the screen is dark, after the steps already waiting for that; at once when
+    /// no fade is on its way down.
+    func onceDark(_ step: @escaping () -> Void) {
+        guard dark == .falling else { step(); return }
+        let before = pendingWork
+        pendingWork = { before?(); step() }
+    }
+
+    private func fade(then work: @escaping () -> Void) {
+        pendingWork = work
+        dismissTimer?.invalidate(); dismissTimer = nil
+        if dark == .no { raiseShades(opacity: 0) }   // else picked again while it was getting light: down from there
+        windows.forEach { $0.ignoresMouseEvents = false }
+        dark = .falling
+        shade(to: 1, in: Self.fadeOut)
+        let gen = generation
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.fadeOut) { [weak self] in
+            guard let self, gen == self.generation, self.dark == .falling else { return }
+            self.dark = .full
+            self.runPendingWork()
+            self.lightsUp(after: Self.settle)
+        }
+    }
+
+    private func lightsUp(after wait: TimeInterval) {
+        dismissTimer?.invalidate()
+        dismissTimer = Timer.scheduledTimer(withTimeInterval: wait, repeats: false) { [weak self] _ in
+            guard let self, self.dark == .full else { return }
+            self.dark = .lifting
+            self.windows.forEach { $0.ignoresMouseEvents = true }   // the new desktop can be used while it comes up
+            self.shade(to: 0, in: Self.fadeIn)
+            self.dismissTimer = Timer.scheduledTimer(withTimeInterval: Self.fadeIn, repeats: false) { [weak self] _ in self?.dismiss() }
+        }
+    }
+
+    /// Never key and never in front of the user's app: only black over every screen.
+    private func raiseShades(opacity: Float) {
+        // Tests run the steps without darkening the Mac's own screens.
+        for screen in NSClassFromString("XCTestCase") == nil ? NSScreen.screens : [] {
+            let win = bootWindow(screen.frame, opaque: false)
+            win.backgroundColor = .clear
+            win.hasShadow = false
+            win.setAccessibilityElement(false)
+            let view = NSView(frame: NSRect(origin: .zero, size: screen.frame.size))
+            view.wantsLayer = true
+            let shade = CALayer()
+            shade.backgroundColor = NSColor.black.cgColor
+            shade.frame = view.bounds
+            shade.opacity = opacity
+            view.layer?.addSublayer(shade)
+            win.contentView = view
+            win.orderFrontRegardless()
+            windows.append(win)
+            shades.append(shade)
+        }
+        armWatchdog()
+        // A theme can change the display's resolution (the notch): the shades follow it.
+        screenObserver = screenObserver ?? NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self, self.dark != .no, self.windows.map(\.frame) != NSScreen.screens.map(\.frame) else { return }
+            let old = self.windows, now = self.shades.first?.opacity ?? 1
+            self.windows.removeAll(); self.shades.removeAll()
+            self.raiseShades(opacity: now)
+            old.forEach { $0.orderOut(nil) }
+            if self.dark == .full { self.lightsUp(after: Self.settle) }
+        }
+    }
+
+    /// By the window server's clock (Core Animation), so it stays even while the main thread builds the desktop.
+    private func shade(to end: Float, in seconds: TimeInterval) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for s in shades {
+            let a = CABasicAnimation(keyPath: "opacity")
+            a.fromValue = s.presentation()?.opacity ?? s.opacity
+            a.toValue = end
+            a.duration = seconds
+            a.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            s.opacity = end
+            s.add(a, forKey: "shade")
+        }
+        CATransaction.commit()
+        CATransaction.flush()
     }
 
     /// The switch waiting behind a cover that is still being raised.
@@ -578,6 +687,9 @@ final class SplashController {
         if isPresenting { P120.qa("boot cover down") }
         #endif
         generation += 1
+        dark = .no
+        shades.removeAll()
+        if let o = screenObserver { NotificationCenter.default.removeObserver(o); screenObserver = nil }
         readyObservation = nil
         watchdogGeneration += 1
         page?.configuration.userContentController.removeScriptMessageHandler(forName: "boot")

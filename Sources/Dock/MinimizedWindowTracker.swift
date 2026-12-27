@@ -276,6 +276,37 @@ final class MinimizedWindowTracker {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in self?.poll() }
     }
 
+    /// A theme switch ends on the bare desktop: every program's windows on this Space go into the
+    /// new theme's dock or taskbar. Nothing is closed and nothing quits; what the user has hidden
+    /// stays hidden, and a full-screen window stays on its own Space. Without Accessibility the
+    /// programs are hidden instead, as `minimize` does.
+    func clearDesktop() {
+        #if DEBUG
+        if let testWindows { testLog += testWindows.filter { !$0.isMinimized }.map { "minimize \($0.wid)" }; return }
+        #endif
+        guard NSClassFromString("XCTestCase") == nil, ThemeSpaces.shared.showsThemeHere else { return }
+        // What Show Desktop had put away comes back with the switch, so its windows go with the others.
+        let returning = DockView.showDesktopHidden
+        DockView.restoreShowDesktop()
+        for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular
+            && app.processIdentifier != getpid() && (!app.isHidden || returning.contains(app)) {
+            guard AXIsProcessTrusted() else { _ = app.hide(); continue }
+            let pid = app.processIdentifier
+            TitleBarOverlayController.axQueue(pid).async {
+                func value(_ e: AXUIElement, _ name: String) -> CFTypeRef? {
+                    var v: CFTypeRef?
+                    return AXUIElementCopyAttributeValue(e, name as CFString, &v) == .success ? v : nil
+                }
+                for w in value(AXUIElementCreateApplication(pid), kAXWindowsAttribute) as? [AXUIElement] ?? []
+                where value(w, kAXRoleAttribute) as? String == kAXWindowRole && value(w, "AXFullScreen") as? Bool != true
+                    && value(w, kAXMinimizedAttribute) as? Bool == false {
+                    AXUIElementSetAttributeValue(w, kAXMinimizedAttribute as CFString, kCFBooleanTrue)
+                }
+            }
+        }
+        refreshSoon()
+    }
+
     private func poll() {
         guard AXIsProcessTrusted() else { pollAppLevel(); return }
         guard !scanInProgress else { return }   // a scan is still running — don't queue another

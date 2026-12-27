@@ -2956,7 +2956,7 @@ final class DockView: NSView {
     }
 
     /// Win98 Quick-Launch "Show Desktop": hides every regular app (toggle restores them).
-    private static var showDesktopHidden: [NSRunningApplication] = []
+    private(set) static var showDesktopHidden: [NSRunningApplication] = []
     /// Show the Desktop has put programs away; its row then reads Show Open Windows.
     static var desktopShown: Bool { !showDesktopHidden.isEmpty }
     func isClock(at p: NSPoint) -> Bool { clockButtonFrame.contains(p) }

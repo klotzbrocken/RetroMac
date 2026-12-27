@@ -536,17 +536,21 @@ struct SetupWizardView: View {
         // is idempotent.
         if !selectedTheme.isEmpty {
             ThemeManager.shared.setActiveTheme(name: selectedTheme, applyWallpaper: !settings.dockOnly)
-            settings.dockEnabled = true   // the themed desktop must be on for the theme to show
-            // Setting the flag alone does NOT start the dock: the DockController's own
-            // dockEnabled observer is only registered inside start(), so if the dock wasn't
-            // running at launch (dockEnabled was off), flipping it here goes unheard. Every
-            // other "enable dock" site calls start() explicitly (selectTheme / toggleDock);
-            // do the same so the retro dock actually appears after the assistant. Idempotent.
-            DockController.shared.start()
+            // Once it is dark: the switch above waits for that, and the dock is the new theme's.
+            SplashController.shared.onceDark {
+                AppSettings.shared.dockEnabled = true   // the themed desktop must be on for the theme to show
+                // Setting the flag alone does NOT start the dock: the DockController's own
+                // dockEnabled observer is only registered inside start(), so if the dock wasn't
+                // running at launch (dockEnabled was off), flipping it here goes unheard. Every
+                // other "enable dock" site calls start() explicitly (selectTheme / toggleDock);
+                // do the same so the retro dock actually appears after the assistant. Idempotent.
+                DockController.shared.start()
+            }
         }
         // The key the desktop reads is `settingsKey` (the theme's stable id), not its display
         // name — saving under the name put these shortcuts where nothing would ever load them.
-        let key = ThemeManager.shared.activeTheme?.config.settingsKey ?? selectedTheme
+        // The chosen theme's, not the active one's: that is still the old one until it is dark.
+        let key = (ThemeManager.shared.theme(for: selectedTheme) ?? ThemeManager.shared.activeTheme)?.config.settingsKey ?? selectedTheme
         guard gamesSetup, !key.isEmpty else { return }
         var custom = DesktopStore.load(theme: key)
         for g in gamesList where (addShortcut[g.id] ?? false) && g.hasData() {

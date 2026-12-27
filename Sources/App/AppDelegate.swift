@@ -293,6 +293,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         desktopPictureObserver = NotificationCenter.default.addObserver(
             forName: .desktopPictureWillChange, object: nil, queue: .main
         ) { [weak self] _ in
+            guard SplashController.shared.dark == .no else { return }   // nothing to see, and held black would outlast the fade
             self?.overlayController?.holdCurrentFrame(for: 1.2)
         }
 
@@ -3261,36 +3262,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func showTheme(_ name: String) {
         let settings = AppSettings.shared
         ThemeManager.shared.setActiveTheme(name: name, applyWallpaper: !AppSettings.shared.dockOnly)
-        // Menu-bar Apple logo is driven by the theme in the .dockThemeChanged handler.
-        if !settings.dockEnabled {
-            settings.dockEnabled = true
-            DockController.shared.start()
-        }
-        // The menu hands us a DISPLAY name; per-theme settings are keyed by stable id.
-        let themeKey = ThemeManager.shared.theme(for: name)?.stableID ?? name
-        if settings.themeShaderDisabled[themeKey] == true {
-            // Explicit per-theme "off" (user toggled the shader off here, or picked "None"):
-            // force the shader off so switching back to this theme restores that choice.
-            if isActive { disableAll() }
-        } else if let preset = settings.presetForTheme(name: name) {
-            if preset == "none" {
-                // Theme wants no shader
-                if isActive { disableAll() }
-            } else if retroViewport.isActive {
-                retroViewport.switchPreset(preset)
-            } else if isActive {
-                applyPreset(preset)
-            } else if settings.shaderOnThemeChange && !settings.dockOnly {
-                currentPresetName = preset
-                startOverlay(mode: .fullScreen)
-            } else {
-                // Remember the theme's preset but don't auto-activate the shader.
-                // Dock-only deliberately skips the full-screen CRT overlay.
-                currentPresetName = preset
+        // The rest once it is dark, after the switch itself: before, the shader and the clock changed first.
+        SplashController.shared.onceDark { [self] in
+            // Menu-bar Apple logo is driven by the theme in the .dockThemeChanged handler.
+            if !settings.dockEnabled {
+                settings.dockEnabled = true
+                DockController.shared.start()
             }
+            // The menu hands us a DISPLAY name; per-theme settings are keyed by stable id.
+            let themeKey = ThemeManager.shared.theme(for: name)?.stableID ?? name
+            if settings.themeShaderDisabled[themeKey] == true {
+                // Explicit per-theme "off" (user toggled the shader off here, or picked "None"):
+                // force the shader off so switching back to this theme restores that choice.
+                if isActive { disableAll() }
+            } else if let preset = settings.presetForTheme(name: name) {
+                if preset == "none" {
+                    // Theme wants no shader
+                    if isActive { disableAll() }
+                } else if retroViewport.isActive {
+                    retroViewport.switchPreset(preset)
+                } else if isActive {
+                    applyPreset(preset)
+                } else if settings.shaderOnThemeChange && !settings.dockOnly {
+                    currentPresetName = preset
+                    startOverlay(mode: .fullScreen)
+                } else {
+                    // Remember the theme's preset but don't auto-activate the shader.
+                    // Dock-only deliberately skips the full-screen CRT overlay.
+                    currentPresetName = preset
+                }
+            }
+            applyThemeWidgets(for: name)
+            rebuildMenu()
         }
-        applyThemeWidgets(for: name)
-        rebuildMenu()
     }
 
     /// The switch in Settings ▸ Complete the look ▸ Desktop, applied to the active theme right away.
@@ -3431,16 +3435,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let theme = s.retroModeTheme
         if !theme.isEmpty {
             ThemeManager.shared.setActiveTheme(name: theme)
-            s.dockEnabled = true
-            DockController.shared.start()
+            SplashController.shared.onceDark {
+                s.dockEnabled = true
+                DockController.shared.start()
+            }
         }
         // Favourite shader
-        if s.retroModeActivateShader {
+        if s.retroModeActivateShader { SplashController.shared.onceDark { [self] in
             let preset = !s.retroModeShader.isEmpty ? s.retroModeShader : (s.presetForTheme(name: theme) ?? (currentPresetName ?? ""))
             if !preset.isEmpty && preset != "none" {
                 if isActive { applyPreset(preset) } else { currentPresetName = preset; startOverlay(mode: .fullScreen) }
             }
-        }
+        } }
         // Hide system UI — but only what isn't ALREADY hidden by the user's own prefs.
         // Otherwise the exit/crash restore would force menu bar / Dock / desktop icons
         // visible and overwrite a deliberate autohide / hidden-icons choice.
@@ -3488,8 +3494,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Restore theme
         if retroSavedThemeEnabled {
             if s.dockTheme != retroSavedTheme { ThemeManager.shared.setActiveTheme(name: retroSavedTheme) }
-            s.dockEnabled = true
-            DockController.shared.start()
+            SplashController.shared.onceDark {
+                s.dockEnabled = true
+                DockController.shared.start()
+            }
         } else {
             s.dockEnabled = false
             DockController.shared.stop()
@@ -3515,10 +3523,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             ThemeManager.shared.restoreWallpapers()
         }
         // Restore shader
-        if retroSavedShaderActive, !retroSavedPreset.isEmpty {
-            if isActive { applyPreset(retroSavedPreset) } else { currentPresetName = retroSavedPreset; startOverlay(mode: .fullScreen) }
-        } else if isActive {
-            disableAll()
+        SplashController.shared.onceDark { [self] in
+            if retroSavedShaderActive, !retroSavedPreset.isEmpty {
+                if isActive { applyPreset(retroSavedPreset) } else { currentPresetName = retroSavedPreset; startOverlay(mode: .fullScreen) }
+            } else if isActive {
+                disableAll()
+            }
         }
 
         retroModeActive = false

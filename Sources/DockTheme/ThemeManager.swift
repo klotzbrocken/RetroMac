@@ -241,11 +241,14 @@ final class ThemeManager {
     func setActiveTheme(name: String, applyWallpaper applyWP: Bool = true, userPicked: Bool = true) {
         if userPicked { userPickedAt = ProcessInfo.processInfo.systemUptime }
         let bundle = theme(for: name)
+        // Another theme, or the theme turned on; not the same one applied again after an option.
+        let switching = userPicked && (!AppSettings.shared.dockEnabled || bundle?.stableID != activeTheme?.stableID)
         let apply: () -> Void = { [weak self] in
+            if switching, applyWP, !AppSettings.shared.dockOnly { MinimizedWindowTracker.shared.clearDesktop() }
             self?.activate(name: name, bundle: bundle, applyWallpaper: applyWP)
         }
         if applyWP, !AppSettings.shared.dockOnly, let bundle {
-            SplashController.shared.cover(for: bundle, then: apply)
+            SplashController.shared.cover(for: bundle, soft: switching, then: apply)
         } else {
             apply()
         }

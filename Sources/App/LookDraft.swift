@@ -357,7 +357,10 @@ final class LookSession: ObservableObject {
         let error = mine.isEmpty ? nil : store.write(theme, from: t.base, to: t.draft, fields: mine)
         if switching { wanted ? store.activate(theme) : store.deactivate() }
         wish = nil
-        if !late.isEmpty { store.writeGlobal(global.draft, base: global.base, fields: late, switching: false) }
+        if !late.isEmpty {
+            let store = store, picked = global   // the theme comes on once it is dark
+            SplashController.shared.onceDark { store.writeGlobal(picked.draft, base: picked.base, fields: late, switching: false) }
+        }
         global = LookDraft(store.readGlobal())
         var now = LookDraft(store.read(theme))
         if error != nil { now.draft.source = t.draft.source }
