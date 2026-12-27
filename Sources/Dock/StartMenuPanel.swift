@@ -1527,9 +1527,9 @@ private final class Win7StartMenuContentView: NSView, StartMenuPanel.SubmenuHost
         removeAllToolTips()
         guard vista != nil else { return }
         let L = computeRects()
-        addToolTip(L.shutDown, owner: mainCommand.spoken as NSString, userData: nil)
-        addToolTip(L.lock, owner: SessionCommand.lock.spoken as NSString, userData: nil)
-        addToolTip(L.shutDownArrow, owner: "Power options" as NSString, userData: nil)
+        addToolTip(L.shutDown, text: mainCommand.spoken)
+        addToolTip(L.lock, text: SessionCommand.lock.spoken)
+        addToolTip(L.shutDownArrow, text: "Power options")
     }
     override func mouseMoved(with event: NSEvent) {
         let h = sectionAt(convert(event.locationInWindow, from: nil))
@@ -2763,7 +2763,7 @@ final class SubmenuContentView: NSView {
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         removeAllToolTips()
-        for (i, it) in items.enumerated() where it.note != nil { addToolTip(rowRect(i), owner: tip(i)! as NSString, userData: nil) }
+        for (i, it) in items.enumerated() where it.note != nil { addToolTip(rowRect(i), text: tip(i)!) }
     }
     private let programDrag = ProgramDrag()
     override func mouseDragged(with event: NSEvent) { programDrag.dragged(event, from: self) { [weak self] in self?.onDismiss?() } }

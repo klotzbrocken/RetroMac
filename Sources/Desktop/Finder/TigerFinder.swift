@@ -750,7 +750,7 @@ final class MetalSegments: NSView {
     }
     private func updateToolTips() {
         removeAllToolTips()
-        for (i, t) in toolTips.enumerated() where i < glyphs.count { addToolTip(segment(i), owner: t as NSString, userData: nil) }
+        for (i, t) in toolTips.enumerated() where i < glyphs.count { addToolTip(segment(i), text: t) }
     }
 
     override func draw(_ dirtyRect: NSRect) {

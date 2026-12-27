@@ -2605,7 +2605,7 @@ final class TitleBarOverlayView: NSView {
             if tip?.0 != pillTip?.0 || tip?.1 != pillTip?.1 {
                 removeAllToolTips()
                 pillTip = tip
-                if let (r, p) = tip, p != .locked { addToolTip(r, owner: (p == .hide ? "Hide Toolbar" : "Show Toolbar") as NSString, userData: nil) }
+                if let (r, p) = tip, p != .locked { addToolTip(r, text: p == .hide ? "Hide Toolbar" : "Show Toolbar") }
             }
         case .snowLights, .fireLights:
             for kind in [ChromeButtonKind.close, .minimize, .zoom] {

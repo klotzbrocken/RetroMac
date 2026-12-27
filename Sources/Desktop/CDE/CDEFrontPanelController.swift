@@ -150,10 +150,10 @@ final class CDEFrontPanelView: NSView {
         super.init(frame: NSRect(origin: .zero, size: Self.size))
         controls = Self.makeControls()
         registerForDraggedTypes([.fileURL])
-        for c in controls { addToolTip(c.cell, owner: c.tooltip as NSString, userData: nil) }
-        addToolTip(Self.workspaces, owner: "Workspaces: opens Mission Control (macOS Spaces)" as NSString, userData: nil)
-        addToolTip(Self.lock, owner: "Lock: starts the screen saver" as NSString, userData: nil)
-        addToolTip(Self.exit, owner: "Exit: turns the Solaris theme off" as NSString, userData: nil)
+        for c in controls { addToolTip(c.cell, text: c.tooltip) }
+        addToolTip(Self.workspaces, text: "Workspaces: opens Mission Control (macOS Spaces)")
+        addToolTip(Self.lock, text: "Lock: starts the screen saver")
+        addToolTip(Self.exit, text: "Exit: turns the Solaris theme off")
     }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
     override var isFlipped: Bool { true }

@@ -78,7 +78,7 @@ final class ThemeSpaces {
         // them that still exists.
         let target = here ? Self.currentSpace : s.themeSpaces.first { skb_space_id_for_uuid($0 as CFString) != 0 }
         boundTo = target.map { skb_space_id_for_uuid($0 as CFString) } ?? 0
-        for w in bound.allObjects { _ = skb_move_window_to_space(UInt32(w.windowNumber), boundTo) }
+        for w in bound.allObjects where w.windowNumber > 0 { _ = skb_move_window_to_space(UInt32(w.windowNumber), boundTo) }
         bindNewWindows()
         // The picture first: setting it goes through the Dock process too, and the Dock coming
         // or going at the same moment showed it flicker in and out.
@@ -131,6 +131,8 @@ final class ThemeSpaces {
             // there a window of another display (Dashboard's dimming for the MacBook beside the
             // monitor) landed on the main display, a MacBook-sized dark patch in its corner.
             guard w.screen == main else { continue }
+            // Never shown yet, it has no number (-1, which UInt32 traps on); the next sweep takes it.
+            guard w.windowNumber > 0 else { continue }
             w.collectionBehavior.remove(.canJoinAllSpaces)
             bound.add(w)
             _ = skb_move_window_to_space(UInt32(w.windowNumber), boundTo)
