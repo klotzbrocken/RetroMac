@@ -223,9 +223,16 @@ enum WorkArea {
         return full == v || ThemeManager.menuBarWindowHeight(on: screen) == nil ? full : v
     }
 
-    /// What a maximised window of RetroMac's own fills: everything but the theme's taskbar.
+    /// Where windows may begin, a title bar of ours above them included: under the Mac's menu bar
+    /// and under the Workbench's screen bar.
+    static func topEdge(of screen: NSScreen) -> CGFloat {
+        min(visible(of: screen).maxY, AmigaScreenBarController.reservedFrame(on: screen)?.minY ?? .infinity)
+    }
+
+    /// What a maximised window of RetroMac's own fills: everything but the theme's bars.
     static func maximized(on screen: NSScreen) -> NSRect {
-        let area = visible(of: screen)
+        var area = visible(of: screen)
+        area.size.height = topEdge(of: screen) - area.minY
         guard let bar = DockController.shared.currentBarFrame(), bar.intersects(screen.frame) else { return area }
         return usable(visible: area, bar: bar)
     }

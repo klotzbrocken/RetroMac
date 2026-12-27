@@ -3,6 +3,15 @@
 All notable changes to RetroMac are documented here. For older releases and the
 downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/RetroMac/releases).
 
+## Unreleased
+
+### New
+- **A theme without its dock.** Settings ▸ Desktop ▸ Use the Mac's Dock keeps the theme and leaves its dock or taskbar out; the Mac's own Dock stays where it is and takes the minimised windows ([#20](https://github.com/klotzbrocken/RetroMac/issues/20)).
+
+### Fixes
+- **Two crashes.** A help tag in some theme bars and menus could be read after it was gone, and a theme shown on chosen Spaces only could stop RetroMac over a window that had never been on screen.
+- **Windows and the Workbench's screen bar.** A maximised window of RetroMac's own and the title bars drawn on other programs' windows no longer go under it.
+
 ## 3.4
 
 ### New

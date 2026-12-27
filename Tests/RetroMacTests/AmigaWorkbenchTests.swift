@@ -49,6 +49,19 @@ final class AmigaWorkbenchTests: XCTestCase {
         XCTAssertNil(WorkArea.adjusted(frame: CGRect(x: 100, y: 40, width: 600, height: 400), visible: visible, bar: dock))
     }
 
+    /// So does the title bar drawn above a window, and a maximised window of RetroMac's own.
+    func testTitleBarsBeginUnderTheScreenBar() throws {
+        let s = AppSettings.shared, was = (s.dockEnabled, s.dockOnly), theme = ThemeManager.shared.activeTheme
+        defer { (s.dockEnabled, s.dockOnly) = was; ThemeManager.shared.useForTesting(theme) }
+        ThemeManager.shared.useForTesting(try ThemeBundle(url: bundle, isBuiltIn: true))
+        (s.dockEnabled, s.dockOnly) = (true, false)
+        let screen = try XCTUnwrap(NSScreen.screens.first), bar = try XCTUnwrap(AmigaScreenBarController.reservedFrame(on: screen))
+        XCTAssertLessThanOrEqual(WorkArea.topEdge(of: screen), bar.minY)
+        XCTAssertLessThanOrEqual(WorkArea.maximized(on: screen).maxY, bar.minY)
+        s.dockOnly = true   // no screen bar: up to the Mac's menu bar again
+        XCTAssertEqual(WorkArea.topEdge(of: screen), WorkArea.visible(of: screen).maxY)
+    }
+
     /// Every desktop and dock icon the theme names exists, each with its selected state; the
     /// pictures are the theme's own (drawn by Scripts/amiga-assets.swift).
     func testManifestPicturesExist() throws {

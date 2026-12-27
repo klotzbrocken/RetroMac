@@ -699,7 +699,7 @@ final class TitleBarOverlayController {
         guard dragOrigin == nil, NSEvent.pressedMouseButtons == 0,
               let scr = Self.screen(for: info.bounds, screens: screens) else { return }
         let top = Self.primaryTop(screens)
-        let usableTop = top - WorkArea.visible(of: scr).maxY   // Quartz y of the first usable row (below the menu bar)
+        let usableTop = top - WorkArea.topEdge(of: scr)   // Quartz y of the first usable row (below the menu bar and the Workbench's screen bar)
         let need = usableTop + Self.stripHeight(style ?? .luna) - info.bounds.minY
         guard need > 0, !makingRoom.contains(info.id) else { return }
         if let next = axWindowRetry[info.id], Date() < next { return }
