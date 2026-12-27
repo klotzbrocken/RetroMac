@@ -5,8 +5,8 @@ import ApplicationServices
 /// When an app window comes to rest overlapping the retro bar, it is moved clear of it, or made
 /// smaller when it does not fit. Watched through each app's Accessibility notifications (moved,
 /// resized, created) and looked at 150 ms after its last change, never while a mouse button is
-/// down. It never fights an app or the user: a frame it moved a window from is left alone if the
-/// window comes back to it, and no window is moved more than twice in ten seconds. Full-screen
+/// down. It never fights an app or the user: no window is moved more than twice in ten seconds, so
+/// one that keeps going back stays where it goes. Full-screen
 /// windows, sheets, panels and RetroMac's own are never touched. Every Accessibility call runs on
 /// the title bars' Accessibility queue, never on the main thread (PERF-05).
 ///
@@ -20,10 +20,20 @@ final class WorkAreaKeeper {
         func hash(into h: inout Hasher) { h.combine(CFHash(element)) }
     }
 
-    private struct Memory {
+    struct Memory {
         var looked: CGRect?
-        var movedFrom: [CGRect] = []
-        var moves: [Double] = []
+        private var moves: [Double] = []
+
+        /// Where a window that came to rest at `frame` has to go, nil to leave it. Each rest is
+        /// looked at once; the same frame later (maximised again) counts anew.
+        mutating func target(for frame: CGRect, visible: CGRect, bar: CGRect, now: Double) -> CGRect? {
+            guard frame != looked else { return nil }
+            looked = frame
+            moves = moves.filter { now - $0 < 10 }
+            guard moves.count < 2, let target = WorkArea.adjusted(frame: frame, visible: visible, bar: bar) else { return nil }
+            moves.append(now)
+            return target
+        }
     }
 
     private var observers: [pid_t: AXObserver] = [:]
@@ -42,6 +52,14 @@ final class WorkAreaKeeper {
             guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
                   Self.eligible(app) else { return }
             self?.observe(app.processIdentifier, attempt: 0)
+        })
+        // Accessibility may be allowed only after the tries at the start ran out (GitHub #22): an
+        // app not watched yet is taken up when it comes to the front.
+        tokens.append(ws.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification,
+                                                        object: nil, queue: .main) { [weak self] note in
+            guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+                  Self.eligible(app), AXIsProcessTrusted() else { return }
+            self?.observe(app.processIdentifier, attempt: 0, now: true)
         })
         tokens.append(ws.notificationCenter.addObserver(forName: NSWorkspace.didTerminateApplicationNotification,
                                                         object: nil, queue: .main) { [weak self] note in
@@ -150,19 +168,11 @@ final class WorkAreaKeeper {
               let frame = Self.frame(of: window) else { return }
         var mem = memory[key] ?? Memory()
         defer { memory[key] = mem }
-        // Each frame is looked at once; one it was moved from is the user's or the app's choice.
-        guard frame != mem.looked, !mem.movedFrom.contains(frame) else { return }
-        mem.looked = frame
-        guard let target = WorkArea.adjusted(frame: frame, visible: geometry.visible, bar: geometry.bar) else { return }
-        let now = ProcessInfo.processInfo.systemUptime
-        mem.moves = mem.moves.filter { now - $0 < 10 }
-        guard mem.moves.count < 2 else { return }
+        guard let target = mem.target(for: frame, visible: geometry.visible, bar: geometry.bar,
+                                      now: ProcessInfo.processInfo.systemUptime) else { return }
         if target.size != frame.size { Self.set(window, size: target.size) }
         Self.set(window, origin: target.origin)
-        let result = Self.frame(of: window) ?? target
-        mem.movedFrom.append(frame)
-        mem.moves.append(now)
-        mem.looked = result
+        mem.looked = Self.frame(of: window) ?? target
     }
 
     /// The bar's screen's visible frame and the bar, in Accessibility coordinates (top-left origin).
