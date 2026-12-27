@@ -10,13 +10,14 @@ struct LookScene: Equatable {
     let clock: Bool
     var variants = ThemeManager.DockVariants()
     var menu = false
+    var macDock = false   // the theme without its own dock
     var screen: NSSize = NSScreen.main?.frame.size ?? NSSize(width: 1470, height: 956)
 
     var dockScale: CGFloat { CGFloat(look.scales.dock) }
 
     static func == (a: LookScene, b: LookScene) -> Bool {
         a.theme.stableID == b.theme.stableID && a.look == b.look && a.pins == b.pins && a.clock == b.clock
-            && a.variants == b.variants && a.menu == b.menu && a.screen == b.screen
+            && a.variants == b.variants && a.menu == b.menu && a.macDock == b.macDock && a.screen == b.screen
     }
 }
 
@@ -325,13 +326,13 @@ enum LookMiniature {
     }
 
     /// A dock or taskbar of RetroMac's: drawn, so that its size and what is pinned show.
-    private static func drawsDock(_ cfg: DockThemeConfig) -> Bool { !cfg.hidesDock && !cfg.isAmiga && cfg.dock.dockStyle != "controlStrip" }
+    private static func drawsDock(_ s: LookScene) -> Bool { let cfg = s.theme.config; return !s.macDock && !cfg.hidesDock && !cfg.isAmiga && cfg.dock.dockStyle != "controlStrip" }
     static func hasBarSize(_ cfg: DockThemeConfig) -> Bool { !cfg.hidesDock }
 
     /// "left" or "right" where the dock stands there.
     private static func side(_ s: LookScene) -> String? {
         let cfg = s.theme.config, p = s.look.dockPosition ?? cfg.dock.position
-        return drawsDock(cfg) && !cfg.isFullWidth && (p == "left" || p == "right") ? p : nil
+        return drawsDock(s) && !cfg.isFullWidth && (p == "left" || p == "right") ? p : nil
     }
 
     /// The WarpCenter along the top, under the Mac's menu bar.
@@ -340,7 +341,7 @@ enum LookMiniature {
     private static func barHeight(_ s: LookScene) -> CGFloat {
         let cfg = s.theme.config
         if side(s) != nil { return 0 }
-        if drawsDock(cfg) { return CGFloat(cfg.dock.height) * barBoost * s.dockScale * (cfg.dock.fullWidth == true ? 1 : 0.85) }
+        if drawsDock(s) { return CGFloat(cfg.dock.height) * barBoost * s.dockScale * (cfg.dock.fullWidth == true ? 1 : 0.85) }
         return strips(cfg, atTop: atTop(s)).filter { $0.place == .bottom && $0.fill != nil || $0.place == .middle }.map { $0.height * $0.boost }.max() ?? 0
     }
 
@@ -367,7 +368,7 @@ enum LookMiniature {
                 if let r = strip.right { cut(r.x, r.w, to: NSRect(x: screen.maxX - r.w * k, y: y, width: r.w * k, height: h)) }
             }
         }
-        guard drawsDock(cfg) else { return }
+        guard drawsDock(s) else { return }
         // A taskbar shows six here; what is being pinned is always one of them.
         let there = Set(AppManager.shared.apps.map(\.bundleID)), all = s.pins.filter { !$0.hasPrefix(DockApp.folderPrefix) }
         let new = all.filter { !there.contains($0) }

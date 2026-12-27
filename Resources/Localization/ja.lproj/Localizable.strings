@@ -2072,6 +2072,8 @@
 "Off takes the whole theme off the desktop." = "オフにするとテーマ全体がデスクトップから外れます。";
 "Reset position now" = "位置を今すぐリセット";
 "Dock only" = "Dockのみ";
+"Use the Mac's Dock" = "MacのDockを使う";
+"Keeps the theme and leaves its dock or taskbar out. Not with “Dock only”." = "テーマはそのままで、テーマのDockやタスクバーだけを表示しません。「Dockのみ」とは併用できません。";
 "Size the desktop icons separately" = "デスクトップアイコンのサイズを別に設定";
 "RetroMac’s own look of %@. The Mac’s appearance is under macOS integration." = "RetroMacが描く%@の外観です。Mac自体の外観は「macOSとの連携」にあります。";
 "Window decoration" = "ウインドウの装飾";

@@ -19,6 +19,17 @@ final class DockController {
         return Self.barFrame(window: w.frame, screen: (w.screen ?? NSScreen.main)?.frame ?? w.frame, mag: v.magnificationOverflow, ends: 0)
     }
 
+    /// The theme is on without its dock or taskbar, and the Mac's own Dock stays (GitHub #20).
+    /// Not under "Dock only", which would leave nothing of the theme, nor in the themes whose
+    /// panel is the desktop itself.
+    static var usesMacDock: Bool {
+        usesMacDock(wanted: AppSettings.shared.dockUseMacDock, dockOnly: AppSettings.shared.dockOnly,
+                    config: ThemeManager.shared.activeTheme?.config)
+    }
+    static func usesMacDock(wanted: Bool, dockOnly: Bool, config: DockThemeConfig?) -> Bool {
+        wanted && !dockOnly && config?.hidesDock == false
+    }
+
     private var window: DockWindow?
     /// The taskbar's frame, for the free area its menu arranges windows in.
     var dockWindowFrame: NSRect? { vistaBar ?? window?.frame }
@@ -297,6 +308,7 @@ final class DockController {
     private func createWindow() {
         tearDownWindow()   // never two: a window already there would be orphaned by this one
         updatePull()
+        guard !Self.usesMacDock else { return }
         let screen = targetScreen()
         let dockView = DockView(frame: NSRect(x: 0, y: 0, width: 400, height: 400))
         dockView.onContextMenu = { [weak self] bundleID, point in
@@ -1210,12 +1222,20 @@ final class DockController {
         s.$dockHideSystemDock.dropFirst().sink { [weak self] _ in
             self?.applySystemDockPolicy()
         }.store(in: &settingsObservers)
+
+        // "Dock only" outranks it, so turning that on or off brings the theme's dock or takes it away.
+        s.$dockUseMacDock.dropFirst().merge(with: s.$dockOnly.dropFirst().filter { _ in AppSettings.shared.dockUseMacDock })
+            .receive(on: DispatchQueue.main).sink { [weak self] _ in
+                MinimizeZoom.shared.stop()   // windows in the theme dock's tiles come back out
+                self?.recreateWindow()
+                WindowBorderController.shared.update()   // the title bars take or release ⌘M
+            }.store(in: &settingsObservers)
     }
 
     // MARK: - System Dock
 
     private func applySystemDockPolicy() {
-        let shouldHide = AppSettings.shared.dockHideSystemDock
+        let shouldHide = AppSettings.shared.dockHideSystemDock && !Self.usesMacDock
         // Graceful degradation: if dock control isn't available (e.g. a future macOS changed
         // the pref schema — the probe caught it), skin the floating dock but DON'T touch the
         // system Dock. The reason is surfaced in Health Check ▸ System Capabilities.

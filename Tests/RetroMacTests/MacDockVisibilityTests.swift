@@ -17,6 +17,22 @@ final class MacDockVisibilityTests: XCTestCase {
         XCTAssertTrue(CoreDockBridge.isOut(list: CGRect(x: 779, y: 1040, width: 362, height: 30), edge: "bottom", screens: [primary, below]))
     }
 
+    /// GitHub #20: the theme stays on and the Mac keeps its Dock, but never with nothing of the theme left.
+    func testThemeCanKeepTheMacsDock() throws {
+        let dir = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Resources/Themes")
+        func config(_ name: String) throws -> DockThemeConfig {
+            try ThemeBundle(url: dir.appendingPathComponent(name + ".retromactheme"), isBuiltIn: true).config
+        }
+        for name in ["MacOSX-SnowLeopard", "WindowsXP"] {
+            XCTAssertTrue(DockController.usesMacDock(wanted: true, dockOnly: false, config: try config(name)), name)
+            XCTAssertFalse(DockController.usesMacDock(wanted: false, dockOnly: false, config: try config(name)), name)
+            XCTAssertFalse(DockController.usesMacDock(wanted: true, dockOnly: true, config: try config(name)), name)
+        }
+        XCTAssertFalse(DockController.usesMacDock(wanted: true, dockOnly: false, config: try config("KDE1")), "its panel is the desktop")
+        XCTAssertFalse(DockController.usesMacDock(wanted: true, dockOnly: false, config: nil))
+    }
+
     func testSideDocks() {
         XCTAssertTrue(CoreDockBridge.isOut(list: CGRect(x: 4, y: 300, width: 40, height: 400), edge: "left", screens: [primary]))
         XCTAssertFalse(CoreDockBridge.isOut(list: CGRect(x: -40, y: 300, width: 40, height: 400), edge: "left", screens: [primary]))

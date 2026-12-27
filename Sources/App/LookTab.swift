@@ -134,7 +134,8 @@ struct LookTab: View {
 
     private func scene(_ theme: ThemeBundle) -> LookScene {
         LookScene(theme: theme, look: session.draft, pins: session.all.pins,
-                  clock: session.all.clock && session[\.themeIncludeWidgets], variants: session.variants, menu: session.page == .windows && session.draft.style != nil)
+                  clock: session.all.clock && session[\.themeIncludeWidgets], variants: session.variants, menu: session.page == .windows && session.draft.style != nil,
+                  macDock: DockController.usesMacDock(wanted: session[\.dockUseMacDock], dockOnly: session[\.dockOnly], config: theme.config))
     }
 
     private var themeGrid: some View {

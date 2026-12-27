@@ -69,7 +69,7 @@ struct LookOption {
         // Desktop
         .init("themeWidgets", \.themeIncludeWidgets, .widgets), .init("menuBarTint", \.menuBarTint, .wallpaper), .init("themeMenuBar", \.themeMenuBar), .init("appleLogo", \.menuBarAppleStyle),
         // Dock and taskbar
-        .init("dockOnly", \.dockOnly, .dockOnly), .init("dockAutoHide", \.dockAutoHide), .init("magnification", \.dockMagnification),
+        .init("dockOnly", \.dockOnly, .dockOnly), .init("macDock", \.dockUseMacDock), .init("dockAutoHide", \.dockAutoHide), .init("magnification", \.dockMagnification),
         .init("transparency", \.dockTransparency), .init("windowsClear", \.dockFix), .init("indicators", \.dockShowRunningApps),
         .init("badges", \.dockBadges), .init("clock24", \.clockUse24Hour), .init("downloads", \.dockShowDownloads), .init("applications", \.dockShowApplications),
         .init("minimizeIntoApp", \.dockMinimizeIntoAppIcon),

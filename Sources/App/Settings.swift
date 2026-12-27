@@ -609,6 +609,10 @@ final class AppSettings: ObservableObject {
     @Published var dockHideSystemDock: Bool {
         didSet { defaults.set(dockHideSystemDock, forKey: "dockHideSystemDock") }
     }
+    /// A theme with a dock of its own leaves the Mac's Dock in place instead (GitHub #20).
+    @Published var dockUseMacDock: Bool {
+        didSet { defaults.set(dockUseMacDock, forKey: "dockUseMacDock") }
+    }
     /// Prototype: draw a theme-coloured border around the focused window of every app
     /// (via Accessibility, no SIP). See WindowBorderController.
     @Published var themeWindowBorders: Bool {
@@ -1502,6 +1506,7 @@ final class AppSettings: ObservableObject {
         dockEnabled = defaults.bool(forKey: "dockEnabled")
         activateThemeOnLaunch = defaults.bool(forKey: "activateThemeOnLaunch")
         dockHideSystemDock = defaults.object(forKey: "dockHideSystemDock") as? Bool ?? true
+        dockUseMacDock = defaults.bool(forKey: "dockUseMacDock")
         themeWindowBorders = defaults.bool(forKey: "themeWindowBorders")
         themeTitleBars = defaults.bool(forKey: "themeTitleBars")
         titleBarDragMode = defaults.string(forKey: "titleBarDragMode") ?? "era"

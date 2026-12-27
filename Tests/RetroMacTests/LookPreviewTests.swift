@@ -40,6 +40,10 @@ final class LookPreviewTests: XCTestCase {
             if LookMiniature.hasBarSize(t.config) {
                 XCTAssertNotEqual(plain, try Self.png(Self.scene(t) { $0.scales.dock = 1.3 }), "\(t.name): the bar's size")
             }
+            if !t.config.hidesDock, !t.config.isAmiga, t.config.dock.dockStyle != "controlStrip" {
+                var bare = Self.scene(t); bare.macDock = true
+                XCTAssertNotEqual(plain, try Self.png(bare), "\(t.name): without its dock")
+            }
             if let aqua = AquaDark.Theme(rawValue: t.stableID) {
                 let was = AquaDark.forced
                 let dark = try Self.png(Self.scene(t) { $0.mode = .dark }), left = try Self.png(Self.scene(t) { $0.dockPosition = "left" })

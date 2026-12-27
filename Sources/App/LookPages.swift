@@ -321,6 +321,11 @@ extension LookTab {
         RMCard(title: "Behaviour", subtitle: "All compatible themes.", bodyPadding: 0) {
             VStack(spacing: 0) {
                 RMRow(label: "Dock only", hint: hint("dockOnly", "Restyle the Dock, not the whole system")) { sw(\.dockOnly) }
+                if !cfg.hidesDock {
+                    RMRow(label: "Use the Mac's Dock", hint: hint("macDock", "Keeps the theme and leaves its dock or taskbar out. Not with \u{201C}Dock only\u{201D}.")) {
+                        sw(\.dockUseMacDock).disabled(session[\.dockOnly])
+                    }
+                }
                 RMRow(label: "Show only when the system Dock is hidden", hint: hint("dockAutoHide", "Appears when the macOS Dock auto-hides.")) { sw(\.dockAutoHide) }
                 if cfg.hasMagnification { RMRow(label: "Magnification on hover", hint: hint("magnification")) { sw(\.dockMagnification) } }
                 RMRow(label: "Transparency", hint: hint("transparency")) { slider("Transparency", option(\.dockTransparency), 0.3...1, 0.05) }

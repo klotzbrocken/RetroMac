@@ -107,7 +107,7 @@ struct HealthCheckTab: View {
             VStack(spacing: 0) {
                 valueRow("Retro dock", L(settings.dockEnabled ? "On" : "Off"))
                 valueRow("Selected theme", ThemeManager.shared.theme(for: settings.dockTheme)?.name ?? settings.dockTheme)
-                valueRow("System Dock hidden", L(settings.dockHideSystemDock ? "Yes" : "No"), isLast: true)
+                valueRow("System Dock hidden", L(settings.dockHideSystemDock && !DockController.usesMacDock ? "Yes" : "No"), isLast: true)
             }
         }
     }

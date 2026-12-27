@@ -18,6 +18,7 @@ final class PanelTask {
                 NotificationCenter.default.addObserver(forName: $0, object: p, queue: .main) { _ in PanelTask.changed() }
             }
         }
+        if p.isMiniaturized { p.deminiaturize(nil) }   // it went into the Mac's Dock
         isOpen = true; minimized = false; Self.changed()
     }
     func closed() { isOpen = false; minimized = false; MinimizeZoom.shared.forget(panel); Self.changed() }

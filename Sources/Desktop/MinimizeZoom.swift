@@ -26,7 +26,8 @@ final class MinimizeZoom {
     /// Windows taskbar, where a window goes into its button. Copland and Rhapsody minimise the
     /// Mac's way: nothing shows how those builds took a window away.
     static var wanted: Bool {
-        guard let config = ThemeManager.shared.activeTheme?.config else { return false }
+        // With the Mac's own Dock in place its own minimise is the right one.
+        guard let config = ThemeManager.shared.activeTheme?.config, !DockController.usesMacDock else { return false }
         return config.isControlStripModules || config.hasTaskButtons || intoDockIcon
             || config.chrome?.style == "kde"   // into the button on kwm's taskbar
             || config.chrome?.style == "gem"   // up into GEM's Desk menu, where the running programs are
@@ -38,7 +39,7 @@ final class MinimizeZoom {
     /// the hidden Mac Dock, whose icons sit elsewhere, and the window flew past the theme's dock.
     /// AmigaOS 4.1 too: iconify takes the window to its app's icon on the AmiDock.
     static var intoDockIcon: Bool {
-        !XPAqua.isOn && [.fireLights, .aqua, .snowLights, .amiga].contains(TitleBarOverlayController.style(for: RetroFrameTheme.key()))
+        !XPAqua.isOn && !DockController.usesMacDock && [.fireLights, .aqua, .snowLights, .amiga].contains(TitleBarOverlayController.style(for: RetroFrameTheme.key()))
     }
 
     /// Mac OS X up to 10.5, and from 10.6 on unless "Minimize windows into application icon"
@@ -503,6 +504,10 @@ final class MinimizeZoom {
     /// another display, no picture). Asked again on the way, the last wish counts after landing.
     /// `target`: a Mac OS X dock's window tile instead of the taskbar button.
     func fly(_ window: NSWindow, out: Bool, to target: NSRect? = nil, change: @escaping (_ out: Bool) -> Void) {
+        if DockController.usesMacDock {   // no button of ours: into the Mac's Dock, and back out of it
+            if out { window.styleMask.insert(.miniaturizable); window.miniaturize(nil) } else { window.deminiaturize(nil); change(false) }
+            return
+        }
         let wid = Self.id(window)
         if ownFlights[wid] != nil { ownFlights[wid]!.wantOut = out; return }
         guard XPAqua.isOn || target != nil, wid != 0, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion, window.isVisible == out, let edge = Genie.edge,
