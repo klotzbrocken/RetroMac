@@ -37,6 +37,7 @@ enum RetroFrameTheme {
     /// `GEMWidgetChrome` repaint it.
     static func widgetKey(_ key: String = key()) -> String {
         if key == "xpaqua" { return "macosx" }   // Windows XP · Aqua wears 10.0's windows
+        if key == "xpbeos" { return "winxp" }    // XP's pages, dressed by BeWidgetChrome; Mac OS X · BeOS keeps 10.0's
         return ["cde", "photon", "kde", "gem", "os2"].contains(key) ? "win98" : key
     }
 
@@ -47,7 +48,7 @@ enum RetroFrameTheme {
         // inherit a stale theme's window chrome / menu bar.
         guard AppSettings.shared.dockEnabled else { return "default" }
         guard let config = ThemeManager.shared.activeTheme?.config else { return "default" }
-        if let declared = config.chrome?.style, !declared.isEmpty { return declared }
+        if let declared = config.chromeKey, !declared.isEmpty { return declared }
         return legacyKeyFromName(config.name)
     }
 
@@ -55,7 +56,7 @@ enum RetroFrameTheme {
     /// was so imported themes without a `chrome.style` keep rendering exactly as before.
     static func legacyKeyFromName(_ displayName: String) -> String {
         let name = displayName.lowercased()
-        if name.contains("beos") { return "beos" }
+        if name.contains("beos"), !name.contains("windows"), !name.contains("mac os") { return "beos" }   // not XP or OS X in its look
         if name.contains("mac os 9") || name.contains("copland") { return "macos9" }
         if name.contains("mac os 6") { return "macos6" }     // authentic 1-bit System 6 chrome (System6Chrome)
         if name.contains("system 7") { return "system7" }    // System 7.1 (System7Chrome)
@@ -73,6 +74,7 @@ enum RetroFrameTheme {
         if name.contains("windows 2000") { return "win98" }   // 2000 kept the 98 frame, recoloured
         if name.contains("windows 3") { return "win31" }   // flat pre-3D window frame
         if name.contains("windows xp"), name.contains("aqua") { return "xpaqua" }
+        if name.contains("windows xp"), name.contains("beos") { return "xpbeos" }
         if name.contains("windows xp") || name == "xp" || name.hasPrefix("xp ") { return "winxp" }
         if name.contains("longhorn") { return "winxp" }   // Longhorn 4051 wears XP's chrome in Slate
         if name.contains("rhapsody") { return "macos9" }  // Rhapsody DR2 wore Mac OS 8's Platinum
@@ -107,9 +109,10 @@ enum RetroFrameTheme {
         key() == "winxp" && ThemeManager.shared.activeTheme?.config.id == "com.retromac.microsoft.longhorn4051"
     }
 
-    /// Windows XP · Aqua, the concept theme: XP's taskbar and Start menu, 10.0's windows. Its own
-    /// chrome key, so that neither XP's Luna nor the Mac's Dock is taken for it.
-    static var isXPAqua: Bool { key() == "xpaqua" }
+    /// The two concepts Windows XP runs in another system's clothes: XP's taskbar, Start menu and
+    /// ways, in 10.0's look ("xpaqua") or BeOS R5's ("xpbeos", see `XPBeOS`). Keys of their own,
+    /// so that neither XP's Luna nor the Mac's Dock is taken for them.
+    static var isXPAqua: Bool { ["xpaqua", "xpbeos"].contains(key()) }
 
     /// Rhapsody DR2 declares Mac OS 9's chrome key ("macos9"): Platinum windows and the
     /// Application menu, with NeXT's Workspace Manager behind them. Ask this where DR2 differs.
@@ -139,7 +142,7 @@ enum RetroFrameTheme {
             + "\(text){font-family:Chicago,Geneva,sans-serif!important;font-size:16px!important;font-weight:400!important;}body{--mac-font:16px Chicago;}"
         case .macOS9: css = face("Charcoal", "Fonts/ClioSans97-RetroMac.otf") 
             + "\(text),#npfile{font-family:Charcoal,Geneva,sans-serif!important;font-weight:400!important;}body .k{font-size:12px!important;}body{--mac-font:13px Charcoal;}"
-        case let p? where p.aqua && p != .luna: 
+        case let p? where p.aqua && p != .luna && p != .beos: 
             css = "\(text){font-family:'Lucida Grande',sans-serif!important;}body .k{font-size:12px!important;}body{--mac-font:bold 12px 'Lucida Grande';}"
         default: break
         }

@@ -404,7 +404,7 @@ extension LookTab {
 
     // MARK: - Windows and appearance
 
-    private var overlay: TitleBarOverlayController.Style? { cfg.chrome.flatMap { TitleBarOverlayController.style(for: $0.style ?? "") } }
+    private var overlay: TitleBarOverlayController.Style? { cfg.chrome.flatMap { cfg.isXPBeOS || cfg.isMacBeOS ? .beTab : TitleBarOverlayController.style(for: $0.style ?? "") } }
 
     @ViewBuilder var windowsPage: some View {
         if let s = session.draft.style {
@@ -493,7 +493,7 @@ extension LookTab {
             VStack(spacing: 0) {
                 RMRow(label: "Match macOS appearance", hint: hint("matchAppearance", "macOS appearance and accent colour to fit the theme.")) { sw(\.themeAdaptAppearance) }
                 RMRow(label: "Match cursor", hint: hint("matchCursor", "The theme's own pointer set, system-wide.")) { sw(\.themeAdaptCursor) }
-                if ["Windows XP", "Windows XP · Aqua"].contains(cfg.name) {
+                if ["Windows XP", "Windows XP · Aqua"].contains(cfg.name) || cfg.isXPBeOS {
                     RMRow(label: "XP cursor size", hint: hint("cursorSize")) {
                         Picker("", selection: option(\.xpCursorSize)) { Text("Normal").tag(0); Text("Large").tag(1); Text("XL").tag(2) }
                             .pickerStyle(.segmented).labelsHidden().frame(width: 180)
@@ -582,7 +582,7 @@ extension LookTab {
                 }
             }
         }
-        if WindowsSounds.folders[cfg.id ?? ""] != nil {
+        if WindowsSounds.folder(cfg.id) != nil {
             WindowsSoundsCard(choice: { option($0.setting) }, master: option(\.sounds.enabled),
                               themeID: cfg.id, subtitle: "All Windows themes.")
         }
@@ -614,7 +614,7 @@ extension LookTab {
     // MARK: - Theme extras
 
     /// Windows 98 and XP: Winamp's shortcut in the taskbar, which Ferramp stands in for.
-    private var hasFerramp: Bool { ["Windows 98", "Windows XP", "Windows XP · Aqua"].contains(cfg.name) }
+    private var hasFerramp: Bool { ["Windows 98", "Windows XP", "Windows XP · Aqua"].contains(cfg.name) || cfg.isXPBeOS }
     private var hasMessenger: Bool { ["Windows 95", "Windows 98", "Windows Me"].contains(cfg.name) }
     private var hasSandra: Bool { cfg.desktopIcons?.contains { $0.type == "sandra" } == true }
     private var hasOwnExtras: Bool {

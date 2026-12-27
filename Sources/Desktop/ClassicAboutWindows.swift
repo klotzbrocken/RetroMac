@@ -75,7 +75,7 @@ final class AboutWindow: NSWindow {
         let w = AboutWindow(contentRect: NSRect(origin: .zero, size: view.frame.size), styleMask: [.borderless], backing: .buffered, defer: false)
         w.isOpaque = false
         w.backgroundColor = .clear
-        w.hasShadow = true
+        w.hasShadow = BeLook.host == nil
         w.isReleasedWhenClosed = false
         w.title = title
         w.contentView = view
@@ -147,9 +147,16 @@ private final class CheetahAboutView: AboutChromeView {
     required init?(coder: NSCoder) { fatalError() }
 
     private var bar: NSRect { NSRect(x: 0, y: 0, width: bounds.width, height: AquaChrome.barHeight) }
-    override var closeRect: NSRect { AquaChrome.lightRects(in: bar, flipped: true)[0] }
+    override var closeRect: NSRect { MacBeOS.isOn ? beHead.zone(.close) : AquaChrome.lightRects(in: bar, flipped: true)[0] }
+    private var beHead: BeLook.Head { BeLook.head(width: bounds.width, title: "About This Mac", icon: false, left: [.close], right: []) }
 
     override func draw(_ dirtyRect: NSRect) {
+        if MacBeOS.isOn {
+            BeLook.drawFrame(NSRect(x: 0, y: BeLook.tabHeight, width: bounds.width, height: bounds.height - BeLook.tabHeight), flipped: true)
+            BeLook.drawHead(beHead, title: "About This Mac", icon: nil, active: active, flipped: true, pressed: closePressed ? .close : nil, host: .mac)
+            BeLook.mark(x: 72, midY: 100, height: 74, flipped: true)
+            drawWords(nil); return
+        }
         let outline = AquaChrome.outline(bounds, flipped: true)
         NSGraphicsContext.saveGraphicsState()
         outline.addClip()
@@ -175,14 +182,19 @@ private final class CheetahAboutView: AboutChromeView {
         if !MacLuna.isOn { AquaChrome.edge.setStroke(); outline.lineWidth = 1; outline.stroke() }
 
         drawX(in: MacLuna.isOn ? NSRect(x: 87, y: 44, width: 94, height: 118) : NSRect(x: 84, y: 38, width: 99, height: 124))
+        drawWords(dark)
+    }
+
+    private func drawWords(_ dark: AquaDark?) {
         Self.serifWord("Mac OS X", in: NSRect(x: 64, y: 170, width: 139, height: 28), colour: dark?.color(\.text) ?? .black)
 
-        let lucida = { (size: CGFloat) in MacLuna.isOn ? MacLuna.font(size) : NSFont(name: "LucidaGrande", size: size) ?? .systemFont(ofSize: size) }
+        let lucida = { (size: CGFloat) in MacBeOS.isOn ? BeLook.font(size) : MacLuna.isOn ? MacLuna.font(size) : NSFont(name: "LucidaGrande", size: size) ?? .systemFont(ofSize: size) }
         let centred = NSMutableParagraphStyle(); centred.alignment = .center
         func line(_ s: String, font: NSFont, top: CGFloat, x: CGFloat = 0, width: CGFloat? = nil, align: NSTextAlignment = .center) {
             let p = NSMutableParagraphStyle(); p.alignment = align; p.lineBreakMode = .byTruncatingTail
             let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: dark?.color(\.text) ?? NSColor.black, .paragraphStyle: p]
             // `top` is where the capitals start, as measured.
+            if MacBeOS.isOn { BeLook.text(s, in: NSRect(x: x, y: top, width: width ?? bounds.width, height: font.capHeight), font: font, align: align); return }
             let y = top - (font.ascender - font.capHeight)
             (s as NSString).draw(in: NSRect(x: x, y: y, width: width ?? bounds.width, height: font.ascender - font.descender + 2), withAttributes: attrs)
         }

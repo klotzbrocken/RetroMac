@@ -140,7 +140,7 @@ class StreamPlayerSkinView: NSView {
 
     /// Theme → player. Every other theme keeps the normal window (F5).
     static func type(forThemeID id: String?) -> StreamPlayerSkinView.Type? {
-        switch id {
+        switch ThemeManager.hostID(id) {
         case "com.retromac.microsoft.windows95": return Win95MediaPlayerSkin.self
         case "com.retromac.microsoft.windows98", "com.retromac.microsoft.gaming-pc-1999": return WMP64Skin.self
         case "com.retromac.microsoft.windowsme": return WMP7Skin.self

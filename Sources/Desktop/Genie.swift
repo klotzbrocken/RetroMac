@@ -5,7 +5,9 @@ import AppKit
 /// tile and then pours into it. Backwards it comes out of the tile the same way. The strips are
 /// two points thin, so the bent sides show no steps.
 enum Genie {
-    static let duration: TimeInterval = 0.5
+    /// Windows XP · BeOS has no genie: the window flies into its button as a rectangle, in XP's time.
+    static var duration: TimeInterval { flat ? 0.2 : 0.5 }
+    private static var flat: Bool { XPBeOS.isOn }
 
     /// Reduce Motion first, then the theme: every Mac OS X theme plays the genie, whatever the
     /// Mac's own effect says, since hiding the Mac Dock sets that to Scale (Lastenheft 57, G01).
@@ -36,7 +38,18 @@ enum Genie {
 
     /// The strips at `p` (0: the window where it stands, 1: inside the tile), the far end
     /// first. `edge`: where the dock is, "bottom", "left" or "right".
-    static func strips(window: CGRect, tile: CGRect, edge: String, progress p: CGFloat, count n: Int) -> [Quad] {
+    static func strips(window: CGRect, tile: CGRect, edge: String, progress p: CGFloat, count n: Int, flat: Bool = Genie.flat) -> [Quad] {
+        if flat {
+            let k = p * p * (3 - 2 * p)
+            func mix(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a + (b - a) * k }
+            let r = CGRect(x: mix(window.minX, tile.minX), y: mix(window.minY, tile.minY), width: mix(window.width, tile.width), height: mix(window.height, tile.height))
+            return (0..<n).map { i in
+                let c = contentsRect(i, of: n, edge: edge)
+                let s = CGRect(x: r.minX + c.minX * r.width, y: r.minY + c.minY * r.height, width: c.width * r.width, height: c.height * r.height)
+                return Quad(bottomLeft: CGPoint(x: s.minX, y: s.minY), bottomRight: CGPoint(x: s.maxX, y: s.minY),
+                            topRight: CGPoint(x: s.maxX, y: s.maxY), topLeft: CGPoint(x: s.minX, y: s.maxY))
+            }
+        }
         // Worked out as if the dock were at the bottom: x across, y away from the dock.
         func turn(_ r: CGRect) -> CGRect {
             switch edge {

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mac OS X &middot; BeOS</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; }
+  body { background:#316FA0; font-family:Helvetica,"Helvetica Neue",Arial,sans-serif; color:#000; padding:22px 18px 40px; }
+  .outer { max-width:640px; margin:0 auto; }
+  .titlebar { display:flex; justify-content:space-between; height:24px; font:bold 12.5px/23px Helvetica,Arial,sans-serif; }
+  .tab, .group { display:flex; align-items:center; height:24px; border:1px solid #505050; border-bottom:0; }
+  .tab { gap:5px; min-width:120px; padding:0 18px 0 5px; background:#FFCB00; box-shadow:inset 1px 1px 0 #FFEC9C,inset -1px 0 0 #C89A00; }
+  .tab img { width:16px; height:16px; margin-right:2px; } .tab span { margin-left:4px; }
+  .group { gap:5px; padding:0 7px; background:#DADADA; box-shadow:inset 1px 1px 0 #fff,inset -1px 0 0 #B8B8B8; }
+  .b { all:unset; position:relative; box-sizing:border-box; width:15px; height:15px; border:1px solid #505050; background:#DADADA; box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #989898; font:bold 13px/12px Helvetica; text-align:center; }
+  .tab .b { background:#FFCB00; box-shadow:inset 1px 1px 0 #FFEC9C,inset -1px -1px 0 #C89A00; color:transparent; } .tab .b:hover, .tab .b:focus-visible { color:#000; }
+  .b:active { background:#C4C4C4; } .b:focus-visible { outline:2px solid #fff; }
+  .win { padding:4px; background:#DADADA; border:1px solid #505050; box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #989898; }
+  .body { padding:22px 26px 26px; background:#fff; border:1px solid #505050; }
+  .hero { display:flex; align-items:center; gap:18px; margin-bottom:14px; }
+  .hero img { width:66px; height:66px; } .hero h1 { margin:0; font-size:26px; } .hero .sub { margin:3px 0 0; font-size:13px; color:#4A4A4A; }
+  h2 { font-size:14px; margin:22px 0 8px; padding-bottom:5px; border-bottom:1px solid #989898; }
+  p { font-size:13px; line-height:1.6; margin:0 0 11px; }
+  ul { margin:0; padding-left:18px; } li { font-size:13px; line-height:1.55; margin:0 0 5px; }
+  footer { margin-top:20px; padding-top:12px; border-top:1px solid #989898; font-size:11px; color:#4A4A4A; line-height:1.6; } footer a { color:#1F4F78; }
+</style></head>
+<body>
+  <div class="outer">
+    <div class="titlebar"><div class="tab"><button class="b" type="button" data-readme-close aria-label="Close" onclick="try{window.webkit.messageHandlers.readmeClose.postMessage(1)}catch(e){}">&times;</button><span>Mac OS X &middot; BeOS</span></div></div>
+    <div class="win"><div class="body">
+      <div class="hero"><img src="appIcon.png" alt=""><div><h1>Mac OS X &middot; BeOS</h1><p class="sub">What if &middot; set in 2001</p></div></div>
+      <p><b>This desktop never existed.</b> In the nineties Apple looked for a new system and talked to Be before it chose NeXT. This is an idea of RetroMac's: what if Mac OS X 10.0 had looked like BeOS? Mac OS X decides how you work, with its menu bar, the Finder and the Dock. BeOS R5 decides what it looks like: a yellow tab on every window, plain gray and fine edges.</p>
+      <h2>What comes from Mac OS X</h2>
+      <ul><li>One menu bar at the top, with the system menu at its left</li><li>The Finder's window with Back, three views and the places in its toolbar</li><li>The Dock with its magnification, triangles under running programs and the Trash at the end</li><li>Close, minimize and zoom at the left, their signs under the pointer</li><li>The genie: a minimized window is drawn into the Dock</li></ul>
+      <h2>What comes from BeOS</h2>
+      <ul><li>The yellow tab, only as wide as its title; what lies behind shows beside it</li><li>Matte gray panels and dark selections, with no gradients and no soft shadows</li><li>Icons in BeOS' angled perspective, drawn for this theme, documents included</li></ul>
+      <h2>Good to know</h2>
+      <ul><li>Double-click a tab to minimize the window, as in 10.0.</li><li>There is no Deskbar here. For the real thing, choose the theme &ldquo;BeOS&rdquo;.</li><li>Settings for Mac OS X and for BeOS do not change this theme, and it leaves theirs alone.</li><li>With Reduce Motion the genie stays in its lamp.</li></ul>
+      <footer>RetroMac &middot; a love letter to the desktops that shaped computing.<br>Updates &amp; source on GitHub: <a href="https://github.com/klotzbrocken/RetroMac">github.com/klotzbrocken/RetroMac</a></footer>
+    </div></div>
+  </div>
+</body></html>

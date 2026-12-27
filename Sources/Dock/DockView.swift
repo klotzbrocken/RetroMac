@@ -1624,7 +1624,7 @@ final class DockView: NSView {
             let trayPad: CGFloat = 3
             // The Windows taskbars (95 to Vista) by their chrome, not their English names: a
             // theme saved under a new name keeps its tray.
-            if ["win98", "winxp", "win7", "xpaqua"].contains(RetroFrameTheme.key()) {
+            if ["win98", "winxp", "win7", "xpaqua", "xpbeos"].contains(RetroFrameTheme.key()) {
                 hasTrayIcon = true
                 traySize = (win9xUnit ?? vistaUnit).map { 16 * $0 } ?? max(14, iconSize * 0.55)
             } else {
@@ -2039,7 +2039,7 @@ final class DockView: NSView {
         switch RetroFrameTheme.key() {
         case "win7":  style = .win7
         case "winxp": style = .winxp
-        case "xpaqua": style = .aqua
+        case "xpaqua", "xpbeos": style = .aqua
         default:      style = theme.isXPStartMenu ? .winxp : .win98
         }
         let models = buildTaskModels()
@@ -2219,7 +2219,8 @@ final class DockView: NSView {
         func snap(_ r: NSRect) -> NSRect { VistaTaskbar.snap(r, scale: px) }
         let quick = theme.showQuickLaunch && !SidebarController.shared.holdsQuickLaunch
         let apps = quick ? AppManager.shared.apps : []
-        let models = buildTaskModels()
+        var models = buildTaskModels()
+        for (i, label) in Self.distinct(models.map { m in (m.label, m.bundleID.isEmpty ? "" : NSRunningApplication.runningApplications(withBundleIdentifier: m.bundleID).first?.localizedName ?? "") }).enumerated() { models[i].label = label }
         let limited = MinimizedWindowTracker.shared.isLimited
         let side = XPAqua.button * u, y = barRect.midY - side / 2
         let notice: CGFloat = limited ? XPAqua.button + XPAqua.gap : 0
@@ -2281,6 +2282,22 @@ final class DockView: NSView {
         }
     }
 
+    /// Windows of the same name told apart: by their program where that differs, else by number.
+    static func distinct(_ windows: [(label: String, app: String)]) -> [String] {
+        let same = Dictionary(grouping: windows.indices, by: { windows[$0].label })
+        var out = windows.map(\.label)
+        for (label, at) in same where at.count > 1 {
+            var seen: [String: Int] = [:]
+            let byApp = Set(at.map { windows[$0].app }).count > 1
+            for i in at {
+                let name = byApp && !windows[i].app.isEmpty && windows[i].app != label ? "\(label) (\(windows[i].app))" : label
+                seen[name, default: 0] += 1
+                out[i] = seen[name]! > 1 ? "\(name) (\(seen[name]!))" : name
+            }
+        }
+        return out
+    }
+
     private static func isAway(_ m: TaskModel) -> Bool {
         m.window.flatMap { MinimizedWindowTracker.shared.entry(for: $0)?.isMinimized } ?? (m.own.map { !$0.isVisible } ?? false)
     }
@@ -2308,7 +2325,7 @@ final class DockView: NSView {
         aquaHidden = hidden
         let time = ceil((clockString as NSString).size(withAttributes: [.font: XPAqua.font(13 * u)]).width)
         let step = (XPAqua.glyph + XPAqua.trayGap) * u, side = XPAqua.glyph * u
-        let width = 13 * u + CGFloat(shown.count) * step + time + 13 * u
+        let width = 13 * u + CGFloat(shown.count) * step + time + 13 * u + (XPBeOS.isOn ? 4 * u : 0)
         var x = rightEdge - width + 13 * u
         aquaTray = shown.map { role in
             defer { x += step }
@@ -2320,7 +2337,7 @@ final class DockView: NSView {
     private func aquaGlyph(_ role: XPAqua.TrayRole, white: Bool) -> NSImage? {
         let s = MenuHardwareStatus.current
         switch role {
-        case .more: return XPAqua.glyph("tray-overflow", white: white)
+        case .more: return XPAqua.glyph(XPBeOS.isOn && white ? "tray-overflow-open" : "tray-overflow", white: white)
         case .drives: return XPAqua.glyph(EjectableDrives.shared.failed.isEmpty ? "usb" : "usb-error", white: white)
         case .network: return XPAqua.glyph(XPAqua.networkRole(s), white: white)
         case .volume: return XPAqua.glyph(XPAqua.volumeRole(level: SystemVolume.level, muted: SystemVolume.isMuted), white: white)
@@ -2329,10 +2346,13 @@ final class DockView: NSView {
     }
 
     private func drawAquaTray(unit u: CGFloat) {
-        XPAqua.separator(x: clockFrame.minX, in: dockBarRect, unit: u)
+        if XPBeOS.isOn {   // the tray and the clock in one sunken field
+            BeLook.box(NSRect(x: clockFrame.minX + 2 * u, y: dockBarRect.minY + 3 * u, width: clockFrame.width - 5 * u, height: dockBarRect.height - 6 * u), .pressed, flipped: false)
+        } else { XPAqua.separator(x: clockFrame.minX, in: dockBarRect, unit: u) }
         for t in aquaTray {
             let open = aquaOpen == t.role
-            if open { XPAqua.drawSelection(in: NSRect(x: t.frame.minX - 6 * u, y: clockFrame.minY, width: t.frame.width + 12 * u, height: clockFrame.height - 1)) }
+            if open, XPBeOS.isOn { XPAqua.drawSelection(in: t.frame.insetBy(dx: -4 * u, dy: -4 * u)) }
+            else if open { XPAqua.drawSelection(in: NSRect(x: t.frame.minX - 6 * u, y: clockFrame.minY, width: t.frame.width + 12 * u, height: clockFrame.height - 1)) }
             aquaGlyph(t.role, white: open)?.draw(in: t.frame, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
         }
         let attrs: [NSAttributedString.Key: Any] = [.font: XPAqua.font(13 * u), .foregroundColor: XPAqua.ink]
@@ -4049,6 +4069,8 @@ final class DockView: NSView {
             bgPath.fill()
         } else if let look = AeroLook.current {
             look.drawTaskbar(in: rect, alpha: bgAlpha)   // Vista and 7 in the chosen style and colour
+        } else if MacBeOS.isOn {
+            BeLook.drawFrame(rect, flipped: false)
         } else if MacLuna.isOn {
             ctx.saveGState()
             ctx.setAlpha(bgAlpha); ctx.beginTransparencyLayer(auxiliaryInfo: nil)
@@ -4306,6 +4328,8 @@ final class DockView: NSView {
                 NSGraphicsContext.restoreGraphicsState()
                 // On dark glass a dark line would be lost: there the line itself is the light one.
                 (dark?.color(\.dockEdge, 0.45) ?? NSColor(white: 0, alpha: 0.2)).setStroke(); p.stroke()
+            } else if MacBeOS.isOn {
+                BeLook.rule(NSRect(x: sx.rounded(), y: shelfRect.minY + 4, width: 2, height: shelfRect.height - 8), vertical: true)
             } else if MacLuna.isOn {
                 MacLuna.drawDockRule(x: sx.rounded(), in: shelfRect)
             } else if theme.dock.separatorStyle == "line" {
@@ -5382,7 +5406,7 @@ final class DockView: NSView {
             }
         }
 
-        let clockHit = ["win98", "winxp", "win7", "xpaqua"].contains(RetroFrameTheme.key())
+        let clockHit = ["win98", "winxp", "win7", "xpaqua", "xpbeos"].contains(RetroFrameTheme.key())
             ? clockButtonFrame
             : NSRect(x: clockFrame.minX, y: 0, width: bounds.maxX - clockFrame.minX, height: bounds.height)
         if !clockFrame.isEmpty, clockHit.contains(local) {
@@ -6113,7 +6137,7 @@ final class DockView: NSView {
         let frosted = ThemeManager.shared.activeTheme?.config.hasFrostedShelf ?? false
         let floorY = is3DShelf
             ? barRect.minY + barRect.height * Self.shelfFraction(frosted: frosted) - baseSize * (0.5 + Self.shelfIconDrop(frosted: frosted))
-            : barRect.minY + (barRect.height - baseSize) / 2 + (MacLuna.isOn ? baseSize / 20 : 0)   // as labelLift; rest baseline; icons grow upward from here
+            : barRect.minY + (barRect.height - baseSize) / 2 + (MacLuna.isOn || MacBeOS.isOn ? baseSize / 20 : 0)   // as labelLift; rest baseline; icons grow upward from here
 
         // 4. Resize each icon's FRAME (reliable scaling — the icon image fills the frame).
         for (i, item) in itemViews.enumerated() {
@@ -6165,7 +6189,7 @@ final class DockView: NSView {
     /// How far the icons sit above the bar's middle so their names fit below (AmiDock).
     private func labelLift(_ theme: DockThemeConfig, scale: CGFloat) -> CGFloat {
         // Mac OS X · Luna: 3 pt up, to leave the triangles their room under the pictures.
-        theme.isVertical ? 0 : theme.dock.labelsBelow == true ? 6 * scale : MacLuna.isOn ? 3 * scale : 0
+        theme.isVertical ? 0 : theme.dock.labelsBelow == true ? 6 * scale : MacLuna.isOn || MacBeOS.isOn ? 3 * scale : 0
     }
 
     /// The width one name may take: its tile and the gap to the next, less a point each side.
@@ -6814,7 +6838,8 @@ final class DockView: NSView {
             leftItems = Self.longhornPinned(leftItems)
             rightItems = Self.longhornPlaces(xpIcon)
         }
-        if XPAqua.isOn { (leftItems, rightItems) = Self.aquaColumns(programs: leftItems, places: rightItems, icon: xpIcon) }
+        if XPBeOS.isOn { rightItems = Self.beColumn(rightItems, icon: xpIcon) }
+        else if XPAqua.isOn { (leftItems, rightItems) = Self.aquaColumns(programs: leftItems, places: rightItems, icon: xpIcon) }
         else if TaskManagerController.wanted,   // XP's Task Manager, under its Control Panel entries
            let at = rightItems.firstIndex(where: { $0.title == "RetroMac Settings" }) {
             rightItems.insert(MI(title: "Task Manager", icon: xpIcon("xp_taskmgr.png"), action: {
@@ -6869,6 +6894,19 @@ final class DockView: NSView {
                MI(title: "Network", icon: icon("network.png"), action: { XPAqua.openPane("com.apple.Network-Settings.extension") })]
             + rule + xp("Search", as: "Search…") + xp("Run…")
         return (left, right)
+    }
+
+    /// Windows XP · BeOS' grey column: XP's places and commands under one rule, in XP's order.
+    private static func beColumn(_ xp: [StartMenuPanel.MenuItem], icon: (String) -> NSImage?) -> [StartMenuPanel.MenuItem] {
+        typealias MI = StartMenuPanel.MenuItem
+        var rows: [MI] = xp.filter { !$0.isSeparator }.map { p in
+            MI(title: p.title, icon: p.title == "RetroMac Settings" ? icon("settings.png") : p.icon, action: p.action, submenuItems: p.submenuItems)
+        }
+        if let at = rows.firstIndex(where: { $0.title == "RetroMac Settings" }) {
+            rows.insert(MI(title: "Task Manager", icon: icon("task-manager.png"), action: { TaskManagerController.shared.show() }), at: at + 1)
+        }
+        if let at = rows.firstIndex(where: { $0.title == "Control Panel" }) { rows.insert(MI(separator: true), at: at) }
+        return rows
     }
 
     /// My Music in the Start menus: the TV bookmarks, each opening its stream in the stream window,
@@ -7189,7 +7227,7 @@ final class DockView: NSView {
         }
 
         // SETI@home Classic, where the Windows client ran (95 to XP).
-        if ["win98", "winxp", "xpaqua"].contains(RetroFrameTheme.key()), ThemeManager.shared.activeTheme?.config.dock.startMenuProfile != "gaming1999" {
+        if ["win98", "winxp", "xpaqua", "xpbeos"].contains(RetroFrameTheme.key()), ThemeManager.shared.activeTheme?.config.dock.startMenuProfile != "gaming1999" {
             programItems.append(MI(separator: true))
             programItems.append(MI(title: "SETI@home", icon: startMenuIcon("seti.png") ?? SETIController.telescopeImage(), action: {
                 SETIController.shared.showWindow()

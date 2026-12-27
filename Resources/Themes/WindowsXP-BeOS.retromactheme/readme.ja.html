@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windows XP &middot; BeOS</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; }
+  body { background:#316FA0; font-family:Helvetica,"Helvetica Neue",Arial,sans-serif; color:#000; padding:22px 18px 40px; }
+  .outer { max-width:640px; margin:0 auto; }
+  .titlebar { display:flex; justify-content:space-between; height:24px; font:bold 12.5px/23px Helvetica,Arial,sans-serif; }
+  .tab, .group { display:flex; align-items:center; height:24px; border:1px solid #505050; border-bottom:0; }
+  .tab { gap:5px; min-width:120px; padding:0 18px 0 5px; background:#FFCB00; box-shadow:inset 1px 1px 0 #FFEC9C,inset -1px 0 0 #C89A00; }
+  .tab img { width:16px; height:16px; margin-right:2px; } .tab span { margin-left:4px; }
+  .group { gap:5px; padding:0 7px; background:#DADADA; box-shadow:inset 1px 1px 0 #fff,inset -1px 0 0 #B8B8B8; }
+  .b { all:unset; position:relative; box-sizing:border-box; width:15px; height:15px; border:1px solid #505050; background:#DADADA; box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #989898; font:bold 13px/12px Helvetica; text-align:center; }
+  .tab .b { background:#FFCB00; box-shadow:inset 1px 1px 0 #FFEC9C,inset -1px -1px 0 #C89A00; color:transparent; } .tab .b:hover, .tab .b:focus-visible { color:#000; }
+  .b:active { background:#C4C4C4; } .b:focus-visible { outline:2px solid #fff; }
+  .win { padding:4px; background:#DADADA; border:1px solid #505050; box-shadow:inset 1px 1px 0 #fff,inset -1px -1px 0 #989898; }
+  .body { padding:22px 26px 26px; background:#fff; border:1px solid #505050; }
+  .hero { display:flex; align-items:center; gap:18px; margin-bottom:14px; }
+  .hero img { width:66px; height:66px; } .hero h1 { margin:0; font-size:26px; } .hero .sub { margin:3px 0 0; font-size:13px; color:#4A4A4A; }
+  h2 { font-size:14px; margin:22px 0 8px; padding-bottom:5px; border-bottom:1px solid #989898; }
+  p { font-size:13px; line-height:1.6; margin:0 0 11px; }
+  ul { margin:0; padding-left:18px; } li { font-size:13px; line-height:1.55; margin:0 0 5px; }
+  footer { margin-top:20px; padding-top:12px; border-top:1px solid #989898; font-size:11px; color:#4A4A4A; line-height:1.6; } footer a { color:#1F4F78; }
+</style></head>
+<body>
+  <div class="outer">
+    <div class="titlebar"><div class="tab"><img src="icons/small/32/help.png" alt=""><span>Windows XP &middot; BeOS</span></div><div class="group"><button class="b" type="button" data-readme-close aria-label="閉じる" onclick="try{window.webkit.messageHandlers.readmeClose.postMessage(1)}catch(e){}">&times;</button></div></div>
+    <div class="win"><div class="body">
+      <div class="hero"><img src="appIcon.png" alt=""><div><h1>Windows XP &middot; BeOS</h1><p class="sub">What if &middot; 舞台は2001年</p></div></div>
+      <p><b>このデスクトップは実在しません。</b>もしWindows XPをBeOSの作り手たちが描いていたら、というRetroMacの創作です。使い方を決めるのはWindows XP：「Start」メニュー、ウインドウごとのボタン、通知領域。見た目を決めるのはBeOS R5：ウインドウの黄色いタブ、無地のグレー、細い縁取りです。</p>
+      <h2>Windows XPから受け継いだもの</h2>
+      <ul><li>All Programsを備えた2列の「Start」メニュー</li><li>Quick Launch、ウインドウごとのボタン、右端の時計</li><li>ウインドウ右端の「しまう」「最大化」「閉じる」</li><li>ドライブが並ぶMy Computer、作業ウインドウ、アドレス欄</li><li>Alt+Tab、サウンド、左側に並ぶデスクトップアイコン</li></ul>
+      <h2>BeOSから受け継いだもの</h2>
+      <ul><li>タイトルの幅だけの黄色いタブ。その横には後ろの画面が見えます</li><li>グラデーションもぼかした影もない、つや消しのグレーと濃い選択色</li><li>このテーマのために描いた、BeOSらしい斜めの視点のアイコン（書類を含む）</li></ul>
+      <h2>知っておくと便利</h2>
+      <ul><li>XPと同じく、タブのダブルクリックで画面いっぱいに広がります。左端の絵はウインドウのメニューです。</li><li>Deskbarはありません。本物を使うにはテーマ「BeOS」を選んでください。</li><li>Windows XPやBeOSの設定はこのテーマに影響せず、このテーマもそれらを変更しません。</li></ul>
+      <footer>RetroMac &middot; コンピューターの歴史を形づくったデスクトップたちへのラブレター。<br>アップデートとソースコードはGitHubで： <a href="https://github.com/klotzbrocken/RetroMac">github.com/klotzbrocken/RetroMac</a></footer>
+    </div></div>
+  </div>
+</body></html>

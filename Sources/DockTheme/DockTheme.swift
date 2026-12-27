@@ -26,6 +26,8 @@ struct DockThemeConfig: Codable {
     /// Declared window/widget chrome. `chrome.style` replaces the display-name heuristic in
     /// `RetroFrameTheme.key()` — see that file.
     var chrome: ChromeDecl? = nil
+    /// A desktop that never existed, made of two that did (Lastenheft 83).
+    var concept: ConceptDecl? = nil
     /// "tiger": folders on the desktop open RetroMac's own 10.4 Finder instead of the Mac's.
     var finder: String? = nil
     /// The oldest RetroMac this theme works on ("2.9"). A theme that uses a manifest key or a
@@ -38,6 +40,17 @@ struct DockThemeConfig: Codable {
         var id: String                // "windows", "apple", "be", …
         var name: String? = nil       // "Microsoft Windows"
         var order: Int? = nil         // sort position among families
+    }
+
+    /// `host` is the system whose actions, sounds, pointers and player the theme has, `look` who
+    /// draws it ("beos"). Both stay with a copy under another id or name.
+    struct ConceptDecl: Codable, Equatable {
+        var host: String
+        var look: String? = nil
+        /// RetroMac's own originals a theme may work like, by the names their pointers go by.
+        /// Any other host counts as none: a manifest cannot call up a foreign shell.
+        static let hosts = ["com.retromac.microsoft.windowsxp": "Windows XP", "com.retromac.apple.aqua-cheetah": "Mac OS X"]
+        var hostName: String? { Self.hosts[host] }
     }
 
     /// The specific OS release this theme recreates.
@@ -399,6 +412,14 @@ extension DockThemeConfig {
     /// identity, not the renameable display name. The `name` fallback only covers a config that
     /// was built in memory rather than loaded through `ThemeBundle`.
     var settingsKey: String { id ?? name }
+    /// The theme this one works like: the declared host, else itself. For behaviour only; settings
+    /// are kept under `settingsKey`, the drawing asks `chromeKey`.
+    var hostID: String? { concept?.hostName != nil ? concept?.host : id }
+    /// Who draws it: the declared chrome, with BeOS R5's tabs over Windows XP a key of its own.
+    /// Mac OS X · BeOS keeps "macosx" and asks `MacBeOS.isOn`, as Luna does.
+    var chromeKey: String? { isXPBeOS ? "xpbeos" : chrome?.style }
+    var isXPBeOS: Bool { concept?.look == "beos" && concept?.host == "com.retromac.microsoft.windowsxp" }
+    var isMacBeOS: Bool { concept?.look == "beos" && concept?.host == "com.retromac.apple.aqua-cheetah" }
 
     var parsedBackgroundColor: NSColor { NSColor.fromHex(dock.backgroundColor) }
     var parsedBorderColor: NSColor { NSColor.fromHex(dock.borderColor) }
@@ -433,7 +454,7 @@ extension DockThemeConfig {
 
     /// Themes whose real-world dock/taskbar supported auto-hide.
     var supportsAutoHide: Bool {
-        ["Mac OS X · Luna", "Mac OS X Tiger", "Snow Leopard", "Mountain Lion", "Mavericks", "Windows XP", "Windows XP · Aqua", "Windows 98", "Windows Gaming PC 99", "Windows 95", "Windows NT 4.0", "Windows 2000", "Windows Me", "Windows 7", "Windows Vista", "OS/2 Warp 4"].contains(name)
+        concept?.hostName != nil || ["Mac OS X · Luna", "Mac OS X Tiger", "Snow Leopard", "Mountain Lion", "Mavericks", "Windows XP", "Windows XP · Aqua", "Windows 98", "Windows Gaming PC 99", "Windows 95", "Windows NT 4.0", "Windows 2000", "Windows Me", "Windows 7", "Windows Vista", "OS/2 Warp 4"].contains(name)
     }
     var dockAutoHideEnabled: Bool {
         supportsAutoHide && (AppSettings.shared.themeDockAutoHide[settingsKey] ?? false)

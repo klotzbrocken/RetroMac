@@ -264,6 +264,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         webView.evaluateJavaScript(RetroFrameTheme.widgetThemeJS(RetroFrameTheme.widgetKey()))   // setTheme, and Longhorn's Slate
         webView.evaluateJavaScript(Win98Scheme.widgetOverrideJS())   // the theme's title colours, as on its other windows
+        BeWidgetChrome.dress(webView)
         webView.evaluateJavaScript("window.setEra95(\(Self.is95 && !fileManager), \(dialog == nil))")   // 95: every window explores (Maik)
         webView.evaluateJavaScript("window.setSeven(\(Self.isAero && !fileManager && dialog == nil), \(Self.isVista))")
         webView.evaluateJavaScript("window.setMax(\(restoreFrame != nil),\(strip))")
@@ -301,7 +302,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         let tree = Self.is95 && dialog == nil, opened = treeOpened, closed = treeClosed
         let seven = Self.isAero && dialog == nil && !fileManager, libraries = Self.isSeven, found = found
         let searchIn = searchBase.map(ExplorerListing.placeTitle) ?? "Computer"
-        let aqua = XPAqua.isOn && !fileManager
+        let aqua = XPAqua.isOn && !XPBeOS.isOn && !fileManager, be = XPBeOS.isOn && !fileManager
         let folders = UserDefaults.standard.bool(forKey: "explorerFolders")
         renderSerial += 1
         let serial = renderSerial, wait = navigation ? p120Wait(at) : nil
@@ -309,6 +310,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
             var listing = ExplorerListing.placeName(at).map { ExplorerListing.placePage($0, found: found, searchIn: searchIn) }
                 ?? ExplorerListing.build(at, onlyExtensions: own)
             if aqua { listing = ExplorerListing.aqua(listing, at: at) }
+            if be, at == nil { listing["items"] = ExplorerListing.xpGroups(listing["items"] as? [[String: Any]] ?? []) }
             if seven { listing.merge(ExplorerListing.seven(at, searchIn: searchIn, libraries: libraries)) { _, new in new } }
             if vista {
                 if at == nil { listing.merge(ExplorerListing.vistaComputer(listing)) { _, new in new } }
@@ -330,7 +332,7 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
                 for item in listing["items"] as? [[String: Any]] ?? [] {
                     guard let key = item["icon"] as? String, key.hasPrefix("app:"), icons[key] == nil,
                           let bid = Bundle(url: URL(fileURLWithPath: String(key.dropFirst(4))))?.bundleIdentifier else { continue }
-                    icons[key] = ExplorerListing.pngDataURL(ThemeManager.shared.icon(for: bid, size: aqua ? 96 : 32))
+                    icons[key] = ExplorerListing.pngDataURL(ThemeManager.shared.icon(for: bid, size: aqua || be ? 96 : 32))
                 }
                 page["icons"] = icons
                 page["canBack"] = !self.back.isEmpty
@@ -432,6 +434,11 @@ final class ExplorerController: NSObject, WKScriptMessageHandler, WKNavigationDe
         case "close": finish(nil)
         case "min": if dialog == nil { minimize() }
         case "max": toggleMaximize()
+        case "sysmenu":   // Windows XP · BeOS: the picture in the tab
+            guard XPBeOS.isOn, let f = panel?.frame else { return }
+            PlatinumMenuController.shared.show(XPBeOS.windowMenu(zoomed: restoreFrame != nil) { [weak self] k in
+                switch k { case .close: self?.finish(nil); case .minimize: self?.minimize(); default: self?.toggleMaximize() }
+            }, below: NSRect(x: f.minX, y: f.maxY - strip - BeLook.tabHeight, width: BeLook.tabHeight, height: BeLook.tabHeight), look: .be)
         case "view": UserDefaults.standard.set(b["mode"] as? String, forKey: "explorerView")
         case "nav": go(path)
         case "tree":   // 95's tree: a folder's + or - box
@@ -910,6 +917,14 @@ enum ExplorerListing {
         }
         if at.isFileURL, let v = (try? at.resourceValues(forKeys: [.volumeURLKey]))?.volume, EjectableDrives.canEject(v) { page["eject"] = v.path }
         return page
+    }
+
+    /// My Computer as XP sorted it: the drives by kind, then what is no drive.
+    static func xpGroups(_ items: [[String: Any]]) -> [[String: Any]] {
+        let kinds = ["drive": "Hard Disk Drives", "removable": "Devices with Removable Storage", "cd": "Devices with Removable Storage",
+                     "floppy": "Devices with Removable Storage", "netdrive": "Network Drives"]
+        let all = items.map { it in it.merging(["group": kinds[it["icon"] as? String ?? ""] ?? "Other"]) { _, new in new } }
+        return ["Hard Disk Drives", "Devices with Removable Storage", "Network Drives", "Other"].flatMap { g in all.filter { $0["group"] as? String == g } }
     }
 
     /// Vista's Computer: the drives by kind, only the kinds there are, and the machine in the details pane.

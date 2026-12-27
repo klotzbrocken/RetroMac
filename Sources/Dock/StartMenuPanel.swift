@@ -225,7 +225,8 @@ final class StartMenuPanel: NSPanel {
     func showXPAqua(data: XPMenuData, at point: NSPoint, in parentView: NSView, startButtonRect: NSRect) {
         let visible = (parentView.window?.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         let foot = parentView.window?.convertPoint(toScreen: parentView.convert(point, to: nil)).y ?? 0
-        let content = XPAquaStartMenuView(data: data, maxWidth: visible.width - 20)
+        let kind = XPBeOS.isOn ? XPBeOSStartMenuView.self : XPAquaStartMenuView.self
+        let content = kind.init(data: data, maxWidth: visible.width - 20, maxHeight: max(260, visible.maxY - foot - 4))
         content.onDismiss = { [weak self] in self?.dismiss() }
         menuContentView = content
         let size = NSSize(width: content.frame.width, height: min(content.frame.height, max(120, visible.maxY - foot - 4)))
@@ -2598,7 +2599,9 @@ final class SubmenuContentView: NSView {
 
     // MARK: Windows XP · Aqua
 
-    private static let aquaRow: CGFloat = 22, aquaLeft: CGFloat = 22, aquaIcon: CGFloat = 16
+    private static var aquaRow: CGFloat { XPBeOS.isOn ? 26 : 22 }
+    private static var aquaIcon: CGFloat { XPBeOS.isOn ? 18 : 16 }
+    private static let aquaLeft: CGFloat = 22
 
     /// A white menu of `items` at its full size: 22 a row, wide enough for the longest up to 420.
     static func aqua(_ items: [StartMenuPanel.MenuItem], minWidth: CGFloat = 150) -> (view: SubmenuContentView, size: NSSize) {
@@ -2652,12 +2655,15 @@ final class SubmenuContentView: NSView {
     }
 
     private func drawAqua() {
-        let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 4, yRadius: 4)
-        NSColor(white: 1, alpha: 0.97).setFill(); path.fill()
-        NSColor.fromHex("#757E8E").setStroke(); path.lineWidth = 1; path.stroke()
+        if XPBeOS.isOn { BeLook.drawFrame(bounds, flipped: false) } else {
+            let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 4, yRadius: 4)
+            NSColor(white: 1, alpha: 0.97).setFill(); path.fill()
+            NSColor.fromHex("#757E8E").setStroke(); path.lineWidth = 1; path.stroke()
+        }
         for (i, item) in items.enumerated() {
             let r = rowRect(i)
             if item.isSeparator {
+                if XPBeOS.isOn { BeLook.rule(NSRect(x: 8, y: r.midY.rounded(), width: bounds.width - 16, height: 2)); continue }
                 NSColor.fromHex("#B9BEC5").setFill(); NSRect(x: 11, y: r.midY.rounded(), width: bounds.width - 22, height: 1).fill()
                 continue
             }

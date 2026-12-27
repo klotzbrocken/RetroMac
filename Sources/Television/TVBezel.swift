@@ -20,13 +20,13 @@ enum TVBezel {
         let groups: [Family: [String]] = [
             .compact: ["apple.system6", "apple.system7-authentic"],
             .platinum: ["apple.copland", "apple.macos9", "apple.macos9-authentic", "apple.rhapsody-dr2"],
-            .aqua: ["apple.aqua-cheetah", "apple.luna-cheetah", "apple.tiger", "microsoft.windowsxp-aqua"],
+            .aqua: ["apple.aqua-cheetah", "apple.luna-cheetah", "apple.tiger", "microsoft.windowsxp-aqua", "concept.cheetah-beos"],
             .aluminium: ["apple.snow-leopard", "apple.mountain-lion", "apple.mavericks"],
             .micro: ["microsoft.windows30", "microsoft.windows31", "atari.tos404"],
             .multiscan: ["microsoft.windows95", "microsoft.windows98", "microsoft.windows-nt4-workstation", "microsoft.windowsme",
                          "microsoft.windows2000", "microsoft.gaming-pc-1999", "ibm.os2warp4", "kde.kde1", "be.beos5"],
             .graphite: ["next.nextstep", "sgi.irix", "sun.solaris8-cde", "qnx.neutrino621-photon"],
-            .silver: ["microsoft.windowsxp", "microsoft.longhorn4051", "microsoft.windowsvista", "microsoft.windows7", "amiga.workbench41"],
+            .silver: ["microsoft.windowsxp", "concept.windowsxp-beos", "microsoft.longhorn4051", "microsoft.windowsvista", "microsoft.windows7", "amiga.workbench41"],
             .livingRoom: ["tv.futurama", "seasonal.halloween", "personal.maiks-favourite", "personal.maiks-favourite-2"],
         ]
         var map: [String: Family] = [:]

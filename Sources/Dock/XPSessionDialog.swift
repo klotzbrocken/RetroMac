@@ -47,7 +47,7 @@ final class XPSessionDialog {
         p.level = Self.level
         p.hidesOnDeactivate = false
         p.isReleasedWhenClosed = false
-        p.hasShadow = XPAqua.isOn
+        p.hasShadow = XPAqua.isOn && !XPBeOS.isOn
         if XPAqua.isOn { p.isOpaque = false; p.backgroundColor = .clear }
         p.title = kind.title
         p.contentView = v
@@ -277,10 +277,14 @@ final class AquaSessionView: XPSessionView {
     }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    private var title: String { kind == .turnOff ? "Shut Down" : "Log Out" }
+    private var title: String { XPBeOS.isOn ? kind.title : kind == .turnOff ? "Shut Down" : "Log Out" }
 
     override fileprivate func addButtons() {
-        let places: [(SessionCommand?, String, CGFloat, CGFloat)] = kind == .turnOff
+        // XP · BeOS keeps XP's words and their order.
+        let places: [(SessionCommand?, String, CGFloat, CGFloat)] = XPBeOS.isOn
+            ? (kind == .turnOff ? [(.sleep, "Stand By", 20, 92), (.shutDown, "Turn Off", 120, 92), (.restart, "Restart", 220, 92), (nil, "Cancel", 350, 92)]
+                                : [(.switchUser, "Switch User", 20, 112), (.logOff, "Log Off", 140, 92), (nil, "Cancel", 350, 92)])
+            : kind == .turnOff
             ? [(.sleep, "Sleep", 110, 82), (.restart, "Restart", 20, 86), (.shutDown, "Shut Down", 344, 98), (nil, "Cancel", 250, 90)]
             : [(.switchUser, "Switch User", 20, 112), (.logOff, "Log Out", 350, 92), (nil, "Cancel", 256, 90)]
         for (command, label, x, w) in places.sorted(by: { ($0.0 == nil ? 1 : 0, $0.2) < ($1.0 == nil ? 1 : 0, $1.2) }) {
@@ -292,6 +296,18 @@ final class AquaSessionView: XPSessionView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
+        if XPBeOS.isOn {
+            BeLook.drawFrame(NSRect(x: 0, y: BeLook.tabHeight, width: bounds.width, height: bounds.height - BeLook.tabHeight), flipped: true)
+            BeLook.drawHead(BeLook.head(width: bounds.width, title: title, icon: false, left: [], right: []), title: title, icon: nil, active: true, flipped: true, host: .xp)
+            ThemeManager.shared.activeTheme?.iconResource(kind == .turnOff ? "shutdown.png" : "logoff.png").flatMap { XPAqua.icon(contentsOf: $0) }?
+                .draw(in: NSRect(x: 22, y: 44, width: 48, height: 48), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true,
+                      hints: [.interpolation: NSImageInterpolation.high.rawValue])
+            let ask = kind == .turnOff ? "What do you want the computer to do?" : "Are you sure you want to log off?"
+            (ask as NSString).draw(in: NSRect(x: 88, y: 44, width: bounds.width - 108, height: 20), withAttributes: [.font: BeLook.font(14, bold: true), .foregroundColor: BeLook.ink])
+            ((kind == .turnOff ? SessionCommand.shutDown : .logOff).question!.text as NSString)
+                .draw(in: NSRect(x: 88, y: 68, width: bounds.width - 108, height: 56), withAttributes: [.font: BeLook.font(12), .foregroundColor: BeLook.ink])
+            return
+        }
         let bar = NSRect(x: 0, y: 0, width: bounds.width, height: AquaChrome.barHeight)
         NSGraphicsContext.saveGraphicsState()
         AquaChrome.outline(bounds, flipped: true).addClip()

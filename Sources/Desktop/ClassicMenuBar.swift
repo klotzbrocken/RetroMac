@@ -9,6 +9,8 @@ enum ClassicMenuBarProfile: Equatable {
     case cheetah, tiger, snowLeopard, mountainLion, mavericks
     /// Mac OS X · Luna: Cheetah's bar with the flag for the apple, in XP's blue.
     case luna
+    /// Mac OS X · BeOS: Cheetah's bar in BeOS' grey, the Be word for the apple.
+    case beos
 
     static func forTheme(id: String?) -> ClassicMenuBarProfile? {
         switch id {
@@ -18,6 +20,7 @@ enum ClassicMenuBarProfile: Equatable {
         case "com.retromac.apple.macos9-authentic", "com.retromac.apple.macos9": return .macOS9
         case "com.retromac.apple.aqua-cheetah": return .cheetah
         case MacLuna.id: return .luna
+        case MacBeOS.id: return .beos
         case "com.retromac.apple.tiger": return .tiger
         case "com.retromac.apple.snow-leopard": return .snowLeopard
         case "com.retromac.apple.mountain-lion": return .mountainLion
@@ -31,7 +34,7 @@ enum ClassicMenuBarProfile: Equatable {
     /// The grey Platinum bar (Copland, Mac OS 8 and 9); else System 6 and 7's white one.
     var platinum: Bool { self == .copland || self == .macOS9 }
     /// Mac OS X: Lucida Grande, the blue selection, the clock at the right.
-    var aqua: Bool { [.cheetah, .tiger, .snowLeopard, .mountainLion, .mavericks, .luna].contains(self) }
+    var aqua: Bool { [.cheetah, .tiger, .snowLeopard, .mountainLion, .mavericks, .luna, .beos].contains(self) }
 
     /// The right end, left to right. System 6: nothing (MultiFinder's icon is not shown). System 7:
     /// the Help menu's balloon, then the Application menu's icon. Copland D11E4: the keyboard's
@@ -43,7 +46,7 @@ enum ClassicMenuBarProfile: Equatable {
         case .system7: return [.balloon, .app]
         case .copland: return [.keyboard, .help, .app]
         case .macOS9: return [.clock, .appNamed]
-        case .cheetah, .luna: return [.clock]   // Spotlight came with 10.4
+        case .cheetah, .luna, .beos: return [.clock]   // Spotlight came with 10.4
         case .tiger: return [.wifi, .displays, .volume, .battery, .clock, .spotlight]   // the Displays menu, as Tiger's reference bar shows it
         case .snowLeopard: return [.wifi, .volume, .battery, .clock, .spotlight]
         case .mountainLion: return [.wifi, .battery, .volume, .clock, .spotlight, .notifications]
@@ -55,6 +58,7 @@ enum ClassicMenuBarProfile: Equatable {
         switch self {
         case .cheetah, .tiger: return .aqua
         case .luna: return .luna
+        case .beos: return .be
         case .snowLeopard, .mountainLion, .mavericks: return .lion
         default: return .platinum
         }
@@ -412,9 +416,10 @@ final class ClassicMenuBarView: NSView {
 
     private var profile: ClassicMenuBarProfile { ClassicMenuBarProfile.active ?? .copland }
     private var luna: Bool { profile == .luna }
-    private var font: NSFont { luna ? MacLuna.font(14) : profile.aqua ? PlatinumMenuController.aquaFont : PlatinumMenuController.font }
+    private var be: Bool { profile == .beos }
+    private var font: NSFont { be ? BeLook.font(14) : luna ? MacLuna.font(14) : profile.aqua ? PlatinumMenuController.aquaFont : PlatinumMenuController.font }
     /// Mac OS X sets the application menu's title in bold.
-    private var boldFont: NSFont { luna ? MacLuna.font(14, bold: true) : NSFont(name: "LucidaGrande-Bold", size: 14) ?? .boldSystemFont(ofSize: 14) }
+    private var boldFont: NSFont { be ? BeLook.font(14, bold: true) : luna ? MacLuna.font(14, bold: true) : NSFont(name: "LucidaGrande-Bold", size: 14) ?? .boldSystemFont(ofSize: 14) }
     private func width(_ s: String, _ f: NSFont? = nil) -> CGFloat { ceil(s.size(withAttributes: [.font: f ?? font]).width) }
 
     /// The clock as the menu bar shows it, the day and the time ("Mon 4:08 PM").
@@ -424,7 +429,7 @@ final class ClassicMenuBarView: NSView {
         return f
     }()
     private var clockText: String {
-        if profile == .macOS9 { return DateFormatter.localizedString(from: Date(), dateStyle: .none, timeStyle: .short) }
+        if profile == .macOS9 || be { return DateFormatter.localizedString(from: Date(), dateStyle: .none, timeStyle: .short) }
         return Self.clockFormat.string(from: Date())
     }
     private var appleWidth: CGFloat { luna ? MacLuna.flagWidth : 34 }
@@ -476,7 +481,7 @@ final class ClassicMenuBarView: NSView {
     /// before the notch when it would run under it.
     var partRects: [(Part, NSRect)] {
         let parts = (SETIController.shared.telescopeInOwnBar ? [.seti] : [])   // RetroMac's extra, left of the system's
-            + (profile.aqua && profile != .cheetah && !luna ? profile.visibleParts(for: MenuHardwareStatus.current) : profile.parts)
+            + (profile.aqua && profile != .cheetah && !luna && !be ? profile.visibleParts(for: MenuHardwareStatus.current) : profile.parts)
         let total = parts.map(partWidth).reduce(0, +) + CGFloat(max(0, parts.count - 1)) * 8
         var end = revealRect.minX - 9
         if let n = notch, end > n.lowerBound, end - total < n.upperBound { end = n.lowerBound - 8 }
@@ -530,6 +535,7 @@ final class ClassicMenuBarView: NSView {
     /// The selected title: inverted on the white bars, Platinum's blue on Mac OS 9 (black at 256
     /// colours), Aqua's blue gradient on Mac OS X.
     private func select(_ r: NSRect) {
+        if be { BeLook.selection.setFill(); r.fill(); return }
         if luna { MacLuna.rgb(0x08329B, 0.75).setFill(); r.fill(using: .sourceOver); return }
         if profile.aqua, let dark = AquaDark.current { dark.drawSelection(r, flipped: true); return }
         if profile.aqua {
@@ -544,6 +550,14 @@ final class ClassicMenuBarView: NSView {
     /// Measured off Stephen Hackett's screenshots (docs/reference/menueleisten/M06), as greys:
     /// the wallpaper tints the bars of 10.5 and later, which RetroMac draws opaque over the Mac's.
     private func drawAquaBar() {
+        if be {
+            let h = bounds.height, w = bounds.width
+            BeLook.face.setFill(); bounds.fill()
+            NSColor.white.setFill(); NSRect(x: 0, y: 0, width: w, height: 1).fill()
+            BeLook.shade.setFill(); NSRect(x: 0, y: h - 2, width: w, height: 1).fill()
+            BeLook.line.setFill(); NSRect(x: 0, y: h - 1, width: w, height: 1).fill()
+            return
+        }
         if luna {
             MacLuna.draw(MacLuna.menuBar, in: bounds, flipped: true)
             let f = clockField
@@ -618,7 +632,8 @@ final class ClassicMenuBarView: NSView {
         let apple = profile == .system6 ? RainbowAppleController.shared.monoApple() : RainbowAppleController.shared.appleImage()
         let ah: CGFloat = 16, aw = ah * apple.size.width / max(1, apple.size.height)
         let appleImg = appleOpen && profile == .system6 ? apple.tinted(.white) : apple
-        if !luna { appleImg.draw(in: NSRect(x: 10, y: ((barH - ah) / 2).rounded(), width: aw, height: ah), from: .zero,
+        if be { BeLook.mark(x: 9, midY: barH / 2, height: 12, flipped: true) }
+        if !luna, !be { appleImg.draw(in: NSRect(x: 10, y: ((barH - ah) / 2).rounded(), width: aw, height: ah), from: .zero,
                       operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil) }
         let dark = profile.aqua ? AquaDark.current : nil
         let ink = luna ? .white : dark?.color(\.text) ?? .black
@@ -943,7 +958,7 @@ final class ClassicMenuBarView: NSView {
             case .seti: return "SETI@home"
             }
         }
-        axParts = [AccessibleHotspot.make(in: self, label: luna ? "System menu" : "Apple menu", rect: appleRect, role: .menuBarItem) { [weak self] in self?.open(.apple) }]
+        axParts = [AccessibleHotspot.make(in: self, label: luna || be ? "System menu" : "Apple menu", rect: appleRect, role: .menuBarItem) { [weak self] in self?.open(.apple) }]
             + zip(ownTitles.indices, ownTitleRects).map { i, r in
                 AccessibleHotspot.make(in: self, label: ownTitles[i], rect: r, role: .menuBarItem) { [weak self] in self?.open(.title(i)) }
             }

@@ -655,7 +655,16 @@ const AQ={folder:'applicationsfolder',folderopen:'applicationsfolder',desktop:'a
 const AQTUNED=new Set(['documents','music','pictures','shared','removable','zip100','tv','eject']);
 const AQDOC='<svg viewBox="0 0 32 32"><path d="M7 2.5h12l6.5 6.5v20.5H7z" fill="#fff" stroke="#8b95a3"/><path d="M19 2.5V9h6.5" fill="#dfe6ef" stroke="#8b95a3"/></svg>';
 function aqIcon(n,px){ return '<img src="'+AQDIR+n+'.png"'+(AQTUNED.has(n)?' srcset="'+AQDIR+'small/'+px+'/'+n+'.png 1x,'+AQDIR+'small/'+px*2+'/'+n+'.png 2x"':'')+' alt="">'; }
+/* Windows XP · BeOS: XP's page with the theme's own pictures; a document has one by its ending. */
+const BEDIR='../../Themes/WindowsXP-BeOS.retromactheme/icons/';
+const BE={folder:'folder',folderopen:'folder-open',desktop:'show-desktop',programs:'applicationsfolder',videos:'folder',drive:'harddisk',cd:'removable',removable:'removable',netdrive:'network',network:'network',
+  floppy:'zip100',computer:'mycomputer',control:'controlpanel',recycle:'trash',recyclefull:'trash_full',mydocs:'documents',documents:'documents',music:'music',pictures:'pictures',shared:'users',tv:'tv',printers:'retro-printer',text:'doc-txt',web:'genericurl',help:'help'};
+const BEDOC=new Set(['docx','key','numbers','pages','pdf','pptx','txt','xlsx','zip']);
+const isBe=()=>document.documentElement.classList.contains('be-xp');
+const itemIcon=it=>isBe()&&!it.folder&&!it.special&&!(it.icon||'').startsWith('app:')?'be:'+(it.name.split('.').pop()||'').toLowerCase():it.icon;
 function iconHTML(key,small,big){
+  if(isBe()&&!(key||'').startsWith('app:')){ const n=BE[key]||'doc-'+(BEDOC.has((key||'').slice(3))?key.slice(3):'generic'), px=small?16:48;
+    return '<img src="'+BEDIR+'small/'+px+'/'+n+'.png" srcset="'+BEDIR+'small/'+px+'/'+n+'.png 1x,'+BEDIR+'small/'+px*2+'/'+n+'.png 2x" alt="">'; }
   if(aqua&&!(key&&key.startsWith('app:'))) return AQ[key]?aqIcon(AQ[key],small?16:48):AQDOC;
   if(key&&key.startsWith('app:')) return icons[key]?'<img src="'+icons[key]+'">':iconHTML('exe',small);
   let k=ALIAS[key]||key;
@@ -852,10 +861,10 @@ function draw(){
     const meta=cur?'<span class="c1">'+fmtSize(it.size)+'</span><span class="c2">'+esc(it.type)+'</span><span class="c3">'+fmtDate(it.mod)+'</span>'
       :'<span class="c1">'+(it.total?fmtSize(it.freeBytes)+' free':'')+'</span><span class="c2">'+esc(it.type)+'</span><span class="c3"></span>';
     const open=title+'<div class="it'+(sel.has(it.path||it.special)?' selected':'')+(cutSet.has(it.path)?' cut':'')+'" draggable="'+(!!cur)+'" data-p="'+esc(it.path)+'"'+(it.special?' data-special="'+it.special+'"':'')+'>';
-    if(v==='tiles') return open+iconHTML(it.icon,false,true)+'<span class="tx"><span class="nm">'+esc(it.name)+'</span>'
+    if(v==='tiles') return open+iconHTML(itemIcon(it),false,true)+'<span class="tx"><span class="nm">'+esc(it.name)+'</span>'
       +(it.total?'<span class="bar7"><i style="width:'+Math.round(100*(1-it.freeBytes/it.total))+'%"></i></span><span class="sub">'+fmtSize(it.freeBytes)+' free of '+fmtSize(it.total)+'</span>'
         :'<span class="sub">'+esc(it.sub||it.type)+'</span>')+'</span></div>';
-    return open+iconHTML(it.icon,v!=='icons',w7)+'<span class="nm">'+esc(it.name)+'</span><span class="meta">'+meta+'</span></div>'; }).join('');
+    return open+iconHTML(itemIcon(it),v!=='icons',w7)+'<span class="nm">'+esc(it.name)+'</span><span class="meta">'+meta+'</span></div>'; }).join('');
   list.querySelectorAll('.grp').forEach(g=>g.onmousedown=e=>{ e.stopPropagation(); const k=g.dataset.g; shutGroups.has(k)?shutGroups.delete(k):shutGroups.add(k); draw(); });
   list.querySelectorAll('.dhead span[data-s]').forEach(s=>s.onclick=()=>{ if(sortKey===s.dataset.s) sortAsc=!sortAsc; else { sortKey=s.dataset.s; sortAsc=true; } draw(); });
   status();
@@ -872,6 +881,7 @@ function status(){
     :(s.length?s.length+' items selected.':'Select an item to view its description.');
   $('xpdet').innerHTML=one?'<b>'+esc(one.name)+'</b><br>'+esc(one.type)+(one.mod?'<br>Date Modified: '+fmtDate(one.mod):'')+(one.size>=0?'<br>Size: '+fmtSize(one.size):''):'<b>'+esc($('sidetitle').textContent)+'</b>';
   if(dialog&&one&&!one.folder) $('fname').value=one.name;
+  if(isBe()&&!s.length) $('st1').textContent=n+(n===1?' object':' objects');
   if(aqua){ $('st1').textContent=(s.length?s.length+' of '+n+' selected':n+(n===1?' item':' items'))+(cur&&free?', '+free+' available':'');
     aqDis('eject',!ejectTarget()); document.querySelectorAll('[data-need="any"]').forEach(e=>e.classList.toggle('dis',!sel.size)); }
   if(w7){ const n=items.length;
@@ -1034,6 +1044,7 @@ function accept(){ const s=selected(); const one=s.length===1?s[0]:null;
   if(one&&one.folder&&!dialog.save){ post({a:'open',path:one.path}); return; }
   post({a:'accept',name:$('fname').value,path:(one&&!one.folder&&!dialog.save)?one.path:''}); }
 $('accept').onclick=accept; $('cancel').onclick=()=>post({a:'close'});
+$('ticoxp').onclick=()=>{ if(isBe()&&!dialog) post({a:'sysmenu'}); };
 $('w98min').onclick=$('xpmin').onclick=()=>post({a:'min'}); $('w98max').onclick=$('xpmax').onclick=()=>post({a:'max'}); $('w98close').onclick=$('xpclose').onclick=()=>post({a:'close'});
 for(const [id,f] of [['aqclose',()=>post({a:'close'})],['aqmin',()=>post({a:'min'})],['aqmax',()=>post({a:'max'})],['aqpill',()=>cmd('tools')]]){ $(id).onclick=f;
   $(id).onkeydown=e=>{ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); f(); } }; }
@@ -1042,6 +1053,7 @@ window.addEventListener('blur',()=>document.body.classList.add('inactive')); win
 /* the title for the native drag overlay: [title x,y,w,h, first button x,y,w,h] */
 window.regions=function(){ const xp=theme==='winxp'; const R=id=>{const b=$(id).getBoundingClientRect();return[b.x,b.y,b.width,b.height];};
   if(aqua){ const t=R('aqtitle'), l=R('aqmax'), q=dialog?[innerWidth-4,0,0,0]:R('aqpill'); return [l[0]+l[2]+6,t[1],t[2],t[3],...q]; }
+  if(isBe()&&!dialog){ const t=R('xptitle'), i=R('ticoxp'); return [i[0]+i[2]+2,t[1],t[2],t[3],...R('xpmin')]; }   // the picture in the tab is the system menu
   return xp?[...R('xptitle'),...R('xpmin')]:[...R('w98title'),...R('w98min')]; };
 window.setBtnState=function(){};
 

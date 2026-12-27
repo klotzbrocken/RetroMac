@@ -2,7 +2,10 @@ import AppKit
 
 /// The toolbar of Mac OS X · Luna's Finder: 10.0's row (Back, the three views, the folder you are in,
 /// Computer, Home, Applications, Sherlock) in XP's warm grey. Laid out off the design, 68 points high.
-final class LunaToolbar: NSView {
+class LunaToolbar: NSView {
+    override required init(frame: NSRect) { super.init(frame: frame) }
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
     static let height: CGFloat = 68
     /// Below this width the places would run into the location field.
     static let minWidth: CGFloat = 640
@@ -14,9 +17,9 @@ final class LunaToolbar: NSView {
     var folder = URL(fileURLWithPath: "/") { didSet { needsDisplay = true } }
     var folderName: String?
     private var canGo = (back: false, forward: false)
-    private var mode = TigerFinder.Mode.icons
+    fileprivate var mode = TigerFinder.Mode.icons
 
-    private enum Item: Equatable { case back, forward, mode(TigerFinder.Mode), location, computer, home, applications, sherlock }
+    fileprivate enum Item: Equatable { case back, forward, mode(TigerFinder.Mode), location, computer, home, applications, sherlock }
     private var pressed: Item?, inside = false
     private var popupClosed: TimeInterval?
 
@@ -26,7 +29,7 @@ final class LunaToolbar: NSView {
     func setNav(back: Bool, forward: Bool) { canGo = (back, forward); needsDisplay = true }
     func setMode(_ m: TigerFinder.Mode) { mode = m; needsDisplay = true }
 
-    private func rect(_ i: Item) -> NSRect {
+    fileprivate func rect(_ i: Item) -> NSRect {
         let r = bounds.width
         switch i {
         case .back: return NSRect(x: 15, y: 12, width: 26, height: 26)
@@ -40,10 +43,10 @@ final class LunaToolbar: NSView {
         }
     }
     private static let modes: [(TigerFinder.Mode, String)] = [(.icons, "icons"), (.list, "list"), (.columns, "columns")]
-    private static let places: [(Item, String, String)] = [(.computer, "computer.png", "Computer"), (.home, "home.png", "Home"),
+    fileprivate static let places: [(Item, String, String)] = [(.computer, "computer.png", "Computer"), (.home, "home.png", "Home"),
                                                            (.applications, "applicationsfolder.png", "Applications"), (.sherlock, "sherlock.png", "Sherlock")]
-    private var items: [Item] { [.back, .forward, .location] + Self.modes.map { .mode($0.0) } + Self.places.map(\.0) }
-    private func enabled(_ i: Item) -> Bool { i == .back ? canGo.back : i == .forward ? canGo.forward : true }
+    fileprivate var items: [Item] { [.back, .forward, .location] + Self.modes.map { .mode($0.0) } + Self.places.map(\.0) }
+    fileprivate func enabled(_ i: Item) -> Bool { i == .back ? canGo.back : i == .forward ? canGo.forward : true }
     private func label(_ i: Item) -> String {
         switch i {
         case .back: return "Back"
@@ -54,7 +57,7 @@ final class LunaToolbar: NSView {
         }
     }
     private var name: String { folderName ?? FinderItem.displayName(folder) }
-    private func held(_ i: Item) -> Bool { pressed == i && inside }
+    fileprivate func held(_ i: Item) -> Bool { pressed == i && inside }
 
     override func draw(_ dirtyRect: NSRect) {
         let active = window?.isKeyWindow ?? true
@@ -181,11 +184,55 @@ final class LunaToolbar: NSView {
     }
 }
 
+/// The same row in BeOS' look (Lastenheft 83, 5.2): Back, the three views in one field with the
+/// chosen one pressed in, the four places. The place shown stands on the tab, so there is no
+/// location field; Forward keeps its key.
+final class BeToolbar: LunaToolbar {
+    static let beHeight: CGFloat = 59
+    override fileprivate var items: [Item] { super.items.filter { $0 != .forward && $0 != .location } }
+    override fileprivate func rect(_ i: Item) -> NSRect {
+        switch i {
+        case .back: return NSRect(x: 6, y: 3, width: 48, height: 54)
+        case .mode(let m): return NSRect(x: 68 + CGFloat(m.rawValue) * 34, y: 5, width: 35, height: 30)
+        case .computer: return NSRect(x: 230, y: 3, width: 68, height: 54)
+        case .home: return NSRect(x: 338, y: 3, width: 52, height: 54)
+        case .applications: return NSRect(x: 432, y: 3, width: 82, height: 54)
+        case .sherlock: return NSRect(x: 546, y: 3, width: 66, height: 54)
+        case .forward, .location: return .zero
+        }
+    }
+    override func draw(_ dirtyRect: NSRect) {
+        BeLook.face.setFill(); bounds.fill()
+        func picture(_ file: String, _ r: NSRect, on: Bool = true) {
+            MacBeOS.icon(file)?.draw(in: r, from: .zero, operation: .sourceOver, fraction: on ? 1 : 0.35, respectFlipped: true,
+                                     hints: [.interpolation: NSImageInterpolation.high.rawValue])
+        }
+        func word(_ s: String, _ x: CGFloat, on: Bool = true) {
+            BeLook.text(s, in: NSRect(x: x - 60, y: 39, width: 120, height: 17), font: BeLook.font(13), color: on ? BeLook.ink : BeLook.shade, align: .center)
+        }
+        for i in [Item.back] + Self.places.map(\.0) where held(i) { BeLook.box(rect(i), .pressed, fill: BeLook.sunken, flipped: true) }
+        let back = rect(.back), can = enabled(.back)
+        picture("tb-back.png", NSRect(x: back.midX - 16, y: 4, width: 32, height: 32), on: can)
+        word("Back", back.midX, on: can)
+        for (m, file) in [(TigerFinder.Mode.icons, "tb-icons.png"), (.list, "tb-list.png"), (.columns, "tb-columns.png")] {
+            let r = rect(.mode(m)), on = m == mode || held(.mode(m))
+            BeLook.box(r, on ? .pressed : .raised, fill: on ? BeLook.sunken : BeLook.face, flipped: true)
+            picture(file, NSRect(x: r.midX - 8 + (on ? 1 : 0), y: r.midY - 8 + (on ? 1 : 0), width: 16, height: 16))
+        }
+        word("View", rect(.mode(.list)).midX)
+        for (i, file, title) in Self.places {
+            let r = rect(i)
+            picture(file == "home.png" ? "home-folder.png" : file, NSRect(x: r.midX - 16, y: 4, width: 32, height: 32))
+            word(title, r.midX)
+        }
+    }
+}
+
 /// XP's chosen row, flat; grey while another part of the window has the keyboard.
 final class LunaSelectionRow: NSTableRowView {
     override func drawSelection(in dirtyRect: NSRect) {
         guard selectionHighlightStyle != .none else { return }
-        (isEmphasized ? MacLuna.selection : MacLuna.face).setFill(); bounds.fill()
+        (isEmphasized ? (MacBeOS.isOn ? BeLook.selection : MacLuna.selection) : MacBeOS.isOn ? BeLook.pale : MacLuna.face).setFill(); bounds.fill()
     }
     override var interiorBackgroundStyle: NSView.BackgroundStyle { isSelected && isEmphasized ? .emphasized : .normal }
 }
@@ -193,6 +240,7 @@ final class LunaSelectionRow: NSTableRowView {
 extension FinderItem {
     /// The theme's picture of a folder; the Mac's own of anything else.
     static func lunaIcon(_ url: URL) -> NSImage {
+        if MacBeOS.isOn { return beIcon(url) ?? NSWorkspace.shared.icon(forFile: url.path) }
         if let f = MacLuna.iconFile(for: url), let i = MacLuna.icon(f) { return i }
         if FileOperations.isPlainFolder(url), let i = MacLuna.icon("folder.png") { return i }
         return NSWorkspace.shared.icon(forFile: url.path)

@@ -104,7 +104,7 @@ struct SwitcherCapability: Equatable {
     ]
 
     /// SW-A1: a theme without an entry starts no switcher.
-    static func forTheme(_ id: String?) -> SwitcherCapability { id.flatMap { matrix[$0] } ?? unsupported }
+    static func forTheme(_ id: String?) -> SwitcherCapability { ThemeManager.hostID(id).flatMap { matrix[$0] } ?? unsupported }
 }
 
 /// The historic window switcher (Lastenheft 3.0, 8). ⌃⌥Tab by default, Shift the other way. Its

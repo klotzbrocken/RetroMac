@@ -100,7 +100,7 @@ final class TigerFinder: NSObject {
 
         let p = FinderPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel, .miniaturizable], backing: .buffered, defer: false)
         p.level = .normal
-        p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = true
+        p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = BeLook.host == nil
         p.hidesOnDeactivate = false
         p.minSize = NSSize(width: luna ? LunaToolbar.minWidth : 480, height: 260)
         p.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
@@ -520,7 +520,7 @@ final class FinderView: NSView {
     private let iconScroll = NSScrollView(), listScroll = NSScrollView()
     private let sideScroll = NSScrollView()
     /// Mac OS X · Luna: its own toolbar in the place of Tiger's, and no sidebar.
-    let lunaBar = TigerFinder.isLuna ? LunaToolbar(frame: .zero) : nil
+    let lunaBar = TigerFinder.isLuna ? (MacBeOS.isOn ? BeToolbar.self : LunaToolbar.self).init(frame: .zero) : nil
     static let toolbarH: CGFloat = 38
     /// The pill took toolbar and sidebar away (10.4, 10.6).
     var toolbarHidden = false
@@ -600,6 +600,13 @@ final class FinderView: NSView {
             layout.minimumInteritemSpacing = 0; layout.minimumLineSpacing = 0
             layout.sectionInset = NSEdgeInsets(top: 28, left: 15, bottom: 12, right: 0)
             status.font = MacLuna.font(12)
+            if MacBeOS.isOn {
+                layout.itemSize = NSSize(width: 146, height: 110)
+                layout.sectionInset = NSEdgeInsets(top: 22, left: 0, bottom: 8, right: 0)
+                status.font = BeLook.font(13); status.textColor = .black
+                for s in [iconScroll, listScroll] { s.borderType = .noBorder }   // the well round them is drawn
+                columns.layer?.borderWidth = 0
+            }
         }
         layoutParts()
     }
@@ -615,10 +622,12 @@ final class FinderView: NSView {
 
     func layoutParts() {
         if let lunaBar {
-            let top = lunaBar.isHidden ? 0 : LunaToolbar.height, bottom: CGFloat = 23
-            lunaBar.frame = NSRect(x: 0, y: 0, width: bounds.width, height: LunaToolbar.height)
+            let full = MacBeOS.isOn ? BeToolbar.beHeight : LunaToolbar.height
+            let top = lunaBar.isHidden ? 0 : full, bottom: CGFloat = 23
+            lunaBar.frame = NSRect(x: 0, y: 0, width: bounds.width, height: full)
             for v in [iconScroll, listScroll, columns] as [NSView] {
                 v.frame = NSRect(x: 0, y: top, width: bounds.width, height: max(0, bounds.height - top - bottom))
+                if MacBeOS.isOn { v.frame = beWell.insetBy(dx: 1, dy: 1) }
             }
             status.frame = NSRect(x: 16, y: bounds.height - bottom + 3, width: max(0, bounds.width - 32), height: 16)
             return
@@ -636,8 +645,15 @@ final class FinderView: NSView {
         sidebar.tableColumns.first?.width = sideScroll.contentSize.width - 4
     }
 
+    /// The white field let into the grey, on Mac OS X · BeOS.
+    private var beWell: NSRect {
+        let top = lunaBar?.isHidden == true ? 2 : BeToolbar.beHeight
+        return NSRect(x: 2, y: top, width: bounds.width - 4, height: max(2, bounds.height - top - 23))
+    }
+
     /// The metal under everything: the title bar's profile, carried down the window.
     override func draw(_ dirtyRect: NSRect) {
+        if MacBeOS.isOn { BeLook.face.setFill(); bounds.fill(); BeLook.well(beWell, flipped: true); return }
         if lunaBar != nil { MacLuna.face.setFill(); bounds.fill(); return }
         let top = toolbarHidden ? 0 : Self.toolbarH
         if snow, let dark = AquaDark.current {
@@ -994,11 +1010,20 @@ final class FinderIconCell: NSCollectionViewItem {
             picture.frame = NSRect(x: 42, y: 50, width: 56, height: 56)
             label.font = MacLuna.font(13); label.layer?.cornerRadius = 0
         }
+        if MacBeOS.isOn {
+            view.frame.size = NSSize(width: 146, height: 110)
+            picture.frame = NSRect(x: 49, y: 50, width: 48, height: 48)
+            label.font = BeLook.font(13); label.layer?.cornerRadius = 0
+        }
     }
 
     func show(_ item: FinderItem) {
         picture.image = item.icon
         label.stringValue = item.name
+        if MacBeOS.isOn {
+            let s = label.sizeThatFits(NSSize(width: 138, height: 34)), w = min(138, s.width + 4)
+            label.frame = NSRect(x: ((146 - w) / 2).rounded(), y: 45 - min(34, s.height), width: w, height: min(34, s.height))
+        }
         if MacLuna.isOn {
             let s = label.sizeThatFits(NSSize(width: 134, height: 34))
             label.frame = NSRect(x: ((140 - min(134, s.width + 4)) / 2).rounded(), y: 44 - min(34, s.height), width: min(134, s.width + 4), height: min(34, s.height))
@@ -1009,7 +1034,7 @@ final class FinderIconCell: NSCollectionViewItem {
 
     override var isSelected: Bool { didSet { updateSelection() } }
     private func updateSelection() {
-        label.layer?.backgroundColor = isSelected ? (MacLuna.isOn ? MacLuna.selection : AquaDark.current?.color(\.selection) ?? NSColor(srgbRed: 0.22, green: 0.46, blue: 0.84, alpha: 1)).cgColor : nil
+        label.layer?.backgroundColor = isSelected ? (MacBeOS.isOn ? BeLook.selection : MacLuna.isOn ? MacLuna.selection : AquaDark.current?.color(\.selection) ?? NSColor(srgbRed: 0.22, green: 0.46, blue: 0.84, alpha: 1)).cgColor : nil
         label.textColor = isSelected ? .white : AquaDark.current?.color(\.text) ?? .black
         picture.layer?.backgroundColor = nil
     }

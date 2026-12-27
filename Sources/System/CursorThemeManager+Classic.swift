@@ -10,7 +10,7 @@ extension CursorThemeManager {
     /// Which cursor set a theme uses, keyed by the theme's INTERNAL name. Snow Leopard is
     /// added later (from the converted Soqueroeu/blueslime pack).
     static func cursorSet(for name: String) -> [CursorSlot: CursorFrames]? {
-        switch name {
+        switch ThemeManager.shared.theme(for: name)?.config.concept?.hostName ?? name {
         case "Mac OS 6 classic", "System 7.1 (authentic)": return loadBundledSet("Cursors/AppleSystem6")
         case "Mac OS 9.2 Classic", "Mac OS 9 (authentic)", "Mac OS 8 (Copland)": return loadBundledSet("Cursors/AppleSystem9")
         // The Aqua pointer did not change between 10.0 and 10.9; one set serves all five.

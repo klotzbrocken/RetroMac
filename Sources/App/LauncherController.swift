@@ -178,7 +178,7 @@ final class LauncherModel: ObservableObject {
         let tn = name.lowercased()
         return tn.contains("windows xp") || tn.contains("windows 98") || tn.contains("windows 95") || tn.contains("windows me") || tn.contains("windows nt") || tn.contains("windows 2000")
             || (tn.contains("mac os 9") && tn.contains("classic"))
-            || (tn.contains("beos") && tn.contains("classic"))
+            || (tn.contains("beos") && tn.contains("classic")) || tn == "mac os x · beos"
             || tn.contains("maiks favourite") || tn == "mac os x"
             || tn.contains("snow leopard")
     }
@@ -309,7 +309,7 @@ struct LauncherView: View {
         }
     }
 
-    static let tabs = ["Apple", "Windows", "Various"]
+    static let tabs = ["Apple", "Windows", "Various", "What if"]
     private var tab: String { Self.tabs.contains(settings.quickAccessTab) ? settings.quickAccessTab : "Apple" }
 
     /// Exactly 8 slot entries ("" = empty) of the tab on show.
@@ -393,8 +393,16 @@ struct LauncherView: View {
     /// First open with tabs: the eight slots the flyout had go to their family's tab, then each
     /// tab fills up with the rest of its family, youngest era first.
     private func prefillSlotsIfNeeded() {
-        guard settings.quickAccessTabs.isEmpty else { return }
-        settings.quickAccessTabs = Self.sorted(previous: settings.quickAccessSlots, into: model.allThemes)
+        settings.quickAccessTabs = Self.prefilled(settings.quickAccessTabs, previous: settings.quickAccessSlots, themes: model.allThemes)
+    }
+
+    /// Tabs that are there stay as they are, empty slots and all; one that came later ("What if") fills once.
+    static func prefilled(_ tabs: [String: [String]], previous: [String], themes: [LauncherModel.ThemeItem]) -> [String: [String]] {
+        guard !tabs.isEmpty else { return sorted(previous: previous, into: themes) }
+        guard tabs["What if"] == nil else { return tabs }
+        var tabs = tabs
+        tabs["What if"] = sorted(previous: [], into: themes)["What if"] ?? []
+        return tabs
     }
 
     static func sorted(previous: [String], into themes: [LauncherModel.ThemeItem]) -> [String: [String]] {
@@ -450,7 +458,7 @@ struct LauncherView: View {
         }
     }
 
-    /// The three tabs as one quiet strip the width of the slot grid: a faint well, the chosen tab
+    /// The four tabs as one quiet strip the width of the slot grid: a faint well, the chosen tab
     /// a raised pill in it. Colours from the system, so it reads in light and dark alike.
     private var tabBar: some View {
         HStack(spacing: 2) {

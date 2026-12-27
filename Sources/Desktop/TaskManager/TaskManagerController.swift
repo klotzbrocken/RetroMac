@@ -13,7 +13,7 @@ final class TaskManagerController: NSObject, WKScriptMessageHandler, WKNavigatio
     /// The themes that had a Task Manager with tabs. Windows 95, 98 and Me had only the
     /// "Close Program" list.
     /// Windows XP only for now: Windows 7 gets it with Task Manager 6.1's own look, not XP's.
-    static var wanted: Bool { ["winxp", "xpaqua"].contains(RetroFrameTheme.key()) }
+    static var wanted: Bool { ["winxp", "xpaqua", "xpbeos"].contains(RetroFrameTheme.key()) }
 
     private var panel: NSPanel?
     private var webView: WKWebView?
@@ -64,7 +64,7 @@ final class TaskManagerController: NSObject, WKScriptMessageHandler, WKNavigatio
         if let p = panel { taskbar.opened(p) }
     }
 
-    private static let size = NSSize(width: 410, height: 470)
+    private static var size: NSSize { NSSize(width: 410, height: XPBeOS.isOn ? 500 : 470) }   // Helvetica's rows are taller
 
     private func build(html: URL) {
         let frame = NSRect(origin: .zero, size: Self.size)
@@ -172,6 +172,7 @@ final class TaskManagerController: NSObject, WKScriptMessageHandler, WKNavigatio
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         webView.evaluateJavaScript("window.setTheme && window.setTheme('\(RetroFrameTheme.key())')")
         webView.evaluateJavaScript(WindowsAppearance.widgetJS(RetroFrameTheme.key()))
+        BeWidgetChrome.dress(webView)
         webView.evaluateJavaScript("window.setActive && window.setActive(\(panel?.isKeyWindow ?? true))")
         sample()
         captureRegions()

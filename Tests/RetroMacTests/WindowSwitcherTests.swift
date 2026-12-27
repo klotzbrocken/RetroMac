@@ -9,7 +9,7 @@ final class WindowSwitcherTests: XCTestCase {
         return try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
             .filter { $0.pathExtension == "retromactheme" }
             .compactMap { try JSONSerialization.jsonObject(with: Data(contentsOf: $0.appendingPathComponent("theme.json"))) as? [String: Any] }
-            .compactMap { $0["id"] as? String }
+            .compactMap { ($0["concept"] as? [String: Any])?["host"] as? String ?? $0["id"] as? String }   // a concept works like its host
     }
 
     /// SW-A1: every theme has an explicit entry; one that has none starts nothing.

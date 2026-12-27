@@ -146,7 +146,7 @@ final class ThemeBundle {
     func iconResource(_ name: String?) -> URL? {
         if let url = Self.confinedResource(name, under: iconsDirectory, within: fence) { return url }
         // XP's code asks for XP's pictures by name; Windows XP · Aqua has them under 10.0's.
-        guard config.chrome?.style == "xpaqua", let name, let own = XPAqua.alias(name) else { return nil }
+        guard config.chrome?.style == "xpaqua" || config.isXPBeOS, let name, let own = XPAqua.alias(name, be: config.isXPBeOS) else { return nil }
         return Self.confinedResource(own, under: iconsDirectory, within: fence)
     }
     /// Confined lookup at the theme bundle root.

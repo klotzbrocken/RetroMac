@@ -56,9 +56,9 @@ final class MacLunaTests: XCTestCase {
 
     // MARK: The theme stands for itself
 
-    func testItIsAThemeOfItsOwnUnderOther() throws {
+    func testItIsAThemeOfItsOwnUnderWhatIf() throws {
         XCTAssertTrue(MacLuna.isOn)
-        XCTAssertEqual(ThemeManager.category(of: try XCTUnwrap(ThemeManager.shared.activeTheme)), "Other")
+        XCTAssertEqual(ThemeManager.category(of: try XCTUnwrap(ThemeManager.shared.activeTheme)), "What if")
         XCTAssertEqual(ClassicMenuBarProfile.forTheme(id: MacLuna.id), .luna)
         XCTAssertEqual(DockBadges.style(forThemeID: MacLuna.id), .cheetah)
         XCTAssertNotNil(ThemeManager.menuBarStyle(for: try XCTUnwrap(ThemeManager.shared.activeTheme).config))

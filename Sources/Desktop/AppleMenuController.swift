@@ -18,6 +18,7 @@ final class AppleMenuController {
 
     private static var look: RetroMenuLook {
         if MacLuna.isOn { return .luna }
+        if MacBeOS.isOn { return .be }
         let cfg = ThemeManager.shared.activeTheme?.config
         if cfg?.hasMountainLionAppleMenu == true || cfg?.hasSnowLeopardAppleMenu == true || cfg?.hasTigerAppleMenu == true { return .lion }
         return cfg?.hasMacOSXAppleMenu == true ? .aqua : .platinum

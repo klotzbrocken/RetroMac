@@ -1840,7 +1840,7 @@ final class DockController {
             // (XvsXP-572), 10.6 dark (measured), 10.8 and 10.9 Lion's light one. A side dock keeps
             // the Mac's menu, as no picture shows how the pointer turned there.
             if dockEdge() == "bottom", let tile = dockView?.tileScreenRect(bundleID) {
-                let look: RetroMenuLook = MacLuna.isOn ? .luna : generation == .snowLeopard ? .dock : generation == .lion ? .lion : .aqua
+                let look: RetroMenuLook = MacBeOS.isOn ? .be : MacLuna.isOn ? .luna : generation == .snowLeopard ? .dock : generation == .lion ? .lion : .aqua
                 var rows = PlatinumMenuItem.rows(of: menu)
                 if look == .luna, let end = rows.firstIndex(where: { if case .separator = $0.kind { return true }; return false }) {
                     for i in 0..<end where rows[i].icon != nil { rows[i].indented = true; rows[i].icon = nil }   // the windows: a tick, no glyph

@@ -10,3 +10,4 @@ and 3067), batmeter.dll 303 at 16 px as whole pictures only (Vista 0-9 and 19-28
 7 0-8 and 33-42), aero.msstyles' closed chevron (Vista 911, 7 1062; normal frame).
 Windows XP · Aqua (XPAqua/): drawn for RetroMac, black on clear, 16 px and 32 px (@2x), one picture per
 state; the theme's icon-sources.json names the sources of its other icons.
+Windows XP · BeOS (XPBeOS/): drawn for RetroMac in BeOS' manner, in colour, 16 px and 32 px (@2x).

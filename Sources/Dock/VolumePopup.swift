@@ -95,16 +95,17 @@ final class VolumePopupView: NSView {
     /// Windows XP · Aqua's: the same three things in its own materials.
     private func drawAqua() {
         XPAqua.porcelain(in: bounds)
-        XPAqua.edge.setStroke(); NSBezierPath(rect: bounds.insetBy(dx: 0.5, dy: 0.5)).stroke()
+        let be = XPBeOS.isOn
+        if !be { XPAqua.edge.setStroke(); NSBezierPath(rect: bounds.insetBy(dx: 0.5, dy: 0.5)).stroke() }
         let attrs: [NSAttributedString.Key: Any] = [.font: XPAqua.font(11), .foregroundColor: XPAqua.ink]
         let w = ("Volume" as NSString).size(withAttributes: attrs)
         ("Volume" as NSString).draw(at: NSPoint(x: bounds.midX - w.width / 2, y: bounds.maxY - w.height - 6), withAttributes: attrs)
         let t = trackRect.insetBy(dx: -1, dy: 0), y = t.minY + t.height * level
         NSColor.fromHex("#C3C9D1").setFill(); NSBezierPath(roundedRect: t, xRadius: 3, yRadius: 3).fill()
-        NSColor.fromHex("#47A2EA").setFill(); NSBezierPath(roundedRect: NSRect(x: t.minX, y: t.minY, width: t.width, height: max(6, y - t.minY)), xRadius: 3, yRadius: 3).fill()
-        XPAqua.drawButton(in: NSRect(x: bounds.midX - 8, y: min(max(y - 8, t.minY - 4), t.maxY - 12), width: 16, height: 16), dragging ? .pressed : .active, radius: 7.5)
+        (be ? BeLook.yellow : NSColor.fromHex("#47A2EA")).setFill(); NSBezierPath(roundedRect: NSRect(x: t.minX, y: t.minY, width: t.width, height: max(6, y - t.minY)), xRadius: 3, yRadius: 3).fill()
+        XPAqua.drawButton(in: NSRect(x: bounds.midX - 8, y: min(max(y - 8, t.minY - 4), t.maxY - 12), width: 16, height: 16), dragging ? .pressed : be ? .rest : .active, radius: 7.5)
         let m = muteRect
-        XPAqua.drawButton(in: m, muted ? .active : .rest, radius: 3)
+        if be { BeLook.well(m, flipped: false) } else { XPAqua.drawButton(in: m, muted ? .active : .rest, radius: 3) }
         if muted {
             let tick = NSBezierPath(); tick.lineWidth = 1.8
             tick.move(to: NSPoint(x: m.minX + 3, y: m.midY)); tick.line(to: NSPoint(x: m.midX - 0.5, y: m.minY + 3)); tick.line(to: NSPoint(x: m.maxX - 2.5, y: m.maxY - 2.5))

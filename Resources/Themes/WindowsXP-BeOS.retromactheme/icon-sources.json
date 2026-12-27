@@ -1,0 +1,932 @@
+[
+ {
+  "file": "affinitydesigner.png",
+  "sha256": "69ac40ad2d91848751e8e72511e6edf6640f39e94e485eedad6f77b4579b9062",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/affinity-designer.png"
+ },
+ {
+  "file": "affinityphoto.png",
+  "sha256": "2760a23a91d49c858f9f352968ada5d85c5356d3f2b164a69a977e7d4263fab9",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/affinity-photo.png"
+ },
+ {
+  "file": "affinitypublisher.png",
+  "sha256": "b66ab3297bc2fe71afd228feda13359cd4b9d6b2bb2b756ca35591d8f8628495",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/affinity-publisher.png"
+ },
+ {
+  "file": "airportutility.png",
+  "sha256": "88c302261d3d4177b1ef3a85a818e58aa9e3b0bd77b6795950af5f3e36e85f43",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/airport-utility.png"
+ },
+ {
+  "file": "applications.png",
+  "sha256": "acdd34ac237cf5769623b1305d23fcf8d97dbce39972255340729650106922fa",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/all-programs.png"
+ },
+ {
+  "file": "applicationsfolder.png",
+  "sha256": "c5d050f5eabeaaeae96ab79403c18a748bb3a0c03460969c7a2fd3f22c3193c9",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/System/applications.png"
+ },
+ {
+  "file": "arc.png",
+  "sha256": "8f9a382b0eff9655cc3751ad829186e75fa11e888afbe01f5fc228514ba0ec3c",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/arc.png"
+ },
+ {
+  "file": "automator.png",
+  "sha256": "08f529b1594ad89e6e51e9a03801bf0c7024d1e2bbc3dc1596e35a7af94062e8",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/automator.png"
+ },
+ {
+  "file": "be.png",
+  "sha256": "100b6e8b4543bac5a906a6e3bc31754e1cf991f4f23546f34ebb53c8c54215fd",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/System/be.png"
+ },
+ {
+  "file": "bluetoothfileexchange.png",
+  "sha256": "06bdc6d80edd7be2844ad1f4fa94d19b6cd0390171a9e9dd8177470b83d2ffca",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/bluetooth-exchange.png"
+ },
+ {
+  "file": "brave.png",
+  "sha256": "31b1086baecacf3b667348c8b7fb9ed851dc6dac417bd2cb94336c4741a40182",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/brave.png"
+ },
+ {
+  "file": "calculator.png",
+  "sha256": "b74cf04b4ac2f7ddc800714029b924dfcfe39aad64c0f798d2464537a2aa3f18",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/calculator.png"
+ },
+ {
+  "file": "chatgpt.png",
+  "sha256": "7e6223988ee255a4c671ebcbaa9de4f9ba87469f81a0fb9600ee1e4980d4b457",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP/chatgpt.png"
+ },
+ {
+  "file": "chess.png",
+  "sha256": "7659af1dcc38ccd30e4d0e2308ca3a1127c7d9ada85b4c98ecfc6365da043859",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/chess.png"
+ },
+ {
+  "file": "chrome.png",
+  "sha256": "5d116712a1fbc52417cd23a4118672371dd6396bb45b1ac6b6764f87d4f775a6",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/chrome.png"
+ },
+ {
+  "file": "claude.png",
+  "sha256": "b5bf4ec81a6f2228eaa828715138b2425478e05e2f4e8f9386c5b8b9a391903c",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP/claude.png"
+ },
+ {
+  "file": "clock.png",
+  "sha256": "c5a94070e1fae60bd8e20c720146e8e97a528955234ee14b7947682819ca3686",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/System/clock.png"
+ },
+ {
+  "file": "codex.png",
+  "sha256": "37140e237c9016f5fd90b0ac832a2c2c6fb3eaa7cf99b910aba7523b7d2ff70c",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/codex.png"
+ },
+ {
+  "file": "colorsync.png",
+  "sha256": "66488c3f3c4fd2596e1e6c47e1ca6eee5aba76ea29df60fcd250a20a1bd82f84",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/colorsync.png"
+ },
+ {
+  "file": "computer.png",
+  "sha256": "5f1f245603faf0a9c32456fedb3c266b8b6d99282156b8e63eb56232088f7fb2",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/System/computer.png"
+ },
+ {
+  "file": "console.png",
+  "sha256": "bbd6508b78a03187d33c4c3a3170868db574cbef70d1a4c9afcc1feebd1d3da2",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/console.png"
+ },
+ {
+  "file": "controlpanel.png",
+  "sha256": "776c073a0709c95573faa481a4f7d62f4b2668b3500c8430a95f9f2332e535fc",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/controlpanel.png"
+ },
+ {
+  "file": "cpuwidget.png",
+  "sha256": "91d093d5b7f29aa513706eef80c50d84f745b541f9fd28ce0d4a7e633cec7fcd",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/System/cpu.png"
+ },
+ {
+  "file": "cursor.png",
+  "sha256": "1de0b28097fef4055e13b072009837529de5e956606b1e32b53204a8456fdcb4",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/cursor.png"
+ },
+ {
+  "file": "dictionary.png",
+  "sha256": "9aeca5e2648060eb3d611eb8f20f97e815ff9ab9e0816a96d497d0ae4967e3ff",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/dictionary.png"
+ },
+ {
+  "file": "digitalcolormeter.png",
+  "sha256": "d6d26594f2815587213ec992b6073c54188f1ccaf0a296729890c1abaf609502",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/digital-color-meter.png"
+ },
+ {
+  "file": "directoryutility.png",
+  "sha256": "2eb18c7ad5fdab8726b9d06a0fd52e9df4de8baf10f549e952c64269b9928cc1",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/directory-utility.png"
+ },
+ {
+  "file": "discord.png",
+  "sha256": "9fccfab94ec721a94939cae8930a92622385fe5c9b1a93fb14a5f296d04c977c",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/discord.png"
+ },
+ {
+  "file": "doc-docx.png",
+  "sha256": "63519f0cc40934a6ee957f1048098aa4603463be3cb0574753d2fa62d85393f3",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Dokumente/docx.png"
+ },
+ {
+  "file": "doc-generic.png",
+  "sha256": "dc52e1ef44b71d00ea012c8eca7fc524d4baf73e1b4b875936f07ac7238f4812",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Dokumente/generic.png"
+ },
+ {
+  "file": "doc-key.png",
+  "sha256": "a98e50239c357657ff8458351421867ec5e454e128412b08f39cd1fc6feff8e0",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Dokumente/key.png"
+ },
+ {
+  "file": "doc-numbers.png",
+  "sha256": "78b4bbc78cdb8757628c1c18303731c77d9679ff2113629d48e69bc1aa9ee389",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Dokumente/numbers.png"
+ },
+ {
+  "file": "doc-pages.png",
+  "sha256": "4ca5d19f4c9a8f3ea5b6a370144b4e2dcd0c4cf649fe0f8e073d7f70465dada9",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Dokumente/pages.png"
+ },
+ {
+  "file": "doc-pdf.png",
+  "sha256": "063a704376c1c10b15e9a6690924c654d7e6ab334ab0959efdc281ad66ec1fd3",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Dokumente/pdf.png"
+ },
+ {
+  "file": "doc-pptx.png",
+  "sha256": "af814e0ce4f5248b77fc14b8f31c6ca864ea4ddeb8bedc4e61d95a6370042cc1",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Dokumente/pptx.png"
+ },
+ {
+  "file": "doc-txt.png",
+  "sha256": "eff6bf558e6e42439b1c4f0132d8ba8ac1c3bc46c7d3498a6653efff9418e3a5",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Dokumente/txt.png"
+ },
+ {
+  "file": "doc-xlsx.png",
+  "sha256": "cc66006195268b83aa9a9b68c753951926b9639a1f725a071db8edfcd2d8c848",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Dokumente/xlsx.png"
+ },
+ {
+  "file": "doc-zip.png",
+  "sha256": "3d0993e87cc78e59187c367128b3940de1c3ee7341b87fcca6fc712c84ce5300",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Dokumente/zip.png"
+ },
+ {
+  "file": "docker.png",
+  "sha256": "f7d0865f7aa0d41ef93c05e8bfaf5c456ce4782903079bdedf5c65a4982eeeeb",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/docker.png"
+ },
+ {
+  "file": "documents.png",
+  "sha256": "f0cd2ada62f34c1652d79f0be33d3d7f550625a18daaca4d35734fba88b568ed",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/documents.png"
+ },
+ {
+  "file": "dvdplayer.png",
+  "sha256": "764e746cb43bc2cfe08cea4772271ffdaf96e9639e261bc9490c84493470c2ac",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/dvd-player.png"
+ },
+ {
+  "file": "edge.png",
+  "sha256": "4cd9599b9ebcc744c65315b6ede06a240091db7289f1ff9856066f319944644e",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/edge.png"
+ },
+ {
+  "file": "eject.png",
+  "sha256": "a42ea605585d0d3e88da8abea25325cf3f121e1b17dc39e2fc333b4d992f1894",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/System/eject.png"
+ },
+ {
+  "file": "excel.png",
+  "sha256": "b0eb0787083f4f1806db533f52d850364b9950086f71f74c8181e08e532de152",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP/excel.png"
+ },
+ {
+  "file": "figma.png",
+  "sha256": "82c89cdce5f2a9e82e42ba822fcd906662c62433765ad5c4243ec09c47a7b0f0",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/figma.png"
+ },
+ {
+  "file": "finder.png",
+  "sha256": "f873e7f7a302aaa59b31c5312574ac75345ce765706f5bce66d524b410544c08",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/explorer.png"
+ },
+ {
+  "file": "folder.png",
+  "sha256": "34e14bd3a5ffb4a30be0463788b096398955d7ed5c14b9b84ca71d68f352a947",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/System/folder.png"
+ },
+ {
+  "file": "folder-open.png",
+  "sha256": "b742e203f75d23de2f79a67735f6cf13511369fc76bf5a0ad483fbc7ea88b6ba",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/System/folder-open.png"
+ },
+ {
+  "file": "garageband.png",
+  "sha256": "20aca401ae087fa140a624cdab3364b0813cf3d6e3549466600393464672300b",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/garageband.png"
+ },
+ {
+  "file": "generic.png",
+  "sha256": "2ff93b4aa95c44062a911b720b78958778cf1517168c1aa5e65ab61d971ddf27",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/System/generic-app.png"
+ },
+ {
+  "file": "genericurl.png",
+  "sha256": "595babe75acad45e117311c7e85b95a4f485c4253d6b09bb60c3fc9bca8396e1",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/System/url.png"
+ },
+ {
+  "file": "githubdesktop.png",
+  "sha256": "c5de2c7533944542ed2b4084b1302a5f527f83646a6a14f0441b8690cdb7d154",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/github-desktop.png"
+ },
+ {
+  "file": "grapher.png",
+  "sha256": "49202dd31a2f2a58f044f55347c5b29b4152a0fbbba3082d367984024695180c",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/grapher.png"
+ },
+ {
+  "file": "harddisk.png",
+  "sha256": "2e4c60760d65e669526326663cd6b304944f0097ab9a4422c6825c65f821736c",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/System/drive.png"
+ },
+ {
+  "file": "help.png",
+  "sha256": "4d5800d8be2f4179e722d3573a89dab7c7f497cb38d598ee6e43a7a15c8a351e",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/help.png"
+ },
+ {
+  "file": "home-folder.png",
+  "sha256": "372f7fd779489e2bd1f66b8899858cdbbeb5335711261851eee4ec77baa7d4c4",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/System/home.png"
+ },
+ {
+  "file": "imagecapture.png",
+  "sha256": "6490e7b6e3c85cb4a6494dcd13834a1ac19be524f55fd6194029d8a43d32b270",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/image-capture.png"
+ },
+ {
+  "file": "imovie.png",
+  "sha256": "e274d0945babda09caf232ba35d9f2bc278d2288561b24c6a4555e0f290e6c0d",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/imovie.png"
+ },
+ {
+  "file": "internet-explorer.png",
+  "sha256": "f2f4388a9173cd1358d656dfa02ab0ce8e684cbdaff8d63d25fcfce27393b8f1",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/internet-explorer.png"
+ },
+ {
+  "file": "itunes.png",
+  "sha256": "ac11a03c7a6858deadfba049c10d873451c9ff5940ac9d319131378edad4619d",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/itunes.png"
+ },
+ {
+  "file": "keynote.png",
+  "sha256": "29ec4c7f4e5686c63efad19a7203ce923ec69aa2d1de3d7aab632605b99f1a45",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP/keynote.png"
+ },
+ {
+  "file": "library.png",
+  "sha256": "4a652907df04fddd95f45b34417d1197d14034d6cc337182cc897a9809dff985",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/System/library.png"
+ },
+ {
+  "file": "logoff.png",
+  "sha256": "5d258f668e0d4835a12ebb99af4f1f8aa705b0a7d00716d7cb31bb281f1ef653",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/logoff.png"
+ },
+ {
+  "file": "m365.png",
+  "sha256": "10f8a68587f58374d99f827e57012874203aca3ee39f5efc3dca89f20ae03bb9",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP/m365.png"
+ },
+ {
+  "file": "mail.png",
+  "sha256": "908810b1bda7ee6a04ea948a887a9871a83830c5013febafd1847d892201066f",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/System/mail.png"
+ },
+ {
+  "file": "messages.png",
+  "sha256": "5508a7bdc0b5a5ff8c8868dad9488183046b267e0cb2e16673f238be0238ea64",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP/messages.png"
+ },
+ {
+  "file": "migration.png",
+  "sha256": "d031c0c11514058359a91f381db568ffd2e6478ca403f817605bd7cb5086b901",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/migration.png"
+ },
+ {
+  "file": "minesweeper.png",
+  "sha256": "13dc13508d76749f3ffeac61ce8b8896ebd02f816adabc9cc84c348ee878b0a5",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/mines.png"
+ },
+ {
+  "file": "music.png",
+  "sha256": "6148c9f6391893bf90adc5dd691419e2d4b91a4558c0bc82fb402c95cb57d9d5",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/music.png"
+ },
+ {
+  "file": "mycomputer.png",
+  "sha256": "0b98dc53531d2683bc124ae80d981093ae7150ad00cb12b0cc7dd2451ad2f036",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/mycomputer.png"
+ },
+ {
+  "file": "network.png",
+  "sha256": "d48614ff79cc20628d2a34ef208a9a4325c66a6a0cd387531414c6cdba8743ab",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/System/network.png"
+ },
+ {
+  "file": "networkutility.png",
+  "sha256": "5266796ca2a98546f27d53ccea98f4f9ab27c4769351a8ba1b31b348785d1696",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/network-utility.png"
+ },
+ {
+  "file": "notepad.png",
+  "sha256": "778a61b8bcf23e5c8461e742cc16be39b8d21450a261811d8db057560e621b91",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/System/notepad.png"
+ },
+ {
+  "file": "numbers.png",
+  "sha256": "ab2ed8d276f885fdb3e717e7d5df875fa49e089f700b9fb2590f0042d9b74468",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP/numbers.png"
+ },
+ {
+  "file": "onenote.png",
+  "sha256": "f4dd45618078894844e8ba75dcef790a9dcb581e778c2c223ecc959856dcf3f3",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP/onenote.png"
+ },
+ {
+  "file": "outlook.png",
+  "sha256": "d60272e7b90b6f4690a0949846cc2992c26d7bddffe5b55e9710eba062b0d19b",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP/outlook.png"
+ },
+ {
+  "file": "pages.png",
+  "sha256": "d709f0c43cdafe4bd3c9d69cd4039349f30ea7c0d3b5041d5d6c8a418314990c",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP/pages.png"
+ },
+ {
+  "file": "paint.png",
+  "sha256": "e1484068a78e5d21aa79416e4004e38a19ff8e6e1a1b2f11cf501e70a2d1caec",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/paint.png"
+ },
+ {
+  "file": "pictures.png",
+  "sha256": "67ea56a4b188d508fb848a7dc064d9ca24fd5bbaab855e8570c131ddb3f91d77",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/pictures.png"
+ },
+ {
+  "file": "pinball.png",
+  "sha256": "e40d891820d3e1508fa5fed33d204d4e3b1ce710493b10624a3d2891b224ac61",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/pinball.png"
+ },
+ {
+  "file": "powerpoint.png",
+  "sha256": "55b57eac6e1c97a8d79e3ee3f4a96f29975618bb8fed7227893403dedb1ef832",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP/powerpoint.png"
+ },
+ {
+  "file": "printers.png",
+  "sha256": "3ec84bf230f95f4b9c9ecc106a356d35c49a3509e5c939df772ad9f12ba24b33",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/printers.png"
+ },
+ {
+  "file": "recent.png",
+  "sha256": "5ef3189bea58b46e33069803850485408d79110ca3b2d7d372a90e3784ea39b5",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/recent.png"
+ },
+ {
+  "file": "reminders.png",
+  "sha256": "6e40fa3001ac71d9581e928130518f9824f95ac4aff40fd9ce562b8df5d857cf",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP/reminders.png"
+ },
+ {
+  "file": "removable.png",
+  "sha256": "cde65783c66bb16bec10e8454383fec74edef89b09aab30db816efd50eb9106f",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/usb.png"
+ },
+ {
+  "file": "retro-printer.png",
+  "sha256": "0144df2e317ba2eeed289eb2c254ff803b1f9a7b703e359e4d8358ba9f0df9ff",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/System/printer.png"
+ },
+ {
+  "file": "run.png",
+  "sha256": "4c6cf2cc87b7639abecdd38d12dacf77b1639e54ddbb142de3b3cca4c1bc607b",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/run.png"
+ },
+ {
+  "file": "screensaver.png",
+  "sha256": "5285a9e0a8537d1cf0e61d3e7f5bab7edd992658112ad661322fe7e82c5c70be",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/screensaver.png"
+ },
+ {
+  "file": "screenshot.png",
+  "sha256": "4aa7cbdef81d26013ccfbd517e0c15d09d44aba2b4afb2204e140ab6c28f865a",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/screenshot.png"
+ },
+ {
+  "file": "search.png",
+  "sha256": "59973efd9b7e31372f52e15615e2a487def588462ae5653a9a1f0e899bc8dbaf",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/search.png"
+ },
+ {
+  "file": "seti.png",
+  "sha256": "d7b7144393dd0cb41cf89cfa15e760e27e4b98c646095d0bc2534eb5ae7f3d0c",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/seti.png"
+ },
+ {
+  "file": "settings.png",
+  "sha256": "c01b7412801fe1f001ce7c09bad632ec066a152e9db94b6e2bc2c958777fa480",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/settings.png"
+ },
+ {
+  "file": "sheep.png",
+  "sha256": "487bf9e72ddb137825181884985c8d9997fd555b5a22c0eff61ab6d950753d89",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/sheep.png"
+ },
+ {
+  "file": "sherlock.png",
+  "sha256": "52d140fb1b39f879485c404e30822abdd17d41cfc61638e3346f4589f99f2ecf",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/System/sherlock.png"
+ },
+ {
+  "file": "show-desktop.png",
+  "sha256": "0229bc8aa34d435fcf940e47d7412ea8e6b4b4569d7ad59d67e5e07222092145",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/show-desktop.png"
+ },
+ {
+  "file": "shutdown.png",
+  "sha256": "9769c8378ab413292a548913b20f61ea63e9632a935a12b107e4d165c8f3c814",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/shutdown.png"
+ },
+ {
+  "file": "signal.png",
+  "sha256": "226d41ee870eb636e9d4417bd70510984cc885f7faca0c2351a1b49829cb06e1",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/signal.png"
+ },
+ {
+  "file": "slack.png",
+  "sha256": "1f211e417bbdf1ff4d7b9b32c2cf4e0b5fa162c7b4d7e8f5110b0cac6d5d53af",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/slack.png"
+ },
+ {
+  "file": "solitaire.png",
+  "sha256": "5f394e017692ec9c0064909a8cf7584138461483938245c6b0cf916dffd1e57d",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/solitaire.png"
+ },
+ {
+  "file": "system.png",
+  "sha256": "7398483989101e12615e0f0ce481adcb3d9770e2ec85b888522af1d808c0a19c",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/System/system.png"
+ },
+ {
+  "file": "systempreferences.png",
+  "sha256": "776c073a0709c95573faa481a4f7d62f4b2668b3500c8430a95f9f2332e535fc",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/controlpanel.png"
+ },
+ {
+  "file": "task-manager.png",
+  "sha256": "f78f1b8fad5b1e71275ec97ffbd37fd48953f814c270eb49d724e2215069f075",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/taskmgr.png"
+ },
+ {
+  "file": "teams.png",
+  "sha256": "6a61a9651e0c5f99c8babf7990550ae6da592730acb87b2e4e5119210c2e12df",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/teams.png"
+ },
+ {
+  "file": "terminal.png",
+  "sha256": "938a7e9bb7f4739d538187f3ef1ada493899857856e32db3cce9401844a88238",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/terminal.png"
+ },
+ {
+  "file": "trash.png",
+  "sha256": "36978390a7d904ba3cefcf6743e1ebb0a015d716c9706b929c1c3f7a489b8960",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/System/trash.png"
+ },
+ {
+  "file": "trash_full.png",
+  "sha256": "75a3025ac5c6a51860da51bde01316b7e9c15c5c8c10e5208cffa56978c3755a",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/System/trash-full.png"
+ },
+ {
+  "file": "tv.png",
+  "sha256": "220ce2f0caf3a4a22289b0d478c3a2f7606db06e2f055b83f8a6f287a2e26359",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/System/tv.png"
+ },
+ {
+  "file": "users.png",
+  "sha256": "e88112ade6bd2651723a55722a4bc2d4f4b8c4ff1666504448614170f777fde4",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/System/users.png"
+ },
+ {
+  "file": "voiceover.png",
+  "sha256": "2116088d78abf286cf8089c87715ed6ec1af7baa82270a14b3e2edf1f3a4e5b0",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/voiceover.png"
+ },
+ {
+  "file": "vscode.png",
+  "sha256": "3f31788c56bae79109b0c100c005e311b530b386d356f98b375aa8ae1fd3927e",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/Extras/vscode.png"
+ },
+ {
+  "file": "word.png",
+  "sha256": "f5d4b55cda5e3a9e91c0378670e9bbc13557e03980e2c78146729d7938fc445c",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP/word.png"
+ },
+ {
+  "file": "zip100.png",
+  "sha256": "923f554c64ca85832ce768452217d46f232307fb5d53d3fd859bba9d434f3239",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/zip100.png"
+ },
+ {
+  "file": "zip100-loaded.png",
+  "sha256": "940e48a9108ff5143a74cb96c8020bddf70858d55daa6f1fa73abcbec61d117c",
+  "kind": "drawn for RetroMac",
+  "from": "Lastenheft 83, Be-PNG/XP-Shell/zip100-loaded.png"
+ },
+ {
+  "file": "1password.png",
+  "sha256": "e82a4bbf305fc80291a2f4acb46318c9a472551f72cfd70486422214b5aab67d",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/1password.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "activitymonitor.png",
+  "sha256": "64e4b426c642ad4d7fc757304cb45440a3fb92b6d1a981e1054daf57504fd5ec",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/pulse.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "appcleaner.png",
+  "sha256": "2b6bd6878083d5dd17ee0e541d332a58805e16a587fe63241467db118409576b",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/appcleaner.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "appstore.png",
+  "sha256": "5776407d8726ae78c440015e2255a65e39f016760db9f9e272bacd335736b547",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/studiodisplay.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "audiomidi.png",
+  "sha256": "acb3dd9ab3075c787dc826b7bf42d07faaa432a29ec94eec5dbfbc4d595ae25f",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/audioserver.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "calendar.png",
+  "sha256": "3c26aa5d20c2ed574a02f81460230daf7d0a942fd7a53e57899b4cd61d0074f6",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/calendar.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "cleanmymac.png",
+  "sha256": "bf2efa051a6b7f0b0259667b4ee45451573740f741152cdb2739977db61b327b",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/cleanmymac.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "contacts.png",
+  "sha256": "05e9aa3980fb6d197c82230a3da9edfc7d855b279aac5fd55c8c942e9ac40eef",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/people.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "cyberduck.png",
+  "sha256": "a1a9805db1d01ebd48a6e7718d1a38b496f5e579fa42b2d7bd04af378fd37ba9",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/cyberduck.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "diskutility.png",
+  "sha256": "8d2b1bc22c2ee14ca8f7a48b35f351ed5e4c72395c20778e0455c339e9881bda",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/diskprobe.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "facetime.png",
+  "sha256": "bac9c109e843c2deb26718c38f011d2fbf5041e4699d3a772e20341e6f08ae3c",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/codycam.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "firefox.png",
+  "sha256": "bb66c3e70840140c15f6d547be2572330c54e107e2db44131cb06790fe5c4e25",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/firefox.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "fontbook.png",
+  "sha256": "7eda1938c4796ed3e15c2494a8ca1126e882a3a6eda38b8c418b9879ff0a34ac",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/font.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "gemini.png",
+  "sha256": "14c840d82ed85dadf9de3dca0b0a47e5c5143cffe0fa2835d1c444d86d65300b",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/gemini.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "installer.png",
+  "sha256": "3cf367771bd352f77734cee1c1cfcaccd5cec9c8989b2437f5299ac17cb2cabc",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/installer.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "jdownloader.png",
+  "sha256": "0d56ab39fd9fb1bd076edc19eee686afb6293a0dac673b263e40f6390f7c1a45",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/jdownloader.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "keychain.png",
+  "sha256": "16e506ce369e978542fb43d881b5b0be9eb9c347f6ebd790e510460038919c3f",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/lock.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "music-app.png",
+  "sha256": "03830876615df9f2f42bc1475453cd6e13a419f58889c83decff3dbb537b5e44",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/music.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "notes.png",
+  "sha256": "eb93083868fd2449815cd2c73fd860588783a5f6d71e7f4de03d2602cff45bce",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/notes.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "notion.png",
+  "sha256": "8038ae3c4422515ceae3684031837095ecd10bedad2c1e3b9f50d535d9a5f445",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/notion.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "obsidian.png",
+  "sha256": "6c8815c057022b2d16cce05b3d27ae6c74e1f12bfc66c36eb02d69380c68e6ca",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/obsidian.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "photobooth.png",
+  "sha256": "bac9c109e843c2deb26718c38f011d2fbf5041e4699d3a772e20341e6f08ae3c",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/codycam.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "photos.png",
+  "sha256": "2501ed10b5f9ddb9582c27d2f88cc05621f0301b150d2bbc4becd74225e0a4ee",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/photos.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "preview_app.png",
+  "sha256": "8a1ecce5106d5430e557ddb0617cc9a777a8625fc7bf5c443dd4d2563ed356df",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/eyeball.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "quicktime.png",
+  "sha256": "a7d9b6a4a2388f98a7d7204e64461efde88c8c8b77ca459c4ee705382a732ced",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/video.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "safari.png",
+  "sha256": "9f9ecbb9c3d2606390af73888349433241031276c58ef1b8e06815187f0d68ed",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/safari.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "spotify.png",
+  "sha256": "b48a0977d77da66c96b7384969be8ba1dad556e3b2b242a7f75ca67fc30c7963",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/spotify.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "stickies.png",
+  "sha256": "eb93083868fd2449815cd2c73fd860588783a5f6d71e7f4de03d2602cff45bce",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/notes.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "systemprofiler.png",
+  "sha256": "83308d626c21a2c56b01aa21851a78a60ef9ad2faac6e0bb0e8867c35f45658f",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/info.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "textedit.png",
+  "sha256": "cbe23d5efa667f34fd98f4d7e7f299454cbc9e44caf9f5005e63ed55bb048d6a",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/write.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "things-3.png",
+  "sha256": "712c335cb7b5a61690f24e0cdbc0fd25c50c9e4f42146656dc022bba891fe076",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/things-3.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "vlc.png",
+  "sha256": "8d28cc0188548a8dcaf2644f35c12d8fcfd5c54fd86ab6805bf6ccea29304c1a",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/vlc.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "webex.png",
+  "sha256": "7ed0add6a521e397a0315e0ab08b3a41c48b81d861d8b2e4846c5716b8ac54e6",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/webex.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "whatsapp.png",
+  "sha256": "f01204086962ffde3563cbef9c74a2829cebe3bf7d182aaa0b0e66b5d0658154",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/whatsapp.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "xcode.png",
+  "sha256": "48ea4987628bab5c0f390b8dd01a5e99fc8d6fc1ba442f65514d4a3cfe2139f0",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/blocks.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ },
+ {
+  "file": "zoom.png",
+  "sha256": "4a3b092c819b09b3280b5047c689d36796f78fadaae6ce7c960eb710be698b57",
+  "kind": "taken over",
+  "from": "BeOSClassic.retromactheme/icons/zoom.png",
+  "license": "see BeOSClassic.retromactheme/icon-sources.json"
+ }
+]

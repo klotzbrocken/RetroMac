@@ -36,7 +36,7 @@ enum CrashEra: String, CaseIterable {
         guard AppSettings.shared.dockEnabled,
               let config = ThemeManager.shared.activeTheme?.config else { return nil }
 
-        switch config.id {
+        switch config.hostID {
         case "com.retromac.microsoft.windows95": return .win95
         case "com.retromac.microsoft.windows98", "com.retromac.microsoft.gaming-pc-1999": return .win98
         case "com.retromac.microsoft.windowsme": return .winMe

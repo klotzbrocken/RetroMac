@@ -205,6 +205,7 @@ final class TaskButtonView: NSView {
     /// 26 of the 28 points that take the click; the gel of the window in front, porcelain for the rest.
     private func drawAqua() {
         let u = unit ?? 1
+        if XPBeOS.isOn { drawBe(u); return }
         let r = NSRect(x: 0, y: u, width: bounds.width, height: bounds.height - 2 * u)
         if !isOverflow || pressed || isOpen || hovered {
             XPAqua.drawButton(in: r, pressed ? .pressed : isActive || isOpen ? .active : hovered ? .hover : isAway ? .away : .rest, radius: 6 * u)
@@ -227,6 +228,28 @@ final class TaskButtonView: NSView {
         let h = ceil(font.ascender - font.descender)
         (title as NSString).draw(in: NSRect(x: x, y: (r.midY - h / 2).rounded(), width: max(0, r.maxX - x - 9 * u), height: h),
                                  withAttributes: [.font: font, .foregroundColor: isAway ? XPAqua.ink.withAlphaComponent(0.72) : XPAqua.ink, .paragraphStyle: p])
+    }
+
+    /// Be's: the button of the window in front pressed in under a yellow edge, its name bold.
+    private func drawBe(_ u: CGFloat) {
+        let on = isActive || isOpen
+        XPAqua.drawButton(in: bounds, pressed ? .pressed : on ? .active : hovered ? .hover : isAway ? .away : .rest)
+        let d: CGFloat = pressed ? u : 0
+        if isOverflow {
+            BeLook.text("»", in: bounds.offsetBy(dx: d, dy: 2 * u - d), font: BeLook.font(17 * u, bold: true), align: .center)
+            return
+        }
+        let side = 18 * u
+        var x = 8 * u + d
+        if let icon, bounds.width >= side + 12 * u {
+            let at = NSRect(x: x, y: (bounds.midY - side / 2).rounded() - d, width: side, height: side)
+            icon.draw(in: at, from: .zero, operation: .sourceOver, fraction: isAway ? 0.6 : 1, respectFlipped: true, hints: [.interpolation: NSImageInterpolation.high.rawValue])
+            if let badge { DockBadgeArt.drawWin7Overlay(badge, over: at) }
+            x += side + 7 * u
+        }
+        guard bounds.maxX - x - 7 * u > 16 * u else { return }   // room for the picture only
+        BeLook.text(title, in: NSRect(x: x, y: -d, width: bounds.maxX - x - 7 * u, height: bounds.height), font: BeLook.font(14 * u, bold: on),
+                    color: isAway ? .fromHex("#5A5A5A") : BeLook.ink)
     }
 
     // MARK: - Win7 Aero glass tab

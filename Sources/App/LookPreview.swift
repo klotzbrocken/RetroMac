@@ -224,6 +224,15 @@ enum LookMiniature {
                 p.drawWindow(box, title)
                 return
             }
+            if s.theme.config.concept?.look == "beos" {
+                let xp = s.theme.config.isXPBeOS
+                BeLook.drawFrame(NSRect(x: 0, y: 0, width: size.width, height: size.height - BeLook.tabHeight), flipped: false)
+                BeLook.well(NSRect(x: 4, y: 4, width: size.width - 8, height: size.height - BeLook.tabHeight - 8), flipped: false)
+                BeLook.drawHead(BeLook.head(width: size.width, y: size.height - BeLook.tabHeight, title: title, icon: false,
+                                            left: xp ? [] : [.close, .minimize, .zoom], right: xp ? [.minimize, .zoom, .close] : [.collapse]),
+                                title: title, icon: nil, active: true, flipped: false, host: xp ? .xp : .mac)
+                return
+            }
             let chrome = s.theme.config.chrome?.style ?? "", cc = s.theme.config.chromeColors
             if chrome == "win98" {
                 let face = cc?.face.map { NSColor.fromHex($0) } ?? NSColor.fromHex(s.theme.config.dock.backgroundColor)
@@ -308,6 +317,7 @@ enum LookMiniature {
         case "system7-authentic": return [mac, Strip(place: .bottom, y: 801, height: 31, left: [(0, 281)])]
         case "macos9-authentic": return [mac, Strip(place: .bottom, y: 800, height: 32, left: [(0, 615)], boost: 1.5)]
         case "copland", "rhapsody-dr2": return [mac]
+        case "cheetah-beos": return [Strip(place: .top, y: 0, height: 26, left: [(0, 400)], right: (1160, 120), fill: 700, boost: 1.4)]
         case "luna-cheetah": return [Strip(place: .top, y: 0, height: 26, left: [(0, 460)], right: (1080, 200), fill: 700, boost: 1.4)]   // a 1440 × 900 picture
         default: return cfg.menuBar != nil ? [mac] : []
         }
@@ -395,7 +405,7 @@ enum LookMiniature {
         scaled(k, at: .zero) {
             let h = CGFloat(cfg.dock.height), r = NSRect(x: 0, y: 0, width: screen.width / k, height: h)
             let face = NSColor.fromHex(cfg.dock.backgroundColor), classic = cfg.chrome?.style == "win98"
-            let ink: NSColor = classic ? .black : .white, font = NSFont(name: "Tahoma", size: 11) ?? .systemFont(ofSize: 11)
+            let ink: NSColor = classic || cfg.isXPBeOS ? .black : .white, font = NSFont(name: "Tahoma", size: 11) ?? .systemFont(ofSize: 11)
             if classic { raised(r, face) }
             else { NSGradient(starting: cfg.parsedGradientTop ?? face, ending: cfg.parsedGradientBottom ?? face)?.draw(in: r, angle: -90) }
             var x: CGFloat = 4

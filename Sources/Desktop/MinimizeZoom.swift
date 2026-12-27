@@ -39,7 +39,7 @@ final class MinimizeZoom {
     /// the hidden Mac Dock, whose icons sit elsewhere, and the window flew past the theme's dock.
     /// AmigaOS 4.1 too: iconify takes the window to its app's icon on the AmiDock.
     static var intoDockIcon: Bool {
-        !XPAqua.isOn && !DockController.usesMacDock && [.fireLights, .aqua, .snowLights, .amiga].contains(TitleBarOverlayController.style(for: RetroFrameTheme.key()))
+        !XPAqua.isOn && !DockController.usesMacDock && [.fireLights, .aqua, .beTab, .snowLights, .amiga].contains(TitleBarOverlayController.style(for: RetroFrameTheme.key()))
     }
 
     /// Mac OS X up to 10.5, and from 10.6 on unless "Minimize windows into application icon"

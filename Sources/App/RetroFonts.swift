@@ -38,6 +38,7 @@ enum RetroFonts {
         case .system6: return chicago(16)
         case .macOS9: return charcoal(size)
         case .luna: return MacLuna.font(size, bold: bold)
+        case .beos: return BeLook.font(size, bold: bold)
         case let p? where p.aqua: return XPAqua.font(size, bold: bold)
         default: return nil
         }

@@ -291,6 +291,7 @@ final class NotepadController: NSObject, WKScriptMessageHandler, WKNavigationDel
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         webView.evaluateJavaScript(RetroFrameTheme.widgetThemeJS(RetroFrameTheme.widgetKey()))
         webView.evaluateJavaScript(Win98Scheme.widgetOverrideJS())   // Win98 Plus! scheme recolour
+        BeWidgetChrome.dress(webView)
         webView.evaluateJavaScript("window.setEditorApp && window.setEditorApp('\(editorAppFlavor())')")
         let saved = UserDefaults.standard.string(forKey: textKey) ?? ""
         if let data = try? JSONSerialization.data(withJSONObject: [saved]),

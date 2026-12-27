@@ -145,6 +145,7 @@ final class ClockWidgetController: NSObject, WKScriptMessageHandler, WKNavigatio
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         webView.evaluateJavaScript(RetroFrameTheme.widgetThemeJS(RetroFrameTheme.widgetKey()))
         webView.evaluateJavaScript(Win98Scheme.widgetOverrideJS())   // Win98 Plus! scheme recolour
+        BeWidgetChrome.dress(webView)
         // Win95/98 title-bar program icon (this widget's matching desktop icon).
         let icoName = ThemeManager.shared.activeTheme?.config.desktopIcons?.first(where: { $0.type == "clock" })?.icon
         if let dataURL = ThemeManager.shared.iconDataURL(icoName) {

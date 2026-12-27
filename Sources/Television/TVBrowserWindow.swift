@@ -197,7 +197,7 @@ final class TVBrowserWindow: NSObject {
         if let v = videoSize { win.contentAspectRatio = v }
         (playerView)?.controlsStyle = skin == nil ? .floating : .none   // the player's own buttons only in the normal window
         win.isReleasedWhenClosed = false
-        win.backgroundColor = skin == nil ? .black : .clear
+        win.backgroundColor = skin == nil && BeLook.host == nil ? .black : .clear
         win.delegate = self
         win.level = NSWindow.Level(rawValue: 25)
         win.collectionBehavior = [.fullScreenPrimary]
@@ -532,7 +532,26 @@ final class TVBrowserWindow: NSObject {
         win.contentView = chrome
     }
 
+    /// The two *What if* desktops in BeOS' look wear the frame of RetroMac's other windows there:
+    /// the tab with the host's buttons, which do what the host's do.
+    private func applyBeLook(_ win: NSWindow, title: String) {
+        guard let host = BeLook.host, let content = win.contentView else { return }
+        let chrome = WebAppChromeView(frame: NSRect(origin: .zero, size: win.frame.size), title: title,
+                                      iconImage: ThemeManager.shared.activeTheme?.iconResource("tv.png").flatMap { XPAqua.icon(contentsOf: $0) })
+        chrome.windowControls = true
+        win.styleMask = [.borderless, .resizable, .miniaturizable]
+        win.isOpaque = false
+        win.backgroundColor = .clear
+        win.hasShadow = false
+        chrome.onClose = { [weak self] in self?.window?.close() }
+        chrome.onMinimize = { [weak self] in if host == .xp { self?.toggleMac9Collapse() } else { self?.minimizePlayer() } }   // XP: rolls up, as there
+        chrome.onZoom = { [weak self] in if host == .xp { self?.toggleTVFullscreen() } else { self?.zoomPlayer() } }
+        chrome.embed(content)
+        win.contentView = chrome
+    }
+
     private func applySnowLeopardChrome(_ win: NSWindow, title: String) {
+        if BeLook.host != nil { applyBeLook(win, title: title); return }
         let key = RetroFrameTheme.key()
         guard key == "snowleopard" || key == "macosx" || key == "xpaqua", let content = win.contentView else { return }
         let aqua = key != "snowleopard"   // 10.0 to 10.4: Aqua's bar, Tiger's metal where the theme has it
@@ -567,7 +586,8 @@ final class TVBrowserWindow: NSObject {
         // Collapse to the ACTIVE chrome's title-bar height — XP's bar is taller than Mac 9's,
         // so always using Mac9TVChromeView.barH would clip the XP title bar on roll-up.
         let bar: CGFloat
-        switch RetroFrameTheme.key() {
+        switch BeLook.host != nil ? "be" : RetroFrameTheme.key() {
+        case "be":          bar = BeLook.tabHeight
         case "winxp":       bar = WinXPTVChromeView.barH
         case "snowleopard": bar = SnowLeopardTVChromeView.barH
         case "macosx", "xpaqua": bar = AquaChrome.barHeight

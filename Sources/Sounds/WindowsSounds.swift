@@ -35,6 +35,8 @@ final class WindowsSounds: ObservableObject {
 
     /// Each folder's file per sound (the events, with `deviceIn` and `deviceOut` for `device`), as
     /// the version's default scheme assigned them; a sound it lacked has no entry.
+    static func folder(_ themeID: String?) -> String? { ThemeManager.hostID(themeID).flatMap { folders[$0] } }
+
     static let catalog: [String: [String: String]] = [
         "(1992) Windows 3x": ["startup": "TADA.WAV", "shutdown": "CHIMES.WAV"],
         "(1995) Windows 95": ["startup": "The Microsoft Sound.wav", "shutdown": "TADA.WAV"],
@@ -100,7 +102,7 @@ final class WindowsSounds: ObservableObject {
     }
     /// The file `key` of the theme `themeID`, where its version had one and it is here.
     static func file(_ key: String, themeID: String?) -> URL? {
-        guard let folder = themeID.flatMap({ folders[$0] }), let name = catalog[folder]?[key] else { return nil }
+        guard let folder = folder(themeID), let name = catalog[folder]?[key] else { return nil }
         let url = root.appendingPathComponent(folder).appendingPathComponent(name)
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
@@ -197,7 +199,7 @@ final class WindowsSounds: ObservableObject {
     private var trashEmpty: Bool?
 
     private static func windowsThemeOn() -> String? {
-        guard AppSettings.shared.dockEnabled, let id = ThemeManager.shared.activeTheme?.config.id, folders[id] != nil else { return nil }
+        guard AppSettings.shared.dockEnabled, let id = ThemeManager.shared.activeTheme?.config.id, folder(id) != nil else { return nil }
         return id
     }
 

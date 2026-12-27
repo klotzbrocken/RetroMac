@@ -336,7 +336,8 @@ final class WindowBorderController {
             if let b = borders[target] { skb_destroy(b.wid); borders.removeValue(forKey: target) }
             return
         }
-        let bar = TitleBarOverlayController.shared.barHeight(for: target)
+        // A Be tab stands on the frame, with nothing beside it to go round.
+        let bar = BeLook.host == nil ? TitleBarOverlayController.shared.barHeight(for: target) : 0
         let f = outerFrame(windowBounds, bar: bar)
         let hd = isHiDPI(for: windowBounds)
 
@@ -579,6 +580,8 @@ final class WindowBorderController {
             // 3, not 4: with the caption above the window the frame reads thick at 4. Longhorn's
             // Slate frame is the caption's graphite.
             return .solid(color: LunaPalette.current.map { .fromRGB($0.frame) } ?? NSColor.fromHex(RetroFrameTheme.isLonghorn ? "#4C4F4D" : "#2A63D8"), width: 3, topRadius: R, bottomRadius: R)
+        case _ where BeLook.host != nil && ["xpbeos", "macosx"].contains(key):
+            return .bevel(hiOuter: BeLook.line, hiInner: .white, loInner: BeLook.shade, loOuter: BeLook.line, width: 2, radius: 0)
         case "macosx" where MacLuna.isOn:
             return .solid(color: MacLuna.frame(active: false), width: 3, topRadius: R, bottomRadius: R)
         case "win7":

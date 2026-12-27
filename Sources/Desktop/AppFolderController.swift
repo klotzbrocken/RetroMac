@@ -200,6 +200,7 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
           if ('\(era)') b.classList.add('era-\(era)');})();
         """)
         webView.evaluateJavaScript(Win98Scheme.widgetOverrideJS())   // Win98 Plus! scheme recolour
+        BeWidgetChrome.dress(webView)
         if Self.isWarp { webView.evaluateJavaScript("buildGrid()") }   // the frame's own cells and margins
         if kind == .funStuff {
             reloadFunGrid()
@@ -1103,7 +1104,7 @@ final class AppFolderController: NSObject, WKScriptMessageHandler, WKNavigationD
     private static func installedApps() -> [[String: String]] {
         let k = RetroFrameTheme.key()
         let themed = (k == "macos6" || k == "system7" || k == "macos9" || k == "winxp" || k == "maiksfav"
-                      || k == "macosx" || k == "xpaqua" || k == "snowleopard" || k == "win98" || k == "cde" || k == "os2")
+                      || k == "macosx" || k == "xpaqua" || k == "xpbeos" || k == "snowleopard" || k == "win98" || k == "cde" || k == "os2")
         let fm = FileManager.default
         let dirs = appSearchDirs
         var seen = Set<String>()

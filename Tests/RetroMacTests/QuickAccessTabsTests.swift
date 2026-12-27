@@ -25,9 +25,9 @@ final class QuickAccessTabsTests: XCTestCase {
         let all = try themes()
         for t in all where ThemeManager.category(of: t) == "Apple" { XCTAssertNotNil(ThemeManager.familyLogo(for: t), t.name) }
         // The Windows logo is a file of the app's, which the test runner has not got.
-        // Windows XP · Aqua never existed: a theme of its own under Other, not one of XP's.
+        // Windows XP · Aqua and · BeOS never existed: they stand under What if, not among XP's.
         for t in all where t.name.hasPrefix("Windows") {
-            XCTAssertEqual(ThemeManager.category(of: t), t.name == "Windows XP · Aqua" ? "Other" : "Windows", t.name)
+            XCTAssertEqual(ThemeManager.category(of: t), t.name.contains(" · ") ? "What if" : "Windows", t.name)
         }
         XCTAssertEqual(ThemeManager.displayName(for: "NeXTSTEP"), "NeXTSTEP")
         let xp = all.first { $0.name == "Windows XP" }!, tiger = all.first { $0.name == "Mac OS X Tiger" }!
@@ -49,6 +49,21 @@ final class QuickAccessTabsTests: XCTestCase {
         XCTAssertEqual(tabs["Various"], ["BeOS"])
         let many = (0..<12).map { T(name: "A\($0)", icon: nil, tab: "Apple") }
         XCTAssertEqual(LauncherView.sorted(previous: [], into: many)["Apple"]?.count, 8)
+    }
+
+    /// Whoever had tabs before *What if* came keeps them as they are, a crossover they had put into
+    /// Various too, and gets the new one filled once.
+    func testTheNewTabFillsOnceAndTouchesNoOther() throws {
+        let all = ThemeManager.byAge(try themes())
+        let items = all.map { LauncherModel.ThemeItem(name: $0.name, icon: nil, tab: ThemeManager.quickAccessTab(of: $0)) }
+        let mine = ["Apple": ["Mac OS 9", ""], "Windows": [], "Various": ["Windows XP · Aqua", ""]]
+        let once = LauncherView.prefilled(mine, previous: [], themes: items)
+        for (tab, slots) in mine { XCTAssertEqual(once[tab], slots, tab) }
+        XCTAssertEqual(once["What if"], ["Mac OS X · BeOS", "Mac OS X · Luna", "Windows XP · Aqua", "Windows XP · BeOS"], "the hosts' years, then by name")
+        var emptied = once; emptied["What if"] = [""]
+        XCTAssertEqual(LauncherView.prefilled(emptied, previous: [], themes: items), emptied)
+        XCTAssertEqual(LauncherView.prefilled([:], previous: [], themes: items)["What if"]?.count, 4)
+        XCTAssertEqual(LauncherView.tabs, ["Apple", "Windows", "Various", "What if"])
     }
 }
 

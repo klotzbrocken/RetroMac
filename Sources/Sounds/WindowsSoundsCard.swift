@@ -43,13 +43,13 @@ struct WindowsSoundsCard: View {
     }
 
     private var theme: String { themeID ?? ThemeManager.shared.activeTheme?.config.id ?? "" }
-    private var previewTheme: String { WindowsSounds.folders[theme] != nil ? theme : "com.retromac.microsoft.windowsxp" }
+    private var previewTheme: String { WindowsSounds.folder(theme) != nil ? theme : "com.retromac.microsoft.windowsxp" }
 
     private func row(_ i: Int) -> some View {
         let (event, label, hint) = Self.rows[i]
         let key = event == .device ? "deviceIn" : event.rawValue
         // On a theme's own page a sound its version did not have says so.
-        let had = themeID.map { WindowsSounds.folders[$0].flatMap { WindowsSounds.catalog[$0]?[key] } != nil } ?? true
+        let had = themeID.map { WindowsSounds.folder($0).flatMap { WindowsSounds.catalog[$0]?[key] } != nil } ?? true
         let name = ThemeManager.shared.theme(for: theme)?.config.name ?? ""
         return RMRow(label: label, hint: had ? hint : String(format: L("%@ had no sound for this."), name), isLast: i == Self.rows.count - 1) {
             HStack(spacing: 10) {

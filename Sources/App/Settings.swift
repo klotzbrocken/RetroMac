@@ -233,7 +233,7 @@ final class AppSettings: ObservableObject {
     @Published var quickAccessSlots: [String] {
         didSet { defaults.set(quickAccessSlots, forKey: "quickAccessSlots") }
     }
-    /// The flyout's Quick Access, one row of eight per tab ("Apple", "Windows", "Various").
+    /// The flyout's Quick Access, one row of eight per tab ("Apple", "Windows", "Various", "What if").
     /// Empty until the flyout first fills it, from `quickAccessSlots` and the themes by age.
     @Published var quickAccessTabs: [String: [String]] {
         didSet { defaults.set(quickAccessTabs, forKey: "quickAccessTabs") }

@@ -166,7 +166,8 @@ final class ThemeIdentityTests: XCTestCase {
             XCTAssertTrue(seenIDs.insert(id).inserted, "duplicate built-in id: \(id)")
             XCTAssertNotNil(cfg.family, "\(cfg.name) has no family")
 
-            let declared = try XCTUnwrap(cfg.chrome?.style, "\(cfg.name) declares no chrome.style")
+            XCTAssertNotNil(cfg.chrome?.style, "\(cfg.name) declares no chrome.style")
+            let declared = try XCTUnwrap(cfg.chromeKey)   // a concept's look may have a key of its own
             XCTAssertEqual(declared, RetroFrameTheme.legacyKeyFromName(cfg.name),
                            "\(cfg.name): declared chrome must match the pre-2.0 heuristic")
         }
@@ -189,7 +190,7 @@ final class ThemeIdentityTests: XCTestCase {
             let style = ThemeManager.menuBarStyle(for: cfg)
             if style != nil { tinted.append(cfg.name) }
 
-            if cfg.family?.id != "apple", cfg.id != MacLuna.id {   // Luna stands under Other, with a Mac's bar
+            if cfg.family?.id != "apple", cfg.id != MacLuna.id, cfg.id != MacBeOS.id {   // these two stand under What if, with a Mac's bar
                 XCTAssertNil(style, "\(cfg.name) is not an Apple theme and must not be tinted")
             }
             if cfg.hideMenuBarDefault == true {
@@ -199,7 +200,7 @@ final class ThemeIdentityTests: XCTestCase {
         // The Mac eras, and only those. A new Apple theme falls through to the 10.6 bar
         // rather than to nil, so adding one is meant to change this list.
         XCTAssertEqual(Set(tinted), ["Mac OS 6 classic", "System 7.1 (authentic)", "Mac OS 8 (Copland)", "Mac OS 9.2 Classic", "Mac OS 9 (authentic)",
-                                     "Rhapsody DR2", "Mac OS X", "Mac OS X · Luna", "Mac OS X Tiger", "Snow Leopard", "Mountain Lion", "Mavericks"])
+                                     "Rhapsody DR2", "Mac OS X", "Mac OS X · Luna", "Mac OS X · BeOS", "Mac OS X Tiger", "Snow Leopard", "Mountain Lion", "Mavericks"])
     }
 
     /// A built-in theme ships with the app it runs in, so it must never ask for a newer one:

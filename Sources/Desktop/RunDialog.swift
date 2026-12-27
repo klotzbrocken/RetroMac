@@ -120,9 +120,10 @@ final class RunDialogController: NSObject, WKScriptMessageHandler, WKNavigationD
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         webView.evaluateJavaScript("window.setTheme('\(RetroFrameTheme.widgetKey())')")
         webView.evaluateJavaScript(WindowsAppearance.widgetJS(RetroFrameTheme.key()))
+        BeWidgetChrome.dress(webView)
         if RetroFrameTheme.key() == "gem" { webView.evaluateJavaScript(GEMWidgetChrome.js) }   // GEM's gadgets over the Win98 furniture
         let theme = ThemeManager.shared.activeTheme
-        let icon = ["menu-run.png", "xp_run.png"].lazy.compactMap { theme?.iconResource($0) }.first
+        let icon = ["menu-run.png", "xp_run.png", "run.png"].lazy.compactMap { theme?.iconResource($0) }.first
         if let icon, let data = try? Data(contentsOf: icon) {
             webView.evaluateJavaScript("window.setIcon('data:image/png;base64,\(data.base64EncodedString())')")
         }

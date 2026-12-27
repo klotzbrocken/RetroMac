@@ -289,7 +289,7 @@ final class ThemeManager {
     /// Apple-OS family themes — shown as "Mac OS …".
     /// The groups theme lists show, in this order: the menu's Themes submenu and the Setup
     /// Assistant.
-    static let categories = ["Apple", "Windows", "Unix, Amiga & Atari", "Other"]
+    static let categories = ["Apple", "Windows", "Unix, Amiga & Atari", "What if", "Other"]
 
     static func category(of theme: ThemeBundle) -> String {
         // The manifest's own family first: an Apple theme is under Apple whatever it is called
@@ -298,6 +298,7 @@ final class ThemeManager {
         case "apple": return "Apple"
         case "microsoft", "windows": return "Windows"
         case "be", "ibm", "sgi", "amiga", "sun", "qnx", "next", "kde", "atari": return "Unix, Amiga & Atari"
+        case "concept": return "What if"
         case .some: return "Other"
         case nil: break
         }
@@ -311,6 +312,13 @@ final class ThemeManager {
         return "Other"
     }
 
+    /// The theme `id` works like (`DockThemeConfig.hostID`), for the lists kept by theme id.
+    static func hostID(_ id: String?) -> String? {
+        guard let id else { return nil }
+        if let on = shared.activeTheme?.config, on.id == id { return on.hostID }
+        return shared.theme(for: id)?.config.hostID ?? id
+    }
+
     static func isMacOSTheme(_ name: String) -> Bool {
         let n = name.lowercased()
         return n.hasPrefix("mac os") || n == "mountain lion" || n == "mavericks" || n == "snow leopard"
@@ -320,6 +328,7 @@ final class ThemeManager {
     /// one consistent badge across every OS family (Mac OS, Windows, BeOS Classic, Maiks
     /// Favourite, Futurama).
     static func isCrowned(_ name: String) -> Bool {
+        if (shared.activeTheme?.name == name ? shared.activeTheme : shared.theme(for: name))?.config.family?.id == "concept" { return false }   // a desktop that never was has no badge
         let n = name.lowercased()
         return isMacOSTheme(name)
             || n.contains("windows xp") || n.contains("windows 98") || n.contains("windows 95") || n.contains("windows me") || n.contains("windows nt") || n.contains("windows 2000")
@@ -367,9 +376,9 @@ final class ThemeManager {
         return img
     }
 
-    /// The flyout's Quick Access tabs: Apple, Windows, and everything else.
+    /// The flyout's Quick Access tabs: Apple, Windows, the desktops that never were, and everything else.
     static func quickAccessTab(of theme: ThemeBundle) -> String {
-        switch category(of: theme) { case "Apple": return "Apple"; case "Windows": return "Windows"; default: return "Various" }
+        switch category(of: theme) { case "Apple": return "Apple"; case "Windows": return "Windows"; case "What if": return "What if"; default: return "Various" }
     }
 
     /// Per-theme dock variants ("Dock instead of Control Strip" options).
@@ -966,8 +975,9 @@ final class ThemeManager {
     }
 
     static func menuBarStyle(for theme: DockThemeConfig) -> MenuBarStyle? {
-        guard theme.family?.id == "apple" || theme.id == MacLuna.id, theme.hideMenuBarDefault != true else { return nil }
+        guard theme.family?.id == "apple" || theme.id == MacLuna.id || theme.isMacBeOS, theme.hideMenuBarDefault != true else { return nil }
         func c(_ v: CGFloat) -> NSColor { NSColor(srgbRed: v, green: v, blue: v, alpha: 1) }
+        if theme.isMacBeOS { return MenuBarStyle(bottom: BeLook.face, top: BeLook.face, rule: BeLook.line) }
         switch theme.name {
         case "Mac OS X · Luna":   // the blue the theme's own bar has in its middle, for when the Mac's shows
             return MenuBarStyle(bottom: MacLuna.rgb(0x1254D2), top: MacLuna.rgb(0x3C8CF8), rule: MacLuna.rgb(0x0B40B0))
@@ -1323,7 +1333,7 @@ final class ThemeManager {
         }
 
         if let theme = activeTheme, let iconURL = theme.iconURL(for: bundleID) {
-            if let img = XPAqua.icon(contentsOf: iconURL) {
+            if let img = XPAqua.icon(contentsOf: iconURL, points: size) {
                 img.size = NSSize(width: size, height: size)
                 // Mapped/custom artwork is shown crisp (hi-res) — only un-mapped system
                 // apps get auto-pixelated (below) so they blend into a pixel theme. A

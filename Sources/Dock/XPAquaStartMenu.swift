@@ -3,15 +3,17 @@ import AppKit
 /// Windows XP · Aqua's Start menu (A01, Icons/Start.png): XP's two columns and its commands on a
 /// white 10.0 menu that stands on the taskbar. Programs at the left with All Programs under them,
 /// places at the right, the two ways out as words below.
-final class XPAquaStartMenuView: NSView, StartMenuPanel.SubmenuHost, KeyMenuLevel {
+class XPAquaStartMenuView: NSView, StartMenuPanel.SubmenuHost, KeyMenuLevel {
     enum Row: Equatable { case left(Int), allPrograms, right(Int), logOut, shutDown }
 
     static let rowHeight: CGFloat = 23, footRow: CGFloat = 22, rule: CGFloat = 9, icon: CGFloat = 17
     static let column: CGFloat = 197, pad: CGFloat = 5
 
-    private let data: StartMenuPanel.XPMenuData
+    let data: StartMenuPanel.XPMenuData
     private let columnWidth: CGFloat
-    private(set) var rects: [(row: Row, rect: NSRect)] = []
+    /// What the screen has room for; only Be's menu scrolls inside itself, this one as a whole.
+    let maxHeight: CGFloat
+    var rects: [(row: Row, rect: NSRect)] = []
     private var rules: [NSRect] = []
     private var columnsHeight: CGFloat = 0
     private(set) var selected: Row?
@@ -20,8 +22,9 @@ final class XPAquaStartMenuView: NSView, StartMenuPanel.SubmenuHost, KeyMenuLeve
     private let drag = ProgramDrag()
     var onDismiss: (() -> Void)?
 
-    init(data: StartMenuPanel.XPMenuData, maxWidth: CGFloat = 1000) {
+    required init(data: StartMenuPanel.XPMenuData, maxWidth: CGFloat = 1000, maxHeight: CGFloat = .greatestFiniteMagnitude) {
         self.data = data
+        self.maxHeight = maxHeight
         // Wider for a long name first, and only then cut.
         let font = XPAqua.font()
         let words = (data.leftItems + data.rightItems).map(\.title)
@@ -33,7 +36,7 @@ final class XPAquaStartMenuView: NSView, StartMenuPanel.SubmenuHost, KeyMenuLeve
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
     override var isFlipped: Bool { true }
 
-    private func layOut() {
+    func layOut() {
         func run(_ items: [StartMenuPanel.MenuItem], x: CGFloat, _ row: (Int) -> Row) -> CGFloat {
             var y = Self.pad
             for (i, it) in items.enumerated() {
@@ -60,7 +63,7 @@ final class XPAquaStartMenuView: NSView, StartMenuPanel.SubmenuHost, KeyMenuLeve
     }
 
     func rect(of row: Row) -> NSRect { rects.first { $0.row == row }?.rect ?? .zero }
-    private func item(_ row: Row) -> StartMenuPanel.MenuItem? {
+    func item(_ row: Row) -> StartMenuPanel.MenuItem? {
         switch row {
         case .left(let i): return data.leftItems[i]
         case .right(let i): return data.rightItems[i]
@@ -75,7 +78,7 @@ final class XPAquaStartMenuView: NSView, StartMenuPanel.SubmenuHost, KeyMenuLeve
         default: return item(row)?.title ?? ""
         }
     }
-    private func submenu(_ row: Row) -> [StartMenuPanel.MenuItem]? {
+    func submenu(_ row: Row) -> [StartMenuPanel.MenuItem]? {
         let items = row == .allPrograms ? data.allProgramsItems : item(row)?.submenuItems
         return items?.isEmpty == false ? items : nil
     }
@@ -113,7 +116,7 @@ final class XPAquaStartMenuView: NSView, StartMenuPanel.SubmenuHost, KeyMenuLeve
 
     // MARK: Pointer
 
-    private func row(at p: NSPoint) -> Row? { rects.first { $0.rect.contains(p) }?.row }
+    func row(at p: NSPoint) -> Row? { rects.first { $0.rect.contains(p) }?.row }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
@@ -147,7 +150,8 @@ final class XPAquaStartMenuView: NSView, StartMenuPanel.SubmenuHost, KeyMenuLeve
 
     var keyRows: [KeyMenuRow] { rects.map { KeyMenuRow(label: title($0.row), selectable: item($0.row)?.isEnabled ?? true, submenu: submenu($0.row) != nil) } }
     var keyHighlight: Int? { selected.flatMap { s in rects.firstIndex { $0.row == s } } }
-    func setKeyHighlight(_ i: Int) { dismissSubmenu(); select(rects[i].row); scrollToVisible(rects[i].rect) }
+    func setKeyHighlight(_ i: Int) { dismissSubmenu(); select(rects[i].row); reveal(rects[i].row) }
+    func reveal(_ row: Row) { scrollToVisible(rect(of: row)) }
     func activateKeyRow(_ i: Int) { choose(rects[i].row) }
     func keyForward() { if case .left = selected { across(right: true) } }
     func keyBack() { if case .right = selected { across(right: false) } }
@@ -176,7 +180,7 @@ final class XPAquaStartMenuView: NSView, StartMenuPanel.SubmenuHost, KeyMenuLeve
         super.viewDidMoveToWindow()
         removeAllToolTips()
         tips = []
-        for r in rects where (title(r.row) as NSString).size(withAttributes: [.font: XPAqua.font()]).width > textRect(r.row, r.rect).width {
+        for r in rects where (title(r.row) as NSString).size(withAttributes: [.font: font(r.row)]).width > textRect(r.row, r.rect).width {
             tips.append(title(r.row) as NSString)
             addToolTip(r.rect, owner: tips.last!, userData: nil)
         }
@@ -184,7 +188,8 @@ final class XPAquaStartMenuView: NSView, StartMenuPanel.SubmenuHost, KeyMenuLeve
 
     // MARK: Drawing
 
-    private func textRect(_ row: Row, _ r: NSRect) -> NSRect {
+    func font(_ row: Row) -> NSFont { XPAqua.font() }
+    func textRect(_ row: Row, _ r: NSRect) -> NSRect {
         let x: CGFloat
         switch row {
         case .left, .right: x = r.minX + 12 + Self.icon + 8

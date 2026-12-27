@@ -42,7 +42,7 @@ enum LookOffer: Identifiable, Equatable {
     private static func ids(_ themeID: String) -> [String] {
         let dos = ["doom", "doom2", "heretic", "duke3d", "shadowwarrior", "warcraft1", "warcraft2", "freedoom"]
         let win9x = ["ferramp", "reframe", "quake", "quake2", "icquel", "macsplorer", "desktopgames", "johnnycastaway", "retroncommander", "twinc"] + dos
-        switch themeID.split(separator: ".").last.map(String.init) ?? "" {
+        switch ThemeManager.hostID(themeID)?.split(separator: ".").last.map(String.init) ?? "" {
         case "windows31": return ["johnnycastaway", "retroncommander", "twinc", "doom", "heretic", "warcraft1", "duke3d", "freedoom"]
         case "windows95", "windows98", "windowsme", "gaming-pc-1999", "windowsxp", "windowsxp-aqua", "windows-nt4-workstation": return win9x
         case "windows2000": return ["macsplorer"] + win9x.filter { $0 != "macsplorer" }   // its own Explorer

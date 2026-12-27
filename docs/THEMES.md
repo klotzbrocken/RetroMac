@@ -73,7 +73,7 @@ imports themes it did not write.
   or manifest key this build does not have is skipped with a line in the log rather than loaded
   half-way. Leave it out for anything a 2.x understands.
 - **`family.id`** groups the picker: `apple`, `microsoft`, `be`, `ibm`, `sgi`, `amiga`, `next`,
-  `personal`, `screen`, `concept` (a desktop that never existed; listed under Other). `order` sorts families; `release.year` sorts inside one.
+  `personal`, `screen`, `concept` (a desktop that never existed; listed under *What if*). `order` sorts families; `release.year` sorts inside one.
 - **`experienceLevel`**: `full` (dock, desktop, windows, boot, everything), `partial`, `minimal`.
 - **`chrome.style`** picks how windows, widgets and menus are drawn. One of `win31`, `win98`,
   `winxp`, `xpaqua` (XP's taskbar and Start menu in Mac OS X 10.0's materials), `win7`, `macos6`, `system7`, `macos9`, `macosx` (Mac OS X · Luna wears it too, in XP's colours, told apart by its id), `snowleopard`, `beos`, `nextstep`, `futurama`,
@@ -82,6 +82,9 @@ imports themes it did not write.
   `dock.dockStyle` to `none` alongside. `amiga` brings the Workbench screen bar along the top and
   the right mouse button for its menus. With `macosx`, `chrome.titleBar: "brushed"` draws 10.4's
   brushed metal across the title bars instead of 10.0's pinstripes (Tiger does).
+- **`concept`** (optional, `family.id` `concept` only): `{"host": <theme id>, "look": "beos"}` for a desktop that works like
+  one system and looks like another. Known hosts are `com.retromac.microsoft.windowsxp` and `com.retromac.apple.aqua-cheetah`;
+  with any other host the theme is drawn by its `chrome.style` alone. Settings stay under the theme's own `id`.
 
 ## Dock and taskbar
 

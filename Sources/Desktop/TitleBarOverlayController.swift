@@ -45,6 +45,7 @@ final class TitleBarOverlayController {
         case kde                               // KDE 1.0's kwm: icon and pin left, iconify, maximise and close right
         case os2                               // OS/2 Warp 4's Presentation Manager: system menu left, hide, restore and maximise right
         case gem                               // Atari TOS 4.04's GEM: close box left, MultiTOS's iconify and the full box right
+        case beTab                             // the two *What if* themes in BeOS' look: a tab at the left, the host's other buttons in a grey field at the right
         case beos                              // BeOS R5: the yellow tab, only as wide as its title, close box left, zoom box right
         case nextstep                          // NeXTSTEP: miniaturize left, close right, the bar black on the key window
         case amiga                             // AmigaOS 4.1: closer left, title left, iconify, zoom and depth right
@@ -52,7 +53,7 @@ final class TitleBarOverlayController {
         case fireLights                        // three glowing fireballs in place of the lights (Halloween)
         var isBar: Bool { self != .snowLights && self != .fireLights }
         /// Windows caption buttons cluster on the right; the Mac's close box sits on the left.
-        var isWindows: Bool { self == .win31 || self == .win98 || self == .luna || self == .aero || self == .cde || self == .photon || self == .kde || self == .os2 }
+        var isWindows: Bool { self == .win31 || self == .win98 || self == .luna || self == .aero || self == .cde || self == .photon || self == .kde || self == .os2 || self == .beTab && XPBeOS.isOn }
         /// What a double-click on the bar did in each era: Mac OS 8/9 rolled the window up, and
         /// so did System 7.5 with its WindowShade control panel (the System 7.1 theme wears 7.5's
         /// Control Strip too); System 6 did nothing, Windows maximised, Mac OS X minimised.
@@ -62,8 +63,8 @@ final class TitleBarOverlayController {
             case .system6, .nextstep, .gem: return nil
             case .amiga: return .zoom
             case .win31, .win98, .luna, .aero, .cde, .photon, .kde, .os2: return .zoom
-            case .aqua where XPAqua.isOn: return .zoom   // Windows XP · Aqua: XP's double-click
-            case .aqua, .snowLights, .fireLights, .beos: return .minimize   // BeOS: a double-click on the tab hid the window
+            case .aqua where XPAqua.isOn, .beTab where XPAqua.isOn: return .zoom   // Windows XP · Aqua and · BeOS: XP's double-click
+            case .beTab, .aqua, .snowLights, .fireLights, .beos: return .minimize   // BeOS: a double-click on the tab hid the window
             }
         }
     }
@@ -172,6 +173,8 @@ final class TitleBarOverlayController {
         case "win98":       return .win98      // Windows 95, 98 and Me
         case "winxp":       return .luna
         case "win7":        return .aero
+        case "xpbeos":      return .beTab
+        case "macosx" where MacBeOS.isOn: return .beTab
         case "macosx", "xpaqua": return .aqua       // the white pinstriped bar, the gems and the pill
         case "snowleopard": return .snowLights // and Mountain Lion, which declares the same chrome
         case "halloween":   return .fireLights
@@ -641,7 +644,9 @@ final class TitleBarOverlayController {
         // a click in the 40 ms before the poll went to the real light underneath, so the
         // window minimised natively with our lights still sitting on it. The tracking area
         // gives the view its own hover now.
-        panel.ignoresMouseEvents = false
+        // Not said for a Be tab: left unset, macOS takes the click where something is drawn and
+        // hands it on to what lies behind where the panel is clear, between the tab and the buttons.
+        if style != .beTab { panel.ignoresMouseEvents = false }
         panel.setAccessibilityElement(false)   // over another app's window: no "new window" for VoiceOver
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
@@ -674,6 +679,7 @@ final class TitleBarOverlayController {
             self?.perform(kind, on: info.id, pid: info.pid)
         }
         view.onActivate = { [weak self] in self?.activate(info.id, pid: info.pid) }
+        view.onWindowMenu = { [weak self] in self?.showBeWindowMenu(info.id, pid: info.pid) }
         view.onDrag = { [weak self] delta in self?.drag(info.id, pid: info.pid, by: delta) }
         view.onDragEnd = { [weak self] in self?.finishDrag() }
         view.onPress = { [weak self] in self?.press(info.id, pid: info.pid) }
@@ -1082,6 +1088,7 @@ final class TitleBarOverlayController {
         case .os2:      return OS2Bar.rows * OS2Bar.u   // Warp 4's 18-pixel bar at the WarpCenter's scale
         case .gem:      return GEMOverlayBar.units * GEMChrome.scale   // the APPS window's 20-unit gadgets, at the desktop's resolution
         case .beos:     return 22
+        case .beTab:    return BeLook.tabHeight
         case .nextstep: return 22
         case .amiga:    return AmigaChrome.barHeight   // measured off the 2008 AmigaOne screenshots
         case .win98:    return 24
@@ -1879,8 +1886,10 @@ final class TitleBarOverlayController {
     /// as the app may show or hide its toolbar by itself (⌥⌘T).
     private var pillAsked: [CGWindowID: Date] = [:]
 
+    private var hasPill: Bool { style == .aqua || style == .beTab && MacBeOS.isOn }
+
     private func askPill(_ wid: CGWindowID, pid: pid_t, force: Bool = false) {
-        guard style == .aqua, force || Date().timeIntervalSince(pillAsked[wid] ?? .distantPast) > 1 else { return }
+        guard hasPill, force || Date().timeIntervalSince(pillAsked[wid] ?? .distantPast) > 1 else { return }
         pillAsked[wid] = Date()
         let cached = axWindows[wid]
         Self.axQueue(pid).async(qos: .utility) {
@@ -2127,6 +2136,14 @@ final class TitleBarOverlayController {
                      at: NSPoint(x: box.minX, y: box.minY), anchor: box, onAnchorDoubleClick: act(.close))
     }
 
+    /// XP's window menu, under the picture on the yellow tab.
+    private func showBeWindowMenu(_ wid: CGWindowID, pid: pid_t) {
+        guard let f = overlays[wid]?.panel.frame else { return }
+        let zoomed = zoomedTo[wid] != nil
+        PlatinumMenuController.shared.show(XPBeOS.windowMenu(zoomed: zoomed) { [weak self] k in self?.perform(k, on: wid, pid: pid) },
+                                           below: NSRect(x: f.minX, y: f.minY, width: 24, height: f.height), look: .be)
+    }
+
     /// Presentation Manager's system menu, from the box at the left of the bar, opening under
     /// it; a double-click on the box closes the window, as it did on OS/2.
     private func showPMWindowMenu(_ wid: CGWindowID, pid: pid_t) {
@@ -2186,7 +2203,7 @@ final class TitleBarOverlayController {
                                attr: String?, button: AXUIElement?) {
         switch kind {
         // Mac OS X 10.0 to 10.4: the pill showed and hid the toolbar; nothing was rolled up.
-        case .collapse where style == .aqua: toggleToolbar(w, wid: wid, pid: pid); return
+        case .collapse where hasPill: toggleToolbar(w, wid: wid, pid: pid); return
         case .collapse: toggleShade(w, wid: wid, pid: pid); return
         case .maximize, .zoom, .restore: zoom(w, wid: wid, pid: pid); return
         default: break
@@ -2514,6 +2531,8 @@ final class TitleBarOverlayView: NSView {
     var onActivate: (() -> Void)?
     var onDrag: ((NSPoint) -> Void)?
     var onDragEnd: (() -> Void)?
+    /// The picture on a Be tab under Windows XP.
+    var onWindowMenu: (() -> Void)?
     /// A mouse-down that may become a drag (not a button, not a double click): it starts afresh from here.
     var onPress: (() -> Void)?
     /// Where the pointer is, on screen; tests put their own here.
@@ -2542,6 +2561,7 @@ final class TitleBarOverlayView: NSView {
     private(set) var buttonRects: [(ChromeButtonKind, NSRect)] = []
     private var dragStart: NSPoint?
     private var dragging = false
+    private(set) var beHead = BeLook.Head()
 
     override var isFlipped: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -2588,6 +2608,14 @@ final class TitleBarOverlayView: NSView {
         buttonRects.removeAll()
         let h = bounds.height, w = bounds.width
         switch style {
+        case .beTab:
+            let xp = XPBeOS.isOn
+            beHead = BeLook.head(width: w, title: title, icon: xp && icon != nil, left: xp ? [] : [.close, .minimize, .zoom],
+                                 right: xp ? [.minimize, .maximize, .close] : pill == nil ? [] : [.collapse])
+            for (k, r) in beHead.buttons {
+                tracker.add(k, beHead.zone(k), interactive: !disabled.contains(k) && !(k == .collapse && pill == .locked))
+                buttonRects.append((k, r))
+            }
         case .aqua:
             // Mac OS X 10.0: the three gems on the left, the pill that shows and hides the toolbar on the right.
             let bar = NSRect(x: 0, y: 0, width: w, height: h)
@@ -2787,6 +2815,10 @@ final class TitleBarOverlayView: NSView {
         case .os2:        drawOS2(b)
         case .gem:        GEMOverlayBar.draw(b, title: title, front: isFront, buttons: buttonRects, pressed: { [tracker] in tracker.state(for: $0) == .pressed })
         case .beos:       drawBeOS(b)
+        case .beTab:
+            BeLook.drawHead(beHead, title: title, icon: icon, active: isFront, flipped: true, filled: zoomed,
+                            pressed: buttonRects.first { tracker.state(for: $0.0) == .pressed }?.0,
+                            hover: tracker.hovered != nil && tracker.hovered != .collapse, zoomed: zoomed, host: XPBeOS.isOn ? .xp : .mac)
         case .amiga:      drawAmiga(b)
         case .nextstep:   drawNextstep(b)
         case .win98:      drawWin98(b)
@@ -3475,6 +3507,10 @@ final class TitleBarOverlayView: NSView {
         // Platinum shows no boxes on an inactive window: the click only brings it forward.
         let boxesHidden = !isFront && style == .platinum
         if !boxesHidden, tracker.mouseDown(at: p) { needsDisplay = true; return }
+        if style == .beTab {
+            if beHead.icon.insetBy(dx: -4, dy: -4).contains(p) { if event.clickCount == 2 { onAction?(.close) } else { onWindowMenu?() }; return }
+            guard zoomed || beHead.holds(p) else { return }
+        }
         if deadZone.contains(p) {
             if event.clickCount == 2 { if let action = style.doubleClickAction { onAction?(action) }; return }
             // Only a press that may become a drag prepares one: a button or a double click

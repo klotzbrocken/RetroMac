@@ -164,6 +164,7 @@ final class CPUMonitorController: NSObject, WKScriptMessageHandler, WKNavigation
         // Theme the window chrome (BeOS tab vs Mac OS 9 Platinum) before sizing.
         webView.evaluateJavaScript(RetroFrameTheme.widgetThemeJS(RetroFrameTheme.widgetKey()))
         webView.evaluateJavaScript(Win98Scheme.widgetOverrideJS())   // Win98 Plus! scheme recolour
+        BeWidgetChrome.dress(webView)
         // Win95/98 title-bar program icon (this widget's matching desktop icon).
         let icoName = ThemeManager.shared.activeTheme?.config.desktopIcons?.first(where: { $0.type == "cpumonitor" })?.icon
         if let dataURL = ThemeManager.shared.iconDataURL(icoName) {
@@ -355,7 +356,7 @@ final class DragOverlayView: NSView {
         if !zoomRect.isEmpty && zoomRect.contains(p) { return "zoom" }
         // Then generous slop — Platinum boxes are only ~11px; collapse+zoom route to the
         // nearer box centre where the padded rects overlap.
-        let pad: CGFloat = MavericksLook.isActive ? 2 : 11   // 10.9: only the light itself
+        let pad: CGFloat = MavericksLook.isActive ? 2 : BeLook.host != nil ? 2.5 : 11   // 10.9: only the light itself; Be: the zones touch
         if closeRect.insetBy(dx: -pad, dy: -pad).contains(p) { return "close" }
         let cHit = !collapseRect.isEmpty && collapseRect.insetBy(dx: -pad, dy: -pad).contains(p)
         let zHit = !zoomRect.isEmpty && zoomRect.insetBy(dx: -pad, dy: -pad).contains(p)

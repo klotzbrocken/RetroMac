@@ -221,7 +221,7 @@ final class WebAppController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDo
         let p = WebAppPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel],
                             backing: .buffered, defer: false)
         p.level = .normal
-        p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = true
+        p.isOpaque = false; p.backgroundColor = .clear; p.hasShadow = BeLook.host == nil
         p.hidesOnDeactivate = false
         p.minSize = NSSize(width: 360, height: 240)            // resizable, with a floor
         p.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
@@ -530,7 +530,7 @@ final class WebAppController: NSObject, WKNavigationDelegate, WKUIDelegate, WKDo
 /// Native themed window frame. Flipped coordinates (origin top-left) keep the math simple.
 final class WebAppChromeView: NSView {
 
-    enum Style { case win98, winxp, win7, macClassic, system6, system7, nextstep, aqua, snowLeopard, futurama, amiga, plain }
+    enum Style { case win98, winxp, win7, macClassic, system6, system7, nextstep, aqua, snowLeopard, futurama, amiga, be, plain }
 
     var onClose: (() -> Void)?
     var onBack: (() -> Void)?
@@ -572,6 +572,8 @@ final class WebAppChromeView: NSView {
         case "macos6": style = .system6;    chromeStyle = ChromeStyleFactory.system6()
         case "system7": style = .system7;   chromeStyle = ChromeStyleFactory.system7()
         case "nextstep": style = .nextstep; chromeStyle = ChromeStyleFactory.nextstep()
+        case "xpbeos": style = .be;         chromeStyle = nil
+        case "macosx" where MacBeOS.isOn: style = .be; chromeStyle = nil
         case "macosx", "xpaqua": style = .aqua;       chromeStyle = ChromeStyleFactory.snowLeopard()   // the tracker's lights
         case "snowleopard": style = .snowLeopard; chromeStyle = ChromeStyleFactory.snowLeopard()
         case "futurama": style = .futurama; chromeStyle = nil
@@ -610,7 +612,7 @@ final class WebAppChromeView: NSView {
     }
 
     private var titleH: CGFloat {
-        switch style { case .amiga: return AmigaChrome.barHeight; case .winxp, .win7: return 30; case .system6: return 20; case .system7: return System7Chrome.barHeight; case .aqua: return AquaChrome.barHeight; case .nextstep: return 22; case .futurama: return 26; case .snowLeopard: return SnowLeopardChrome.windowBarH; default: return 22 }
+        switch style { case .be: return BeLook.tabHeight; case .amiga: return AmigaChrome.barHeight; case .winxp, .win7: return 30; case .system6: return 20; case .system7: return System7Chrome.barHeight; case .aqua: return AquaChrome.barHeight; case .nextstep: return 22; case .futurama: return 26; case .snowLeopard: return SnowLeopardChrome.windowBarH; default: return 22 }
     }
     private var pad: CGFloat { 4 }
     /// 10.6's Finder (Lastenheft 39): the content right under the title bar, edge to edge, so the
@@ -623,6 +625,9 @@ final class WebAppChromeView: NSView {
             // Inside the 5 pt sides, under the bar, over the 24 pt bottom border with the sizer.
             let f = AmigaChrome.frameWidth, top = AmigaChrome.barHeight
             return NSRect(x: f, y: top, width: bounds.width - 2 * f, height: bounds.height - top - AmigaChrome.sizerBorderHeight)
+        }
+        if style == .be {   // the frame's line, light and shade, and a point of grey
+            return NSRect(x: 3, y: titleH + 2, width: bounds.width - 6, height: bounds.height - titleH - 5)
         }
         if style == .aqua, MacLuna.isOn {   // three points of blue round it
             return NSRect(x: 3, y: titleH, width: bounds.width - 6, height: bounds.height - titleH - 3)
@@ -680,6 +685,7 @@ final class WebAppChromeView: NSView {
         case .snowLeopard: drawSnowLeopard(ctx, b)
         case .futurama:   drawFuturama(ctx, b)
         case .amiga:      drawAmiga(b)
+        case .be:         drawBe(b)
         case .plain:      drawPlain(ctx, b)
         }
     }
@@ -713,6 +719,39 @@ final class WebAppChromeView: NSView {
         guard let w = window else { return }
         if AmigaChrome.depthSendsBack(isFrontmost: w.isKeyWindow && NSApp.isActive) { w.orderBack(nil) }
         else { NSApp.activate(ignoringOtherApps: true); w.makeKeyAndOrderFront(nil) }
+    }
+
+    // ---- *What if* in BeOS' look: the tab and the host's other buttons over the frame; what lies
+    //      between the two is no window (`BeLook`). A widget has its close button only. ----
+    private var beHead: BeLook.Head {
+        let host = BeLook.host ?? .xp
+        let own: [ChromeButtonKind] = windowControls ? (host == .xp ? [.minimize, .zoom, .close] : [.close, .minimize, .zoom]) : [.close]
+        return BeLook.head(width: bounds.width, title: title, icon: host == .xp && iconImage != nil, left: host == .mac ? own : [],
+                           right: host == .xp ? own : onToolbar == nil ? [] : [.collapse])
+    }
+    private func drawBe(_ b: NSRect) {
+        let host = BeLook.host ?? .xp, active = isActiveWindow, beHead = beHead
+        tracker.reset()
+        for k in beHead.buttons.keys { tracker.add(k, beHead.zone(k), interactive: true) }
+        BeLook.drawFrame(NSRect(x: 0, y: titleH, width: b.width, height: b.height - titleH), flipped: true)
+        BeLook.drawHead(beHead, title: title, icon: iconImage, active: active, flipped: true, filled: zoomed && host == .xp,
+                        pressed: beHead.buttons.keys.first { tracker.state(for: $0) == .pressed },
+                        hover: tracker.hovered != nil && tracker.hovered != .collapse, zoomed: zoomed, host: host)
+    }
+    /// The gap between the tab and the buttons belongs to whatever lies behind the window.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let p = convert(point, from: superview)
+        if style == .be, p.y < titleH, !beHead.holds(p), !(zoomed && XPBeOS.isOn) { return nil }
+        return super.hitTest(point)
+    }
+    /// XP's window menu under the picture on the tab.
+    private func showSystemMenu() {
+        guard let window else { return }
+        let rows = XPBeOS.windowMenu(zoomed: zoomed) { [weak self] k in
+            switch k { case .close: self?.onClose?(); case .minimize: self?.onMinimize?(); default: self?.onZoom?() }
+        }
+        PlatinumMenuController.shared.show(windowControls ? rows : Array(rows.suffix(1)),
+                                           below: window.convertToScreen(convert(NSRect(x: 0, y: 0, width: 24, height: titleH), to: nil)), look: .be)
     }
 
     // ---- Mac OS X 10.0: the white pinstriped bar and the gems of `AquaChrome`, as the title
@@ -1414,6 +1453,11 @@ final class WebAppChromeView: NSView {
         }
         if backHit.contains(p) { onBack?(); return }
         if fwdHit.contains(p) { onForward?(); return }
+        if style == .be, beHead.icon.width > 0, beHead.icon.insetBy(dx: -4, dy: -4).contains(p) {
+            if event.clickCount == 2 { onClose?() } else { showSystemMenu() }
+            return
+        }
+        if MacBeOS.isOn, p.y <= titleH, event.clickCount == 2, windowControls { onMinimize?(); return }
         if style == .amiga || XPAqua.isOn, p.y <= titleH, event.clickCount == 2, windowControls { onZoom?(); return }
         if p.y <= pad + titleH + 2 { window?.dragWithMouse(from: event) }
     }

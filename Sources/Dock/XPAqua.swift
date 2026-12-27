@@ -10,18 +10,23 @@ enum XPAqua {
 
     // MARK: Measures, in points at factor 1
 
-    static let bar: CGFloat = 36, start: CGFloat = 53, apple: CGFloat = 23
+    static let bar: CGFloat = 36, apple: CGFloat = 23
+    static var start: CGFloat { XPBeOS.isOn ? 92 : 53 }   // Be's field has the word beside the mark
     /// The item view draws its picture 2 in: 28 for the visible 24.
     static let quickCell: CGFloat = 30, quickItem: CGFloat = 28
-    /// 28 take the click, 26 are drawn.
-    static let button: CGFloat = 28, maxButton: CGFloat = 160, minButton: CGFloat = 88, gap: CGFloat = 2
+    /// 28 take the click, 26 are drawn (Be: 30, all of them).
+    static var button: CGFloat { XPBeOS.isOn ? 30 : 28 }
+    static var minButton: CGFloat { XPBeOS.isOn ? 40 : 88 }
+    static let maxButton: CGFloat = 160, gap: CGFloat = 2
     static let more: CGFloat = 24, groupGap: CGFloat = 13
     static let glyph: CGFloat = 16, trayGap: CGFloat = 13
 
-    static let ink = NSColor.fromHex("#142339")
-    static let edge = NSColor.fromHex("#939CA7")
+    static var ink: NSColor { XPBeOS.isOn ? BeLook.ink : inkBlue }
+    static var edge: NSColor { XPBeOS.isOn ? BeLook.line : edgeGray }
+    private static let inkBlue = NSColor.fromHex("#142339"), edgeGray = NSColor.fromHex("#939CA7")
     static func font(_ size: CGFloat = 13, bold: Bool = false) -> NSFont {
-        NSFont(name: bold ? "LucidaGrande-Bold" : "LucidaGrande", size: size) ?? .systemFont(ofSize: size, weight: bold ? .bold : .regular)
+        if XPBeOS.isOn { return BeLook.font(size, bold: bold) }
+        return NSFont(name: bold ? "LucidaGrande-Bold" : "LucidaGrande", size: size) ?? .systemFont(ofSize: size, weight: bold ? .bold : .regular)
     }
 
     // MARK: Who gets the room (A02)
@@ -62,6 +67,7 @@ enum XPAqua {
 
     /// White porcelain to #E2E7EF with 10.0's fine lines, three points apart.
     static func porcelain(in r: NSRect, flipped: Bool = false, stripes: Bool = true) {
+        if XPBeOS.isOn { BeLook.drawFrame(r, flipped: flipped); return }
         NSGradient(starting: .white, ending: .fromHex("#E2E7EF"))?.draw(in: r, angle: flipped ? 90 : -90)
         guard stripes else { return }
         var i: CGFloat = 0
@@ -78,12 +84,19 @@ enum XPAqua {
     }
 
     static func drawBar(in r: NSRect) {
+        if XPBeOS.isOn {
+            BeLook.face.setFill(); r.fill()
+            BeLook.line.setFill(); NSRect(x: r.minX, y: r.maxY - 1, width: r.width, height: 1).fill()
+            NSColor.white.setFill(); NSRect(x: r.minX, y: r.maxY - 2, width: r.width, height: 1).fill()
+            return
+        }
         porcelain(in: r)
         edge.setFill(); NSRect(x: r.minX, y: r.maxY - 1, width: r.width, height: 1).fill()
     }
 
     static func separator(x: CGFloat, in bar: NSRect, unit u: CGFloat) {
         let h = 22 * u, y = bar.midY - h / 2
+        if XPBeOS.isOn { BeLook.rule(NSRect(x: x.rounded(), y: y, width: 2, height: h), vertical: true); return }
         NSColor.fromHex("#A0A9B5").setFill(); NSRect(x: x.rounded(), y: y, width: 1, height: h).fill()
         NSColor.white.setFill(); NSRect(x: x.rounded() + 1, y: y, width: 1, height: h).fill()
     }
@@ -92,6 +105,7 @@ enum XPAqua {
 
     /// The Start field: the blue apple alone, light blue under the pointer and while its menu is open.
     static func drawStart(in r: NSRect, open: Bool, hover: Bool, unit u: CGFloat) {
+        if XPBeOS.isOn { XPBeOS.drawStart(in: r, open: open, hover: hover, unit: u); return }
         if open || hover {
             NSColor.fromHex("#9FC6EC").withAlphaComponent(open ? 0.62 : 0.3).setFill(); r.fill(using: .sourceOver)
             if open {   // the shade of a field pressed in
@@ -109,6 +123,7 @@ enum XPAqua {
     enum Face { case rest, hover, active, pressed, away }
     /// A window's button, or any other push button: porcelain, or the ice-blue gel of the one in front.
     static func drawButton(in r: NSRect, _ face: Face, radius: CGFloat = 6, flipped: Bool = false) {
+        if XPBeOS.isOn { XPBeOS.drawButton(in: r, face, flipped: flipped); return }
         let stops: [(String, CGFloat)], border: String
         switch face {
         case .active: stops = [("#CEF0FF", 0), ("#81CAFF", 0.38), ("#47A2EA", 0.52), ("#A7EAFF", 1)]; border = "#5481A7"
@@ -125,6 +140,7 @@ enum XPAqua {
 
     /// The selected row of every menu; solid with Increase Contrast.
     static func drawSelection(in r: NSRect, flipped: Bool = false) {
+        if XPBeOS.isOn { BeLook.selection.setFill(); r.fill(); return }
         if NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast { NSColor.fromHex("#185ABA").setFill(); r.fill() }
         else { NSGradient(starting: .fromHex("#5E9EED"), ending: .fromHex("#2561BD"))?.draw(in: r, angle: flipped ? 90 : -90) }
     }
@@ -140,10 +156,12 @@ enum XPAqua {
 
     private static var glyphs: [String: NSImage] = [:]
     /// 16 points in black, or white on a selection; its 32-pixel picture is drawn for Retina.
+    /// Be's are in colour and stay so.
     static func glyph(_ role: String, white: Bool = false) -> NSImage? {
-        let key = role + (white ? " white" : "")
+        let be = XPBeOS.isOn, role = be ? XPBeOS.tray(role) : role, white = white && !be
+        let key = (be ? "be " : "") + role + (white ? " white" : "")
         if let g = glyphs[key] { return g }
-        guard let dir = Bundle.main.resourceURL?.appendingPathComponent("Widgets/Tray/XPAqua") else { return nil }
+        guard let dir = Bundle.main.resourceURL?.appendingPathComponent("Widgets/Tray/" + (be ? "XPBeOS" : "XPAqua")) else { return nil }
         let img = NSImage(size: NSSize(width: 16, height: 16))
         for name in ["\(role).png", "\(role)@2x.png"] {
             guard let data = try? Data(contentsOf: dir.appendingPathComponent(name)), let rep = NSBitmapImageRep(data: data) else { continue }
@@ -175,7 +193,7 @@ enum XPAqua {
         return level < 0.34 ? "volume-low" : level < 0.67 ? "volume-mid" : "volume-high"
     }
     static func batteryRole(fraction: Double, charging: Bool) -> String {
-        charging ? "battery-ac" : "battery-\(max(0, min(4, Int((fraction * 4).rounded()))) * 25)"
+        XPBeOS.isOn ? XPBeOS.power(fraction: fraction, charging: charging) : charging ? "battery-ac" : "battery-\(max(0, min(4, Int((fraction * 4).rounded()))) * 25)"
     }
 
     // MARK: Icons
@@ -189,14 +207,17 @@ enum XPAqua {
         "menu-multimedia": "quicktime", "menu-games": "solitaire", "notepadclassic": "textedit", "paint98": "paint", "mines": "minesweeper",
         "menu-internet": "genericurl", "ie": "genericurl", "reamp": "itunes", "sandra": "systemprofiler", "network": "networkutility",
     ]
-    static func alias(_ file: String) -> String? {
-        aliases[(file as NSString).deletingPathExtension].map { $0 + ".png" }
+    static func alias(_ file: String, be: Bool = false) -> String? {
+        let name = (file as NSString).deletingPathExtension
+        return ((be ? XPBeOS.aliases[name] : nil) ?? aliases[name]).map { $0 + ".png" }
     }
 
     /// The sizes the drawn icons have pictures of their own for, next to the large one.
-    static let tuned = [16, 17, 24, 30, 32, 34, 48, 56, 60, 96, 112, 120, 128, 240]
+    static let tuned = [16, 17, 18, 20, 24, 30, 32, 34, 36, 40, 48, 56, 60, 64, 96, 112, 120, 128, 240]
     /// The icon with its small pictures: AppKit takes the one that fits the pixels it has to fill.
-    static func icon(contentsOf url: URL) -> NSImage? {
+    /// `points`: what it is drawn at, where that is 24 or less. The Be themes have a simpler drawing
+    /// for a menu's 16 points, and its 32 pixels on Retina are not the 32 of a full-size icon.
+    static func icon(contentsOf url: URL, points: CGFloat? = nil) -> NSImage? {
         guard let img = NSImage(contentsOf: url) else { return nil }
         let small = url.deletingLastPathComponent().appendingPathComponent("small")
         guard FileManager.default.fileExists(atPath: small.path) else { return img }
@@ -205,6 +226,14 @@ enum XPAqua {
                   let rep = NSBitmapImageRep(data: data) else { continue }
             rep.size = img.size
             img.addRepresentation(rep)
+        }
+        if let points, points <= 24 {
+            for px in [32, 48] {
+                guard let data = try? Data(contentsOf: small.appendingPathComponent("mini/\(px)/\(url.lastPathComponent)")), let rep = NSBitmapImageRep(data: data) else { continue }
+                img.representations.filter { $0.pixelsWide == px }.forEach(img.removeRepresentation)
+                rep.size = img.size
+                img.addRepresentation(rep)
+            }
         }
         return img
     }

@@ -63,7 +63,7 @@ final class DeviceSounds {
     static var wanted: Bool {
         let p = AppSettings.shared.sounds
         return p.enabled && p.deviceSounds && uiSoundsOn
-            && themes.contains(ThemeManager.shared.activeTheme?.config.id ?? "")
+            && themes.contains(ThemeManager.shared.activeTheme?.config.hostID ?? "")
     }
 
     /// System Settings ▸ Sound ▸ "Play user interface sound effects", which lives in

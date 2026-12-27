@@ -333,7 +333,7 @@ final class CoolSwitchView: NSView {
 
     private func drawAqua() {
         XPAqua.porcelain(in: bounds, flipped: true)
-        NSColor.fromHex("#757E8E").setStroke(); NSBezierPath(rect: bounds.insetBy(dx: 0.5, dy: 0.5)).stroke()
+        (XPBeOS.isOn ? BeLook.line : NSColor.fromHex("#757E8E")).setStroke(); NSBezierPath(rect: bounds.insetBy(dx: 0.5, dy: 0.5)).stroke()
         for i in targets.indices {
             guard let r = layout.cell(i, firstRow: firstRow) else { continue }
             if i == selected { XPAqua.drawButton(in: r, .active, flipped: true) }
