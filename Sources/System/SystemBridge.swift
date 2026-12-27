@@ -132,7 +132,12 @@ final class SystemBridge {
 
     @discardableResult
     func killall(_ processName: String) -> Result<String, SystemBridgeError> {
-        runProcess("/usr/bin/killall", [processName])
+        let result = runProcess("/usr/bin/killall", [processName])
+        // The Dock's restart brings every minimised window back: a theme switch puts them away again.
+        if case .success = result, let id = ["Dock": "com.apple.dock", "Finder": "com.apple.finder"][processName] {
+            DispatchQueue.main.async { MinimizedWindowTracker.shared.shellRestarted(id) }
+        }
+        return result
     }
 
     // MARK: - Probing (dependency-injectable so the logic is unit-testable)

@@ -277,9 +277,13 @@ final class MinimizedWindowTracker {
     }
 
     /// A theme switch ends on the bare desktop: every program's windows on this Space go into the
-    /// new theme's dock or taskbar. Nothing is closed and nothing quits; what the user has hidden
-    /// stays hidden, and a full-screen window stays on its own Space. Without Accessibility the
-    /// programs are hidden instead, as `minimize` does.
+    /// new theme's dock or taskbar, and RetroMac's own with them. Nothing is closed and nothing
+    /// quits; what the user has hidden stays hidden, and a full-screen window stays on its own
+    /// Space. Without Accessibility the programs are hidden instead, as `minimize` does.
+    ///
+    /// The switch may restart the Mac's Dock and the Finder (the system tweaks, the Dock's edge),
+    /// and with its Dock macOS brings every minimised window back: it is looked after until
+    /// nothing returns any more (`DesktopClearing`), and the dark waits for that.
     func clearDesktop() {
         #if DEBUG
         if let testWindows { testLog += testWindows.filter { !$0.isMinimized }.map { "minimize \($0.wid)" }; return }
@@ -288,11 +292,56 @@ final class MinimizedWindowTracker {
         // What Show Desktop had put away comes back with the switch, so its windows go with the others.
         let returning = DockView.showDesktopHidden
         DockView.restoreShowDesktop()
+        clearing = DesktopClearing(started: Date())
+        clearGeneration += 1
+        putAway(returning: returning) { _ in }
+        keepClear(clearGeneration)
+    }
+
+    private var clearing: DesktopClearing?
+    private var clearGeneration = 0
+    /// The desktop is still being cleared after a switch.
+    var isClearing: Bool { clearing.map { !$0.done } ?? false }
+
+    /// The Mac's Dock or the Finder was restarted (by SystemBridge, whoever asked).
+    func shellRestarted(_ bundleID: String) {
+        guard var c = clearing, Date().timeIntervalSince(c.started) < DesktopClearing.watch else { return }
+        let resting = c.done
+        c.restart(bundleID)
+        clearing = c
+        if resting { clearGeneration += 1; keepClear(clearGeneration) }
+    }
+
+    private func keepClear(_ generation: Int) {
+        // First whatever restarts the Dock has run: both queues are serial.
+        SystemTweaksAdapter.whenIdle { DockController.whenPrefsIdle { DispatchQueue.main.async { [weak self] in
+            guard let self, generation == self.clearGeneration, self.clearing != nil else { return }
+            // Turned off meanwhile: the Dock's restart is the way back, the windows stay.
+            guard AppSettings.shared.dockEnabled else { self.clearing = nil; return }
+            // The new dock stands and the TV has its new frame (0.3 s after the switch) by then.
+            let own = Date().timeIntervalSince(self.clearing!.started) > 0.6 ? self.putOwnAway() : []
+            self.putAway { found in
+                guard generation == self.clearGeneration, self.clearing != nil else { return }
+                let up = self.clearing!.restarted.allSatisfy {
+                    NSRunningApplication.runningApplications(withBundleIdentifier: $0).contains { $0.isFinishedLaunching }
+                }
+                self.clearing!.look(found: found + own, shellUp: up, at: Date())
+                if self.clearing!.done { self.refreshSoon(); return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.keepClear(generation) }
+            }
+        } } }
+    }
+
+    /// Minimises the other programs' open windows; `then` hears which were open, after a second at
+    /// the latest, as an app that does not answer must not hold the switch.
+    private func putAway(returning: [NSRunningApplication] = [], then: @escaping ([CGWindowID]) -> Void) {
+        let group = DispatchGroup(), lock = NSLock()
+        var found: [CGWindowID] = []
         for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular
             && app.processIdentifier != getpid() && (!app.isHidden || returning.contains(app)) {
             guard AXIsProcessTrusted() else { _ = app.hide(); continue }
             let pid = app.processIdentifier
-            TitleBarOverlayController.axQueue(pid).async {
+            TitleBarOverlayController.axQueue(pid).async(group: group) {
                 func value(_ e: AXUIElement, _ name: String) -> CFTypeRef? {
                     var v: CFTypeRef?
                     return AXUIElementCopyAttributeValue(e, name as CFString, &v) == .success ? v : nil
@@ -301,10 +350,39 @@ final class MinimizedWindowTracker {
                 where value(w, kAXRoleAttribute) as? String == kAXWindowRole && value(w, "AXFullScreen") as? Bool != true
                     && value(w, kAXMinimizedAttribute) as? Bool == false {
                     AXUIElementSetAttributeValue(w, kAXMinimizedAttribute as CFString, kCFBooleanTrue)
+                    var wid: CGWindowID = 0
+                    _ = axUIElementGetWindow?(w, &wid)
+                    lock.lock(); found.append(wid); lock.unlock()
                 }
             }
         }
+        var waiting = true
+        let finish = {
+            guard waiting else { return }
+            waiting = false
+            lock.lock(); let all = found; lock.unlock()
+            then(all)
+        }
+        group.notify(queue: .main, execute: finish)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: finish)
         refreshSoon()
+    }
+
+    /// RetroMac's own: the player and the tools into their buttons, the Finder's and the rest into
+    /// a window tile where the dock has them, else as their yellow button does. Only windows that
+    /// can be minimised: the Setup Assistant and dialogs stay.
+    private func putOwnAway() -> [CGWindowID] {
+        PanelTask.minimizeAll()
+        var gone: [CGWindowID] = []
+        for w in NSApp.windows where w.isVisible && !w.isMiniaturized && w.level == .normal && w.styleMask.contains(.miniaturizable)
+            && !w.styleMask.contains(.fullScreen) && w.attachedSheet == nil && w !== NSApp.modalWindow && !PanelTask.holds(w) {
+            let wid = CGWindowID(max(0, w.windowNumber))
+            guard clearing?.asked.contains(wid) == false else { continue }
+            gone.append(wid)
+            if let t = ExplorerController.tasks.first(where: { $0.window === w }) { t.minimize() }
+            else if !MinimizeZoom.shared.minimizeOwn(w, bundleID: w is FinderPanel ? "com.apple.finder" : Bundle.main.bundleIdentifier ?? "") { w.miniaturize(nil) }
+        }
+        return gone
     }
 
     private func poll() {
@@ -448,5 +526,33 @@ final class MinimizedWindowTracker {
     private func notify() {
         NotificationCenter.default.post(name: .minimizedWindowsChanged, object: nil)
         NotificationCenter.default.post(name: .windowsChanged, object: nil)
+    }
+}
+
+/// When a desktop cleared by a theme switch stays clear: two looks in a row that found nothing
+/// new, with the Dock and the Finder up again for a moment if the switch restarted them.
+struct DesktopClearing {
+    /// The longest the clearing (and the dark) may take, and how long a late restart still counts.
+    static let limit: TimeInterval = 6, watch: TimeInterval = 10
+    let started: Date
+    private(set) var restarted: Set<String> = []
+    /// The windows asked to go since the last restart: one that refuses is not waited for.
+    private(set) var asked: Set<CGWindowID> = []
+    private(set) var done = false
+    private var quiet = 0, upSince: Date?
+
+    init(started: Date) { self.started = started }
+
+    mutating func restart(_ bundleID: String) {
+        restarted.insert(bundleID); asked = []; quiet = 0; upSince = nil; done = false
+    }
+
+    mutating func look(found: [CGWindowID], shellUp: Bool, at now: Date) {
+        let new = !asked.isSuperset(of: found)
+        asked.formUnion(found)
+        if !shellUp { upSince = nil } else if upSince == nil { upSince = now }
+        let settled = restarted.isEmpty || upSince.map { now.timeIntervalSince($0) >= 0.6 } ?? false
+        quiet = new || !settled || now.timeIntervalSince(started) < 0.8 ? 0 : quiet + 1
+        done = quiet >= 2 || now.timeIntervalSince(started) >= Self.limit
     }
 }

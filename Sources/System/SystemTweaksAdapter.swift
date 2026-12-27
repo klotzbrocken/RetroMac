@@ -34,6 +34,8 @@ enum SystemTweaksAdapter {
     /// read-modify-write can never interleave — a concurrent queue could otherwise snapshot an
     /// already-tweaked value as the "original" and make the change permanently irreversible.
     private static let queue = DispatchQueue(label: "com.retromac.systemtweaks")
+    /// Runs `then` once the tweaks asked for so far are written and their apps restarted.
+    static func whenIdle(_ then: @escaping () -> Void) { queue.async(execute: then) }
 
     /// The ONLY `(domain, key)` pairs a theme may touch: strictly cosmetic keys the bundled themes
     /// use, across the four Apple UI domains. Anything else in a theme's `systemTweaks` is ignored.

@@ -151,6 +151,8 @@ final class SplashController {
         dismissTimer?.invalidate()
         dismissTimer = Timer.scheduledTimer(withTimeInterval: wait, repeats: false) { [weak self] _ in
             guard let self, self.dark == .full else { return }
+            // The Mac's Dock restarted by the switch brings the windows back: dark until they are away again.
+            if MinimizedWindowTracker.shared.isClearing { self.lightsUp(after: 0.1); return }
             self.dark = .lifting
             self.windows.forEach { $0.ignoresMouseEvents = true }   // the new desktop can be used while it comes up
             self.shade(to: 0, in: Self.fadeIn)

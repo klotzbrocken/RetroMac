@@ -9,6 +9,11 @@ final class PanelTask {
     private var isOpen = false
     private weak var panel: NSWindow?
     private var tokens: [NSObjectProtocol] = []
+    private static let all = NSHashTable<PanelTask>.weakObjects()
+
+    /// A theme switch: every open one into its button.
+    static func minimizeAll() { all.allObjects.filter { $0.isOpen && !$0.minimized }.forEach { $0.minimize() } }
+    static func holds(_ w: NSWindow) -> Bool { all.allObjects.contains { $0.isOpen && $0.panel === w } }
 
     func opened(_ p: NSWindow) {
         if panel !== p {
@@ -18,6 +23,7 @@ final class PanelTask {
                 NotificationCenter.default.addObserver(forName: $0, object: p, queue: .main) { _ in PanelTask.changed() }
             }
         }
+        Self.all.add(self)
         if p.isMiniaturized { p.deminiaturize(nil) }   // it went into the Mac's Dock
         isOpen = true; minimized = false; Self.changed()
     }

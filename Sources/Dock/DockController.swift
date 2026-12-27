@@ -1399,6 +1399,7 @@ final class DockController {
     /// Serial queue for the `defaults`/`killall Dock` shell-outs so they never block the
     /// main thread during theme/dock switches.
     private static let dockPrefsQueue = DispatchQueue(label: "com.retromac.dock-prefs")
+    static func whenPrefsIdle(_ then: @escaping () -> Void) { dockPrefsQueue.async(execute: then) }
 
     /// Persist the saved original system-Dock state for crash recovery.
     private func persistDockRecoveryState() {

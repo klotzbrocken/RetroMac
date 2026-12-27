@@ -90,4 +90,52 @@ final class ThemeFadeTests: XCTestCase {
         tracker.clearDesktop()
         XCTAssertEqual(tracker.testLog, ["minimize 1", "minimize 3"])
     }
+
+    /// The Mac's Dock restarts in the middle of a switch and macOS brings every window back.
+    func testTheDesktopIsLookedAfterUntilNothingComesBack() {
+        let t = Date()
+        var c = DesktopClearing(started: t)
+        c.look(found: [1, 2], shellUp: true, at: t + 0.1)
+        c.look(found: [], shellUp: true, at: t + 0.4)
+        XCTAssertFalse(c.done)                                   // too early: own windows and the new dock come first
+        c.restart("com.apple.dock")
+        XCTAssertEqual(c.asked, [])
+        c.look(found: [], shellUp: false, at: t + 1)             // the Dock is still on its way
+        c.look(found: [1, 2], shellUp: true, at: t + 1.3)        // and the windows are back
+        c.look(found: [], shellUp: true, at: t + 1.6)
+        c.look(found: [], shellUp: true, at: t + 1.95)
+        XCTAssertFalse(c.done)
+        c.look(found: [], shellUp: true, at: t + 2.25)
+        XCTAssertTrue(c.done)
+        c.restart("com.apple.finder")                            // a late one starts it again
+        XCTAssertFalse(c.done)
+    }
+
+    func testAWindowThatRefusesIsNotWaitedFor() {
+        let t = Date()
+        var c = DesktopClearing(started: t)
+        c.look(found: [7], shellUp: true, at: t + 0.9)
+        c.look(found: [7], shellUp: true, at: t + 1.2)
+        c.look(found: [7], shellUp: true, at: t + 1.5)
+        XCTAssertTrue(c.done)
+        // And a Dock that never comes back does not keep the screen dark.
+        var stuck = DesktopClearing(started: t)
+        stuck.restart("com.apple.dock")
+        stuck.look(found: [], shellUp: false, at: t + 5.9)
+        XCTAssertFalse(stuck.done)
+        stuck.look(found: [], shellUp: false, at: t + 6)
+        XCTAssertTrue(stuck.done)
+    }
+
+    func testOwnToolsGoIntoTheirButtons() {
+        let w = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 50, height: 50), styleMask: [.borderless], backing: .buffered, defer: true)
+        let open = PanelTask(), closed = PanelTask()
+        open.opened(w); closed.opened(w); closed.closed()
+        XCTAssertTrue(PanelTask.holds(w))
+        PanelTask.minimizeAll()
+        XCTAssertTrue(open.minimized)
+        XCTAssertFalse(closed.minimized)
+        open.closed()
+        XCTAssertFalse(PanelTask.holds(w))
+    }
 }

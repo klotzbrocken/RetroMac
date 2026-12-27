@@ -463,9 +463,11 @@ final class MinimizeZoom {
     /// False where windows do not become tiles (another theme, no dock): the caller minimises as before.
     func minimizeOwn(_ w: NSWindow, bundleID: String) -> Bool {
         let wid = Self.id(w)
+        if ownTiles[wid] != nil, flies(w) { return true }   // on its way
         guard Self.intoWindowTile, AppSettings.shared.dockEnabled, wid != 0, w.isVisible,
               let shot = CGWindowListCreateImage(.null, .optionIncludingWindow, wid, [.boundsIgnoreFraming, .bestResolution]), shot.width > 1 else { return false }
         ownTiles[wid] = w
+        _ = ownReturn
         let tile = makeTile(wid, bundleID: bundleID, picture: NSImage(cgImage: shot, size: w.frame.size))
         fly(w, out: true, to: tile) { out in if out { w.orderOut(nil) } }
         return true
@@ -483,7 +485,11 @@ final class MinimizeZoom {
         return true
     }
 
-    /// The window was opened again from elsewhere (its desktop icon): its tile goes.
+    private lazy var ownReturn = NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { [weak self] n in
+        if let w = n.object as? NSWindow { self?.dropOwn(w) }
+    }
+
+    /// The window was opened again from elsewhere (its desktop icon, RetroMac's menu): its tile goes.
     func dropOwn(_ w: NSWindow) {
         guard ownTiles.removeValue(forKey: Self.id(w)) != nil else { return }
         NotificationCenter.default.post(name: .minimizedWindowsChanged, object: nil)
