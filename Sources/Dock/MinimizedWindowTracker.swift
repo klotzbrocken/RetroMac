@@ -279,7 +279,8 @@ final class MinimizedWindowTracker {
     /// A theme switch ends on the bare desktop: every program's windows on this Space go into the
     /// new theme's dock or taskbar, and RetroMac's own with them. Nothing is closed and nothing
     /// quits; what the user has hidden stays hidden, and a full-screen window stays on its own
-    /// Space. Without Accessibility the programs are hidden instead, as `minimize` does.
+    /// Space. Without Accessibility the programs are hidden instead, as `minimize` does, and so
+    /// is a program with a window that cannot be minimised.
     ///
     /// The switch may restart the Mac's Dock and the Finder (the system tweaks, the Dock's edge),
     /// and with its Dock macOS brings every minimised window back: it is looked after until
@@ -346,10 +347,18 @@ final class MinimizedWindowTracker {
                     var v: CFTypeRef?
                     return AXUIElementCopyAttributeValue(e, name as CFString, &v) == .success ? v : nil
                 }
-                for w in value(AXUIElementCreateApplication(pid), kAXWindowsAttribute) as? [AXUIElement] ?? []
-                where value(w, kAXRoleAttribute) as? String == kAXWindowRole && value(w, "AXFullScreen") as? Bool != true
-                    && value(w, kAXMinimizedAttribute) as? Bool == false {
-                    AXUIElementSetAttributeValue(w, kAXMinimizedAttribute as CFString, kCFBooleanTrue)
+                let windows = (value(AXUIElementCreateApplication(pid), kAXWindowsAttribute) as? [AXUIElement] ?? [])
+                    .filter { value($0, kAXRoleAttribute) as? String == kAXWindowRole }
+                let full = windows.filter { value($0, "AXFullScreen") as? Bool == true }
+                for w in windows where !full.contains(w) && value(w, kAXMinimizedAttribute) as? Bool == false {
+                    // One that cannot be minimised (Preview's Open dialog, which looks like a Finder
+                    // window) goes with its program, unless that is full screen on another Space.
+                    var can: DarwinBoolean = false
+                    if AXUIElementIsAttributeSettable(w, kAXMinimizedAttribute as CFString, &can) == .success, !can.boolValue {
+                        if full.isEmpty { DispatchQueue.main.async { _ = app.hide() } }
+                    } else {
+                        AXUIElementSetAttributeValue(w, kAXMinimizedAttribute as CFString, kCFBooleanTrue)
+                    }
                     var wid: CGWindowID = 0
                     _ = axUIElementGetWindow?(w, &wid)
                     lock.lock(); found.append(wid); lock.unlock()
