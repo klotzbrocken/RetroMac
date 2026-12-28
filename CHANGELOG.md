@@ -5,6 +5,9 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ## Unreleased
 
+### New
+- **Pointers for six more themes.** Windows Vista and 7 have Aero's white arrow and the turning blue ring, SGI IRIX its red pointers, OS/2 Warp 4 a white arrow and sizing pointers, Windows 3.0 the pointers of 3.1, and Rhapsody DR2 the classic Mac's arrow. They showed the Mac's own before.
+
 ### Fixes
 - **The Windows arrow is white.** Windows 3.1, 95, 98, Me, NT 4.0, 2000 and the Gaming PC 99 pointed with the Mac's black arrow; it is now Windows' white one with the black edge, and Help's question mark is black instead of green.
 - **Windows XP's sizing pointers are clean.** The sideways, both diagonal and the move pointer had a second arrow printed behind them. They are drawn anew after the vertical one, also for Longhorn and the What if themes with XP's pointers.

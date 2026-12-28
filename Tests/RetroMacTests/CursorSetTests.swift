@@ -23,4 +23,15 @@ final class CursorSetTests: XCTestCase {
             }
         }
     }
+
+    /// Windows' arrow is white with a black edge, IRIX's is red: the pixel inside the arrow's body.
+    func testTheArrowsColours() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Resources/Cursors")
+        for (set, red, green) in [("Retrosmart", 1.0, 1.0), ("Windows95", 1, 1), ("OS2Warp", 1, 1), ("IRIX", 1, 0)] {
+            let rep = try XCTUnwrap(NSBitmapImageRep(data: Data(contentsOf: root.appendingPathComponent("\(set)/arrow.png"))), set)
+            let c = try XCTUnwrap(rep.colorAt(x: 6, y: 14), set)
+            XCTAssertEqual(Double(c.redComponent), red, accuracy: 0.05, set)
+            XCTAssertEqual(Double(c.greenComponent), green, accuracy: 0.2, set)
+        }
+    }
 }
