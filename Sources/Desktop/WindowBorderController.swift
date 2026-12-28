@@ -521,8 +521,8 @@ final class WindowBorderController {
         }
     }
 
-    /// macOS 27's Mission Control shrinks the windows and leaves our borders where they were, at
-    /// full size: they are put away until it closes.
+    /// macOS 27's Mission Control shows our borders around the shrunken windows, with a gap at the
+    /// top where the title bar was (seen on 27.4): they are put away until it closes.
     private func missionControl(open: Bool) {
         if titleBarStats { print("[Border] Mission Control \(open ? "open" : "closed")") }
         guard !open else { for b in borders.values { skb_order_out(b.wid) }; return }
