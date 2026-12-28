@@ -3,7 +3,7 @@
 All notable changes to RetroMac are documented here. For older releases and the
 downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/RetroMac/releases).
 
-## Unreleased
+## 3.5.1
 
 ### Fixes
 - **All Programs under Windows XP · Aqua and Windows XP · BeOS.** The list closed before the pointer could reach it, as the way there led over the rows of the right column. It now lies on that column as in Windows XP, and lists in this menu open and close under the pointer after XP's 0.4 seconds; a click still opens them at once.
