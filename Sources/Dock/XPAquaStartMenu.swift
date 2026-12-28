@@ -19,6 +19,11 @@ class XPAquaStartMenuView: NSView, StartMenuPanel.SubmenuHost, KeyMenuLevel {
     private(set) var selected: Row?
     private(set) var submenuPanel: StartMenuPanel?
     private var open: Row?
+    /// Windows waits this long before a list opens or closes under the pointer (MenuShowDelay);
+    /// without it a list was gone before the pointer had crossed the rows between.
+    static let menuShowDelay: TimeInterval = 0.4
+    private var pending: DispatchWorkItem?
+    var pointer: () -> NSPoint = { NSEvent.mouseLocation }   // replaced in tests
     private let drag = ProgramDrag()
     var onDismiss: (() -> Void)?
 
@@ -86,13 +91,15 @@ class XPAquaStartMenuView: NSView, StartMenuPanel.SubmenuHost, KeyMenuLevel {
     // MARK: Choosing
 
     func dismissSubmenu() {
+        pending?.cancel()
         submenuPanel?.dismiss(); submenuPanel = nil; open = nil
     }
 
     private func showSubmenu(_ row: Row) {
+        pending?.cancel()
         guard open != row, let items = submenu(row) else { return }
         dismissSubmenu()
-        submenuPanel = SubmenuContentView.aquaFlyout(items, title: title(row), row: rect(of: row), in: self, onDismiss: { [weak self] in self?.onDismiss?() })
+        submenuPanel = SubmenuContentView.aquaFlyout(items, title: title(row), row: rect(of: row), in: self, over: row == .allPrograms, onDismiss: { [weak self] in self?.onDismiss?() })
         open = submenuPanel == nil ? nil : row
     }
 
@@ -127,9 +134,17 @@ class XPAquaStartMenuView: NSView, StartMenuPanel.SubmenuHost, KeyMenuLevel {
         let r = row(at: convert(event.locationInWindow, from: nil))
         guard r != selected, let r else { return }
         select(r)
-        if submenu(r) != nil { showSubmenu(r) } else { dismissSubmenu() }
+        pending?.cancel()
+        guard r != open else { return }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            if let list = submenuPanel, list.frame.contains(pointer()) { select(open) }   // the list lies over some rows
+            else if submenu(r) != nil { showSubmenu(r) } else { dismissSubmenu() }
+        }
+        pending = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.menuShowDelay, execute: work)
     }
-    override func mouseExited(with event: NSEvent) { select(open) }   // the pointer went into the list beside
+    override func mouseExited(with event: NSEvent) { pending?.cancel(); select(open) }   // the pointer went into the list
     override func mouseDown(with event: NSEvent) {
         guard let r = row(at: convert(event.locationInWindow, from: nil)) else { return }
         if submenu(r) == nil, let it = item(r), drag.press(it, at: event) { return }

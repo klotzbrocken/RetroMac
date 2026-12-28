@@ -140,6 +140,40 @@ final class XPAquaTests: XCTestCase {
         }
     }
 
+    /// Marc's video: the way to the list led over Run…, which closed it at once.
+    func testAllProgramsLiesOnTheRightColumnAndOutlivesACrossedRow() throws {
+        window.setFrameOrigin(try XCTUnwrap(NSScreen.main).visibleFrame.origin)   // clear of the Mac's Dock
+        for kind in [XPAquaStartMenuView.self, XPBeOSStartMenuView.self] {
+            let v = kind.init(data: menu().data)
+            var at = NSPoint(x: -9999, y: -9999)
+            v.pointer = { at }
+            window.setContentSize(v.frame.size); window.contentView = v
+            func move(_ row: XPAquaStartMenuView.Row) throws {
+                let r = v.rect(of: row), p = v.convert(NSPoint(x: r.midX, y: r.midY), to: nil)
+                v.mouseMoved(with: try XCTUnwrap(NSEvent.mouseEvent(with: .mouseMoved, location: p, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0)))
+            }
+            func wait() { RunLoop.main.run(until: Date() + XPAquaStartMenuView.menuShowDelay + 0.15) }
+
+            try move(.allPrograms)
+            XCTAssertNil(v.submenuPanel, "not before the delay")
+            wait()
+            let list = try XCTUnwrap(v.submenuPanel), row = window.convertToScreen(v.convert(v.rect(of: .allPrograms), to: nil))
+            XCTAssertEqual(list.frame.minX, row.maxX - 1, accuracy: 1, "no row between")
+            XCTAssertEqual(list.frame.minY, row.minY, accuracy: 1, "the ways out below stay free")
+
+            try move(.left(0)); XCTAssertNotNil(v.submenuPanel, "a row crossed")
+            try move(.allPrograms); wait(); XCTAssertTrue(v.submenuPanel === list, "and back")
+            try move(.left(0)); at = NSPoint(x: list.frame.midX, y: list.frame.midY); wait()
+            XCTAssertTrue(v.submenuPanel === list, "the pointer is in the list"); XCTAssertEqual(v.selected, .allPrograms)
+            at = NSPoint(x: -9999, y: -9999)
+            try move(.left(0)); wait(); XCTAssertNil(v.submenuPanel, "resting on a row closes it")
+
+            v.choose(.allPrograms); XCTAssertNotNil(v.submenuPanel, "a click opens at once")
+            v.dismissSubmenu()
+            try move(.allPrograms); v.dismissSubmenu(); wait(); XCTAssertNil(v.submenuPanel, "nothing opens after the menu has gone")
+        }
+    }
+
     func testAWhiteListWithStatesShortcutsAndDisabledRows() throws {
         typealias MI = StartMenuPanel.MenuItem
         var items = [MI(title: "Wi-Fi: connected"), MI(separator: true), MI(title: "Window 4", action: {}), MI(title: "Window 5", action: {}), MI(title: "More", submenuItems: [MI(title: "x", action: {})])]

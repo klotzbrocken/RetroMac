@@ -2628,14 +2628,15 @@ final class SubmenuContentView: NSView {
     }
 
     /// Beside its row without a gap, at the left where the right has no room; level with the row,
-    /// moved up as far as it must to end on the menu's own foot.
-    static func aquaFlyout(_ items: [StartMenuPanel.MenuItem], title: String, row: NSRect, in view: NSView, onDismiss: (() -> Void)?) -> StartMenuPanel? {
+    /// moved up as far as it must to end on the menu's own foot. `over`: All Programs lies on the
+    /// right column as in XP (see `makeProgramsFlyout`), so no row is between it and the pointer.
+    static func aquaFlyout(_ items: [StartMenuPanel.MenuItem], title: String, row: NSRect, in view: NSView, over: Bool = false, onDismiss: (() -> Void)?) -> StartMenuPanel? {
         guard !items.isEmpty, let window = view.window else { return nil }
         let (content, full) = aqua(items, minWidth: 214)
         content.onDismiss = onDismiss
         let visible = (window.screen ?? NSScreen.main)?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         let at = window.convertToScreen(view.convert(row, to: nil))
-        let frame = aquaPlace(size: full, row: at, menu: window.frame, screen: visible)
+        let frame = aquaPlace(size: full, row: at, menu: over ? at : window.frame, screen: visible)
         let panel = StartMenuPanel()
         panel.title = title
         panel.flyoutView = content
