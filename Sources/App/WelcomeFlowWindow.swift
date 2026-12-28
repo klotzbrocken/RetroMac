@@ -118,53 +118,34 @@ struct WelcomeFlowView: View {
             VStack(spacing: 8) {
                 Image(systemName: "sparkles").font(.system(size: 40)).foregroundStyle(.yellow).padding(.top, 24)
                 Text("What's New in RetroMac \(whatsNewVersion)").font(.title2.bold())
-                Text("Two desktops that never were, a Stream Deck on your iPad, and a screen like paper")
+                Text("Two desktops in BeOS\u{2019} look, and themes that change softly")
                     .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }.padding(.horizontal, 24).padding(.bottom, 12)
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    feature("macwindow", .blue, "Mac OS X · Luna",
-                            "Mac OS X 10.0 dressed as Windows XP. It never existed.")
-                    feature("circle.hexagongrid.fill", .cyan, "Windows XP · Aqua",
-                            "The other way round: XP in porcelain, gems and genie.")
+                    feature("macwindow", .yellow, "Windows XP · BeOS",
+                            "XP\u{2019}s Start menu and taskbar under BeOS\u{2019} yellow tabs. It never existed.")
+                    feature("macwindow.on.rectangle", .orange, "Mac OS X · BeOS",
+                            "The Finder, the Dock and the genie of 10.0, drawn by BeOS.")
+                    feature("questionmark.folder.fill", .purple, "What if",
+                            "The four desktops that never were, in a group of their own.")
+                    feature("circle.lefthalf.filled", .indigo, "A theme changes softly",
+                            "The desktop fades over and starts bare, with every window minimised. Escape skips the fade.")
+                    feature("dock.rectangle", .blue, "A theme without its dock",
+                            "Keep the Mac\u{2019}s own: Complete the look, Dock & taskbar.")
+                    feature("wrench.and.screwdriver.fill", .green, "Fixes",
+                            "Two crashes, windows under the dock, and light and dark on Automatic.")
+
+                    sectionHeader("Also in 3.4")
+
+                    feature("circle.hexagongrid.fill", .cyan, "Mac OS X · Luna and Windows XP · Aqua",
+                            "Each dressed as the other. The first two that never were.")
                     feature("square.grid.3x2.fill", .purple, "Stream Deck",
                             "Your iPhone or iPad as keys for apps, themes and shaders. The Mac allows it first.")
                     feature("doc.plaintext.fill", .brown, "Paper",
                             "The screen like paper, in five profiles. No screen recording.")
-                    feature("macwindow.on.rectangle", .teal, "Windows Vista",
-                            "A taskbar, Start menu and Explorer of its own.")
-                    feature("rectangle.on.rectangle", .blue, "Windows 7",
-                            "Rest on a taskbar picture and that window alone is shown.")
-                    feature("folder.fill", .indigo, "Copland",
-                            "The disk and folders open in windows of its own.")
-                    feature("dock.rectangle", .gray, "OS X Mavericks",
-                            "Its own lights and shelf, on every display.")
                     feature("display", .green, "Macintosh Glass",
                             "The glass of a compact Mac. System 6 starts with it, on its own gray.")
-                    feature("tv.fill", .orange, "Worn CRT (Premium)",
-                            "An office tube after twenty years, still readable.")
-                    feature("textformat", .pink, "Every Mac in its typeface",
-                            "Charcoal\u{2019}s letters, Lucida Grande and Chicago where they belong.")
-
-                    sectionHeader("Also new")
-
-                    feature("power", .red, "Windows asks before it leaves",
-                            "XP in its own window, the others with one question.")
-                    feature("slider.horizontal.3", .blue, "Your Mac\u{2019}s own menu bar and icons",
-                            "Keep them under a theme: Complete the look, Desktop.")
-                    feature("wrench.and.screwdriver.fill", .green, "28 fixes",
-                            "Calmer title bars, and windows that minimise into the theme\u{2019}s Dock.")
-
-                    sectionHeader("Also in 3.3")
-
-                    feature("ipad.and.iphone", .pink, "Remote Play (Premium)",
-                            "Retro TV on your iPhone or iPad, in your theme\u{2019}s TV set. Scan the QR code, same Wi-Fi.")
-                    feature("w.square.fill", .teal, "Windows 3.0",
-                            "May 1990, as on first start. Program Manager, Task List, Run.")
-                    feature("gamecontroller.fill", .green, "Windows Gaming PC 99",
-                            "98 SE with the games and tools of 1999.")
-                    feature("paintpalette.fill", .orange, "Complete the look",
-                            "One page for everything a theme changes. Nothing happens until Apply.")
 
                 }.padding(.horizontal, 24).padding(.bottom, 12)
             }

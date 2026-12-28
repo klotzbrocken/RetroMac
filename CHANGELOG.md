@@ -3,12 +3,12 @@
 All notable changes to RetroMac are documented here. For older releases and the
 downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/RetroMac/releases).
 
-## Unreleased
+## 3.5
 
 ### New
 - **Windows XP · BeOS and Mac OS X · BeOS.** Two more desktops that never existed. In both BeOS R5 decides how it looks: a yellow tab only as wide as its title, with the desktop showing beside it, plain gray panels, dark selections and icons drawn in BeOS' angled perspective, documents by their kind included. Under the first, Windows XP decides how it works: Start menu in two columns, Quick Launch, one button for each window, the tray, My Computer with its drives in groups, the task pane and the address row, and the buttons at the right; the picture in the tab is the window's menu. Under the second it is Mac OS X 10.0: the menu bar with the Be sign as its system menu, the Finder with its toolbar and three views, the Dock with magnification and the genie, and the buttons at the left with their signs under the pointer. Clock, Calculator, Notepad, CPU Monitor, Run, the Task Manager and other programs' title bars follow.
 - **What if.** The desktops that never existed have a place of their own in the Themes menu, in Settings and in setup, before Other: Mac OS X · Luna and Windows XP · Aqua moved there. Quick Access has a fourth tab for them; the tabs you already have stay as you set them.
-- **A theme without its dock.** Settings ▸ Desktop ▸ Use the Mac's Dock keeps the theme and leaves its dock or taskbar out; the Mac's own Dock stays where it is and takes the minimised windows ([#20](https://github.com/klotzbrocken/RetroMac/issues/20)).
+- **A theme without its dock.** Settings ▸ Complete the look ▸ Dock & taskbar (Taskbar & Start menu under the Windows themes) ▸ Use the Mac's Dock keeps the theme and leaves its dock or taskbar out; the Mac's own Dock stays where it is and takes the minimised windows ([#20](https://github.com/klotzbrocken/RetroMac/issues/20)).
 - **A theme changes softly.** The old desktop fades to black, the switch happens in the dark behind a line that names the theme, and the new desktop fades in, about a second more in all, a little longer where the Finder has to restart; Escape ends it at once, as it ends a boot screen; a boot screen, where one is on, covers the switch as before. The new desktop starts bare: all open windows, RetroMac's own included, go minimised into its dock or taskbar. Nothing is closed, hidden programs stay hidden and full-screen windows stay on their Space; without Accessibility the programs are hidden instead, and so is a program whose window cannot be minimised, such as an Open dialog.
 
 ### Fixes

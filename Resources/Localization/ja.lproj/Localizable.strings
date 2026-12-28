@@ -2487,3 +2487,19 @@
 "28 fixes" = "28件の修正";
 "Calmer title bars, and windows that minimise into the theme’s Dock." = "より落ち着いたタイトルバーと、テーマのDockにしまわれるウインドウ。";
 "Setting up %@…" = "%@を準備中…";
+
+/* What's New in 3.5 */
+"Two desktops in BeOS’ look, and themes that change softly" = "BeOSの装いをした2つのデスクトップと、やわらかく切り替わるテーマ";
+"Also in 3.4" = "3.4でも追加";
+"Windows XP · BeOS" = "Windows XP · BeOS";
+"XP’s Start menu and taskbar under BeOS’ yellow tabs. It never existed." = "XPのスタートメニューとタスクバーに、BeOSの黄色いタブ。実在しなかったデスクトップです。";
+"Mac OS X · BeOS" = "Mac OS X · BeOS";
+"The Finder, the Dock and the genie of 10.0, drawn by BeOS." = "10.0のFinder、Dock、ジーニーエフェクトを、BeOSの絵柄で。";
+"The four desktops that never were, in a group of their own." = "実在しなかった4つのデスクトップを、ひとつのグループに。";
+"A theme changes softly" = "やわらかなテーマの切り替え";
+"The desktop fades over and starts bare, with every window minimised. Escape skips the fade." = "デスクトップがフェードで切り替わり、すべてのウインドウがしまわれた状態で始まります。Escapeキーでフェードを飛ばせます。";
+"A theme without its dock" = "テーマのDockを使わない";
+"Keep the Mac’s own: Complete the look, Dock & taskbar." = "Mac本来のDockを残せます：「見た目を仕上げる」の「Dockとタスクバー」。";
+"Two crashes, windows under the dock, and light and dark on Automatic." = "2件のクラッシュ、Dockの下に隠れるウインドウ、「自動」でのライトとダーク。";
+"Mac OS X · Luna and Windows XP · Aqua" = "Mac OS X · LunaとWindows XP · Aqua";
+"Each dressed as the other. The first two that never were." = "互いの装いを取り替えた、実在しなかった最初の2つ。";
