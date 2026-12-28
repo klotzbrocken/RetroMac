@@ -248,6 +248,7 @@ final class WindowBorderController {
 
     private func sync() {
         guard running else { return }
+        if MissionControlWatch.recheck() { missionControl(open: false); return }   // its closing was missed
         guard !currentStyle.isNone else {
             for b in borders.values { skb_destroy(b.wid) }
             borders.removeAll()
@@ -307,7 +308,7 @@ final class WindowBorderController {
             if let b = borders[target] { skb_order_out(b.wid) }
         } else {
             dragHidden.remove(target)
-            guard borders[target] != nil else { return }
+            guard borders[target] != nil, !MissionControlWatch.isOpen else { return }
             reposition(target)   // may rebuild it at a new size
             if let b = borders[target] { skb_order(b.wid, b.level, target) }
         }
@@ -319,7 +320,7 @@ final class WindowBorderController {
             if Date() < until { return }
             leaving.removeValue(forKey: target)
         }
-        if dragHidden.contains(target) { return }   // comes back when the drag settles
+        if dragHidden.contains(target) || MissionControlWatch.isOpen { return }   // comes back when the drag settles, or Mission Control closes
         // A window rolled up to its title bar (WindowShade) has nothing to frame.
         if TitleBarOverlayController.shared.isShaded(target) {
             if let b = borders[target] { skb_destroy(b.wid); borders.removeValue(forKey: target) }
@@ -398,6 +399,7 @@ final class WindowBorderController {
     }
 
     private func reorderAll() {
+        guard !MissionControlWatch.isOpen else { return }   // ordering would show them again
         for (target, b) in borders where !dragHidden.contains(target) { skb_order(b.wid, b.level, target) }
     }
 
@@ -471,7 +473,7 @@ final class WindowBorderController {
         let ctx = Unmanaged.passUnretained(self).toOpaque()
         let procPtr = unsafeBitCast(borderNotifyProc as PrivateWindowAPI.NotifyProc, to: UnsafeMutableRawPointer.self)
         let events: [UInt32] = [PrivateWindowAPI.EVENT_WINDOW_MOVE, PrivateWindowAPI.EVENT_WINDOW_RESIZE,
-                  PrivateWindowAPI.EVENT_WINDOW_MINIMIZE,
+                  PrivateWindowAPI.EVENT_WINDOW_MINIMIZE, PrivateWindowAPI.EVENT_WINDOW_SHOWN,
                   PrivateWindowAPI.EVENT_WINDOW_REORDER, PrivateWindowAPI.EVENT_FRONT_CHANGE,
                   PrivateWindowAPI.EVENT_WINDOW_CREATE, PrivateWindowAPI.EVENT_WINDOW_DESTROY]
         for e in Set(events) {
@@ -484,7 +486,20 @@ final class WindowBorderController {
 
     fileprivate func handleServerEvent(event: UInt32, wid: CGWindowID) {
         if event == PrivateWindowAPI.EVENT_WINDOW_CREATE || event == PrivateWindowAPI.EVENT_WINDOW_DESTROY
-            || event == PrivateWindowAPI.EVENT_WINDOW_MINIMIZE { WindowInventory.invalidate() }
+            || event == PrivateWindowAPI.EVENT_WINDOW_MINIMIZE || event == PrivateWindowAPI.EVENT_WINDOW_SHOWN { WindowInventory.invalidate() }
+        switch event {
+        case PrivateWindowAPI.EVENT_WINDOW_MINIMIZE: PrivateWindowAPI.noteHidden(wid)
+        case PrivateWindowAPI.EVENT_WINDOW_SHOWN: PrivateWindowAPI.noteShown(wid)
+        case PrivateWindowAPI.EVENT_WINDOW_CREATE:
+            if MissionControlWatch.created(wid) { missionControl(open: true) }
+        case PrivateWindowAPI.EVENT_WINDOW_DESTROY:
+            // Also sent when a window only leaves a Space.
+            if PrivateWindowAPI.bounds(of: wid) == nil { PrivateWindowAPI.noteShown(wid) }
+            if MissionControlWatch.recheck() { missionControl(open: false) }
+        case PrivateWindowAPI.EVENT_FRONT_CHANGE:
+            if MissionControlWatch.recheck() { missionControl(open: false) }
+        default: break
+        }
         TitleBarOverlayController.shared.handleServerEvent(event: event, wid: wid)
         guard running, !currentStyle.isNone else { return }
         switch event {
@@ -500,10 +515,19 @@ final class WindowBorderController {
             // Focus/z-order changed → cheap single-pass re-order of existing borders. (Minimize is
             // handled by the dedicated 816 event + AX, so front-change no longer needs a full sync.)
             reorderAll()
-        case PrivateWindowAPI.EVENT_WINDOW_CREATE, PrivateWindowAPI.EVENT_WINDOW_DESTROY:
+        case PrivateWindowAPI.EVENT_WINDOW_CREATE, PrivateWindowAPI.EVENT_WINDOW_DESTROY, PrivateWindowAPI.EVENT_WINDOW_SHOWN:
             sync()
         default: break
         }
+    }
+
+    /// macOS 27's Mission Control shrinks the windows and leaves our borders where they were, at
+    /// full size: they are put away until it closes.
+    private func missionControl(open: Bool) {
+        if titleBarStats { print("[Border] Mission Control \(open ? "open" : "closed")") }
+        guard !open else { for b in borders.values { skb_order_out(b.wid) }; return }
+        sync()          // drops what closed meanwhile and moves what moved
+        reorderAll()    // and orders the rest in again
     }
 
     // MARK: - Authentic per-theme edge style
@@ -671,14 +695,7 @@ private func borderNotifyProc(_ event: UInt32, _ data: UnsafeMutableRawPointer?,
     // The payload format for these private events is undocumented and varies by event. Only read a
     // window id when the payload is actually large enough — never dereference past `length`. Use an
     // unaligned load since `data` isn't guaranteed 4-byte aligned. A zero id is a harmless no-op.
-    let wid: CGWindowID
-    if event == PrivateWindowAPI.EVENT_FRONT_CHANGE {
-        wid = 0
-    } else if let data = data, length >= MemoryLayout<UInt32>.size {
-        wid = data.loadUnaligned(fromByteOffset: 0, as: UInt32.self)
-    } else {
-        wid = 0
-    }
+    let wid = PrivateWindowAPI.windowID(event: event, payload: UnsafeRawBufferPointer(start: data, count: data == nil ? 0 : max(0, length)))
     if slsEventScan {
         var words: [UInt32] = []
         if let data { for i in stride(from: 0, to: min(length, 32), by: 4) where i + 4 <= length { words.append(data.loadUnaligned(fromByteOffset: i, as: UInt32.self)) } }
@@ -798,7 +815,8 @@ enum PrivateWindowAPI {
     static let EVENT_WINDOW_MOVE:    UInt32 = 806
     static let EVENT_WINDOW_RESIZE:  UInt32 = 807
     static let EVENT_WINDOW_REORDER: UInt32 = 808
-    static let EVENT_WINDOW_MINIMIZE: UInt32 = 816   // fires at minimize START (before the genie)
+    static let EVENT_WINDOW_SHOWN:   UInt32 = 815    // ordered in again after 816; no create event comes with it
+    static let EVENT_WINDOW_MINIMIZE: UInt32 = 816   // ordered out: at minimize START (before the genie), hidden, or closed but kept
     static let EVENT_WINDOW_CREATE:  UInt32 = 1325
     static let EVENT_WINDOW_DESTROY: UInt32 = 1326
     static let EVENT_FRONT_CHANGE:   UInt32 = 1508
@@ -824,9 +842,30 @@ enum PrivateWindowAPI {
     static func register(proc: UnsafeMutableRawPointer, event: UInt32, context: UnsafeMutableRawPointer) {
         _ = registerNotify?(proc, event, context)
     }
+    /// The window an event is about, 0 when it names none. Create and destroy carry the Space
+    /// first, packed: 8 bytes of Space id, then the window. Read from the start like the others,
+    /// the Space's number was taken for a window, and a closed window kept its bar until the next sync.
+    static func windowID(event: UInt32, payload: UnsafeRawBufferPointer) -> CGWindowID {
+        if event == EVENT_FRONT_CHANGE { return 0 }
+        let offset = event == EVENT_WINDOW_CREATE || event == EVENT_WINDOW_DESTROY ? MemoryLayout<UInt64>.size : 0
+        guard payload.count >= offset + MemoryLayout<UInt32>.size else { return 0 }
+        return payload.loadUnaligned(fromByteOffset: offset, as: UInt32.self)
+    }
+
+    /// Windows ordered out but not gone. Each request replaces the last one, and these are on no
+    /// on-screen list: without them the WindowServer would not say when one comes back. Main thread.
+    private(set) static var hidden: [CGWindowID] = []
+    static func noteHidden(_ wid: CGWindowID) {
+        noteShown(wid)
+        guard wid != 0 else { return }
+        hidden.append(wid)
+        if hidden.count > 64 { hidden.removeFirst() }   // the oldest waits for the next sync instead
+    }
+    static func noteShown(_ wid: CGWindowID) { hidden.removeAll { $0 == wid } }
+
     static func requestNotifications(for wids: [CGWindowID]) {
         guard let fn = requestNotifs, connectionID != 0, !wids.isEmpty else { return }
-        var arr = wids
+        var arr = wids + hidden.filter { !wids.contains($0) }
         _ = fn(connectionID, &arr, Int32(arr.count))
     }
 }
