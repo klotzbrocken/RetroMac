@@ -15,6 +15,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 - **Two crashes.** A help tag in some theme bars and menus could be read after it was gone, and a theme shown on chosen Spaces only could stop RetroMac over a window that had never been on screen.
 - **Windows and the Workbench's screen bar.** A maximised window of RetroMac's own and the title bars drawn on other programs' windows no longer go under it.
 - **Windows under the dock.** A window maximised a second time stayed under the theme's dock or taskbar, and when Accessibility was allowed only after RetroMac had started, the programs already open were not kept clear of it until they or RetroMac started again ([#22](https://github.com/klotzbrocken/RetroMac/issues/22)).
+- **Light and dark on Automatic.** On a Mac set to Automatic, choosing Follow System or turning a theme off could bring back last night's dark in the middle of the day. macOS now decides by the time of day.
 
 ## 3.4
 

@@ -72,7 +72,8 @@ enum OriginalSettings {
         var failed = 0
         for (id, raw) in store {
             let parts = id.split(separator: "\t", maxSplits: 1).map(String.init)
-            guard parts.count == 2, let entry = raw as? [String: Any],
+            // Light and dark goes back live, below: written here it would stand against macOS's Auto.
+            guard parts.count == 2, parts[1] != "AppleInterfaceStyle", let entry = raw as? [String: Any],
                   let args = writeArguments(parts[0], parts[1], entry["v"]) else { continue }
             if case .failure = sb.runDefaults(args), args[0] == "write" { failed += 1 }
             switch parts[0] {
@@ -86,7 +87,7 @@ enum OriginalSettings {
             SystemUIHelper.setMenuBarAutoHide((hidden as? Bool) ?? false)
         }
         if let style = value("-g", "AppleInterfaceStyle") {
-            AppearanceAdapter.setDarkMode((style as? String)?.lowercased() == "dark")
+            AppearanceAdapter.giveBack(dark: (style as? String)?.lowercased() == "dark")
         }
         for app in refresh { _ = sb.killall(app) }
         var lines = [String(format: L("%d setting(s) put back as they were before RetroMac changed them."), store.count)]

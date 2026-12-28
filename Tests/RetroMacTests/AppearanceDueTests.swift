@@ -27,4 +27,17 @@ final class AppearanceDueTests: XCTestCase {
     func testAutoIsAlwaysDueAsTheEveningWouldChangeIt() {
         XCTAssertEqual(due("blue", "light", blue.merging(["AppleInterfaceStyleSwitchesAutomatically": "1"]) { $1 }), [false, true])
     }
+
+    /// Remembered at night, given back by day: on Auto the Mac decides, not the remembered value.
+    func testOnAutoTheMacDecidesWhatItGetsBack() {
+        func given(auto: Bool, works: Bool = true) -> [String] {
+            var did: [String] = []
+            AppearanceAdapter.giveBack(dark: true, auto: auto, decideAgain: { did.append("mac"); return works },
+                                       set: { did.append($0 ? "dark" : "light") })
+            return did
+        }
+        XCTAssertEqual(given(auto: true), ["mac"])
+        XCTAssertEqual(given(auto: false), ["dark"])
+        XCTAssertEqual(given(auto: true, works: false), ["mac", "dark"], "without the Mac's own way, as before")
+    }
 }

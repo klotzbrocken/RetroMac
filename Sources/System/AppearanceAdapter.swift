@@ -44,7 +44,8 @@ enum AppearanceAdapter {
         let original = (d.array(forKey: origIconKey) as? [Int]).flatMap(IconStyle.Value.init)
         let mode = AquaDark.Theme(rawValue: config.id ?? "").map(AquaDark.mode)
         var style = wantedStyle(for: config, dark: mode)
-        if mode == .system {
+        let givingBack = mode == .system
+        if givingBack {
             // The theme before may have set its own: macOS gets back what it had.
             if !d.bool(forKey: styleReleasedKey) { style = (d.string(forKey: origStyleKey) ?? "").isEmpty ? "light" : "dark" }
             d.set(true, forKey: styleReleasedKey)
@@ -72,7 +73,7 @@ enum AppearanceAdapter {
             // Without an appearance change to piggyback on, forcing a re-read of the accent by
             // toggling dark mode OFF/ON around the current value is too flashy — the
             // distributed notification at least reaches freshly launched apps.
-            if due.style, let matched { setDarkMode(matched == "dark") }
+            if due.style, let matched { givingBack ? giveBack(dark: matched == "dark") : setDarkMode(matched == "dark") }
             if due.accent || due.style { notifyChanged() }
             // The tint IS the accent colour on macOS 26+, read when the style is saved: so the
             // style goes last, once the accent is written, as System Settings does it. Set first,
@@ -139,7 +140,7 @@ enum AppearanceAdapter {
             // Appearance last, through System Events, so the live refresh re-reads the
             // just-restored accent values.
             let origStyle = values.first { $0.spec.global == "AppleInterfaceStyle" }?.value ?? ""
-            if !styleIsTheirs { setDarkMode(!(origStyle ?? "").isEmpty) }
+            if !styleIsTheirs { giveBack(dark: !(origStyle ?? "").isEmpty) }
             notifyChanged()
             // Clear recovery keys only AFTER the restore actually ran — a quit/crash
             // mid-restore then still leaves the snapshot for the next launch to retry.
@@ -168,6 +169,26 @@ enum AppearanceAdapter {
         d.set(sb.readDefault("-g", "AppleInterfaceStyle") ?? "", forKey: origStyleKey)
         d.set(true, forKey: snapKey)
         d.synchronize()   // survive a force-quit so restoreIfNeeded can undo on next launch
+    }
+
+    /// Hands light and dark back to the user. With macOS on Auto it decides itself: the remembered
+    /// value may be last night's, and would stay until the next sunrise or sunset.
+    static func giveBack(dark: Bool,
+                         auto: Bool = SystemBridge.shared.readDefault("-g", "AppleInterfaceStyleSwitchesAutomatically") == "1",
+                         decideAgain: () -> Bool = decideAgain, set: (Bool) -> Void = setDarkMode) {
+        if auto, decideAgain() { return }
+        set(dark)
+    }
+
+    /// macOS looks at the time only when Auto is switched on: setting it again while it is on does
+    /// nothing (tried on macOS 27). Off and on in one go, so that nothing can stop in between.
+    private static func decideAgain() -> Bool {
+        typealias SetAuto = @convention(c) (Int32) -> Void
+        guard let sky = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_NOW),
+              let sym = dlsym(sky, "SLSSetAppearanceThemeSwitchesAutomatically") else { return false }
+        let setAuto = unsafeBitCast(sym, to: SetAuto.self)
+        setAuto(0); setAuto(1)
+        return true
     }
 
     /// Dark/Light through System Events — the OFFICIAL path, which triggers the full
