@@ -475,7 +475,7 @@ private func makeProgramsFlyout(items: [StartMenuPanel.MenuItem],
 
 // MARK: - XP Luna Blue Start Menu
 
-private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
+final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
     private let data: StartMenuPanel.XPMenuData
     var onDismiss: (() -> Void)?
 
@@ -510,6 +510,11 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
     private var hoveredSection: HoverSection? = nil
     private var trackingArea: NSTrackingArea?
     private(set) var submenuPanel: StartMenuPanel?
+    /// `submenuPanel` is All Programs, not a folder of the right column.
+    private var programsOpen = false
+    /// All Programs opening, or closing, once the pointer has rested (XP's MenuShowDelay).
+    private var pending: DispatchWorkItem?
+    var pointer: () -> NSPoint = { NSEvent.mouseLocation }   // replaced in tests
 
     private enum HoverSection: Equatable {
         case left(Int)
@@ -584,11 +589,30 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
         if section != hoveredSection {
             hoveredSection = section
             needsDisplay = true
+            followPointer(to: section)
         }
     }
 
+    /// As in XP, All Programs opens under a resting pointer and closes when it rests on another
+    /// row; a click opens it at once. The right column's folders open on a click alone.
+    private func followPointer(to section: HoverSection?) {
+        pending?.cancel()
+        guard let section, (section == .allPrograms) != programsOpen else { return }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            if section == .allPrograms {
+                if let items = data.allProgramsItems, !items.isEmpty { showProgramsFlyout(items) }
+            } else if let list = submenuPanel, list.frame.contains(pointer()) {   // the list lies over some rows
+                hoveredSection = .allPrograms; needsDisplay = true
+            } else { dismissSubmenu() }
+        }
+        pending = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + XPAquaStartMenuView.menuShowDelay, execute: work)
+    }
+
     override func mouseExited(with event: NSEvent) {
-        hoveredSection = nil
+        pending?.cancel()
+        hoveredSection = programsOpen ? .allPrograms : nil   // the pointer went into the list
         needsDisplay = true
     }
 
@@ -621,7 +645,7 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
         case .allPrograms:
             // Don't dismiss: the flyout is part of this menu, not a way out of it.
             if let items = data.allProgramsItems, !items.isEmpty {
-                toggleProgramsFlyout(items)
+                showProgramsFlyout(items)
             } else {
                 data.allProgramsAction?()
             }
@@ -648,8 +672,10 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
     }
 
     func dismissSubmenu() {
+        pending?.cancel()
         submenuPanel?.dismiss()
         submenuPanel = nil
+        programsOpen = false
     }
 
     /// The footer's two buttons, packed at the right: Turn Off Computer at the edge and Log Off
@@ -699,13 +725,16 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
         return parts
     }
 
-    private func toggleProgramsFlyout(_ items: [StartMenuPanel.MenuItem]) {
-        if submenuPanel != nil { dismissSubmenu(); return }
+    private func showProgramsFlyout(_ items: [StartMenuPanel.MenuItem]) {
+        pending?.cancel()
+        guard !programsOpen else { return }   // a click after the pointer has opened it leaves it open
+        dismissSubmenu()
         // Third column: left edge where the left column ends, bottom on the All Programs row.
         let row = allProgramsRect()
         submenuPanel = makeProgramsFlyout(items: items, style: .xp,
                                           bottomLeft: NSPoint(x: row.maxX, y: row.minY),
                                           in: self, onDismiss: { [weak self] in self?.onDismiss?() })
+        programsOpen = submenuPanel != nil
     }
 
     /// Row `idx` of the right column, walked as the drawing walks it.
@@ -721,7 +750,7 @@ private final class XPStartMenuContentView: NSView, StartMenuPanel.SubmenuHost {
 
     /// The "All Programs" row, walked the same way `hitSection` walks it so the flyout is
     /// anchored to the row the user actually clicked.
-    private func allProgramsRect() -> NSRect {
+    func allProgramsRect() -> NSRect {
         var y = borderWidth + footerHeight + contentHeight
         for item in data.leftItems { y -= item.isSeparator ? separatorHeight : largeItemHeight }
         return NSRect(x: borderWidth, y: y - largeItemHeight,

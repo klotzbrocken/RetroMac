@@ -3,6 +3,11 @@
 All notable changes to RetroMac are documented here. For older releases and the
 downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/RetroMac/releases).
 
+## Unreleased
+
+### Fixes
+- **All Programs under Windows XP.** The list opened on a click alone. It now also opens when the pointer rests on All Programs for XP's 0.4 seconds, and closes when it rests on another row; a click still opens it at once, and a second click no longer closes it. Longhorn 4051 shares the menu and does the same.
+
 ## 3.5.1
 
 ### Fixes

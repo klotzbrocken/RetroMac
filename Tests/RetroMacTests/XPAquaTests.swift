@@ -174,6 +174,35 @@ final class XPAquaTests: XCTestCase {
         }
     }
 
+    /// Marc's second mail: under plain Windows XP the list never came, as it opened on a click alone.
+    func testPlainXPOpensAllProgramsUnderARestingPointer() throws {
+        window.setFrameOrigin(try XCTUnwrap(NSScreen.main).visibleFrame.origin)
+        let v = XPStartMenuContentView(data: menu().data)
+        var at = NSPoint(x: -9999, y: -9999)
+        v.pointer = { at }
+        window.setContentSize(v.fittingSize); window.contentView = v
+        let row = v.allProgramsRect()
+        let programs = NSPoint(x: row.midX, y: row.midY), above = NSPoint(x: row.midX, y: row.maxY + 10)
+        func move(_ p: NSPoint, _ type: NSEvent.EventType = .mouseMoved) throws -> NSEvent {
+            try XCTUnwrap(NSEvent.mouseEvent(with: type, location: v.convert(p, to: nil), modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0))
+        }
+        func wait() { RunLoop.main.run(until: Date() + XPAquaStartMenuView.menuShowDelay + 0.15) }
+
+        v.mouseMoved(with: try move(programs)); XCTAssertNil(v.submenuPanel, "not before the delay")
+        wait()
+        let list = try XCTUnwrap(v.submenuPanel)
+        v.mouseDown(with: try move(programs, .leftMouseDown)); XCTAssertTrue(v.submenuPanel === list, "a click leaves it open")
+
+        v.mouseMoved(with: try move(above)); at = NSPoint(x: list.frame.midX, y: list.frame.midY); wait()
+        XCTAssertTrue(v.submenuPanel === list, "the pointer is in the list")
+        at = NSPoint(x: -9999, y: -9999)
+        v.mouseMoved(with: try move(above)); wait(); XCTAssertNil(v.submenuPanel, "resting on a row closes it")
+
+        v.mouseDown(with: try move(programs, .leftMouseDown)); XCTAssertNotNil(v.submenuPanel, "a click opens at once")
+        v.dismissSubmenu()
+        v.mouseMoved(with: try move(programs)); v.dismissSubmenu(); wait(); XCTAssertNil(v.submenuPanel, "nothing opens after the menu has gone")
+    }
+
     func testAWhiteListWithStatesShortcutsAndDisabledRows() throws {
         typealias MI = StartMenuPanel.MenuItem
         var items = [MI(title: "Wi-Fi: connected"), MI(separator: true), MI(title: "Window 4", action: {}), MI(title: "Window 5", action: {}), MI(title: "More", submenuItems: [MI(title: "x", action: {})])]
