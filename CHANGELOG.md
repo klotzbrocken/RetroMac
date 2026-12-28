@@ -3,6 +3,13 @@
 All notable changes to RetroMac are documented here. For older releases and the
 downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/RetroMac/releases).
 
+## Unreleased
+
+### Fixes
+- **The Windows arrow is white.** Windows 3.1, 95, 98, Me, NT 4.0, 2000 and the Gaming PC 99 pointed with the Mac's black arrow; it is now Windows' white one with the black edge, and Help's question mark is black instead of green.
+- **Windows XP's sizing pointers are clean.** The sideways, both diagonal and the move pointer had a second arrow printed behind them. They are drawn anew after the vertical one, also for Longhorn and the What if themes with XP's pointers.
+- **No web address in the Bliss wallpaper.** Windows XP and Mac OS X · Luna showed a wallpaper site's name at the bottom right; the last 32 of 2160 rows are cut off.
+
 ## 3.5.1
 
 ### Fixes
