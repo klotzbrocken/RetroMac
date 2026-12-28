@@ -34,15 +34,16 @@ enum NavKey: CaseIterable {
 /// Holders stack: the last one to hold gets the keys, and when it lets go the one below gets
 /// them back (a Start menu opened from the focused taskbar hands the arrows back on close).
 enum HeldKeys {
-    private struct Holder { let owner: String; let keys: Set<NavKey>; let handler: (NavKey) -> Void }
+    private struct Holder { let owner: String; let keys: Set<NavKey>; let staysOnSwitch: Bool; let handler: (NavKey) -> Void }
     private static var holders: [Holder] = []
     private static var refs: [EventHotKeyRef] = []
     private static var handler: EventHandlerRef?
     private static let signature = OSType(0x524B4559)   // "RKEY"; AppDelegate's hotkeys are "RMAC"
 
-    static func hold(_ owner: String, keys: Set<NavKey> = Set(NavKey.allCases), _ handler: @escaping (NavKey) -> Void) {
+    /// `staysOnSwitch`: a theme switch does not let go of it (`releaseAll`).
+    static func hold(_ owner: String, keys: Set<NavKey> = Set(NavKey.allCases), staysOnSwitch: Bool = false, _ handler: @escaping (NavKey) -> Void) {
         holders.removeAll { $0.owner == owner }
-        holders.append(Holder(owner: owner, keys: keys, handler: handler))
+        holders.append(Holder(owner: owner, keys: keys, staysOnSwitch: staysOnSwitch, handler: handler))
         register()
     }
 
@@ -63,8 +64,8 @@ enum HeldKeys {
     /// closing them, and the arrows, Return and Esc then stayed RetroMac's for the whole Mac —
     /// VoiceOver's menu bar and menus with them, until RetroMac was force-quit.
     static func releaseAll() {
-        guard !holders.isEmpty else { return }
-        holders.removeAll()
+        guard holders.contains(where: { !$0.staysOnSwitch }) else { return }
+        holders.removeAll { !$0.staysOnSwitch }
         register()
     }
 

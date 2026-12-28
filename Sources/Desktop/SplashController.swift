@@ -80,7 +80,7 @@ final class SplashController {
         if soft { caption = String(format: L("Setting up %@\u{2026}"), ThemeManager.displayName(for: theme.name, marker: false)) }
         switch dark {
         case .falling: onceDark(work); return
-        case .full: work(); holdEscape(); lightsUp(after: Self.settle); return
+        case .full: work(); lightsUp(after: Self.settle); return
         case .no, .lifting: break
         }
         // Already covered by an earlier step of this same switch (setActiveTheme raises the
@@ -150,22 +150,38 @@ final class SplashController {
         windows.forEach { $0.ignoresMouseEvents = false }
         dark = .falling
         shade(to: 1, in: Self.fadeOut)
-        holdEscape()
+        // Escape ends the fade as it ends a boot screen: a held key, as the shades never take the keyboard.
+        HeldKeys.hold("fade", keys: [.escape], staysOnSwitch: true) { [weak self] _ in self?.dismiss() }
         dismissTimer = Self.timer(Self.fadeOut) { [weak self] _ in
             guard let self, self.dark == .falling else { return }
             self.dark = .full
             self.darkSince = Date()
             self.runPendingWork()
-            self.holdEscape()
             self.lightsUp(after: Self.settle)
         }
     }
 
-    /// Escape ends the fade as it ends a boot screen. As a held key, since the shades never take
-    /// the keyboard; held again after each step, as a new theme lets every held key go.
-    private func holdEscape() {
-        guard dark != .no else { return }
-        HeldKeys.hold("fade", keys: [.escape]) { [weak self] _ in self?.dismiss() }
+    /// Whether Escape is down now, asked of the keyboard itself (tests leave the user's alone).
+    static var escapeDown: () -> Bool = {
+        NSClassFromString("XCTestCase") == nil && CGEventSource.keyState(.hidSystemState, key: CGKeyCode(NavKey.escape.keyCodes[0]))
+    }
+
+    /// The held key is heard only once the main thread is free, and it builds the new desktop for
+    /// most of the dark: so the key is watched beside it, and the shades go through the WindowServer.
+    private func watchEscape() {
+        let generation = watchdogGeneration, ids = windows.map { UInt32($0.windowNumber) }
+        var wasUp = false   // one still down from closing a menu does not count
+        func tick() {
+            Self.watchdogQueue.asyncAfter(deadline: .now() + 0.03) { [weak self] in
+                guard let self, generation == self.watchdogGeneration else { return }
+                let down = Self.escapeDown()
+                guard down, wasUp else { wasUp = wasUp || !down; tick(); return }
+                for wid in ids { skb_order_out(wid) }
+                print("[Splash] Escape ended the fade")
+                DispatchQueue.main.async { if generation == self.watchdogGeneration { self.dismiss() } }
+            }
+        }
+        tick()
     }
 
     private func lightsUp(after wait: TimeInterval) {
@@ -203,6 +219,7 @@ final class SplashController {
         }
         showCaption()
         armWatchdog()
+        watchEscape()
         // A theme can change the display's resolution (the notch): the shades follow it.
         screenObserver = screenObserver ?? NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in

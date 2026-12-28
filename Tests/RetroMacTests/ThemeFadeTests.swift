@@ -84,12 +84,33 @@ final class ThemeFadeTests: XCTestCase {
             var ran = 0
             splash.cover(for: try theme(), soft: true) { ran += 1; HeldKeys.releaseAll() }   // as a new theme does
             if state != .falling { wait(until: state, 4) }
+            XCTAssertTrue(HeldKeys.isHeld, "the switch let go of Escape")
             HeldKeys.pressForTesting(.escape)
             XCTAssertEqual(splash.dark, .no, "\(state)")
             XCTAssertFalse(HeldKeys.isHeld)
             RunLoop.main.run(until: Date().addingTimeInterval(0.1))
             XCTAssertEqual(ran, 1, "\(state)")
         }
+    }
+
+    /// Pressed while the main thread is busy with the new desktop, and let go before it is free again.
+    func testEscapeIsHeardWhileTheDesktopIsBeingBuilt() throws {
+        let real = SplashController.escapeDown, from = Atomic(Double.infinity)
+        defer { SplashController.escapeDown = real }
+        SplashController.escapeDown = { (0.1...0.3).contains(ProcessInfo.processInfo.systemUptime - from.value) }
+        var ran = 0
+        splash.cover(for: try theme(), soft: true) { ran += 1; from.value = ProcessInfo.processInfo.systemUptime; usleep(500_000) }
+        let end = Date().addingTimeInterval(2)
+        while ran == 0, Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        XCTAssertEqual(splash.dark, .no)
+        XCTAssertEqual(ran, 1)
+    }
+
+    private final class Atomic {
+        private let lock = NSLock(); private var v: Double
+        init(_ v: Double) { self.v = v }
+        var value: Double { get { lock.withLock { v } } set { lock.withLock { v = newValue } } }
     }
 
     /// The line sits in the middle of the black (looked at in 1x and 2x).
