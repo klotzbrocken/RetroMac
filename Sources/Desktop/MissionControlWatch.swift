@@ -7,6 +7,15 @@ import AppKit
 enum MissionControlWatch {
     private static var backdrops: Set<CGWindowID> = []
     static var isOpen: Bool { !backdrops.isEmpty }
+    private static var closedAt = Date.distantPast
+
+    /// How long after closing the windows may still be on their way back to full size.
+    static let settleTime: TimeInterval = 0.6
+    /// Open, or closed a moment ago: a photograph of a window may catch it shrunken.
+    static var windowsAreShrunken: Bool { shrunken(open: isOpen, closedAt: closedAt) }
+    static func shrunken(open: Bool, closedAt: Date, now: Date = Date()) -> Bool {
+        open || now.timeIntervalSince(closedAt) < settleTime
+    }
 
     static func isBackdrop(owner: String?, layer: Int?, bounds: CGRect, displays: [CGRect]) -> Bool {
         owner == "WindowManager" && layer == 19 && displays.contains(bounds)
@@ -25,6 +34,7 @@ enum MissionControlWatch {
     static func recheck() -> Bool {
         guard isOpen else { return false }
         backdrops = backdrops.filter(isBackdropNow)
+        if !isOpen { closedAt = Date() }
         return !isOpen
     }
 

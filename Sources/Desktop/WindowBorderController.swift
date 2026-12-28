@@ -521,10 +521,14 @@ final class WindowBorderController {
         }
     }
 
+    /// The net under a missed closing, for the title bars' sync: they may run without borders.
+    func recheckMissionControl() { if MissionControlWatch.recheck() { missionControl(open: false) } }
+
     /// macOS 27's Mission Control shows our borders around the shrunken windows, with a gap at the
     /// top where the title bar was (seen on 27.4): they are put away until it closes.
     private func missionControl(open: Bool) {
         if titleBarStats { print("[Border] Mission Control \(open ? "open" : "closed")") }
+        TitleBarOverlayController.shared.missionControl(open: open)
         guard !open else { for b in borders.values { skb_order_out(b.wid) }; return }
         sync()          // drops what closed meanwhile and moves what moved
         reorderAll()    // and orders the rest in again
