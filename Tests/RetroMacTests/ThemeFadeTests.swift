@@ -55,6 +55,43 @@ final class ThemeFadeTests: XCTestCase {
         XCTAssertEqual(ran, 1)
     }
 
+    /// An alert's own run loop (the offer to restart the apps): the fade once stayed black over it.
+    func testTheFadeGoesOnUnderAnOpenAlert() throws {
+        var ran = 0
+        splash.cover(for: try theme(), soft: true) { ran += 1 }
+        let end = Date().addingTimeInterval(4)
+        while splash.dark != .no, Date() < end { RunLoop.main.run(mode: .modalPanel, before: Date().addingTimeInterval(0.05)) }
+        XCTAssertEqual(splash.dark, .no)
+        XCTAssertEqual(ran, 1)
+    }
+
+    func testANewThemeClosesTheOldOneOffer() {
+        let alert = NSPanel(contentRect: NSRect(x: -20000, y: -20000, width: 10, height: 10), styleMask: [.borderless], backing: .buffered, defer: false)
+        alert.alphaValue = 0
+        SystemTweaksAdapter.offer = alert
+        func later(_ wait: TimeInterval, _ step: @escaping () -> Void) -> Timer {
+            let t = Timer(timeInterval: wait, repeats: false) { _ in step() }
+            RunLoop.main.add(t, forMode: .common); return t
+        }
+        let withdraw = later(0.1) { SystemTweaksAdapter.withdrawOffer() }, tooLate = later(3) { NSApp.stopModal(withCode: .cancel) }
+        XCTAssertEqual(NSApplication.shared.runModal(for: alert), .abort)
+        withdraw.invalidate(); tooLate.invalidate(); alert.orderOut(nil)
+        SystemTweaksAdapter.offer = nil
+    }
+
+    func testEscapeEndsTheFadeAndTheSwitchStillHappens() throws {
+        for state in [SplashController.Darkness.falling, .full, .lifting] {
+            var ran = 0
+            splash.cover(for: try theme(), soft: true) { ran += 1; HeldKeys.releaseAll() }   // as a new theme does
+            if state != .falling { wait(until: state, 4) }
+            HeldKeys.pressForTesting(.escape)
+            XCTAssertEqual(splash.dark, .no, "\(state)")
+            XCTAssertFalse(HeldKeys.isHeld)
+            RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+            XCTAssertEqual(ran, 1, "\(state)")
+        }
+    }
+
     /// The line sits in the middle of the black (looked at in 1x and 2x).
     func testTheLineNamesTheTheme() throws {
         let name = "Setting up Windows XP \u{00B7} BeOS\u{2026}", size = CGSize(width: 900, height: 300)

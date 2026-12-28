@@ -25,6 +25,13 @@ final class SplashController {
     static let duration: TimeInterval = 5.0
 
     private var dismissTimer: Timer?
+    /// In every run loop mode: under an open alert the default mode stands still, and the cover
+    /// with it, over the very alert that would have to be answered.
+    private static func timer(_ wait: TimeInterval, _ block: @escaping (Timer) -> Void) -> Timer {
+        let t = Timer(timeInterval: wait, repeats: false, block: block)
+        RunLoop.main.add(t, forMode: .common)
+        return t
+    }
     private var player: AVPlayer?
 
     private init() {}
@@ -68,10 +75,12 @@ final class SplashController {
     /// `soft`: the user changed the theme, so without a boot screen the switch happens in the dark
     /// between two fades (`fade`). A theme coming on by itself at launch does not fade.
     func cover(for theme: ThemeBundle, soft: Bool = false, then work: @escaping () -> Void) {
+        // The offer to restart the apps was about the theme that is going: the new one makes its own.
+        if soft { SystemTweaksAdapter.withdrawOffer() }
         if soft { caption = String(format: L("Setting up %@\u{2026}"), ThemeManager.displayName(for: theme.name, marker: false)) }
         switch dark {
         case .falling: onceDark(work); return
-        case .full: work(); lightsUp(after: Self.settle); return
+        case .full: work(); holdEscape(); lightsUp(after: Self.settle); return
         case .no, .lifting: break
         }
         // Already covered by an earlier step of this same switch (setActiveTheme raises the
@@ -101,10 +110,13 @@ final class SplashController {
     /// Down to black, the switch, and up again on the new desktop.
     enum Darkness { case no, falling, full, lifting }
     private(set) var dark = Darkness.no
-    static let fadeOut: TimeInterval = 0.4, fadeIn: TimeInterval = 0.7
+    static let fadeOut: TimeInterval = 0.25, fadeIn: TimeInterval = 0.4
     /// How long it stays dark after the last step: macOS blends the desktop picture itself, the
     /// windows fly into the Dock, and the desktop's icons and widgets come a moment later.
-    static let settle: TimeInterval = 0.9
+    static let settle: TimeInterval = 0.6
+    /// The longest it waits in the dark for windows to go; they go on being put away in the light.
+    static let darkest: TimeInterval = 2
+    private var darkSince = Date.distantPast
     private var shades: [CALayer] = []
     /// The one line in the middle of the main screen, part of the black: it comes and goes with it.
     private var caption = "" { didSet { showCaption() } }
@@ -138,25 +150,34 @@ final class SplashController {
         windows.forEach { $0.ignoresMouseEvents = false }
         dark = .falling
         shade(to: 1, in: Self.fadeOut)
-        let gen = generation
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.fadeOut) { [weak self] in
-            guard let self, gen == self.generation, self.dark == .falling else { return }
+        holdEscape()
+        dismissTimer = Self.timer(Self.fadeOut) { [weak self] _ in
+            guard let self, self.dark == .falling else { return }
             self.dark = .full
+            self.darkSince = Date()
             self.runPendingWork()
+            self.holdEscape()
             self.lightsUp(after: Self.settle)
         }
     }
 
+    /// Escape ends the fade as it ends a boot screen. As a held key, since the shades never take
+    /// the keyboard; held again after each step, as a new theme lets every held key go.
+    private func holdEscape() {
+        guard dark != .no else { return }
+        HeldKeys.hold("fade", keys: [.escape]) { [weak self] _ in self?.dismiss() }
+    }
+
     private func lightsUp(after wait: TimeInterval) {
         dismissTimer?.invalidate()
-        dismissTimer = Timer.scheduledTimer(withTimeInterval: wait, repeats: false) { [weak self] _ in
+        dismissTimer = Self.timer(wait) { [weak self] _ in
             guard let self, self.dark == .full else { return }
             // The Mac's Dock restarted by the switch brings the windows back: dark until they are away again.
-            if MinimizedWindowTracker.shared.isClearing { self.lightsUp(after: 0.1); return }
+            if MinimizedWindowTracker.shared.isClearing, Date().timeIntervalSince(self.darkSince) < Self.darkest { self.lightsUp(after: 0.1); return }
             self.dark = .lifting
             self.windows.forEach { $0.ignoresMouseEvents = true }   // the new desktop can be used while it comes up
             self.shade(to: 0, in: Self.fadeIn)
-            self.dismissTimer = Timer.scheduledTimer(withTimeInterval: Self.fadeIn, repeats: false) { [weak self] _ in self?.dismiss() }
+            self.dismissTimer = Self.timer(Self.fadeIn) { [weak self] _ in self?.dismiss() }
         }
     }
 
@@ -465,7 +486,7 @@ final class SplashController {
             //
             // No dismiss-on-end observer: a clip shorter than `duration` holds its last frame so
             // every boot screen lasts the same time, and a longer one is cut. Both are deliberate.
-            self.dismissTimer = Timer.scheduledTimer(withTimeInterval: duration, repeats: false) { [weak self] _ in
+            self.dismissTimer = Self.timer(duration) { [weak self] _ in
                 self?.dismiss()
             }
             #if DEBUG
@@ -549,7 +570,7 @@ final class SplashController {
         addCoverScreens(except: screen)
         present(win, dismissView: dv)
 
-        dismissTimer = Timer.scheduledTimer(withTimeInterval: Self.duration, repeats: false) { [weak self] _ in
+        dismissTimer = Self.timer(Self.duration) { [weak self] _ in
             self?.dismiss()
         }
     }
@@ -698,7 +719,7 @@ final class SplashController {
             warmUp.timingFunction = CAMediaTimingFunction(name: .easeOut)
             content.layer?.add(warmUp, forKey: "warmUp")
         }
-        dismissTimer = Timer.scheduledTimer(withTimeInterval: Self.duration, repeats: false) { [weak self] _ in self?.dismiss() }
+        dismissTimer = Self.timer(Self.duration) { [weak self] _ in self?.dismiss() }
     }
 
     func dismiss() {
@@ -707,6 +728,7 @@ final class SplashController {
         #endif
         generation += 1
         dark = .no
+        HeldKeys.release("fade")
         shades.removeAll()
         if let o = screenObserver { NotificationCenter.default.removeObserver(o); screenObserver = nil }
         readyObservation = nil

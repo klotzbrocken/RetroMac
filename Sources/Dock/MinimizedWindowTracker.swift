@@ -320,7 +320,7 @@ final class MinimizedWindowTracker {
             // Turned off meanwhile: the Dock's restart is the way back, the windows stay.
             guard AppSettings.shared.dockEnabled else { self.clearing = nil; return }
             // The new dock stands and the TV has its new frame (0.3 s after the switch) by then.
-            let own = Date().timeIntervalSince(self.clearing!.started) > 0.6 ? self.putOwnAway() : []
+            let own = Date().timeIntervalSince(self.clearing!.started) > 0.45 ? self.putOwnAway() : []
             self.putAway { found in
                 guard generation == self.clearGeneration, self.clearing != nil else { return }
                 let up = self.clearing!.restarted.allSatisfy {
@@ -328,7 +328,7 @@ final class MinimizedWindowTracker {
                 }
                 self.clearing!.look(found: found + own, shellUp: up, at: Date())
                 if self.clearing!.done { self.refreshSoon(); return }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.keepClear(generation) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { self.keepClear(generation) }
             }
         } } }
     }
@@ -541,7 +541,7 @@ final class MinimizedWindowTracker {
 /// When a desktop cleared by a theme switch stays clear: two looks in a row that found nothing
 /// new, with the Dock and the Finder up again for a moment if the switch restarted them.
 struct DesktopClearing {
-    /// The longest the clearing (and the dark) may take, and how long a late restart still counts.
+    /// The longest the clearing may take (the dark waits less, `SplashController.darkest`), and how long a late restart still counts.
     static let limit: TimeInterval = 6, watch: TimeInterval = 10
     let started: Date
     private(set) var restarted: Set<String> = []
@@ -561,7 +561,7 @@ struct DesktopClearing {
         asked.formUnion(found)
         if !shellUp { upSince = nil } else if upSince == nil { upSince = now }
         let settled = restarted.isEmpty || upSince.map { now.timeIntervalSince($0) >= 0.6 } ?? false
-        quiet = new || !settled || now.timeIntervalSince(started) < 0.8 ? 0 : quiet + 1
-        done = quiet >= 2 || now.timeIntervalSince(started) >= Self.limit
+        quiet = new || !settled || now.timeIntervalSince(started) < 0.5 ? 0 : quiet + 1
+        done = quiet >= (restarted.isEmpty ? 1 : 2) || now.timeIntervalSince(started) >= Self.limit
     }
 }

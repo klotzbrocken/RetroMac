@@ -35,7 +35,12 @@ enum SystemTweaksAdapter {
     /// already-tweaked value as the "original" and make the change permanently irreversible.
     private static let queue = DispatchQueue(label: "com.retromac.systemtweaks")
     /// Runs `then` once the tweaks asked for so far are written and their apps restarted.
-    static func whenIdle(_ then: @escaping () -> Void) { queue.async(execute: then) }
+    static func whenIdle(_ then: @escaping () -> Void) {
+        guard pending == nil else { DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { whenIdle(then) }; return }
+        queue.async(execute: then)
+    }
+    /// The newest pass asked for and not yet begun (main thread).
+    private static var pending: (() -> Void)?
 
     /// The ONLY `(domain, key)` pairs a theme may touch: strictly cosmetic keys the bundled themes
     /// use, across the four Apple UI domains. Anything else in a theme's `systemTweaks` is ignored.
@@ -78,7 +83,15 @@ enum SystemTweaksAdapter {
         target = withSquareCorners(target)
         if config.id?.hasPrefix("com.retromac.apple.") == true { target.append(menuBarBackground) }
         guard !target.isEmpty || d.bool(forKey: snapKey) else { return }   // nothing to write, nothing to undo
-        queue.async { reconcile(to: target) }
+        // One theme switch asks several times, first with the old theme's window corners and then
+        // with the new one's: only the last counts, or the Finder restarts for each.
+        let dockHidden = AppSettings.shared.dockEnabled && AppSettings.shared.dockHideSystemDock && !DockController.usesMacDock
+        let first = pending == nil
+        pending = { reconcile(to: target, dockHidden: dockHidden) }
+        guard first else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            if let pass = pending { pending = nil; queue.async(execute: pass) }
+        }
     }
 
     /// The window corner radius AppKit reads at launch, set to 0.5 (0 means "not set") while
@@ -182,6 +195,7 @@ enum SystemTweaksAdapter {
     /// path — the app process exits right after `applicationWillTerminate`, so an async restore
     /// would be killed mid-flight and leave the Finder tweaks (font size, corners…) stuck.
     static func restore(sync: Bool = false) {
+        pending = nil
         if sync { queue.sync { reconcile(to: []) } }
         else { queue.async { reconcile(to: []) } }
     }
@@ -216,6 +230,17 @@ enum SystemTweaksAdapter {
 
     private static let restartOfferKey = "appRestartOfferSuppressed"
     private static var offerTimer: Timer?
+    static weak var offer: NSWindow?   // the open alert; set by a test too
+
+    /// Another theme was picked: the offer goes, waiting or open, as Not Now.
+    static func withdrawOffer() {
+        offerTimer?.invalidate(); offerTimer = nil
+        guard let offer, NSApp.modalWindow === offer else { return }
+        NSApp.stopModal(withCode: .abort)
+        // The modal loop looks up only at its next event.
+        if let wake = NSEvent.otherEvent(with: .applicationDefined, location: .zero, modifierFlags: [], timestamp: 0,
+                                         windowNumber: 0, context: nil, subtype: 0, data1: 0, data2: 0) { NSApp.postEvent(wake, atStart: true) }
+    }
 
     /// The open apps a relaunch would change: regular ones started before the corners changed,
     /// not RetroMac and not the Finder (relaunched with the corners already).
@@ -258,7 +283,9 @@ enum SystemTweaksAdapter {
         alert.accessoryView = scroll
 
         NSApp.activate(ignoringOtherApps: true)
+        offer = alert.window
         let answer = alert.runModal()
+        offer = nil
         if alert.suppressionButton?.state == .on { d.set(true, forKey: restartOfferKey) }
         guard answer == .alertFirstButtonReturn else { return }
         restart(zip(apps, boxes).filter { $0.1.state == .on }.map(\.0))
@@ -324,7 +351,9 @@ enum SystemTweaksAdapter {
 
     /// Make the currently-applied set exactly equal `target`: revert tracked keys not in the
     /// target, snapshot+write new ones, then `killall` each affected app once.
-    private static func reconcile(to requested: [DockThemeConfig.SystemTweak]) {
+    /// `dockHidden`: the theme hides the Mac's Dock, so what is written for it can wait for its
+    /// next start (it gets one when it comes back): a restart brings every minimised window back.
+    private static func reconcile(to requested: [DockThemeConfig.SystemTweak], dockHidden: Bool = false) {
         let sb = SystemBridge.shared
         func id(_ domain: String, _ key: String) -> String { domain + "\t" + key }
 
@@ -342,6 +371,7 @@ enum SystemTweaksAdapter {
         var menuBarChanged = false
         var transparencyChanged = false
         var changed = false
+        var written: [String] = []
 
         // 1. Revert any tracked key that the new target no longer includes. CRITICAL: only stop
         //    tracking a key once the restore actually reached the user's original state. If a
@@ -401,7 +431,7 @@ enum SystemTweaksAdapter {
         for t in target where !Self.holds(sb.readDefault(t.domain, t.key), type: t.type, value: t.value) {
             if isCorner(t.domain, t.key) { shared?.set(t.value, forKey: cornerOwnerKey); shared?.synchronize() }   // before the write: a crash in between still knows
             sb.runDefaults(["write", t.domain, t.key, flag(t.type), literal(t.type, t.value)])
-            changed = true
+            changed = true; written.append(t.key)
             if t.key == reduceTransparencyKey { transparencyChanged = true }
             if t.key == menuBarBackground.key { menuBarChanged = true; continue }
             kill.formUnion(refreshTargets(domain: t.domain, refresh: t.refresh, key: t.key))
@@ -409,6 +439,7 @@ enum SystemTweaksAdapter {
         persistSnapshot(stored)   // re-persist (keeps the empty-after-revert case in sync)
 
         // 4. One refresh per affected app + a color/appearance nudge for freshly-launched apps.
+        if dockHidden { kill.remove("Dock") }
         for app in kill.sorted() { sb.killall(app) }
         if menuBarChanged { showMenuBarBackgroundNow() }
         // The system's key can lag the shown one already on (RetroMac 3.2.1 wrote only the shown
@@ -417,7 +448,7 @@ enum SystemTweaksAdapter {
             && sb.readDefault("com.apple.Accessibility", "EnhancedBackgroundContrastEnabled") != "1"
         if transparencyChanged || lagging { announceReduceTransparency() }
         if changed { notifyChanged() }   // every app hears it: not on a pass that changed nothing (GitHub #21)
-        print("[SystemTweaks] target=\(target.count) tracked=\(stored.count) refreshed=\(kill.sorted())")
+        print("[SystemTweaks] target=\(target.count) tracked=\(stored.count) written=\(written) refreshed=\(kill.sorted())")
     }
 
     /// Persist the snapshot (or clear it when nothing is tracked) and flush to disk so a
