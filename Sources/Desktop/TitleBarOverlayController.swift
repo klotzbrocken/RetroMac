@@ -1273,8 +1273,11 @@ final class TitleBarOverlayController {
                     o.view.needsDisplay = true
                 }
             }
-        case PrivateWindowAPI.EVENT_WINDOW_MINIMIZE, PrivateWindowAPI.EVENT_WINDOW_DESTROY:
+        case PrivateWindowAPI.EVENT_WINDOW_MINIMIZE:
             forget(wid)
+        case PrivateWindowAPI.EVENT_WINDOW_DESTROY:
+            // Also sent for a window that only left a Space: that one keeps what is known about it.
+            if PrivateWindowAPI.bounds(of: wid) == nil { forget(wid) } else { sync() }
         case PrivateWindowAPI.EVENT_WINDOW_REORDER, PrivateWindowAPI.EVENT_FRONT_CHANGE:
             // Another window comes up, or another app: the lifted cover must not show through it.
             // The lifted window's own raise (a tab switch) changes nothing.
@@ -1282,7 +1285,7 @@ final class TitleBarOverlayController {
                wid != 0 || NSWorkspace.shared.frontmostApplication?.processIdentifier != overlays[lifted]?.pid { lifted = 0 }
             for (target, o) in overlays { order(o, above: target) }
             sync()   // the front window changed, and with it which bar draws active
-        case PrivateWindowAPI.EVENT_WINDOW_CREATE:
+        case PrivateWindowAPI.EVENT_WINDOW_CREATE, PrivateWindowAPI.EVENT_WINDOW_SHOWN:
             sync()
         default: break
         }
