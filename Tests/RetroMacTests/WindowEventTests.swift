@@ -49,4 +49,13 @@ final class WindowEventTests: XCTestCase {
         XCTAssertFalse(hit("WindowManager", 19, displays[0].insetBy(dx: 1, dy: 0)))
         XCTAssertFalse(hit(nil, nil, displays[0]))
     }
+
+    func testNoPhotographsWhileMissionControlHasTheWindowsShrunken() {
+        let now = Date()
+        XCTAssertTrue(MissionControlWatch.shrunken(open: true, closedAt: .distantPast, now: now))
+        XCTAssertTrue(MissionControlWatch.shrunken(open: false, closedAt: now.addingTimeInterval(-0.3), now: now))
+        XCTAssertFalse(MissionControlWatch.shrunken(open: false, closedAt: now.addingTimeInterval(-0.7), now: now))
+        XCTAssertFalse(TitleBarOverlayController.capturesAllowed(dragging: false, buttons: 0, shrunken: true))
+        XCTAssertTrue(TitleBarOverlayController.capturesAllowed(dragging: false, buttons: 0, shrunken: false))
+    }
 }

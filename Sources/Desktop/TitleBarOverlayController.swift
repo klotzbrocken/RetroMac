@@ -79,6 +79,7 @@ final class TitleBarOverlayController {
         var patch: NSPanel?
         var patchView: LightsPatchView?
         var patchSampledFront: Bool?   // the front state the sample was taken in
+        var patchAskedAt = Date.distantPast       // when it was last asked for
         var sampleGeneration = 0       // the request whose picture is still wanted
         var sampleRetryAfter = Date.distantPast   // a failed capture is not repeated every sync
         var patchBorrowed = false      // the picture came with a tab switch (`Handoff`), not photographed here
@@ -87,6 +88,7 @@ final class TitleBarOverlayController {
         /// through them. Hidden by the window everywhere else.
         var corner: NSPanel?
         var cornerSampledFront: Bool?
+        var cornerAskedAt = Date.distantPast
         var cornerGeneration = 0
         var cornerRetryAfter = Date.distantPast
         init(panel: NSPanel, view: TitleBarOverlayView, bounds: CGRect, level: Int32, pid: pid_t) {
@@ -447,6 +449,7 @@ final class TitleBarOverlayController {
         // The permission can go away while we run; without it the bars would keep drawing
         // buttons that do nothing and patches that swallow clicks on the real lights.
         guard AXIsProcessTrusted() else { stop(); return }
+        WindowBorderController.shared.recheckMissionControl()
         let t0 = Date()
         defer { count("sync", seconds: Date().timeIntervalSince(t0)) }
         var windows = list
@@ -881,7 +884,7 @@ final class TitleBarOverlayController {
         // No photograph while a window is dragged or resized (Lastenheft 81, F02): it would be of
         // a bar on the move, and the capture costs most then. The sync after the button is let go takes it.
         if o.patchSampledFront != isFront, Date() >= o.sampleRetryAfter, Self.capturesAllowed(dragging: dragWindow != nil) {
-            o.patchSampledFront = isFront
+            o.patchSampledFront = isFront; o.patchAskedAt = Date()
             // A strip of the real bar from the gap between the first two lights: plain on every
             // title bar, and away from the corner, which on a window opened before the bars went
             // on still curves and lets the desktop through.
@@ -920,8 +923,28 @@ final class TitleBarOverlayController {
     }
 
     /// Screen photographs wait while the mouse button is down (a drag or resize of ours or of the
-    /// window's own) or one of our drags runs.
-    static func capturesAllowed(dragging: Bool, buttons: Int = NSEvent.pressedMouseButtons) -> Bool { !dragging && buttons == 0 }
+    /// window's own) or one of our drags runs, and while Mission Control has the windows shrunken:
+    /// the strip is given in the window's full size and would show another part of it.
+    static func capturesAllowed(dragging: Bool, buttons: Int = NSEvent.pressedMouseButtons,
+                                shrunken: Bool = MissionControlWatch.windowsAreShrunken) -> Bool { !dragging && buttons == 0 && !shrunken }
+
+    /// Mission Control is noticed up to 0.4 s after it opens: a photograph asked for in the second
+    /// before may already show a shrunken window and is taken again. Once it has closed and the
+    /// windows are back in place, a sync takes what waited.
+    func missionControl(open: Bool) {
+        missionControlSettle?.invalidate(); missionControlSettle = nil
+        guard running else { return }
+        if open {
+            let since = Date().addingTimeInterval(-1)
+            for o in overlays.values {
+                if o.patchAskedAt > since { o.sampleGeneration += 1; o.patchSampledFront = nil }
+                if o.cornerAskedAt > since { o.cornerGeneration += 1; o.cornerSampledFront = nil }
+            }
+        } else {
+            missionControlSettle = Timer.scheduledTimer(withTimeInterval: MissionControlWatch.settleTime + 0.05, repeats: false) { [weak self] _ in self?.sync() }
+        }
+    }
+    private var missionControlSettle: Timer?
 
     /// The patch out of the way: clear, mouse through, its picture dropped, and any photograph
     /// still on its way thrown away when it comes (its generation is past).
@@ -1045,7 +1068,7 @@ final class TitleBarOverlayController {
             corner.order(.below, relativeTo: Int(info.id))   // straight in behind, never over it
         }
         guard o.cornerSampledFront != isFront, Date() >= o.cornerRetryAfter, Self.capturesAllowed(dragging: dragWindow != nil) else { return }
-        o.cornerSampledFront = isFront
+        o.cornerSampledFront = isFront; o.cornerAskedAt = Date()
         count("corner.sample")
         let sample = CGRect(x: info.bounds.width / 2 - 20, y: 2, width: 40, height: 2)   // in the window
         o.cornerGeneration += 1
