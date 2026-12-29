@@ -567,5 +567,11 @@ struct LiveLookStore: LookStore {
     }
 
     func activate(_ theme: ThemeBundle) { AppDelegate.shared?.showTheme(theme.stableID) }
-    func deactivate() { settings.dockEnabled = false }   // the dock controller takes the rest down
+    /// The dock controller takes down what is on screen; the Mac's own settings come back here, as
+    /// from the menu: scroll bars, corners, light and dark, the Finder's view stayed until RetroMac quit.
+    func deactivate() {
+        settings.dockEnabled = false
+        ThemeManager.shared.clearActiveTheme()   // or the next display change puts the theme's back
+        ThemeManager.shared.restoreWallpapers()
+    }
 }
