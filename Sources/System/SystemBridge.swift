@@ -121,7 +121,7 @@ final class SystemBridge {
     func runDefaults(_ args: [String]) -> Result<String, SystemBridgeError> {
         // The user's own value is kept before RetroMac first changes it (Restore my settings).
         if args.count >= 3, args[0] == "write" || args[0] == "delete" { OriginalSettings.remember(args[1], args[2]) }
-        return runProcess("/usr/bin/defaults", args)
+        return DirectDefaults.run(args) ?? runProcess("/usr/bin/defaults", args)
     }
 
     /// Read a single `defaults` value, or nil if unset / unreadable.
@@ -168,7 +168,11 @@ final class SystemBridge {
     /// a real boolean key (`autohide`), restoring the original. A read-back mismatch means the
     /// schema changed (e.g. macOS 27) → unavailable, so the dock-hide feature self-disables.
     func probeSystemDockControl(
-        read: (String) -> String? = { SystemBridge.shared.readDefault("com.apple.dock", $0) },
+        // Through /usr/bin/defaults on purpose: another process sees what really arrived.
+        read: (String) -> String? = {
+            if case .success(let v) = SystemBridge.shared.runProcess("/usr/bin/defaults", ["read", "com.apple.dock", $0]) { return v }
+            return nil
+        },
         // `value` is a `defaults` boolean literal — "true"/"false" (NOT "0"/"1", which `-bool`
         // rejects). The default writer shells out via SystemBridge.
         write: (String, String) -> Bool = {
