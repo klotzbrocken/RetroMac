@@ -23,6 +23,9 @@ final class ThemeManager {
     /// picture only on the Space a screen is showing, so each Space has its own original, and a
     /// Space the user has not been back to since the theme went off is restored on the next visit.
     private var savedWallpapers: [String: URL] = [:]
+    /// What each Space was given back in this run. macOS still names the theme's picture for about
+    /// half a second after, and a pass in that moment must not take the Space for one without a backup.
+    private var givenBack: [String: URL] = [:]
     /// Each Space's own picture as macOS's wallpaper store had it when this theme first set one,
     /// read before anything of ours went in. The fallback when a Space already shows one of our
     /// pictures the first time RetroMac sees it (one set on several Spaces at once, a session
@@ -1260,7 +1263,9 @@ final class ThemeManager {
             var target = WallpaperSpaces.original(for: key, in: savedWallpapers)
             // Unless another RetroMac runs, the dev build beside the release: the picture may be the
             // theme it has on.
-            if target == nil, let current, isOwnWallpaper(current), !SystemTweaksAdapter.anotherRetroMacRuns {
+            if target == nil, let current, isOwnWallpaper(current), let given = givenBack[key] {
+                target = given
+            } else if target == nil, let current, isOwnWallpaper(current), !SystemTweaksAdapter.anotherRetroMacRuns {
                 target = Self.systemDefaultWallpaper
                 print("[Theme] No backup for \(key) (\(screen.localizedName)) but it still shows a theme wallpaper — falling back to the system default")
             }
@@ -1271,6 +1276,7 @@ final class ThemeManager {
             let ok = FileManager.default.fileExists(atPath: original.path)
             do {
                 try ws.setDesktopImageURL(original, for: screen, options: [:])
+                givenBack[key] = original
                 print("[Theme] Restored \(key) (\(screen.localizedName)) → \(original.lastPathComponent)\(ok ? "" : " [WARNING: file missing]")")
             } catch {
                 print("[Theme] FAILED to restore \(key) (\(screen.localizedName)) → \(original.path): \(error.localizedDescription)")
