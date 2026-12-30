@@ -47,9 +47,14 @@ final class ThemeManager {
             forName: NSApplication.didChangeScreenParametersNotification,
             object: nil, queue: .main
         ) { [weak self] _ in
-            guard let self, self.activeTheme != nil else { return }
+            // With the theme off, a display that was away when it went still shows our picture:
+            // back on, it gets its own.
+            guard let self, self.activeTheme != nil || !self.savedWallpapers.isEmpty else { return }
             self.wallpaperReapplyWork?.cancel()
-            let work = DispatchWorkItem { [weak self] in self?.applyWallpaper() }
+            let work = DispatchWorkItem { [weak self] in
+                guard let self else { return }
+                if self.activeTheme != nil { self.applyWallpaper() } else { self.restorePendingSpaces() }
+            }
             self.wallpaperReapplyWork = work
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: work)
         }
@@ -85,7 +90,9 @@ final class ThemeManager {
 
         // Restore wallpaper backup from UserDefaults (crash-safe)
         if let dict = defaults.dictionary(forKey: wallpaperBackupKey) as? [String: String] {
+            // One of the other RetroMac's pictures, kept as the user's by an older build, is not theirs.
             savedWallpapers = dict.compactMapValues { URL(string: $0) }
+                .mapValues { WallpaperSpaces.isThemeFile($0) ? Self.systemDefaultWallpaper : $0 }
             if let live = skb_copy_space_uuids() as? [String] {
                 savedWallpapers = WallpaperSpaces.pruned(savedWallpapers, liveSpaces: Set(live))
             }
@@ -661,7 +668,7 @@ final class ThemeManager {
     /// ends up permanently stuck on a theme wallpaper with nothing left to restore.
     private func isOwnWallpaper(_ url: URL) -> Bool {
         let path = url.standardizedFileURL.path
-        if path.hasPrefix(Self.tiledWallpaperDir.standardizedFileURL.path + "/") { return true }
+        if path.hasPrefix(Self.tiledWallpaperDir.standardizedFileURL.path + "/") || WallpaperSpaces.isThemeFile(url) { return true }
         return availableThemes.contains { path.hasPrefix($0.url.standardizedFileURL.path + "/") }
     }
 
@@ -1784,6 +1791,14 @@ final class ThemeManager {
 /// older build kept (or one taken while the window server named no Space); it stands in for any
 /// Space of that screen that has none of its own.
 enum WallpaperSpaces {
+    /// A picture inside a theme built into any app: the dev build's beside the release, or a
+    /// RetroMac that has since been moved, as much as this one's.
+    static func isThemeFile(_ url: URL) -> Bool {
+        let dirs = url.standardizedFileURL.pathComponents.dropLast()
+        guard let app = dirs.firstIndex(where: { $0.hasSuffix(".app") }) else { return false }
+        return dirs[app...].contains { $0.hasSuffix(".retromactheme") }
+    }
+
     static func key(screen: String, space: String?) -> String {
         space.map { "\(screen)|\($0)" } ?? screen
     }
