@@ -26,6 +26,15 @@ final class WallpaperSpacesTests: XCTestCase {
         XCTAssertEqual(Set(kept.keys), ["S1|A", "S1", "S2|"])
     }
 
+    func testTheOtherRetroMacsPicturesAreOursToo() {
+        func ours(_ path: String) -> Bool { WallpaperSpaces.isThemeFile(URL(fileURLWithPath: path)) }
+        XCTAssertTrue(ours("/Applications/RetroMac Dev.app/Contents/Resources/Themes/WindowsXPAqua.retromactheme/wallpaper.jpg"))
+        XCTAssertTrue(ours("/Applications/RetroMac.app/Contents/Resources/Themes/Windows98.retromactheme/wallpapers/a.png"))
+        XCTAssertFalse(ours("/System/Library/CoreServices/DefaultDesktop.heic"))
+        XCTAssertFalse(ours("/Applications/RetroMac.app/Contents/Resources/other.png"))
+        XCTAssertFalse(ours("/Users/me/Pictures/Windows98.retromactheme/wallpaper.png"))   // unpacked by the user
+    }
+
     func testPendingCountsSpacesOnly() {
         XCTAssertEqual(WallpaperSpaces.pendingSpaces(in: ["S1|A": mine, "S1|B": other, "S1": other]), 2)
     }
