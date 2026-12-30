@@ -123,7 +123,7 @@ enum SystemUIHelper {
         // again once the bar is there; an unchanged picture is not set twice.
         if !hide {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
-                if ThemeManager.shared.activeTheme != nil { ThemeManager.shared.applyWallpaper() }
+                if ThemeManager.shared.themeIsOn { ThemeManager.shared.applyWallpaper() }
             }
         }
     }
