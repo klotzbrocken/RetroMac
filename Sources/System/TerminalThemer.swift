@@ -17,8 +17,13 @@ enum TerminalThemer {
     /// One after the other: a theme turned off right after it came on once restored first and
     /// applied last, and its profile stayed the default with nothing saved to go back to.
     private static let queue = DispatchQueue(label: "com.retromac.terminal", qos: .utility)
-    /// Waits for what was asked for, on the way out: the process ends right after.
-    static func finish() { queue.sync {} }
+    /// Waits for what was asked for, on the way out: the process ends right after. Not without end:
+    /// writing a default waits for any observer of it on the main queue, which is waiting here.
+    static func finish() {
+        let done = DispatchSemaphore(value: 0)
+        queue.async { done.signal() }
+        _ = done.wait(timeout: .now() + 2)
+    }
 
     private struct Profile {
         let name: String
