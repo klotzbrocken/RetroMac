@@ -29,6 +29,9 @@ final class ThemeManager {
     /// that ended early): that used to fall back to macOS's default picture on every such Space.
     private var storeOriginals: [String: URL]?
 
+    /// `activeTheme` alone does not say so: a launch with the theme off loads the last one too.
+    var themeIsOn: Bool { activeTheme != nil && AppSettings.shared.dockEnabled }
+
     /// Re-apply the wallpaper when the displays change.
     ///
     /// Nothing did this before, and the menu-bar tint depends on it: the strip is only painted on
@@ -49,11 +52,11 @@ final class ThemeManager {
         ) { [weak self] _ in
             // With the theme off, a display that was away when it went still shows our picture:
             // back on, it gets its own.
-            guard let self, self.activeTheme != nil || !self.savedWallpapers.isEmpty else { return }
+            guard let self, self.themeIsOn || !self.savedWallpapers.isEmpty else { return }
             self.wallpaperReapplyWork?.cancel()
             let work = DispatchWorkItem { [weak self] in
                 guard let self else { return }
-                if self.activeTheme != nil { self.applyWallpaper() } else { self.restorePendingSpaces() }
+                if self.themeIsOn { self.applyWallpaper() } else { self.restorePendingSpaces(displaySettling: true) }
             }
             self.wallpaperReapplyWork = work
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: work)
@@ -67,12 +70,12 @@ final class ThemeManager {
             // With the theme on chosen Spaces, ThemeSpaces sets the picture as part of its switch.
             // Once the theme is off (turned off, or Rescue Desktop) nothing does that any more,
             // and the Spaces it had dressed must still get their own pictures back here.
-            guard let self, !(AppSettings.shared.themeOnChosenSpaces && self.activeTheme != nil) else { return }
+            guard let self, !(AppSettings.shared.themeOnChosenSpaces && self.themeIsOn) else { return }
             self.spaceWallpaperWork?.cancel()
             let work = DispatchWorkItem { [weak self] in
                 guard let self else { return }
                 // A Space the theme is kept off (ThemeSpaces) gets its own picture back like any other.
-                if self.activeTheme != nil, ThemeSpaces.shared.showsThemeHere { self.applyWallpaper(spaceChange: true) }
+                if self.themeIsOn, ThemeSpaces.shared.showsThemeHere { self.applyWallpaper(spaceChange: true) }
                 else if !self.savedWallpapers.isEmpty { self.restorePendingSpaces() }
             }
             self.spaceWallpaperWork = work
@@ -1205,9 +1208,9 @@ final class ThemeManager {
 
     /// The theme is off and a Space was just switched to: if it still shows our picture, the
     /// user's goes back. Nothing to do (no IPC either) for a Space without a backup.
-    private func restorePendingSpaces() {
+    private func restorePendingSpaces(displaySettling: Bool = false) {
         guard NSScreen.screens.contains(where: { savedWallpapers[wallpaperKey(for: $0)] != nil }) else { return }
-        applyOriginalWallpapers(onlyIfOurs: true)
+        applyOriginalWallpapers(onlyIfOurs: true, displaySettling: displaySettling)
     }
 
     /// Spaces that still show a theme picture and get the user's back when they are next shown.
@@ -1233,11 +1236,14 @@ final class ThemeManager {
     /// sets the picture of the Space on screen.
     /// `onlyIfOurs`: only screens with a backup for this Space, and leave one alone that no longer
     /// shows one of our pictures (the user picked another).
-    private func applyOriginalWallpapers(onlyIfOurs: Bool = false) {
+    /// `displaySettling`: a display just connected may not name its picture yet, so "not ours" does
+    /// not end its backup; the next change of Space decides.
+    private func applyOriginalWallpapers(onlyIfOurs: Bool = false, displaySettling: Bool = false) {
         let ws = NSWorkspace.shared
         for screen in NSScreen.screens where !showsFullscreenSpace(screen) {
             let key = wallpaperKey(for: screen)
             if onlyIfOurs, savedWallpapers[key] == nil { continue }
+            if displaySettling, !(ws.desktopImageURL(for: screen).map(isOwnWallpaper) ?? false) { continue }
             defer {
                 savedWallpapers.removeValue(forKey: key)
                 savedWallpapers.removeValue(forKey: screenKey(for: screen))   // an older build's one per screen
