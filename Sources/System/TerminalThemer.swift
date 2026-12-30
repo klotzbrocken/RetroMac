@@ -14,6 +14,11 @@ enum TerminalThemer {
     private static let snapKey = "terminalProfileSnapshotTaken"
     private static let origDefaultKey = "terminalOrigDefault"
     private static let origStartupKey = "terminalOrigStartup"
+    /// One after the other: a theme turned off right after it came on once restored first and
+    /// applied last, and its profile stayed the default with nothing saved to go back to.
+    private static let queue = DispatchQueue(label: "com.retromac.terminal", qos: .utility)
+    /// Waits for what was asked for, on the way out: the process ends right after.
+    static func finish() { queue.sync {} }
 
     private struct Profile {
         let name: String
@@ -72,7 +77,7 @@ enum TerminalThemer {
     /// no profile fits). Runs off-main; Terminal picks it up on its next launch.
     static func apply(forThemeNamed name: String) {
         guard AppSettings.shared.themeTerminalProfile, let p = profile(forThemeNamed: name) else { return }
-        DispatchQueue.global(qos: .utility).async {
+        queue.async {
             guard let term = UserDefaults(suiteName: "com.apple.Terminal") else { return }
             snapshotIfNeeded(term)
             var windowSettings = term.dictionary(forKey: "Window Settings") ?? [:]
@@ -94,11 +99,10 @@ enum TerminalThemer {
 
     /// Restore the user's original default/startup profile.
     static func restore() {
-        guard d.bool(forKey: snapKey) else { return }
-        let origDefault = d.string(forKey: origDefaultKey)
-        let origStartup = d.string(forKey: origStartupKey)
-        DispatchQueue.global(qos: .utility).async {
-            guard let term = UserDefaults(suiteName: "com.apple.Terminal") else { return }
+        queue.async {
+            guard d.bool(forKey: snapKey), let term = UserDefaults(suiteName: "com.apple.Terminal") else { return }
+            let origDefault = d.string(forKey: origDefaultKey)
+            let origStartup = d.string(forKey: origStartupKey)
             if let v = origDefault, !v.isEmpty { term.set(v, forKey: "Default Window Settings") }
             else { term.removeObject(forKey: "Default Window Settings") }
             if let v = origStartup, !v.isEmpty { term.set(v, forKey: "Startup Window Settings") }
@@ -112,13 +116,19 @@ enum TerminalThemer {
         }
     }
 
+    /// What to go back to from `profile`: "" is Terminal's own default.
+    static func original(_ profile: String?) -> String {
+        profile.map { $0.hasPrefix("RetroMac ") ? "" : $0 } ?? ""
+    }
+
     private static func snapshotIfNeeded(_ term: UserDefaults) {
         guard !d.bool(forKey: snapKey) else { return }
-        // Never snapshot one of OUR profiles as the "original" (re-entrant applies).
-        let current = term.string(forKey: "Default Window Settings") ?? ""
-        guard !current.hasPrefix("RetroMac ") else { return }
-        d.set(current, forKey: origDefaultKey)
-        d.set(term.string(forKey: "Startup Window Settings") ?? "", forKey: origStartupKey)
+        // Never snapshot one of OUR profiles as the "original": left behind with nothing saved, it
+        // goes back to Terminal's own default. Another RetroMac running may hold the original.
+        let current = term.string(forKey: "Default Window Settings"), startup = term.string(forKey: "Startup Window Settings")
+        if current?.hasPrefix("RetroMac ") == true, SystemTweaksAdapter.anotherRetroMacRuns { return }
+        d.set(original(current), forKey: origDefaultKey)
+        d.set(original(startup), forKey: origStartupKey)
         d.set(true, forKey: snapKey)
         d.synchronize()
     }

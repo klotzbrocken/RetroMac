@@ -4848,6 +4848,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // The screen kept the theme's picture after quitting.
         DockController.waitUntilRunning()
         ThemeManager.shared.restoreWallpapers()
+        TerminalThemer.finish()   // restored on a queue of its own
         // And a moment before the process goes: the Dock takes the picture after the call
         // returns, and a RetroMac already gone left the theme's on screen.
         Thread.sleep(forTimeInterval: 0.8)
