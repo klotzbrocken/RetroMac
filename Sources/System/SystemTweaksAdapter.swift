@@ -324,6 +324,14 @@ enum SystemTweaksAdapter {
         queue.async { dropOrphanedSquareCorners() }
     }
 
+    /// The dev build beside the release, or the other way round.
+    static var anotherRetroMacRuns: Bool {
+        let me = ProcessInfo.processInfo.processIdentifier
+        return NSWorkspace.shared.runningApplications.contains {
+            $0.processIdentifier != me && ($0.bundleIdentifier ?? "").hasPrefix("com.retromac.app")
+        }
+    }
+
     /// The overlay's corner value left on the system with nothing tracking it: a session killed
     /// outright, or two RetroMacs (a dev build beside the release) where the second snapshotted
     /// the first one's value as the "original" and put it back on restore. It goes only when it
@@ -332,11 +340,7 @@ enum SystemTweaksAdapter {
         // Another RetroMac running (the dev build beside the release) may be the one using the
         // value right now; it is then not an orphan, and deleting it would take that one's
         // square corners away mid-session.
-        let me = ProcessInfo.processInfo.processIdentifier
-        let others = NSWorkspace.shared.runningApplications.contains {
-            $0.processIdentifier != me && ($0.bundleIdentifier ?? "").hasPrefix("com.retromac.app")
-        }
-        guard !others else { return }
+        guard !anotherRetroMacRuns else { return }
         let stored = (d.array(forKey: origKey) as? [[String: String]]) ?? []
         let tracked = stored.contains { $0["domain"] == "-g" && $0["key"] == "NSConvolutionOverride1" }
         guard !tracked, let value = SystemBridge.shared.readDefault("-g", "NSConvolutionOverride1"),

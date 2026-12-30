@@ -52,7 +52,7 @@ final class ThemeManager {
         ) { [weak self] _ in
             // With the theme off, a display that was away when it went still shows our picture:
             // back on, it gets its own.
-            guard let self, self.themeIsOn || !self.savedWallpapers.isEmpty else { return }
+            guard let self else { return }
             self.wallpaperReapplyWork?.cancel()
             let work = DispatchWorkItem { [weak self] in
                 guard let self else { return }
@@ -1209,7 +1209,10 @@ final class ThemeManager {
     /// The theme is off and a Space was just switched to: if it still shows our picture, the
     /// user's goes back. Nothing to do (no IPC either) for a Space without a backup.
     private func restorePendingSpaces(displaySettling: Bool = false) {
-        guard NSScreen.screens.contains(where: { savedWallpapers[wallpaperKey(for: $0)] != nil }) else { return }
+        // With a display just connected, macOS may show a Space of the built-in one that it keeps for
+        // that arrangement, dressed long ago and without a backup: that one gets macOS's picture.
+        guard NSScreen.screens.contains(where: { savedWallpapers[wallpaperKey(for: $0)] != nil })
+                || displaySettling && anyScreenShowsOwnWallpaper() else { return }
         applyOriginalWallpapers(onlyIfOurs: true, displaySettling: displaySettling)
     }
 
@@ -1242,7 +1245,7 @@ final class ThemeManager {
         let ws = NSWorkspace.shared
         for screen in NSScreen.screens where !showsFullscreenSpace(screen) {
             let key = wallpaperKey(for: screen)
-            if onlyIfOurs, savedWallpapers[key] == nil { continue }
+            if onlyIfOurs, !displaySettling, savedWallpapers[key] == nil { continue }
             if displaySettling, !(ws.desktopImageURL(for: screen).map(isOwnWallpaper) ?? false) { continue }
             defer {
                 savedWallpapers.removeValue(forKey: key)
@@ -1255,7 +1258,9 @@ final class ThemeManager {
             // theme was applied, or a backup lost with an older build), the screen must still not
             // be left showing OUR wallpaper — fall back to the system default in that case.
             var target = WallpaperSpaces.original(for: key, in: savedWallpapers)
-            if target == nil, let current, isOwnWallpaper(current) {
+            // Unless another RetroMac runs, the dev build beside the release: the picture may be the
+            // theme it has on.
+            if target == nil, let current, isOwnWallpaper(current), !SystemTweaksAdapter.anotherRetroMacRuns {
                 target = Self.systemDefaultWallpaper
                 print("[Theme] No backup for \(key) (\(screen.localizedName)) but it still shows a theme wallpaper — falling back to the system default")
             }
