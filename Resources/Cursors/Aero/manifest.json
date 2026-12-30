@@ -1,0 +1,146 @@
+{
+  "arrow": {
+    "frameCount": 1,
+    "size": [
+      15,
+      23
+    ],
+    "hotspot": [
+      1,
+      1
+    ],
+    "dur": 0
+  },
+  "resizeEW": {
+    "frameCount": 1,
+    "size": [
+      23,
+      14
+    ],
+    "hotspot": [
+      10.5,
+      6
+    ],
+    "dur": 0
+  },
+  "resizeNS": {
+    "frameCount": 1,
+    "size": [
+      14,
+      23
+    ],
+    "hotspot": [
+      6,
+      10.5
+    ],
+    "dur": 0
+  },
+  "resizeNWSE": {
+    "frameCount": 1,
+    "size": [
+      19,
+      19
+    ],
+    "hotspot": [
+      8.5,
+      8.5
+    ],
+    "dur": 0
+  },
+  "resizeNESW": {
+    "frameCount": 1,
+    "size": [
+      19,
+      19
+    ],
+    "hotspot": [
+      8.5,
+      8.5
+    ],
+    "dur": 0
+  },
+  "move": {
+    "frameCount": 1,
+    "size": [
+      24,
+      24
+    ],
+    "hotspot": [
+      11,
+      11
+    ],
+    "dur": 0
+  },
+  "ibeam": {
+    "frameCount": 1,
+    "size": [
+      10,
+      19
+    ],
+    "hotspot": [
+      4,
+      9
+    ],
+    "dur": 0
+  },
+  "crosshair": {
+    "frameCount": 1,
+    "size": [
+      18,
+      18
+    ],
+    "hotspot": [
+      8.5,
+      8.5
+    ],
+    "dur": 0
+  },
+  "notAllowed": {
+    "frameCount": 1,
+    "size": [
+      20,
+      20
+    ],
+    "hotspot": [
+      9,
+      9
+    ],
+    "dur": 0
+  },
+  "help": {
+    "frameCount": 1,
+    "size": [
+      26,
+      23
+    ],
+    "hotspot": [
+      1,
+      1
+    ],
+    "dur": 0
+  },
+  "wait": {
+    "frameCount": 18,
+    "size": [
+      24,
+      24
+    ],
+    "hotspot": [
+      12,
+      12
+    ],
+    "dur": 0.05
+  },
+  "pointingHand": {
+    "dur": 0,
+    "frameCount": 1,
+    "hotspot": [
+      4.17,
+      0.83
+    ],
+    "size": [
+      16.39,
+      20.56
+    ]
+  }
+}

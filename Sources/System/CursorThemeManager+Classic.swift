@@ -15,9 +15,9 @@ extension CursorThemeManager {
         case "Mac OS 9.2 Classic", "Mac OS 9 (authentic)", "Mac OS 8 (Copland)": return loadBundledSet("Cursors/AppleSystem9")
         // The Aqua pointer did not change between 10.0 and 10.9; one set serves all five.
         case "Mac OS X", "Mac OS X · Luna", "Mac OS X Tiger", "Snow Leopard", "Mountain Lion", "Mavericks": return loadBundledSet("Cursors/MacOSX")
-        // Me had the same black arrow with the white edge that 3.1 had, and no set of its own
+        // Me had the same white arrow with the black edge that 3.1 had, and no set of its own
         // is bundled, so it borrows it. 95 is that set with its own hourglass.
-        case "Windows 3.1", "Windows Me":               return loadBundledSet("Cursors/Retrosmart")
+        case "Windows 3.0", "Windows 3.1", "Windows Me": return loadBundledSet("Cursors/Retrosmart")
         case "Windows 95", "Windows NT 4.0", "Windows 2000": return loadBundledSet("Cursors/Windows95")   // NT 4.0 and 2000 kept 95's pointers
         case "Halloween":                               return loadBundledSet("Cursors/Halloween")   // the knife, arrow only
         case "Windows XP", "Windows XP · Aqua":         return loadBundledSet("Cursors/WindowsXP", scale: AppSettings.shared.xpCursorScale)
@@ -28,7 +28,15 @@ extension CursorThemeManager {
         case "Windows Gaming PC 99":                    return loadBundledSet("Cursors/Windows95")   // a Windows 98 PC of 1999
         // Build 4051 kept XP's arrow and hourglass; no set of its own is confirmed (C01).
         case "Windows Longhorn 4051":                   return loadBundledSet("Cursors/WindowsXP")
+        // Drawn for RetroMac after Aero's pointers: the white arrow and the blue ring.
+        case "Windows Vista", "Windows 7":              return loadBundledSet("Cursors/Aero")
         case "NeXTSTEP":                                return nextstepSet()
+        // X11's cursor font once more: SGI's X server coloured it red.
+        case "SGI IRIX":                                return loadBundledSet("Cursors/IRIX")
+        // White with a black edge. Arrow and sizing pointers only; the others are not confirmed.
+        case "OS/2 Warp 4":                             return loadBundledSet("Cursors/OS2Warp")
+        // DR2 wore the Mac's black arrow; its wait pointer is not confirmed, so the Mac's stays.
+        case "Rhapsody DR2":                            return loadBundledSet("Cursors/AppleSystem9")?.filter { $0.key != .wait }
         // X.Org's cursor font, the core X11 pointers KDE 1 and CDE ran on (Lastenheft 58a, C01).
         case "KDE 1.0", "Solaris 8 — CDE":              return loadBundledSet("Cursors/X11")
         // Haiku's rasters (MIT), BeOS's hand as the pointer; kin to R5's, not taken from it.

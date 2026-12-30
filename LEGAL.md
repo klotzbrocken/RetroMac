@@ -29,7 +29,7 @@ to support the project; it does not change the licence of anything in this repos
 | Px437 IBM VGA 9x16 (text-mode crash screens) | `Resources/Fonts/` | CC BY-SA 4.0, VileR, [int10h.org](https://int10h.org/oldschool-pc-fonts/) |
 | PxPlus IBM VGA 8x16 (Notepad, Windows 95 to 2000; the widgets' titles and menus under Atari TOS) | `Resources/Widgets/Notepad/fonts/` | CC BY-SA 4.0, VileR, [int10h.org](https://int10h.org/oldschool-pc-fonts/) |
 | ChiKareGo2 (Chicago 12 as a bitmap face: the menus and names of System 6, System 7 and Copland, the Applications widget's list) | `Resources/Fonts/ChiKareGo2.ttf`, `Resources/Widgets/AppFolder/ChiKareGo2.woff2` | CC BY, Giles Booth, [BitFontMaker2 gallery #3780](https://www.pentacom.jp/pentacom/bitfontmaker2/gallery/?id=3780) |
-| Retrosmart cursor set (Windows 3.1, 95, Me pointers) | `Resources/Cursors/Retrosmart`, `Resources/Cursors/Windows95` | GPL v3 |
+| Retrosmart cursor set (Windows 3.0, 3.1, 95, Me and OS/2 pointers) | `Resources/Cursors/Retrosmart`, `Resources/Cursors/Windows95`, `Resources/Cursors/OS2Warp` | GPL v3 |
 | XP.css caption buttons | `Resources/Chrome/winxp/` | MIT, © 2020 Adam Hammad, Jordan Scales |
 | Windows XP High Resolution Icon Pack (30 of the Windows XP theme's icons, redrawn at high resolution) | `Resources/Themes/WindowsXP.retromactheme/icons/` | CC0 1.0, marchmountain, [github.com/marchmountain/-Windows-XP-High-Resolution-Icon-Pack](https://github.com/marchmountain/-Windows-XP-High-Resolution-Icon-Pack). The designs are Microsoft's, as listed below |
 | 7.css colours and gradients | `Sources/Desktop/` (drawn natively) | MIT, © 2021 Khang Nguyen Duy |
