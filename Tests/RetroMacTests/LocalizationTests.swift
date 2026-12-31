@@ -12,16 +12,24 @@ final class LocalizationTests: XCTestCase {
         }.sorted()
     }
 
-    func testJapaneseTableIsCompleteAndKeepsItsPlaceholders() throws {
+    private func verifyTable(for languageCode: String, file: StaticString = #filePath, line: UInt = #line) throws {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Resources/Localization/ja.lproj/Localizable.strings")
-        let table = try XCTUnwrap(NSDictionary(contentsOf: url) as? [String: String])
-        XCTAssertGreaterThan(table.count, 50)
-        for (en, ja) in table {
-            XCTAssertFalse(ja.isEmpty, en)
-            XCTAssertEqual(Set(specifiers(en)), Set(specifiers(ja)), en)   // a translation may name an argument twice
+            .appendingPathComponent("Resources/Localization/\(languageCode).lproj/Localizable.strings")
+        let table = try XCTUnwrap(NSDictionary(contentsOf: url) as? [String: String], file: file, line: line)
+        XCTAssertGreaterThan(table.count, 50, file: file, line: line)
+        for (en, translated) in table {
+            XCTAssertFalse(translated.isEmpty, en, file: file, line: line)
+            XCTAssertEqual(Set(specifiers(en)), Set(specifiers(translated)), en, file: file, line: line)   // a translation may name an argument twice
         }
-        XCTAssertEqual(AppLanguage.all.map(\.code), ["en", "ja"])
+    }
+
+    func testJapaneseTableIsCompleteAndKeepsItsPlaceholders() throws {
+        try verifyTable(for: "ja")
+        XCTAssertEqual(AppLanguage.all.map(\.code), ["en", "ja", "zh-Hans"])
+    }
+
+    func testSimplifiedChineseTableIsCompleteAndKeepsItsPlaceholders() throws {
+        try verifyTable(for: "zh-Hans")
     }
 
     func testMissingTranslationFallsBackToEnglish() {
