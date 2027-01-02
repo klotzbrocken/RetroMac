@@ -154,8 +154,8 @@ final class TaskButtonView: NSView {
     /// XP to 7: the orange of a program that asks for attention, over the button's own face.
     private func drawOrange(_ r: NSRect, radius: CGFloat) {
         let path = NSBezierPath(roundedRect: r.insetBy(dx: 1, dy: 1), xRadius: radius, yRadius: radius)
-        // White lettering (XP) needs a deeper orange than black.
-        let deep = style == .winxp
+        // White lettering (XP, Vista, a chosen Aero colour; see drawContent) needs a deeper orange than black.
+        let deep = style == .winxp || (style == .win7 && (vista || (windowCount == nil && !isActive && AeroLook.current != nil)))
         NSGradient(starting: NSColor(srgbRed: deep ? 0.76 : 0.88, green: deep ? 0.32 : 0.42, blue: deep ? 0.02 : 0.06, alpha: 0.95),
                    ending: NSColor(srgbRed: deep ? 0.90 : 1, green: deep ? 0.47 : 0.68, blue: deep ? 0.10 : 0.30, alpha: 0.95))?.draw(in: path, angle: 90)
     }
