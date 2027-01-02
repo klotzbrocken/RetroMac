@@ -24,6 +24,7 @@ to support the project; it does not change the licence of anything in this repos
 | Sparkle (updates) | `Package.swift` | MIT, © Sparkle Project |
 | Command Prompt prompt for zsh, the USB device-sound gate, the work area, Aero Snap and Shake, after macOS 7 Ultimate SP1's cmd-zsh, DeviceSoundMonitor, WorkAreaKeeper, SnapController and ShakeDetector | `Sources/System/CmdPrompt.swift`, `Sources/Sounds/DeviceSounds.swift`, `Sources/Dock/WorkAreaKeeper.swift`, `Sources/Desktop/Win7Aero.swift` | GPL-3.0, Kağan Işıldak, [github.com/kaganisildak/macOS-7-Ultimate-SP1](https://github.com/kaganisildak/macOS-7-Ultimate-SP1) |
 | Making another app's window key through the window server (`make_key_window`), after AltTab's makeKeyWindow | `Sources/SkyLightBridge/SkyLightBridge.c` | GPL-3.0, lwouis and contributors, [github.com/lwouis/alt-tab-macos](https://github.com/lwouis/alt-tab-macos) |
+| Reading badges and requests for attention from Launch Services, after OldMacDoc's BadgeMonitor and AttentionMonitor | `Sources/Dock/LaunchServicesInfo.swift` | MIT, © 2026 edbn, [github.com/kewonit/oldmacdoc](https://github.com/kewonit/oldmacdoc) — full text below |
 | DriveSynth from Platter (the virtual drive's sound engine) | `Sources/DriveSynth/` | MIT, © 2026 Jason O'Connell, [github.com/hurtz/platter](https://github.com/hurtz/platter) — full text in `Sources/DriveSynth/LICENSE` |
 | Atari ST system fonts 8 × 8 and 8 × 16, GEM's arrow and hourglass mouse forms (Atari TOS 4.04) | `Sources/Desktop/GEM/GEMFont.swift`, `Sources/Desktop/GEM/GEMCursors.swift` (from EmuTOS `bios/fnt_st_8x8.c`, `bios/fnt_st_8x16.c`, `aes/mform.rsc`) | GPL-2.0-or-later, The EmuTOS development team, [github.com/emutos/emutos](https://github.com/emutos/emutos) |
 | Px437 IBM VGA 9x16 (text-mode crash screens) | `Resources/Fonts/` | CC BY-SA 4.0, VileR, [int10h.org](https://int10h.org/oldschool-pc-fonts/) |
@@ -50,6 +51,32 @@ the episodes their publishers released to be copied (Freedoom under its BSD-styl
 id Software, Raven and 3D Realms shareware episodes under their shareware terms). Emulators
 (ares, Dolphin, DuckStation, PCSX2, Stella) are likewise fetched from their projects, never
 shipped. Commercial game data always comes from the user's own copy.
+
+### OldMacDoc licence
+
+```
+MIT License
+
+Copyright (c) 2026 edbn
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ### CRT Beam Simulator licences
 

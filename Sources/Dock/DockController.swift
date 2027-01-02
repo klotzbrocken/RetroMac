@@ -97,6 +97,7 @@ final class DockController {
     private var originalMinimizeToApp: Bool?
     private var originalMinEffect: String?
     private var originalAutohideDelay: String?
+    private var originalNoBouncing: String?   // "": the key was not there
 
     // Auto-hide state
     private var autoHidePoll: Timer?
@@ -975,10 +976,22 @@ final class DockController {
             slideIn()
         } else if autoHideVisible, let dockFrame = window?.frame {
             let expandedFrame = dockFrame.insetBy(dx: -autoHideLeaveMargin, dy: -autoHideLeaveMargin)
-            if !expandedFrame.contains(mouseLocation) {
+            if !expandedFrame.contains(mouseLocation), Date() >= attentionUntil {
                 slideOut()
             }
         }
+    }
+
+    private var attentionUntil = Date.distantPast
+
+    /// A hidden dock comes out for three seconds when an app asks for attention, as the Mac's icon
+    /// came out of the edge and Windows' hidden taskbar did; not over a full-screen app.
+    func revealForAttention() {
+        guard isStarted, autoHideActive, AppSettings.shared.dockEnabled, manualToggle != false,
+              !isFrontmostAppFullscreen() else { return }
+        attentionUntil = Date().addingTimeInterval(3)
+        slideIn()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.1) { [weak self] in self?.handleMouseMoved() }
     }
 
     /// Position the dock window offscreen (perpendicular to its edge) without ordering out
@@ -1251,6 +1264,7 @@ final class DockController {
                 originalMinimizeToApp = readSystemDockPref("minimize-to-application") == "1"
                 originalMinEffect = readSystemDockPref("mineffect")   // nil: the key was not there
                 originalAutohideDelay = readSystemDockPref("autohide-delay")
+                originalNoBouncing = readSystemDockPref("no-bouncing") ?? ""
                 print("[Dock] Saved original dock state: autohide=\(originalDockAutoHide ?? false), position=\(originalDockPosition ?? "bottom")")
             }
             // Move the real macOS Dock to a DIFFERENT screen edge than RetroMac's
@@ -1291,7 +1305,7 @@ final class DockController {
             DockController.dockPrefsQueue.async { [weak self] in
                 let ok = self?.setSystemDockPrefs(autohide: true, position: hidePosition,
                                                   minimizeToApp: true, minEffect: "scale",
-                                                  autohideDelay: "1000000") ?? false
+                                                  autohideDelay: "1000000", noBouncing: "1") ?? false
                 DispatchQueue.main.async {
                     guard let self = self, gen == self.dockOpGeneration else { return }  // superseded
                     if ok {
@@ -1411,6 +1425,7 @@ final class DockController {
         d.set(originalMinEffect ?? "", forKey: "sysDockOrigMinEffect")   // "": none, deleted on restore
         if let v = originalAutohideDelay { d.set(v, forKey: "sysDockOrigAutohideDelay") }
         else { d.removeObject(forKey: "sysDockOrigAutohideDelay") }
+        d.set(originalNoBouncing ?? "", forKey: "sysDockOrigNoBouncing")   // "": none, deleted on restore
         // Force an immediate flush to disk: UserDefaults batches writes, so a Force Quit
         // (SIGKILL) right after hiding could otherwise lose this recovery state and the
         // system Dock would stay hidden with no way to recover on next launch.
@@ -1488,6 +1503,7 @@ final class DockController {
         let minEffect = originalMinEffect ?? ""
         let delay = originalAutohideDelay
         let deleteDelay = originalAutohideDelay == nil
+        let noBouncing = originalNoBouncing
 
         // CoreDock fast path: live restore (auto-hide + orientation), no killall, no
         // window restacking. Only when we hid via CoreDock AND a reliable reload isn't required.
@@ -1497,7 +1513,7 @@ final class DockController {
             hidViaCoreDock = false
             lastAppliedHidePosition = nil
             originalDockAutoHide = nil; originalDockPosition = nil
-            originalMinimizeToApp = nil; originalMinEffect = nil; originalAutohideDelay = nil
+            originalMinimizeToApp = nil; originalMinEffect = nil; originalAutohideDelay = nil; originalNoBouncing = nil
             clearPersistedDockState()
             print("[Dock] System dock restored via CoreDock (autohide=\(restoreHide))")
             return
@@ -1515,7 +1531,7 @@ final class DockController {
             self?.reanchorBottomDockToPrimaryIfNeeded(orientation: restorePos)
             return self?.setSystemDockPrefs(autohide: restoreHide, position: restorePos,
                                             minimizeToApp: minToApp, minEffect: minEffect,
-                                            autohideDelay: delay, deleteAutohideDelay: deleteDelay) ?? false
+                                            autohideDelay: delay, deleteAutohideDelay: deleteDelay, noBouncing: noBouncing) ?? false
         }
         let onDone: (Bool) -> Void = { [weak self] ok in
             guard let self = self, gen == self.dockOpGeneration else { return }  // superseded by a newer op
@@ -1525,6 +1541,7 @@ final class DockController {
                 self.originalMinimizeToApp = nil
                 self.originalMinEffect = nil
                 self.originalAutohideDelay = nil
+                self.originalNoBouncing = nil
                 self.clearPersistedDockState()
                 print("[Dock] System dock restored (autohide=\(restoreHide), position=\(restorePos))")
             } else {
@@ -1556,6 +1573,7 @@ final class DockController {
         d.removeObject(forKey: "sysDockOrigMinToApp")
         d.removeObject(forKey: "sysDockOrigMinEffect")
         d.removeObject(forKey: "sysDockOrigAutohideDelay")
+        d.removeObject(forKey: "sysDockOrigNoBouncing")
     }
 
     /// Crash recovery: if a previous session left the system dock hidden (force-quit /
@@ -1596,10 +1614,12 @@ final class DockController {
         let delay = persisted ? d.string(forKey: "sysDockOrigAutohideDelay").flatMap { v in
             Double(v).map { $0 < 100_000 } == true ? v : nil
         } : nil
+        // Saved by a version that did not touch it: nil, left alone. Nothing saved at all: macOS's own.
+        let noBouncing = persisted ? d.string(forKey: "sysDockOrigNoBouncing") : ""
         reanchorBottomDockToPrimaryIfNeeded(orientation: restorePos)
         let ok = setSystemDockPrefs(autohide: restoreHide, position: restorePos,
                                     minimizeToApp: minToApp, minEffect: minEffect,
-                                    autohideDelay: delay, deleteAutohideDelay: delay == nil)
+                                    autohideDelay: delay, deleteAutohideDelay: delay == nil, noBouncing: noBouncing)
         guard ok else {
             print("[Dock] ⚠️ System dock recovery failed — keeping recovery keys for next launch")
             return
@@ -1612,6 +1632,13 @@ final class DockController {
         clearPersistedDockState()
     }
 
+    private static func isOn(_ v: String) -> Bool { ["1", "true", "yes"].contains(v.lowercased()) }
+
+    /// The user's own `no-bouncing`, from before the hide set it.
+    var userTurnedBouncingOff: Bool {
+        Self.isOn(didHideSystemDock ? originalNoBouncing ?? "" : readSystemDockPref("no-bouncing") ?? "")
+    }
+
     private func readSystemDockPref(_ key: String) -> String? {
         SystemBridge.shared.readDefault("com.apple.dock", key)
     }
@@ -1622,7 +1649,8 @@ final class DockController {
     @discardableResult
     private func setSystemDockPrefs(autohide: Bool, position: String,
                                     minimizeToApp: Bool? = nil, minEffect: String? = nil,
-                                    autohideDelay: String? = nil, deleteAutohideDelay: Bool = false) -> Bool {
+                                    autohideDelay: String? = nil, deleteAutohideDelay: Bool = false,
+                                    noBouncing: String? = nil) -> Bool {
         if AppSettings.shared.debugLogging { print("[Spaces] Dock prefs written: autohide=\(autohide) position=\(position) delay=\(autohideDelay ?? "-")") }
         var ok = true
         /// Run one `defaults` invocation through SystemBridge; track failure unless it's an
@@ -1636,6 +1664,13 @@ final class DockController {
         } else if deleteAutohideDelay {
             // The key may not exist — a non-zero status here is expected, not a failure.
             defaultsWrite(["delete", "com.apple.dock", "autohide-delay"], ignoreFailure: true)
+        }
+        // Hidden, the Mac's Dock still pushes the icon of an app that wants attention out of the
+        // screen's edge, beside the themed dock. "" deletes the key, macOS's default: it bounces.
+        if let n = noBouncing {
+            defaultsWrite(n.isEmpty ? ["delete", "com.apple.dock", "no-bouncing"]
+                                    : ["write", "com.apple.dock", "no-bouncing", "-bool", Self.isOn(n) ? "true" : "false"],
+                          ignoreFailure: n.isEmpty)
         }
         if let m = minimizeToApp {
             defaultsWrite(["write", "com.apple.dock", "minimize-to-application", "-bool", m ? "true" : "false"])

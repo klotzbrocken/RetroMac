@@ -3,6 +3,15 @@
 All notable changes to RetroMac are documented here. For older releases and the
 downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/RetroMac/releases).
 
+## Unreleased
+
+### New
+- **Programs that ask for attention, as each system showed it.** Under Tiger, Snow Leopard, Mountain Lion and Mavericks the icon bounces in RetroMac's dock. In the Windows taskbars the program's button flashes: pressed and raised under 95 and NT 4.0, in the selection colour under 98, Me and 2000, in orange from XP on, and from 98 on it stays lit until you go to the program. A hidden dock or taskbar comes out for it. Mac OS X 10.0 and the systems without such a dock show nothing, as they did. If you turned the Mac's Dock bouncing off, RetroMac keeps still too.
+
+### Fixes
+- **The Mac's Dock stays away when a program asks for attention.** Hidden under a theme, it still pushed the bouncing icon in from the screen's edge. Your own setting comes back with the Dock.
+- **Badges without Accessibility.** The numbers on icons come straight from macOS and no longer need the permission.
+
 ## 3.5.1
 
 ### Fixes

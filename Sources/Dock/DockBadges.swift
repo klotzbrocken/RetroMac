@@ -1,5 +1,4 @@
 import AppKit
-import ApplicationServices
 
 /// The unread counts and other numbers apps put on their Dock icons, shown on the retro dock —
 /// but only in the themes whose system had them, and the way that system drew them:
@@ -17,9 +16,8 @@ import ApplicationServices
 /// Every other theme shows none: Windows before 7, classic Mac OS, NeXTSTEP, BeOS and the Unix
 /// desktops had no such thing on their docks and taskbars.
 ///
-/// The numbers come from the Mac's own Dock, hidden under the theme but still running: its
-/// accessibility tree carries each tile's badge as `AXStatusLabel`. That needs the Accessibility
-/// permission RetroMac already asks for; without it nothing is shown.
+/// The numbers come from Launch Services, where macOS keeps what an app puts on its icon
+/// (LaunchServicesInfo). No permission is needed.
 final class DockBadges {
     static let shared = DockBadges()
 
@@ -51,15 +49,14 @@ final class DockBadges {
     private(set) var counts: [String: String] = [:]
     /// The Dock forgets every badge when it restarts (a theme turning on restarts it), and most
     /// apps set theirs again only when the number changes. What was showing is carried over
-    /// until the Dock reports that app again or the app quits. (Mail's own count cannot stand in:
+    /// until that app has a badge again or the app quits. (Mail's own count cannot stand in:
     /// Mail is sandboxed, and its preferences read empty from outside.)
     private var carried: [String: String] = [:]
     private var lastDockPID: pid_t?
     private var timer: Timer?
-    private var urlToID: [URL: String] = [:]
     private let queue = DispatchQueue(label: "retromac.dockbadges", qos: .utility)
 
-    /// Read the Dock every two seconds while a theme with badges is on. Idempotent.
+    /// Read them every two seconds while a theme with badges is on. Idempotent.
     func start() {
         guard timer == nil else { return }
         timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
@@ -70,27 +67,25 @@ final class DockBadges {
     }
 
     func poll() {
-        guard style != nil, AXIsProcessTrusted(),
-              let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first else {
-            publish([:]); return
+        guard style != nil else { publish([:]); return }
+        if let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first?.processIdentifier {
+            if let last = lastDockPID, last != pid { carried.merge(counts) { new, _ in new } }
+            lastDockPID = pid
         }
-        let pid = dock.processIdentifier
-        if let last = lastDockPID, last != pid { carried.merge(counts) { new, _ in new } }
-        lastDockPID = pid
+        let apps = RegularApps.all
         queue.async { [weak self] in
-            guard let self else { return }
             var found: [String: String] = [:]
-            self.walk(AXUIElementCreateApplication(pid), depth: 0, into: &found)
-            DispatchQueue.main.async { self.publish(self.withCarried(found)) }
+            for app in apps { if let label = LaunchServicesInfo.badge(pid: app.pid) { found[app.bundleID] = label } }
+            DispatchQueue.main.async { if let self { self.publish(self.withCarried(found)) } }
         }
     }
 
-    private func withCarried(_ fromDock: [String: String]) -> [String: String] {
+    private func withCarried(_ found: [String: String]) -> [String: String] {
         // Nothing carried, nothing to check against the running apps (every two seconds).
-        guard !carried.isEmpty else { return fromDock }
-        var result = fromDock
+        guard !carried.isEmpty else { return found }
+        var result = found
         let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
-        carried = carried.filter { fromDock[$0.key] == nil && running.contains($0.key) }
+        carried = carried.filter { found[$0.key] == nil && running.contains($0.key) }
         for (id, label) in carried { result[id] = label }
         return result
     }
@@ -99,23 +94,6 @@ final class DockBadges {
         guard new != counts else { return }
         counts = new
         NotificationCenter.default.post(name: .dockBadgesChanged, object: nil)
-    }
-
-    private func attr(_ e: AXUIElement, _ name: String) -> AnyObject? {
-        var v: AnyObject?
-        return AXUIElementCopyAttributeValue(e, name as CFString, &v) == .success ? v : nil
-    }
-
-    /// The Dock is shallow: application, list, tiles.
-    private func walk(_ e: AXUIElement, depth: Int, into found: inout [String: String]) {
-        if (attr(e, "AXSubrole") as? String) == "AXApplicationDockItem",
-           let label = attr(e, "AXStatusLabel") as? String, !label.isEmpty,
-           let url = attr(e, "AXURL") as? URL {
-            let id = urlToID[url] ?? Bundle(url: url)?.bundleIdentifier
-            if let id { urlToID[url] = id; found[id] = label }
-        }
-        guard depth < 3 else { return }
-        for c in (attr(e, "AXChildren") as? [AXUIElement]) ?? [] { walk(c, depth: depth + 1, into: &found) }
     }
 }
 
