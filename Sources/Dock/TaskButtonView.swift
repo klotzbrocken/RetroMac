@@ -154,8 +154,10 @@ final class TaskButtonView: NSView {
     /// XP to 7: the orange of a program that asks for attention, over the button's own face.
     private func drawOrange(_ r: NSRect, radius: CGFloat) {
         let path = NSBezierPath(roundedRect: r.insetBy(dx: 1, dy: 1), xRadius: radius, yRadius: radius)
-        NSGradient(starting: NSColor(srgbRed: 0.88, green: 0.42, blue: 0.06, alpha: 0.95),
-                   ending: NSColor(srgbRed: 1, green: 0.68, blue: 0.30, alpha: 0.95))?.draw(in: path, angle: 90)
+        // White lettering (XP) needs a deeper orange than black.
+        let deep = style == .winxp
+        NSGradient(starting: NSColor(srgbRed: deep ? 0.76 : 0.88, green: deep ? 0.32 : 0.42, blue: deep ? 0.02 : 0.06, alpha: 0.95),
+                   ending: NSColor(srgbRed: deep ? 0.90 : 1, green: deep ? 0.47 : 0.68, blue: deep ? 0.10 : 0.30, alpha: 0.95))?.draw(in: path, angle: 90)
     }
 
     // MARK: - Win98 raised/sunken bevel

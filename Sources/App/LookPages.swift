@@ -334,7 +334,7 @@ extension LookTab {
                 RMRow(label: "Show indicators for running apps", hint: hint("indicators")) { sw(\.dockShowRunningApps) }
                 if DockBadges.style(forThemeID: cfg.id) != nil {
                     RMRow(label: "Badges on icons",
-                          hint: hint("badges", "Unread counts and other numbers, as this system showed them: Mac OS X 10.0 only on Mail, 10.5 and later on every app, Windows 7 as an overlay on the taskbar button.")) { sw(\.dockBadges) }
+                          hint: hint("badges", "Unread counts and other numbers, as this system showed them: Mac OS X 10.0 only on Mail, 10.5 and later on every app, Windows 7 as an overlay on the taskbar button. Programs that are not running need Accessibility.")) { sw(\.dockBadges) }
                 }
                 if cfg.hasFolderStacks {
                     RMRow(label: "Show Downloads folder", hint: hint("downloads", "Pinned to the dock; click it to fan out the most recent files.")) { sw(\.dockShowDownloads) }

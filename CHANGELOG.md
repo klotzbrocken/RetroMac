@@ -10,7 +10,7 @@ downloadable DMGs, see the [GitHub Releases](https://github.com/klotzbrocken/Ret
 
 ### Fixes
 - **The Mac's Dock stays away when a program asks for attention.** Hidden under a theme, it still pushed the bouncing icon in from the screen's edge. Your own setting comes back with the Dock.
-- **Badges without Accessibility.** The numbers on icons come straight from macOS and no longer need the permission.
+- **Badges without Accessibility.** The numbers on icons of running programs come straight from macOS and no longer need the permission. Only a program that is not running, such as the App Store with its updates, still does.
 
 ## 3.5.1
 

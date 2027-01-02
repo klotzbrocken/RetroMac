@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 
 /// The unread counts and other numbers apps put on their Dock icons, shown on the retro dock —
 /// but only in the themes whose system had them, and the way that system drew them:
@@ -17,7 +18,10 @@ import AppKit
 /// desktops had no such thing on their docks and taskbars.
 ///
 /// The numbers come from Launch Services, where macOS keeps what an app puts on its icon
-/// (LaunchServicesInfo). No permission is needed.
+/// (LaunchServicesInfo), without any permission. That covers running apps; an app that is not
+/// running can have a badge too (the App Store's updates), which only the Mac's own Dock knows:
+/// hidden under the theme, its accessibility tree carries it as `AXStatusLabel`, read where
+/// RetroMac has the Accessibility permission.
 final class DockBadges {
     static let shared = DockBadges()
 
@@ -54,6 +58,7 @@ final class DockBadges {
     private var carried: [String: String] = [:]
     private var lastDockPID: pid_t?
     private var timer: Timer?
+    private var urlToID: [URL: String] = [:]
     private let queue = DispatchQueue(label: "retromac.dockbadges", qos: .utility)
 
     /// Read them every two seconds while a theme with badges is on. Idempotent.
@@ -68,15 +73,18 @@ final class DockBadges {
 
     func poll() {
         guard style != nil else { publish([:]); return }
-        if let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first?.processIdentifier {
+        let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first?.processIdentifier
+        if let pid = dock {
             if let last = lastDockPID, last != pid { carried.merge(counts) { new, _ in new } }
             lastDockPID = pid
         }
         let apps = RegularApps.all
         queue.async { [weak self] in
+            guard let self else { return }
             var found: [String: String] = [:]
+            if let dock, AXIsProcessTrusted() { self.walk(AXUIElementCreateApplication(dock), depth: 0, into: &found) }
             for app in apps { if let label = LaunchServicesInfo.badge(pid: app.pid) { found[app.bundleID] = label } }
-            DispatchQueue.main.async { if let self { self.publish(self.withCarried(found)) } }
+            DispatchQueue.main.async { self.publish(self.withCarried(found)) }
         }
     }
 
@@ -94,6 +102,23 @@ final class DockBadges {
         guard new != counts else { return }
         counts = new
         NotificationCenter.default.post(name: .dockBadgesChanged, object: nil)
+    }
+
+    private func attr(_ e: AXUIElement, _ name: String) -> AnyObject? {
+        var v: AnyObject?
+        return AXUIElementCopyAttributeValue(e, name as CFString, &v) == .success ? v : nil
+    }
+
+    /// The Dock is shallow: application, list, tiles.
+    private func walk(_ e: AXUIElement, depth: Int, into found: inout [String: String]) {
+        if (attr(e, "AXSubrole") as? String) == "AXApplicationDockItem",
+           let label = attr(e, "AXStatusLabel") as? String, !label.isEmpty,
+           let url = attr(e, "AXURL") as? URL {
+            let id = urlToID[url] ?? Bundle(url: url)?.bundleIdentifier
+            if let id { urlToID[url] = id; found[id] = label }
+        }
+        guard depth < 3 else { return }
+        for c in (attr(e, "AXChildren") as? [AXUIElement]) ?? [] { walk(c, depth: depth + 1, into: &found) }
     }
 }
 
