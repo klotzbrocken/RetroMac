@@ -150,6 +150,7 @@ final class DockView: NSView {
     private var pacmanPhase: CGFloat = 0
     private var pacmanObserver: NSObjectProtocol?
     private var badgesObserver: NSObjectProtocol?
+    private var attentionObserver: NSObjectProtocol?
     private var occlusionObserver: NSObjectProtocol?
     private var minimizedObserver: NSObjectProtocol?
     private var regularAppsObserver: NSObjectProtocol?
@@ -840,6 +841,8 @@ final class DockView: NSView {
         if let obs = wsActivateObserver { wsNC.removeObserver(obs) }
         if let obs = appsObserver { NotificationCenter.default.removeObserver(obs) }
         if let obs = themeObserver { NotificationCenter.default.removeObserver(obs) }
+        if let obs = badgesObserver { NotificationCenter.default.removeObserver(obs) }
+        if let obs = attentionObserver { NotificationCenter.default.removeObserver(obs) }
         if let obs = pacmanObserver { NotificationCenter.default.removeObserver(obs) }
         if let obs = occlusionObserver { NotificationCenter.default.removeObserver(obs) }
         if let obs = minimizedObserver { NotificationCenter.default.removeObserver(obs) }
@@ -902,6 +905,10 @@ final class DockView: NSView {
         DockBadges.shared.start()
         badgesObserver = nc2.addObserver(forName: .dockBadgesChanged, object: nil, queue: .main) { [weak self] _ in
             self?.applyBadges()
+        }
+        DockAttention.shared.start()
+        attentionObserver = nc2.addObserver(forName: .dockAttentionChanged, object: nil, queue: .main) { [weak self] _ in
+            self?.applyAttention()
         }
         pacmanObserver = nc2.addObserver(forName: .pacmanAnimationChanged, object: nil, queue: .main) { [weak self] _ in
             self?.needsDisplay = true   // re-configure layers (draw() → updatePacmanBorder)
@@ -1432,6 +1439,7 @@ final class DockView: NSView {
         placeSeparators()
         lastItemBundleIDs = itemViews.map { $0.bundleID }
         launching.keys.forEach { startBounceIfLaunching($0) }   // a rebuilt tile keeps hopping
+        applyAttention()
         restCentersX = itemViews.map { $0.frame.midX }
         updateRunningIndicators()
         needsDisplay = true
@@ -1785,6 +1793,18 @@ final class DockView: NSView {
         needsDisplay = true
     }
 
+    /// Who asks for attention: the icon bounces or the first button of the program flashes, for
+    /// macOS names the app, not the window.
+    private func applyAttention() {
+        let attention = DockAttention.shared
+        for v in itemViews where !v.bundleID.hasPrefix("__") {
+            if attention.bounces(v.bundleID) { startBounceIfLaunching(v.bundleID) }
+            else if launching[v.bundleID] == nil { v.stopBouncing() }
+        }
+        var seen = Set<String>()
+        for b in taskButtonViews { b.flash = seen.insert(b.bundleID).inserted ? attention.flash(b.bundleID) : nil }
+    }
+
     private func applyBadges() {
         let badges = DockBadges.shared
         for v in itemViews { v.setBadge(badges.badge(for: v.bundleID), style: badges.style) }
@@ -1902,7 +1922,7 @@ final class DockView: NSView {
 
     /// (Re)start the hop on `bid`'s current tile — also after a rebuild replaced the tile.
     private func startBounceIfLaunching(_ bid: String) {
-        guard launching[bid] != nil, let item = itemViews.first(where: { $0.bundleID == bid }) else { return }
+        guard launching[bid] != nil || DockAttention.shared.bounces(bid), let item = itemViews.first(where: { $0.bundleID == bid }) else { return }
         let h = (ThemeManager.shared.activeTheme?.config.dock.iconSize ?? 48) * CGFloat(AppSettings.shared.dockIconScale) * dynamicScale * 0.5
         let offset: CGVector
         switch dockPosition {
@@ -1916,6 +1936,7 @@ final class DockView: NSView {
 
     private func stopBouncing(_ bid: String) {
         launching.removeValue(forKey: bid)
+        guard !DockAttention.shared.bounces(bid) else { return }   // up, and asking for attention already
         itemViews.first(where: { $0.bundleID == bid })?.stopBouncing()
     }
 

@@ -25,6 +25,10 @@ final class TaskButtonView: NSView {
     /// The app this button belongs to, and the Windows 7 overlay count on its icon (DockBadges).
     var bundleID = ""
     var badge: String? { didSet { if badge != oldValue { needsDisplay = true } } }
+    /// Lit while its program asks for attention (DockAttention), nil at rest.
+    var flash: DockAttention.Style? { didSet { if flash != oldValue { needsDisplay = true } } }
+    private var flashesOrange: Bool { if case .orange = flash { return true }; return false }
+    private var flashesSelected: Bool { if case .highlight = flash { return true }; return false }
     /// The window this button stands for (nil for a program without Accessibility).
     var axWindow: AXUIElement?
     /// One of RetroMac's own windows, which Accessibility does not reach: what its menu can do.
@@ -127,17 +131,33 @@ final class TaskButtonView: NSView {
 
     override func draw(_ dirtyRect: NSRect) {
         guard let ctx = NSGraphicsContext.current?.cgContext else { return }
-        let sunken = isActive || pressed || isOpen
+        let sunken = isActive || pressed || isOpen || flash == .press
         if let n = windowCount { drawSuperbar(ctx, windows: n, sunken: sunken); return }
         switch style {
         case .win98:
             drawWin98(ctx, sunken: sunken)
+            if flashesSelected { Self.selection.setFill(); ctx.fill(bounds.insetBy(dx: 2, dy: 2)) }
             if isActive, let u = unit { drawActiveDither(ctx, unit: u) }
         case .winxp: drawXP(ctx, sunken: sunken, hovered: hovered && !sunken)
         case .win7:  drawWin7(ctx, sunken: sunken, hovered: hovered && !sunken)
         case .aqua:  drawAqua(); return
         }
+        if flashesOrange { drawOrange(bounds, radius: style == .winxp ? 5 : 3) }
         drawContent(sunken: sunken)
+    }
+
+    /// The scheme's selection colour: its active title bar, navy in Windows Standard.
+    private static var selection: NSColor {
+        Win98Scheme.activeTitleColors()?.0 ?? NSColor(srgbRed: 0, green: 0, blue: 0.5, alpha: 1)
+    }
+
+    /// XP to 7: the orange of a program that asks for attention, over the button's own face.
+    private func drawOrange(_ r: NSRect, radius: CGFloat) {
+        let path = NSBezierPath(roundedRect: r.insetBy(dx: 1, dy: 1), xRadius: radius, yRadius: radius)
+        // White lettering (XP, Vista, a chosen Aero colour; see drawContent) needs a deeper orange than black.
+        let deep = style == .winxp || (style == .win7 && (vista || (windowCount == nil && !isActive && AeroLook.current != nil)))
+        NSGradient(starting: NSColor(srgbRed: deep ? 0.76 : 0.88, green: deep ? 0.32 : 0.42, blue: deep ? 0.02 : 0.06, alpha: 0.95),
+                   ending: NSColor(srgbRed: deep ? 0.90 : 1, green: deep ? 0.47 : 0.68, blue: deep ? 0.10 : 0.30, alpha: 0.95))?.draw(in: path, angle: 90)
     }
 
     // MARK: - Win98 raised/sunken bevel
@@ -210,6 +230,7 @@ final class TaskButtonView: NSView {
         if !isOverflow || pressed || isOpen || hovered {
             XPAqua.drawButton(in: r, pressed ? .pressed : isActive || isOpen ? .active : hovered ? .hover : isAway ? .away : .rest, radius: 6 * u)
         }
+        if flashesOrange { drawOrange(r, radius: 6 * u) }
         if isOverflow {
             let s = XPAqua.glyph * u
             XPAqua.glyph("task-overflow")?.draw(in: NSRect(x: (r.midX - s / 2).rounded(), y: (r.midY - s / 2).rounded(), width: s, height: s))
@@ -234,6 +255,7 @@ final class TaskButtonView: NSView {
     private func drawBe(_ u: CGFloat) {
         let on = isActive || isOpen
         XPAqua.drawButton(in: bounds, pressed ? .pressed : on ? .active : hovered ? .hover : isAway ? .away : .rest)
+        if flashesOrange { drawOrange(bounds, radius: 0) }
         let d: CGFloat = pressed ? u : 0
         if isOverflow {
             BeLook.text("»", in: bounds.offsetBy(dx: d, dy: 2 * u - d), font: BeLook.font(17 * u, bold: true), align: .center)
@@ -305,6 +327,7 @@ final class TaskButtonView: NSView {
         }
         if n > 1 { glass(face.offsetBy(dx: 3 * k, dy: 0), lit: false, hover: false) }
         if n > 0 || hovered || pressed { glass(face, lit: sunken, hover: hovered) }
+        if flashesOrange { drawOrange(face, radius: 3 * k) }
         // Lastenheft 41.3, 41-Superbar-Explorer-Zustaende.png: under the pointer the glass takes the
         // icon's colour (warm yellow for the Explorer), lit where the pointer is, over any state.
         if hovered, let p = pointer, let icon {
@@ -387,7 +410,7 @@ final class TaskButtonView: NSView {
         let onColour = style == .win7 && !vista && !isActive && AeroLook.current != nil
         let darkText = style == .win98 || (style == .win7 && !vista && !onColour)   // Win7 Superbar is light glass → dark text
         let luna = style == .winxp ? LunaPalette.current.map { sunken ? $0.taskActive.text : $0.task.text } : nil
-        let color: NSColor = darkText ? .black : luna.map { .fromRGB($0) } ?? .white
+        let color: NSColor = flashesSelected ? Win98Scheme.activeTitleTextColor() ?? .white : darkText ? .black : luna.map { .fromRGB($0) } ?? .white
         let fsize: CGFloat = v.map { 12 * $0 } ?? u.map { 11 * $0 } ?? (isWin98 ? 13 : 12)
         let fontName = (style == .win7) ? "Segoe UI" : "Tahoma"   // Win7 uses Segoe UI
         let font = v != nil ? VistaTaskbar.font(fsize) : NSFont(name: fontName, size: fsize)

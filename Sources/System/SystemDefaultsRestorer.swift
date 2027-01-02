@@ -63,7 +63,7 @@ enum SystemDefaultsRestorer {
         // 3. The Dock: RetroMac's own recovery first, then the keys it may have written go
         //    back to stock (bottom, shown, genie, launch bounce).
         DockController.shared.restoreSystemDockIfNeeded()
-        for key in ["autohide", "autohide-delay", "orientation", "minimize-to-application", "mineffect", "launchanim"] {
+        for key in ["autohide", "autohide-delay", "orientation", "minimize-to-application", "mineffect", "launchanim", "no-bouncing"] {
             _ = sb.runDefaults(["delete", "com.apple.dock", key])
         }
         refresh.insert("Dock")
